@@ -1,6 +1,6 @@
 Microsoft Visual Studio Solution File, Format Version 10.00
 # Visual Studio 2008
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PocketMesh", "PocketMesh\PocketMesh.csproj", "{D6390F92-6C17-4E75-AF87-3CDE25C44031}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MeshPDA-CE", "PocketMesh\PocketMesh.csproj", "{D6390F92-6C17-4E75-AF87-3CDE25C44031}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

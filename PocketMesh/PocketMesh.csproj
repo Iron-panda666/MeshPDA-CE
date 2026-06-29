@@ -4,13 +4,13 @@
     <ProjectGuid>{D6390F92-6C17-4E75-AF87-3CDE25C44031}</ProjectGuid>
     <OutputType>WinExe</OutputType>
     <RootNamespace>PocketMesh</RootNamespace>
-    <AssemblyName>PocketMesh</AssemblyName>
+    <AssemblyName>MeshPDACE</AssemblyName>
     <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
     <PlatformFamilyName>PocketPC</PlatformFamilyName>
     <PlatformID>4118C335-430C-497f-BE48-11C3316B135E</PlatformID>
     <OSVersion>5.01</OSVersion>
     <NativePlatformName>Windows Mobile 5.0 Pocket PC SDK</NativePlatformName>
-    <DeployDirSuffix>PocketMesh</DeployDirSuffix>
+    <DeployDirSuffix>MeshPDACE</DeployDirSuffix>
     <TargetFrameworkIdentifier>.NETCompactFramework</TargetFrameworkIdentifier>
     <FileAlignment>512</FileAlignment>
     <ApplicationIcon>Assets\PocketMesh_icon_simple_32.ico</ApplicationIcon>

@@ -1,4 +1,4 @@
-# Firmware roadmap
+﻿# Firmware roadmap
 
 ## ESP bridge odpovednosti
 
@@ -41,7 +41,7 @@
 ### FW-4: PDA integrace
 
 - Test `COMx` z Windows Mobile terminalu.
-- Test PocketMesh serial transportu.
+- Test MeshPDA-CE serial transportu.
 - Suspend/resume test: PDA uspi, probudi, COM port se obnovi.
 - Dlouhodoby test spojeni a ztrat BLE signalu.
 
@@ -58,9 +58,9 @@ Rev. A muze mit konfiguraci pres debug konzoli:
 Pozdeji lze pridat jednoduchy AT-like prikazovy rezim na stejnem COM portu, ale
 az po stabilnim datovem rezimu.
 
-## Budouci PocketMesh vazba
+## Budouci MeshPDA-CE vazba
 
-PocketMesh ma pozdeji dostat novy transport:
+MeshPDA-CE ma pozdeji dostat novy transport:
 
 ```text
 CONNECT -> SERIAL/COM
@@ -99,4 +99,5 @@ Navrh pro debug konzoli ESP:
 - BLE MTU a notifikace mohou limitovat velikost a rychlost prenosu.
 - Pri ztrate BLE se nesmi zaseknout COM port na PDA.
 - ESP nesmi posilat debug text do produkcniho UART streamu, pokud ho pouziva
-  PocketMesh.
+  MeshPDA-CE.
+

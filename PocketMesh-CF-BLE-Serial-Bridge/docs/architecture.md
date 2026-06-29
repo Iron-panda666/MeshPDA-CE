@@ -1,20 +1,20 @@
-# Architektura adapteru
+﻿# Architektura adapteru
 
 ## Datova cesta
 
 ```text
-PocketMesh -> WinMobile SerialPort/COMx -> CF serial controller -> UART
+MeshPDA-CE -> WinMobile SerialPort/COMx -> CF serial controller -> UART
           -> ESP32 BLE bridge -> Meshtastic BLE -> Heltec V4
 ```
 
-PDA nesmi znat BLE. Z pohledu Windows Mobile i PocketMesh je adapter obycejny
+PDA nesmi znat BLE. Z pohledu Windows Mobile i MeshPDA-CE je adapter obycejny
 seriovy port.
 
 ## Vrstvy
 
 | Vrstva | Odpovednost | Poznamka |
 |---|---|---|
-| PocketMesh serial transport | otevreni `COMx`, cteni/zapis streamu | az budouci faze |
+| MeshPDA-CE serial transport | otevreni `COMx`, cteni/zapis streamu | az budouci faze |
 | Windows Mobile driver | enumerace CF I/O karty jako COM | nejvetsi riziko |
 | CF serial hardware | 16C550-kompatibilni registry, IRQ, FIFO | musi byt realny UART/controller |
 | ESP firmware | UART stream, BLE central, reconnect | oddelene od PDA |
@@ -30,7 +30,7 @@ reseni nebo jeho moderni nahrada.
 
 Plusy:
 - nejmensi riziko driveru;
-- rychle overeni PocketMesh serial transportu;
+- rychle overeni MeshPDA-CE serial transportu;
 - realne timingy a registry.
 
 Minusy:
@@ -74,3 +74,4 @@ Pro Rev. A nejprve overit realnou komercni CF serial kartu v hx4700. Pokud ji
 WM vidi jako `COMx`, opsat driver/registry a signalove chovani. Paralelne navrhnout
 PCB tak, aby unesla variantu CPLD + externi 16C550 UART. ESP cast drzet oddelene
 pres jumpery, aby slo samostatne testovat CF UART i BLE bridge.
+

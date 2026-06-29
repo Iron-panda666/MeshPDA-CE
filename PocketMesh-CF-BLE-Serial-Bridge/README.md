@@ -1,4 +1,4 @@
-# PocketMesh CF-BLE Serial Bridge
+﻿# MeshPDA-CE CF-BLE Serial Bridge
 
 Vyvojovy projekt pro adapter mezi HP iPAQ hx4700 / Windows Mobile a Heltec V4
 Meshtastic. PDA nema BLE, proto adapter vystavi PDA bezny seriovy port `COMx`
@@ -12,13 +12,13 @@ sbernici logickym analyzatorem.
 
 - PDA vidi adapter jako CF seriove zarizeni a aplikace otevre `COMx`.
 - BLE existuje jen mezi ESP32 a Heltec V4.
-- PocketMesh komunikuje pouze pres serial transport, ne pres BLE.
+- MeshPDA-CE komunikuje pouze pres serial transport, ne pres BLE.
 - Adapter bridgeuje Meshtastic serial/API ramecky mezi `COMx UART` a BLE GATT.
 - Hardware ma byt laditelny: externi napajeni, testpointy, reset, UART debug.
 
 ## Ne-cile Rev. A
 
-- Zadna zmena v aplikaci PocketMesh ted.
+- Zadna zmena v aplikaci MeshPDA-CE ted.
 - Zadna finalni mechanika ve velikosti CF karty.
 - Zadny predpoklad, ze CF slot muze byt jen drzak a napajeni. To nestaci.
 - Zadny vlastni Windows Mobile driver jako prvni volba, pokud pujde pouzit
@@ -67,7 +67,7 @@ flowchart LR
      UART stream;
    - zachova jednoduchy diagnosticky rezim pres USB-UART.
 
-5. **PocketMesh pozdeji**
+5. **MeshPDA-CE pozdeji**
    - pridat transport `CONNECT -> SERIAL/COM`;
    - UI vybere `COM1..COM9`, baudrate a reconnect;
    - zbytek Meshtastic codec vrstvy ma zustat stejny jako pro TCP, pokud ramec
@@ -91,7 +91,7 @@ flowchart LR
   ochrany, testpointy.
 - [docs/bom-draft.md](docs/bom-draft.md) - hruby BOM pro Rev. A.
 - [docs/firmware-roadmap.md](docs/firmware-roadmap.md) - firmware roadmap ESP
-  bridge a budouci PocketMesh vazba.
+  bridge a budouci MeshPDA-CE vazba.
 
 ## Hlavni rizika
 
@@ -112,3 +112,4 @@ flowchart LR
 4. Na breadboard/PCB overit 16C550-kompatibilni UART za CF I/O cykly.
 5. Samostatne overit ESP32 BLE spojeni s Heltec V4 a prenos testovacich dat.
 6. Teprve potom spojit CF UART a ESP bridge.
+

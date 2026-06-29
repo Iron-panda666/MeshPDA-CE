@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Drawing;
 using System.IO;
@@ -12,8 +12,8 @@ namespace PocketMesh
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "PocketMesh - Ver. 02-B23";
-        private const string AppChangeTitle = "Config readback + network scan + map datasets";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 02-B24";
+        private const string AppChangeTitle = "Rename from PocketMesh";
         private const string AppBuildDate = "2026-06-28";
         private const string AppLicense = "Open source";
         private readonly RadioClient radio = new RadioClient();
@@ -511,7 +511,7 @@ namespace PocketMesh
             }
             else if (easterEggStep == 8)
             {
-                line = "PocketMesh secret room";
+                line = "MeshPDA-CE secret room";
                 easterEggTimer.Interval = 1000;
             }
             else if (easterEggStep == 9)
@@ -1375,7 +1375,7 @@ namespace PocketMesh
             settingsPanel.Controls.Add(insertLabel);
             y += 22;
 
-            mapPath.Left = 8; mapPath.Top = y; mapPath.Width = 108; mapPath.Text = "\\Storage Card\\PocketMesh\\maps";
+            mapPath.Left = 8; mapPath.Top = y; mapPath.Width = 108; mapPath.Text = "\\Storage Card\\MeshPDA-CE\\maps";
             settingsPanel.Controls.Add(mapPath);
             Button browseMap = new Button();
             browseMap.Left = 122; browseMap.Top = y; browseMap.Width = 42; browseMap.Height = 26; browseMap.Text = "...";
@@ -1517,7 +1517,7 @@ namespace PocketMesh
             settingsPanel.Controls.Add(backupIntervalBox);
             y += 36;
 
-            backupPath.Left = 8; backupPath.Top = y; backupPath.Width = 108; backupPath.Text = "\\Storage Card\\PocketMesh\\backup";
+            backupPath.Left = 8; backupPath.Top = y; backupPath.Width = 108; backupPath.Text = "\\Storage Card\\MeshPDA-CE\\backup";
             settingsPanel.Controls.Add(backupPath);
             Button browseBackup = new Button();
             browseBackup.Left = 122; browseBackup.Top = y; browseBackup.Width = 42; browseBackup.Height = 26; browseBackup.Text = "...";
@@ -1565,7 +1565,7 @@ namespace PocketMesh
             settingsPanel.Controls.Add(sdLoggingEnabled);
             y += 28;
 
-            dataPath.Left = 8; dataPath.Top = y; dataPath.Width = 108; dataPath.Text = "\\Storage Card\\PocketMesh\\data";
+            dataPath.Left = 8; dataPath.Top = y; dataPath.Width = 108; dataPath.Text = "\\Storage Card\\MeshPDA-CE\\data";
             settingsPanel.Controls.Add(dataPath);
             Button browseData = new Button();
             browseData.Left = 122; browseData.Top = y; browseData.Width = 42; browseData.Height = 26; browseData.Text = "...";
@@ -2570,7 +2570,7 @@ namespace PocketMesh
         private void MapLocateClick(object sender, EventArgs e)
         {
             if (CenterMapOnLocalNode()) mapPanel.Invalidate();
-            else MessageBox.Show("Local node has no GPS position yet.", "PocketMesh");
+            else MessageBox.Show("Local node has no GPS position yet.", "MeshPDA-CE");
         }
 
         private void MapPanelMouseDown(object sender, MouseEventArgs e)
@@ -2791,10 +2791,10 @@ namespace PocketMesh
         {
             int port;
             try { port = int.Parse(portBox.Text.Trim()); }
-            catch { MessageBox.Show("Invalid TCP port.", "PocketMesh"); return; }
+            catch { MessageBox.Show("Invalid TCP port.", "MeshPDA-CE"); return; }
             if (port <= 0 || port > 65535)
             {
-                MessageBox.Show("TCP port must be 1-65535.", "PocketMesh");
+                MessageBox.Show("TCP port must be 1-65535.", "MeshPDA-CE");
                 return;
             }
             radio.Start(host.Text.Trim(), port);
@@ -2864,13 +2864,13 @@ namespace PocketMesh
                 string subnet = NormalizeSubnetPrefix(prefix.Text);
                 if (subnet.Length == 0)
                 {
-                    MessageBox.Show("Subnet must look like 192.168.1", "PocketMesh");
+                    MessageBox.Show("Subnet must look like 192.168.1", "MeshPDA-CE");
                     return;
                 }
                 int[] portValues = ParsePortList(ports.Text);
                 if (portValues.Length == 0)
                 {
-                    MessageBox.Show("Enter at least one TCP port.", "PocketMesh");
+                    MessageBox.Show("Enter at least one TCP port.", "MeshPDA-CE");
                     return;
                 }
                 scanStatus.Text = "Scanning " + subnet + ".x ...";
@@ -2879,7 +2879,7 @@ namespace PocketMesh
                 {
                     int found = ScanSubnet(subnet, portValues, results, scanStatus);
                     scanStatus.Text = found.ToString() + " device(s) found.";
-                    if (found == 0) MessageBox.Show("No TCP service found. Check WiFi, subnet and port.", "PocketMesh");
+                    if (found == 0) MessageBox.Show("No TCP service found. Check WiFi, subnet and port.", "MeshPDA-CE");
                 }
                 finally
                 {
@@ -2892,7 +2892,7 @@ namespace PocketMesh
                 ScanResultItem item = results.SelectedItem as ScanResultItem;
                 if (item == null)
                 {
-                    MessageBox.Show("Select a result first.", "PocketMesh");
+                    MessageBox.Show("Select a result first.", "MeshPDA-CE");
                     return;
                 }
                 host.Text = item.Host;
@@ -3058,7 +3058,7 @@ namespace PocketMesh
             expandedNodeRecord = null;
             nodeListScrollOffset = 0;
 
-            NodeInfo local = MakeDemoNode(0x12345678, "PocketMesh Praha", "PM", 50.0755, 14.4378, 9.5f, 0, 87, 3.92f);
+            NodeInfo local = MakeDemoNode(0x12345678, "MeshPDA-CE Praha", "PM", 50.0755, 14.4378, 9.5f, 0, 87, 3.92f);
             UpsertNode(local);
             localNodeInfo = local;
             localNode.Text = "Local node: " + local.NumberText + "  (DEMO)";
@@ -3178,7 +3178,7 @@ namespace PocketMesh
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
@@ -3757,7 +3757,7 @@ namespace PocketMesh
             if (record != null) selectedNodeRecord = record;
             if (selectedNodeRecord == null || selectedNodeRecord.Node == null)
             {
-                MessageBox.Show("Select a node first.", "PocketMesh");
+                MessageBox.Show("Select a node first.", "MeshPDA-CE");
                 return;
             }
             string text = nodeMsgInput.Text.Trim();
@@ -3773,7 +3773,7 @@ namespace PocketMesh
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
@@ -3783,7 +3783,7 @@ namespace PocketMesh
             if (record != null) selectedNodeRecord = record;
             if (selectedNodeRecord == null || selectedNodeRecord.Node == null)
             {
-                MessageBox.Show("Select a node first.", "PocketMesh");
+                MessageBox.Show("Select a node first.", "MeshPDA-CE");
                 return;
             }
             try
@@ -3796,7 +3796,7 @@ namespace PocketMesh
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
@@ -3806,12 +3806,12 @@ namespace PocketMesh
             if (record != null) selectedNodeRecord = record;
             if (selectedNodeRecord == null || selectedNodeRecord.Node == null)
             {
-                MessageBox.Show("Select a node first.", "PocketMesh");
+                MessageBox.Show("Select a node first.", "MeshPDA-CE");
                 return;
             }
             try
             {
-                string text = "PocketMesh test " + DateTime.Now.ToString("HH:mm:ss");
+                string text = "MeshPDA-CE test " + DateTime.Now.ToString("HH:mm:ss");
                 if (!demoMode) radio.SendText(selectedNodeRecord.Node.Number, text);
                 nodePingResult.Text = (demoMode ? "Demo test message " : "Test message sent ") + DateTime.Now.ToString("HH:mm:ss");
                 EnsurePrivateRoom(selectedNodeRecord.Node.Number, selectedNodeRecord.Node.DisplayName);
@@ -3820,7 +3820,7 @@ namespace PocketMesh
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
@@ -3834,7 +3834,7 @@ namespace PocketMesh
             NodeRecord record = GetSelectedNodeRecord();
             if (record == null || record.Node == null)
             {
-                MessageBox.Show("Select a node first.", "PocketMesh");
+                MessageBox.Show("Select a node first.", "MeshPDA-CE");
                 return;
             }
             ShowNodeDetails(record.Node);
@@ -3846,7 +3846,7 @@ namespace PocketMesh
             NodeRecord record = GetSelectedNodeRecord();
             if (record == null || record.Node == null)
             {
-                MessageBox.Show("Select a node first.", "PocketMesh");
+                MessageBox.Show("Select a node first.", "MeshPDA-CE");
                 return;
             }
             directChatNode = record.Node.Number;
@@ -3862,7 +3862,7 @@ namespace PocketMesh
             NodeRecord record = GetSelectedNodeRecord();
             if (record == null || record.Node == null)
             {
-                MessageBox.Show("Select a node first.", "PocketMesh");
+                MessageBox.Show("Select a node first.", "MeshPDA-CE");
                 return;
             }
             try
@@ -3875,7 +3875,7 @@ namespace PocketMesh
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
@@ -3884,12 +3884,12 @@ namespace PocketMesh
             NodeRecord record = GetSelectedNodeRecord();
             if (record == null || record.Node == null)
             {
-                MessageBox.Show("Select a node first.", "PocketMesh");
+                MessageBox.Show("Select a node first.", "MeshPDA-CE");
                 return;
             }
             try
             {
-                string text = "PocketMesh test " + DateTime.Now.ToString("HH:mm:ss");
+                string text = "MeshPDA-CE test " + DateTime.Now.ToString("HH:mm:ss");
                 if (!demoMode) radio.SendText(record.Node.Number, text);
                 EnsurePrivateRoom(record.Node.Number, record.Node.DisplayName);
                 AddChatLine("TEST -> " + record.Node.DisplayName + ": " + text, record.Node.Number, true);
@@ -3898,7 +3898,7 @@ namespace PocketMesh
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
@@ -4056,7 +4056,7 @@ namespace PocketMesh
         private string GetDataFolder()
         {
             string folder = dataPath.Text.Trim();
-            if (folder.Length == 0) folder = "\\Storage Card\\PocketMesh\\data";
+            if (folder.Length == 0) folder = "\\Storage Card\\MeshPDA-CE\\data";
             Directory.CreateDirectory(folder);
             return folder;
         }
@@ -4197,7 +4197,7 @@ namespace PocketMesh
 
         private void ClearNodesClick(object sender, EventArgs e)
         {
-            DialogResult result = MessageBox.Show("Clear all visible nodes from memory?", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            DialogResult result = MessageBox.Show("Clear all visible nodes from memory?", "MeshPDA-CE", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (result != DialogResult.Yes) return;
             nodeItemsByNumber.Clear();
             nodes.Items.Clear();
@@ -4217,11 +4217,11 @@ namespace PocketMesh
             try
             {
                 string file = ExportNodesCsv(false);
-                MessageBox.Show("Nodes exported:\r\n" + file, "PocketMesh");
+                MessageBox.Show("Nodes exported:\r\n" + file, "MeshPDA-CE");
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
@@ -4241,7 +4241,7 @@ namespace PocketMesh
             if (nodeItemsByNumber.Count == 0) throw new InvalidOperationException("No nodes to export.");
 
             string folder = backupPath.Text.Trim();
-            if (folder.Length == 0) folder = "\\Storage Card\\PocketMesh\\backup";
+            if (folder.Length == 0) folder = "\\Storage Card\\MeshPDA-CE\\backup";
             Directory.CreateDirectory(folder);
 
             string prefix = automatic ? "nodes-auto-" : "nodes-";
@@ -4299,7 +4299,7 @@ namespace PocketMesh
             if (selected.Length == 0) return;
             mapPath.Text = FindBestTileRoot(NormalizeTileRoot(selected));
             RefreshMapDatasetList();
-            MessageBox.Show("Map source set:\r\n" + mapPath.Text + "\r\n" + TestMapFolderText(mapPath.Text), "PocketMesh");
+            MessageBox.Show("Map source set:\r\n" + mapPath.Text + "\r\n" + TestMapFolderText(mapPath.Text), "MeshPDA-CE");
             mapPanel.Invalidate();
         }
 
@@ -4309,7 +4309,7 @@ namespace PocketMesh
             if (StartsWithIgnoreCase(folder, "file:\\")) folder = folder.Substring(6);
             mapPath.Text = FindBestTileRoot(folder);
             RefreshMapDatasetList();
-            MessageBox.Show("Map source set: " + mapPath.Text + "\r\n" + TestMapFolderText(mapPath.Text), "PocketMesh");
+            MessageBox.Show("Map source set: " + mapPath.Text + "\r\n" + TestMapFolderText(mapPath.Text), "MeshPDA-CE");
             mapPanel.Invalidate();
         }
 
@@ -4318,7 +4318,7 @@ namespace PocketMesh
             string selected = ShowFolderPicker("BACKUP FOLDER", backupPath.Text, false);
             if (selected.Length == 0) return;
             backupPath.Text = selected;
-            MessageBox.Show("Backup path set:\r\n" + backupPath.Text, "PocketMesh");
+            MessageBox.Show("Backup path set:\r\n" + backupPath.Text, "MeshPDA-CE");
         }
 
         private void UseExeBackupClick(object sender, EventArgs e)
@@ -4327,7 +4327,7 @@ namespace PocketMesh
             if (StartsWithIgnoreCase(folder, "file:\\")) folder = folder.Substring(6);
             backupPath.Text = folder;
             try { Directory.CreateDirectory(folder); } catch { }
-            MessageBox.Show("Backup path set: " + backupPath.Text, "PocketMesh");
+            MessageBox.Show("Backup path set: " + backupPath.Text, "MeshPDA-CE");
         }
 
         private void BrowseDataClick(object sender, EventArgs e)
@@ -4342,7 +4342,7 @@ namespace PocketMesh
         private void TestMapClick(object sender, EventArgs e)
         {
             RefreshMapDatasetList();
-            MessageBox.Show(TestMapFolderText(mapPath.Text), "PocketMesh");
+            MessageBox.Show(TestMapFolderText(mapPath.Text), "MeshPDA-CE");
         }
 
         private void MapDatasetChanged(object sender, EventArgs e)
@@ -4652,18 +4652,18 @@ namespace PocketMesh
             string shortName = nodeShortName.Text.Trim();
             if (longName.Length == 0)
             {
-                MessageBox.Show("Enter node name.", "PocketMesh");
+                MessageBox.Show("Enter node name.", "MeshPDA-CE");
                 return;
             }
             if (shortName.Length == 0) shortName = MakeShortName(longName);
             if (longName.Length > 24)
             {
-                MessageBox.Show("Long name must be max. 24 chars.", "PocketMesh");
+                MessageBox.Show("Long name must be max. 24 chars.", "MeshPDA-CE");
                 return;
             }
             if (shortName.Length > 4)
             {
-                MessageBox.Show("Short name must be max. 4 chars.", "PocketMesh");
+                MessageBox.Show("Short name must be max. 4 chars.", "MeshPDA-CE");
                 return;
             }
 
@@ -4673,7 +4673,7 @@ namespace PocketMesh
             OptionItem hops = maxHopsBox.SelectedItem as OptionItem;
             if (region == null || role == null || preset == null || hops == null) return;
 
-            DialogResult result = MessageBox.Show("Write settings to node? Radio may restart.", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            DialogResult result = MessageBox.Show("Write settings to node? Radio may restart.", "MeshPDA-CE", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (result != DialogResult.Yes) return;
 
             try
@@ -4682,12 +4682,12 @@ namespace PocketMesh
                 reconnectNoticeDismissed = false;
                 radio.ApplyNodeSettings(longName, shortName, role.Value, region.Value, preset.Value, hops.Value);
                 status.Text = "Settings sent: " + region.Text + " / " + role.Text + " / " + preset.Text + " / hops " + hops.Text;
-                ShowReconnectNotice("Settings sent. If radio reboots, PocketMesh will reconnect automatically.");
+                ShowReconnectNotice("Settings sent. If radio reboots, MeshPDA-CE will reconnect automatically.");
                 ShowPanel(devPanel);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
@@ -4701,7 +4701,7 @@ namespace PocketMesh
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
@@ -4719,14 +4719,14 @@ namespace PocketMesh
             {
                 if (!TryParseDouble(fixedLatitude.Text, out lat) || !TryParseDouble(fixedLongitude.Text, out lon))
                 {
-                    MessageBox.Show("Enter valid fixed latitude/longitude.", "PocketMesh");
+                    MessageBox.Show("Enter valid fixed latitude/longitude.", "MeshPDA-CE");
                     return;
                 }
                 try { alt = int.Parse(fixedAltitude.Text.Trim()); }
                 catch { alt = 0; }
             }
 
-            DialogResult result = MessageBox.Show("Write position settings to node?", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            DialogResult result = MessageBox.Show("Write position settings to node?", "MeshPDA-CE", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (result != DialogResult.Yes) return;
 
             try
@@ -4737,12 +4737,12 @@ namespace PocketMesh
                 int broadcastSecs = sharePositionToMesh.Checked ? interval.Value : 0;
                 radio.ApplyPositionSettings(broadcastSecs, smartPositionEnabled.Checked, fixedMode, gpsMode, fixedMode, lat, lon, alt);
                 status.Text = "Position settings sent";
-                ShowReconnectNotice("Position settings sent. If radio restarts, PocketMesh will reconnect.");
+                ShowReconnectNotice("Position settings sent. If radio restarts, MeshPDA-CE will reconnect.");
                 ShowPanel(devPanel);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
@@ -4766,25 +4766,25 @@ namespace PocketMesh
 
         private void RemoteRebootClick(object sender, EventArgs e)
         {
-            DialogResult result = MessageBox.Show("Reboot connected Meshtastic radio?", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            DialogResult result = MessageBox.Show("Reboot connected Meshtastic radio?", "MeshPDA-CE", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (result != DialogResult.Yes) return;
             try
             {
                 expectingRadioRestart = true;
                 reconnectNoticeDismissed = false;
                 radio.RebootRadio(2);
-                ShowReconnectNotice("Reboot command sent. PocketMesh will reconnect automatically.");
+                ShowReconnectNotice("Reboot command sent. MeshPDA-CE will reconnect automatically.");
                 ShowPanel(devPanel);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
         private void RemoteShutdownClick(object sender, EventArgs e)
         {
-            DialogResult result = MessageBox.Show("Shutdown connected Meshtastic radio? You may need physical power to turn it on again.", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            DialogResult result = MessageBox.Show("Shutdown connected Meshtastic radio? You may need physical power to turn it on again.", "MeshPDA-CE", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (result != DialogResult.Yes) return;
             try
             {
@@ -4796,13 +4796,13 @@ namespace PocketMesh
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
         private void RemoteFactoryResetClick(object sender, EventArgs e)
         {
-            DialogResult result = MessageBox.Show("Factory reset radio config? This can erase Meshtastic settings.", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation, MessageBoxDefaultButton.Button2);
+            DialogResult result = MessageBox.Show("Factory reset radio config? This can erase Meshtastic settings.", "MeshPDA-CE", MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation, MessageBoxDefaultButton.Button2);
             if (result != DialogResult.Yes) return;
             if (!AskFactoryResetChecksum()) return;
 
@@ -4816,7 +4816,7 @@ namespace PocketMesh
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "PocketMesh");
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
 
@@ -4849,7 +4849,7 @@ namespace PocketMesh
 
             DialogResult result = prompt.ShowDialog();
             bool accepted = result == DialogResult.OK && answer.Text.Trim() == "2";
-            if (!accepted && result == DialogResult.OK) MessageBox.Show("Wrong answer. Factory reset cancelled.", "PocketMesh");
+            if (!accepted && result == DialogResult.OK) MessageBox.Show("Wrong answer. Factory reset cancelled.", "MeshPDA-CE");
             prompt.Dispose();
             return accepted;
         }
@@ -4994,7 +4994,7 @@ namespace PocketMesh
 
         private void ExitClick(object sender, EventArgs e)
         {
-            DialogResult result = MessageBox.Show("Exit PocketMesh?", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            DialogResult result = MessageBox.Show("Exit MeshPDA-CE?", "MeshPDA-CE", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (result != DialogResult.Yes) return;
 
             shuttingDown = true;
@@ -5541,3 +5541,4 @@ namespace PocketMesh
         }
     }
 }
+

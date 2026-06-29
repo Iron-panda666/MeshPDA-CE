@@ -1,16 +1,17 @@
-# Release packages
+﻿# Release packages
 
-This folder contains downloadable PocketMesh ZIP packages for convenient PDA transfer.
+This folder contains downloadable MeshPDA-CE ZIP packages for convenient PDA transfer.
 
 The ZIP packages are intentionally separate from normal source/build output folders.
 
 Current package:
 
-- `PocketMesh-Ver-02-B23-ConfigScanMaps.zip`
+- `MeshPDA-CE-Ver-02-B24-Rename.zip`
 
 Contents:
 
-- `PocketMesh.exe`
+- `MeshPDACE.exe`
 - `Assets/`
 
-Copy the extracted folder to the PDA or SD card and run `PocketMesh.exe`.
+Copy the extracted folder to the PDA or SD card and run `MeshPDACE.exe`.
+
