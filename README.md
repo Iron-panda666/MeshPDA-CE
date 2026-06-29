@@ -27,6 +27,7 @@ In short: the UI and memory budget are optimized with hx4700-class hardware in m
 
 - `MeshPDA-CE/` - .NET Compact Framework 3.5 application source.
 - `MeshPDA-CE-CF-BLE-Serial-Bridge/` - concept notes for a future CF/BLE serial bridge adapter.
+- `docs/screenshots/` - UI screenshots and device-size reference images.
 - `NAVRH.md` - early project notes.
 
 ## Build notes
