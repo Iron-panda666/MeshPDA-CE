@@ -10,6 +10,19 @@ Current target:
 - Offline raster map tiles from SD card.
 - Chat, node list, telemetry, map view, device/status/settings screens.
 
+## Hardware / Wi-Fi notes
+
+PocketMesh is currently developed for Windows Mobile PDA devices that can connect to the same network as the Meshtastic node, preferably with WPA2-capable Wi-Fi hardware.
+
+The HP iPAQ hx4700 is used as an important low-RAM optimization target because it has only 64 MB RAM. However, the original hx4700 Wi-Fi hardware is legacy 802.11b and should not be expected to support modern WPA2 networks reliably. For hx4700 testing, use one of these options:
+
+- compatible/open isolated 2.4 GHz test network,
+- external/CF Wi-Fi hardware with suitable Windows Mobile drivers,
+- future serial/COM bridge transport,
+- another Windows Mobile PDA with WPA2-capable Wi-Fi.
+
+In short: the UI and memory budget are optimized with hx4700-class hardware in mind, but direct Wi-Fi testing is currently better suited to PDA hardware with WPA2 support.
+
 ## Repository layout
 
 - `PocketMesh/` - .NET Compact Framework 3.5 application source.
