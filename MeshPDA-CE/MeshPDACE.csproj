@@ -3,7 +3,7 @@
     <ProjectTypeGuids>{4D628B5B-2FBC-4AA6-8C16-197242AEB884};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <ProjectGuid>{D6390F92-6C17-4E75-AF87-3CDE25C44031}</ProjectGuid>
     <OutputType>WinExe</OutputType>
-    <RootNamespace>PocketMesh</RootNamespace>
+    <RootNamespace>MeshPDACE</RootNamespace>
     <AssemblyName>MeshPDACE</AssemblyName>
     <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
     <PlatformFamilyName>PocketPC</PlatformFamilyName>
@@ -13,7 +13,7 @@
     <DeployDirSuffix>MeshPDACE</DeployDirSuffix>
     <TargetFrameworkIdentifier>.NETCompactFramework</TargetFrameworkIdentifier>
     <FileAlignment>512</FileAlignment>
-    <ApplicationIcon>Assets\PocketMesh_icon_simple_32.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\MeshPDACE_icon_simple_32.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
     <DebugSymbols>true</DebugSymbols>
@@ -45,13 +45,13 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Assets\PocketMesh_icon_simple_32.ico">
+    <Content Include="Assets\MeshPDACE_icon_simple_32.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Assets\PocketMesh_icon_simple_32.png" />
-    <Content Include="Assets\PocketMesh_icon_simple_48.png" />
-    <Content Include="Assets\PocketMesh_icon_simple_64.png" />
-    <Content Include="Assets\PocketMesh_icon_simple_mesh.svg" />
+    <Content Include="Assets\MeshPDACE_icon_simple_32.png" />
+    <Content Include="Assets\MeshPDACE_icon_simple_48.png" />
+    <Content Include="Assets\MeshPDACE_icon_simple_64.png" />
+    <Content Include="Assets\MeshPDACE_icon_simple_mesh.svg" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CompactFramework.CSharp.targets" />
 </Project>

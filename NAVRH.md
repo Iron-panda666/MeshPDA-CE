@@ -1,4 +1,4 @@
-# PocketMesh pro HP iPAQ hx4700
+# MeshPDA-CE pro HP iPAQ hx4700
 
 ## Cíl
 

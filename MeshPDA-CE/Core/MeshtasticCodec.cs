@@ -3,7 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Text;
 
-namespace PocketMesh.Core
+namespace MeshPDACE.Core
 {
     internal enum FromRadioKind { Unknown, MyInfo, Node, Channel, Config, ConfigComplete, Telemetry, TextMessage }
 

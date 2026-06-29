@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
 
-namespace PocketMesh
+namespace MeshPDACE
 {
     public sealed class NodeInfo
     {

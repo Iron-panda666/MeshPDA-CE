@@ -1,6 +1,6 @@
-# PocketMesh / Windows Mobile build outputs
-PocketMesh/bin/
-PocketMesh/obj/
+# MeshPDA-CE / Windows Mobile build outputs
+MeshPDA-CE/bin/
+MeshPDA-CE/obj/
 *.exe
 *.dll
 *.pdb

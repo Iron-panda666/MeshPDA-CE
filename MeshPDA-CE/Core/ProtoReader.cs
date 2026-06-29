@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Text;
 
-namespace PocketMesh.Core
+namespace MeshPDACE.Core
 {
     internal sealed class ProtoReader
     {

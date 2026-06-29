@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Net.Sockets;
 
-namespace PocketMesh.Core
+namespace MeshPDACE.Core
 {
     internal sealed class TcpTransport
     {

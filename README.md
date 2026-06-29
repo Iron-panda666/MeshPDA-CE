@@ -25,15 +25,15 @@ In short: the UI and memory budget are optimized with hx4700-class hardware in m
 
 ## Repository layout
 
-- `PocketMesh/` - .NET Compact Framework 3.5 application source. The folder name is kept for historical compatibility; the public application name is now MeshPDA-CE.
-- `PocketMesh-CF-BLE-Serial-Bridge/` - concept notes for a future CF/BLE serial bridge adapter.
+- `MeshPDA-CE/` - .NET Compact Framework 3.5 application source.
+- `MeshPDA-CE-CF-BLE-Serial-Bridge/` - concept notes for a future CF/BLE serial bridge adapter.
 - `NAVRH.md` - early project notes.
 
 ## Build notes
 
 The application targets .NET Compact Framework 3.5 / Windows Mobile.
 
-Known build output folders such as `PocketMesh/bin/` and `PocketMesh/obj/` are intentionally ignored by Git.
+Known build output folders such as `MeshPDA-CE/bin/` and `MeshPDA-CE/obj/` are intentionally ignored by Git.
 
 Offline maps are also ignored because they can be very large. Put maps on the PDA/SD card manually, for example:
 

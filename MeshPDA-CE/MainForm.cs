@@ -6,14 +6,14 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using PocketMesh.Core;
+using MeshPDACE.Core;
 
-namespace PocketMesh
+namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 02-B24";
-        private const string AppChangeTitle = "Rename from PocketMesh";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 02-B25";
+        private const string AppChangeTitle = "Folder rename cleanup";
         private const string AppBuildDate = "2026-06-28";
         private const string AppLicense = "Open source";
         private readonly RadioClient radio = new RadioClient();
@@ -2088,8 +2088,8 @@ namespace PocketMesh
             try
             {
                 string appFolder = GetAppFolder();
-                string iconFile = Path.Combine(appFolder, "PocketMesh_icon_simple_32.ico");
-                if (!File.Exists(iconFile)) iconFile = Path.Combine(Path.Combine(appFolder, "Assets"), "PocketMesh_icon_simple_32.ico");
+                string iconFile = Path.Combine(appFolder, "MeshPDACE_icon_simple_32.ico");
+                if (!File.Exists(iconFile)) iconFile = Path.Combine(Path.Combine(appFolder, "Assets"), "MeshPDACE_icon_simple_32.ico");
                 if (File.Exists(iconFile))
                 {
                     FileStream stream = new FileStream(iconFile, FileMode.Open, FileAccess.Read);

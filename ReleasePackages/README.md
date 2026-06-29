@@ -6,7 +6,7 @@ The ZIP packages are intentionally separate from normal source/build output fold
 
 Current package:
 
-- `MeshPDA-CE-Ver-02-B24-Rename.zip`
+- `MeshPDA-CE-Ver-02-B25-FolderRename.zip`
 
 Contents:
 
