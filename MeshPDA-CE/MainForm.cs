@@ -197,6 +197,7 @@ namespace MeshPDACE
         private DateTime lastChannelStatsLog = DateTime.MinValue;
         private DateTime autoReplyUntil = DateTime.MinValue;
         private const int TileSize = 256;
+        private const int MapTileCacheLimit = 18;
         private int mapZoom = 12;
         private double mapCenterLat = 50.0755;
         private double mapCenterLon = 14.4378;
@@ -204,6 +205,9 @@ namespace MeshPDACE
         private Point mapDragStart;
         private double mapDragStartPixelX;
         private double mapDragStartPixelY;
+        private readonly Hashtable mapTileCache = new Hashtable();
+        private readonly ArrayList mapTileCacheOrder = new ArrayList();
+        private string mapTileCacheRoot = "";
         private readonly Hashtable menuButtonsByPanel = new Hashtable();
         private Color uiBg = Color.FromArgb(13, 17, 23);
         private Color uiPanel = Color.FromArgb(22, 27, 34);
@@ -285,6 +289,13 @@ namespace MeshPDACE
             public readonly string Path;
             public MapDatasetItem(string text, string path) { Text = text; Path = path; }
             public override string ToString() { return Text; }
+        }
+
+        private sealed class MapTileCacheItem
+        {
+            public readonly string File;
+            public readonly Bitmap Bitmap;
+            public MapTileCacheItem(string file, Bitmap bitmap) { File = file; Bitmap = bitmap; }
         }
 
         private sealed class ScanResultItem
@@ -2728,7 +2739,7 @@ namespace MeshPDACE
                 "- MeshCore read-only sync foundation\r\n" +
                 "- Contacts/Rooms planning controls\r\n" +
                 "- MeshCore auto-reply hidden from normal UI\r\n" +
-                "- A11 proxy start UX retained";
+                "- Map tile LRU cache retained";
 
             infoHardware.Text = "Device:\r\n" +
                 "OS: " + SafeText(GetOsText()) + "\r\n" +
@@ -3915,6 +3926,7 @@ namespace MeshPDACE
                 return;
             }
 
+            EnsureMapTileCacheRoot();
             double centerX = LonToPixelX(mapCenterLon, mapZoom);
             double centerY = LatToPixelY(mapCenterLat, mapZoom);
             double topLeftX = centerX - rect.Width / 2.0;
@@ -4044,19 +4056,89 @@ namespace MeshPDACE
             {
                 try
                 {
-                    using (Bitmap bitmap = new Bitmap(file))
-                    {
-                        graphics.DrawImage(bitmap, drawX, drawY);
-                    }
+                    Bitmap bitmap = GetCachedMapTile(file);
+                    graphics.DrawImage(bitmap, drawX, drawY);
                     return;
                 }
-                catch { }
+                catch
+                {
+                    RemoveCachedMapTile(file);
+                }
             }
 
             Rectangle box = new Rectangle(drawX, drawY, TileSize, TileSize);
             graphics.FillRectangle(new SolidBrush(uiBg), box);
             graphics.DrawRectangle(new Pen(uiBorder), box);
             graphics.DrawString("no tile\r\n" + mapZoom.ToString() + "/" + x.ToString() + "/" + y.ToString(), uiFont, new SolidBrush(uiMuted), drawX + 6, drawY + 6);
+        }
+
+        private Bitmap GetCachedMapTile(string file)
+        {
+            MapTileCacheItem cached = mapTileCache[file] as MapTileCacheItem;
+            if (cached != null)
+            {
+                TouchCachedMapTile(file);
+                return cached.Bitmap;
+            }
+
+            Bitmap bitmap = new Bitmap(file);
+            mapTileCache[file] = new MapTileCacheItem(file, bitmap);
+            TouchCachedMapTile(file);
+            TrimMapTileCache();
+            return bitmap;
+        }
+
+        private void TouchCachedMapTile(string file)
+        {
+            mapTileCacheOrder.Remove(file);
+            mapTileCacheOrder.Add(file);
+        }
+
+        private void TrimMapTileCache()
+        {
+            while (mapTileCacheOrder.Count > MapTileCacheLimit)
+            {
+                string oldest = mapTileCacheOrder[0] as string;
+                mapTileCacheOrder.RemoveAt(0);
+                if (oldest == null) continue;
+                DisposeCachedMapTile(oldest);
+            }
+        }
+
+        private void RemoveCachedMapTile(string file)
+        {
+            mapTileCacheOrder.Remove(file);
+            DisposeCachedMapTile(file);
+        }
+
+        private void DisposeCachedMapTile(string file)
+        {
+            MapTileCacheItem cached = mapTileCache[file] as MapTileCacheItem;
+            if (cached == null) return;
+            mapTileCache.Remove(file);
+            try { cached.Bitmap.Dispose(); } catch { }
+        }
+
+        private void ClearMapTileCache()
+        {
+            ArrayList keys = new ArrayList();
+            foreach (object key in mapTileCache.Keys) keys.Add(key);
+            int i;
+            for (i = 0; i < keys.Count; i++)
+            {
+                string file = keys[i] as string;
+                if (file != null) DisposeCachedMapTile(file);
+            }
+            mapTileCache.Clear();
+            mapTileCacheOrder.Clear();
+        }
+
+        private void EnsureMapTileCacheRoot()
+        {
+            string root = mapPath.Text == null ? "" : mapPath.Text.Trim();
+            if (string.Compare(mapTileCacheRoot, root, true) == 0) return;
+            ClearMapTileCache();
+            mapTileCacheRoot = root;
         }
 
         private string FindTileFile(int zoom, int x, int y)
@@ -6015,6 +6097,8 @@ namespace MeshPDACE
             if (selected.Length == 0) return;
             mapPath.Text = FindBestTileRoot(NormalizeTileRoot(selected));
             ResetMapTileCheck();
+            ClearMapTileCache();
+            mapTileCacheRoot = mapPath.Text == null ? "" : mapPath.Text.Trim();
             RefreshMapDatasetList();
             MessageBox.Show("Map source set:\r\n" + mapPath.Text + "\r\n" + TestMapFolderText(mapPath.Text), "MeshPDA-CE");
             mapPanel.Invalidate();
@@ -6026,6 +6110,8 @@ namespace MeshPDACE
             if (StartsWithIgnoreCase(folder, "file:\\")) folder = folder.Substring(6);
             mapPath.Text = FindBestTileRoot(folder);
             ResetMapTileCheck();
+            ClearMapTileCache();
+            mapTileCacheRoot = mapPath.Text == null ? "" : mapPath.Text.Trim();
             RefreshMapDatasetList();
             MessageBox.Show("Map source set: " + mapPath.Text + "\r\n" + TestMapFolderText(mapPath.Text), "MeshPDA-CE");
             mapPanel.Invalidate();
@@ -6070,6 +6156,8 @@ namespace MeshPDACE
             if (item == null || item.Path == null || item.Path.Length == 0) return;
             mapPath.Text = item.Path;
             ResetMapTileCheck();
+            ClearMapTileCache();
+            mapTileCacheRoot = mapPath.Text == null ? "" : mapPath.Text.Trim();
             mapPanel.Invalidate();
         }
 
@@ -7169,6 +7257,7 @@ namespace MeshPDACE
         protected override void OnClosed(EventArgs e)
         {
             RestoreScreenMode();
+            ClearMapTileCache();
             radio.Stop();
             if (protocolGuideImage != null)
             {

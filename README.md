@@ -104,6 +104,8 @@ The MAP screen uses a compact legend:
 - gray - old/uncertain contact,
 - red/orange - bad signal or stale position.
 
+Offline raster tiles are loaded through a small in-memory LRU cache so repeated map redraws avoid reopening the same tile files from SD/CF storage.
+
 ## Build and compatibility target
 
 MeshPDA-CE is now developed and built against the **Windows Mobile 6 Professional SDK** with **.NET Compact Framework 3.5**.
