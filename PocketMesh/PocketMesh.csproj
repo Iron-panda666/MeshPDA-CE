@@ -1,0 +1,57 @@
+<Project ToolsVersion="3.5" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectTypeGuids>{4D628B5B-2FBC-4AA6-8C16-197242AEB884};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+    <ProjectGuid>{D6390F92-6C17-4E75-AF87-3CDE25C44031}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>PocketMesh</RootNamespace>
+    <AssemblyName>PocketMesh</AssemblyName>
+    <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
+    <PlatformFamilyName>PocketPC</PlatformFamilyName>
+    <PlatformID>4118C335-430C-497f-BE48-11C3316B135E</PlatformID>
+    <OSVersion>5.01</OSVersion>
+    <NativePlatformName>Windows Mobile 5.0 Pocket PC SDK</NativePlatformName>
+    <DeployDirSuffix>PocketMesh</DeployDirSuffix>
+    <TargetFrameworkIdentifier>.NETCompactFramework</TargetFrameworkIdentifier>
+    <FileAlignment>512</FileAlignment>
+    <ApplicationIcon>Assets\PocketMesh_icon_simple_32.ico</ApplicationIcon>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Core\MeshtasticCodec.cs" />
+    <Compile Include="Core\ProtoReader.cs" />
+    <Compile Include="Core\RadioClient.cs" />
+    <Compile Include="Core\TcpTransport.cs" />
+    <Compile Include="MainForm.cs" />
+    <Compile Include="Models.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Assets\PocketMesh_icon_simple_32.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets\PocketMesh_icon_simple_32.png" />
+    <Content Include="Assets\PocketMesh_icon_simple_48.png" />
+    <Content Include="Assets\PocketMesh_icon_simple_64.png" />
+    <Content Include="Assets\PocketMesh_icon_simple_mesh.svg" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CompactFramework.CSharp.targets" />
+</Project>

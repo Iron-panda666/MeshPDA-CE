@@ -1,0 +1,30 @@
+# PocketMesh / Windows Mobile build outputs
+PocketMesh/bin/
+PocketMesh/obj/
+*.exe
+*.dll
+*.pdb
+*.cache
+*.suo
+*.user
+*.ncb
+*.aps
+
+# Large/offline runtime data
+maps/
+**/maps/
+**/backup/
+**/data/
+*.mbtiles
+*.pbf
+
+# Local temporary and Codex workspace state
+tmp/
+.agents/
+.codex/
+
+# OS/editor noise
+Thumbs.db
+Desktop.ini
+.vs/
+.vscode/

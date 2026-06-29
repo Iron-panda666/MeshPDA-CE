@@ -1,0 +1,753 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Text;
+
+namespace PocketMesh.Core
+{
+    internal enum FromRadioKind { Unknown, MyInfo, Node, Channel, Config, ConfigComplete, Telemetry, TextMessage }
+
+    internal sealed class FromRadioItem
+    {
+        public FromRadioKind Kind;
+        public uint Number;
+        public uint ExpectedNodeCount;
+        public uint ToNode;
+        public int ChannelIndex;
+        public bool HasChannelIndex;
+        public NodeInfo Node;
+        public ChannelInfo Channel;
+        public RadioConfigInfo Config;
+        public TelemetryInfo Telemetry;
+        public string Text;
+        public bool HasRssi;
+        public int Rssi;
+        public bool HasSnr;
+        public float Snr;
+    }
+
+    internal static class MeshtasticCodec
+    {
+        public static byte[] EncodeWantConfig(uint nonce)
+        {
+            MemoryStream stream = new MemoryStream(8);
+            WriteVarint(stream, (3u << 3) | 0u);
+            WriteVarint(stream, nonce);
+            return stream.ToArray();
+        }
+
+        public static byte[] EncodeBeginEditSettings(uint toNode, uint packetId)
+        {
+            MemoryStream admin = new MemoryStream(8);
+            WriteBool(admin, 64, true);
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeCommitEditSettings(uint toNode, uint packetId)
+        {
+            MemoryStream admin = new MemoryStream(8);
+            WriteBool(admin, 65, true);
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeSetOwner(uint toNode, uint packetId, string longName, string shortName)
+        {
+            MemoryStream user = new MemoryStream(64);
+            WriteString(user, 1, "!" + toNode.ToString("x8"));
+            WriteString(user, 2, longName == null ? "" : longName);
+            WriteString(user, 3, shortName == null ? "" : shortName);
+
+            MemoryStream admin = new MemoryStream(80);
+            WriteBytes(admin, 32, user.ToArray());
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeSetDeviceRole(uint toNode, uint packetId, int role)
+        {
+            MemoryStream device = new MemoryStream(8);
+            WriteVarintField(device, 1, (uint)role);
+
+            MemoryStream config = new MemoryStream(16);
+            WriteBytes(config, 1, device.ToArray());
+
+            MemoryStream admin = new MemoryStream(24);
+            WriteBytes(admin, 34, config.ToArray());
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeSetLoraRegion(uint toNode, uint packetId, int region)
+        {
+            MemoryStream lora = new MemoryStream(8);
+            WriteVarintField(lora, 7, (uint)region);
+
+            MemoryStream config = new MemoryStream(16);
+            WriteBytes(config, 6, lora.ToArray());
+
+            MemoryStream admin = new MemoryStream(24);
+            WriteBytes(admin, 34, config.ToArray());
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeSetLoraModemPreset(uint toNode, uint packetId, int modemPreset)
+        {
+            MemoryStream lora = new MemoryStream(12);
+            WriteBool(lora, 1, true); // LoraConfig.use_preset
+            WriteVarintField(lora, 2, (uint)modemPreset); // LoraConfig.modem_preset
+
+            MemoryStream config = new MemoryStream(20);
+            WriteBytes(config, 6, lora.ToArray());
+
+            MemoryStream admin = new MemoryStream(28);
+            WriteBytes(admin, 34, config.ToArray());
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeSetLoraHopLimit(uint toNode, uint packetId, int hopLimit)
+        {
+            if (hopLimit < 1) hopLimit = 1;
+            if (hopLimit > 7) hopLimit = 7;
+            MemoryStream lora = new MemoryStream(8);
+            WriteVarintField(lora, 8, (uint)hopLimit); // LoraConfig.hop_limit
+
+            MemoryStream config = new MemoryStream(16);
+            WriteBytes(config, 6, lora.ToArray());
+
+            MemoryStream admin = new MemoryStream(24);
+            WriteBytes(admin, 34, config.ToArray());
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeSetPositionConfig(uint toNode, uint packetId, int broadcastSecs, bool smartEnabled, bool fixedPosition, int gpsMode)
+        {
+            MemoryStream position = new MemoryStream(24);
+            WriteVarintField(position, 1, (uint)broadcastSecs); // PositionConfig.position_broadcast_secs
+            WriteBool(position, 2, smartEnabled); // PositionConfig.position_broadcast_smart_enabled
+            WriteBool(position, 3, fixedPosition); // PositionConfig.fixed_position
+            WriteVarintField(position, 13, (uint)gpsMode); // PositionConfig.gps_mode
+
+            MemoryStream config = new MemoryStream(32);
+            WriteBytes(config, 2, position.ToArray()); // Config.position
+
+            MemoryStream admin = new MemoryStream(40);
+            WriteBytes(admin, 34, config.ToArray());
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeSetFixedPosition(uint toNode, uint packetId, double lat, double lon, int alt)
+        {
+            MemoryStream position = new MemoryStream(32);
+            int latI = (int)Math.Round(lat * 10000000.0);
+            int lonI = (int)Math.Round(lon * 10000000.0);
+            WriteFixed32(position, 1, unchecked((uint)latI)); // Position.latitude_i
+            WriteFixed32(position, 2, unchecked((uint)lonI)); // Position.longitude_i
+            WriteVarintField(position, 3, unchecked((uint)alt)); // Position.altitude
+            uint epoch = (uint)DateTime.UtcNow.Subtract(new DateTime(1970, 1, 1)).TotalSeconds;
+            WriteFixed32(position, 4, epoch); // Position.time
+            WriteVarintField(position, 5, 1); // LOC_MANUAL
+            WriteVarintField(position, 6, 1); // ALT_MANUAL
+
+            MemoryStream admin = new MemoryStream(48);
+            WriteBytes(admin, 41, position.ToArray()); // AdminMessage.set_fixed_position
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeRemoveFixedPosition(uint toNode, uint packetId)
+        {
+            MemoryStream admin = new MemoryStream(8);
+            WriteBool(admin, 42, true); // AdminMessage.remove_fixed_position
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeTextMessage(uint toNode, uint packetId, string text)
+        {
+            byte[] payload = Encoding.UTF8.GetBytes(text == null ? "" : text);
+            return EncodeDataPacket(toNode, packetId, 1, payload, false); // PortNum.TEXT_MESSAGE_APP
+        }
+
+        public static byte[] EncodePing(uint toNode, uint packetId)
+        {
+            byte[] payload = Encoding.ASCII.GetBytes("ping");
+            return EncodeDataPacket(toNode, packetId, 32, payload, true); // PortNum.REPLY_APP
+        }
+
+        public static byte[] EncodeReboot(uint toNode, uint packetId, int seconds)
+        {
+            MemoryStream admin = new MemoryStream(8);
+            WriteVarintField(admin, 97, (uint)seconds); // AdminMessage.reboot_seconds
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeShutdown(uint toNode, uint packetId, int seconds)
+        {
+            MemoryStream admin = new MemoryStream(8);
+            WriteVarintField(admin, 98, (uint)seconds); // AdminMessage.shutdown_seconds
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeFactoryResetConfig(uint toNode, uint packetId, int seconds)
+        {
+            MemoryStream admin = new MemoryStream(8);
+            WriteVarintField(admin, 99, (uint)seconds); // AdminMessage.factory_reset_config
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static FromRadioItem DecodeFromRadio(byte[] payload)
+        {
+            ProtoReader reader = new ProtoReader(payload);
+            FromRadioItem result = new FromRadioItem();
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 2 && wire == 2) return ParseMeshPacket(reader.ReadMessage());
+                if (field == 3 && wire == 2) return ParseMyInfo(reader.ReadMessage());
+                if (field == 4 && wire == 2)
+                {
+                    result.Kind = FromRadioKind.Node;
+                    result.Node = ParseNode(reader.ReadMessage());
+                    return result;
+                }
+                if (field == 5 && wire == 2)
+                {
+                    result.Kind = FromRadioKind.Config;
+                    result.Config = ParseConfig(reader.ReadMessage());
+                    return result;
+                }
+                if (field == 7 && wire == 0)
+                {
+                    result.Kind = FromRadioKind.ConfigComplete;
+                    result.Number = (uint)reader.ReadVarint();
+                    return result;
+                }
+                if (field == 10 && wire == 2)
+                {
+                    result.Kind = FromRadioKind.Channel;
+                    result.Channel = ParseChannel(reader.ReadMessage());
+                    return result;
+                }
+                reader.Skip(wire);
+            }
+            return result;
+        }
+
+        private static RadioConfigInfo ParseConfig(ProtoReader reader)
+        {
+            RadioConfigInfo config = new RadioConfigInfo();
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 2) ParseDeviceConfig(reader.ReadMessage(), config);
+                else if (field == 2 && wire == 2) ParsePositionConfig(reader.ReadMessage(), config);
+                else if (field == 6 && wire == 2) ParseLoraConfig(reader.ReadMessage(), config);
+                else reader.Skip(wire);
+            }
+            return config;
+        }
+
+        private static void ParseDeviceConfig(ProtoReader reader, RadioConfigInfo config)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0)
+                {
+                    config.Role = (int)reader.ReadVarint();
+                    config.HasRole = true;
+                }
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParsePositionConfig(ProtoReader reader, RadioConfigInfo config)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0)
+                {
+                    config.PositionBroadcastSecs = (int)reader.ReadVarint();
+                    config.HasPositionBroadcastSecs = true;
+                }
+                else if (field == 2 && wire == 0)
+                {
+                    config.SmartPosition = reader.ReadVarint() != 0;
+                    config.HasSmartPosition = true;
+                }
+                else if (field == 3 && wire == 0)
+                {
+                    config.FixedPosition = reader.ReadVarint() != 0;
+                    config.HasFixedPosition = true;
+                }
+                else if (field == 13 && wire == 0)
+                {
+                    config.GpsMode = (int)reader.ReadVarint();
+                    config.HasGpsMode = true;
+                }
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParseLoraConfig(ProtoReader reader, RadioConfigInfo config)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 2 && wire == 0)
+                {
+                    config.ModemPreset = (int)reader.ReadVarint();
+                    config.HasModemPreset = true;
+                }
+                else if (field == 7 && wire == 0)
+                {
+                    config.Region = (int)reader.ReadVarint();
+                    config.HasRegion = true;
+                }
+                else if (field == 8 && wire == 0)
+                {
+                    config.HopLimit = (int)reader.ReadVarint();
+                    config.HasHopLimit = true;
+                }
+                else reader.Skip(wire);
+            }
+        }
+
+        private static FromRadioItem ParseMeshPacket(ProtoReader reader)
+        {
+            FromRadioItem result = new FromRadioItem();
+            uint from = 0;
+            uint to = 0;
+            PacketData packetData = null;
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 5) from = reader.ReadFixed32();
+                else if (field == 2 && wire == 5) to = reader.ReadFixed32();
+                else if (field == 3 && wire == 0) { result.ChannelIndex = (int)reader.ReadVarint(); result.HasChannelIndex = true; }
+                else if (field == 4 && wire == 2) packetData = ParsePacketData(reader.ReadMessage());
+                else if (field == 8 && wire == 5) { result.Snr = reader.ReadFloat(); result.HasSnr = true; }
+                else if (field == 12 && wire == 0) { result.Rssi = unchecked((int)reader.ReadVarint()); result.HasRssi = true; }
+                else reader.Skip(wire);
+            }
+            if (packetData != null && packetData.Telemetry != null && packetData.Telemetry.HasAny)
+            {
+                result.Kind = FromRadioKind.Telemetry;
+                result.Number = from;
+                if (!result.HasChannelIndex) result.ChannelIndex = 0;
+                result.Telemetry = packetData.Telemetry;
+            }
+            else if (packetData != null && packetData.Text != null)
+            {
+                result.Kind = FromRadioKind.TextMessage;
+                result.Number = from;
+                result.ToNode = to;
+                if (!result.HasChannelIndex) result.ChannelIndex = 0;
+                result.Text = packetData.Text;
+            }
+            return result;
+        }
+
+        private sealed class PacketData
+        {
+            public TelemetryInfo Telemetry;
+            public string Text;
+        }
+
+        private static PacketData ParsePacketData(ProtoReader reader)
+        {
+            int portnum = 0;
+            byte[] payload = null;
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0) portnum = (int)reader.ReadVarint();
+                else if (field == 2 && wire == 2) payload = reader.ReadBytes();
+                else reader.Skip(wire);
+            }
+            if (payload == null) return null;
+            PacketData result = new PacketData();
+            if (portnum == 67) result.Telemetry = ParseTelemetry(new ProtoReader(payload)); // TELEMETRY_APP
+            else if (portnum == 1 || portnum == 7 || portnum == 32) result.Text = Encoding.UTF8.GetString(payload, 0, payload.Length);
+            return result;
+        }
+
+        private static TelemetryInfo ParseTelemetry(ProtoReader reader)
+        {
+            TelemetryInfo telemetry = new TelemetryInfo();
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 5)
+                {
+                    uint time = reader.ReadFixed32();
+                    if (time > 0)
+                    {
+                        try { telemetry.LastTelemetry = new DateTime(1970, 1, 1).AddSeconds(time).ToLocalTime(); }
+                        catch { }
+                    }
+                }
+                else if (field == 2 && wire == 2) ParseTelemetryDevice(reader.ReadMessage(), telemetry);
+                else if (field == 3 && wire == 2) ParseTelemetryEnvironment(reader.ReadMessage(), telemetry);
+                else if (field == 4 && wire == 2) ParseTelemetryAirQuality(reader.ReadMessage(), telemetry);
+                else if (field == 5 && wire == 2) ParseTelemetryPower(reader.ReadMessage(), telemetry);
+                else if (field == 6 && wire == 2) ParseTelemetryLocalStats(reader.ReadMessage(), telemetry);
+                else if (field == 7 && wire == 2) ParseTelemetryHealth(reader.ReadMessage(), telemetry);
+                else if (field == 8 && wire == 2) ParseTelemetryHost(reader.ReadMessage(), telemetry);
+                else if (field == 9 && wire == 2) ParseTelemetryTraffic(reader.ReadMessage(), telemetry);
+                else reader.Skip(wire);
+            }
+            if (telemetry.LastTelemetry == DateTime.MinValue && telemetry.HasAny) telemetry.LastTelemetry = DateTime.Now;
+            return telemetry;
+        }
+
+        private static void ParseTelemetryDevice(ProtoReader reader, TelemetryInfo telemetry)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0) telemetry.Set("Battery", ((uint)reader.ReadVarint()).ToString() + "%");
+                else if (field == 2 && wire == 5) telemetry.Set("Voltage", reader.ReadFloat().ToString("0.00") + "V");
+                else if (field == 3 && wire == 5) telemetry.Set("Channel", reader.ReadFloat().ToString("0.0") + "%");
+                else if (field == 4 && wire == 5) telemetry.Set("Air TX", reader.ReadFloat().ToString("0.0") + "%");
+                else if (field == 5 && wire == 0) telemetry.Set("Uptime", FormatUptime((uint)reader.ReadVarint()));
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParseTelemetryEnvironment(ProtoReader reader, TelemetryInfo telemetry)
+        {
+            int field, wire;
+            int oneWireIndex = 1;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 5) telemetry.Set("Temp", reader.ReadFloat().ToString("0.0") + "C");
+                else if (field == 2 && wire == 5) telemetry.Set("Humidity", reader.ReadFloat().ToString("0.0") + "%");
+                else if (field == 3 && wire == 5) telemetry.Set("Pressure", reader.ReadFloat().ToString("0.0") + "hPa");
+                else if (field == 4 && wire == 5) telemetry.Set("Gas", reader.ReadFloat().ToString("0.00") + "MOhm");
+                else if (field == 5 && wire == 5) telemetry.Set("Env Voltage", reader.ReadFloat().ToString("0.00") + "V");
+                else if (field == 6 && wire == 5) telemetry.Set("Env Current", reader.ReadFloat().ToString("0.00") + "mA");
+                else if (field == 7 && wire == 0) telemetry.Set("IAQ", ((uint)reader.ReadVarint()).ToString());
+                else if (field == 8 && wire == 5) telemetry.Set("Distance", reader.ReadFloat().ToString("0") + "mm");
+                else if (field == 9 && wire == 5) telemetry.Set("Lux", reader.ReadFloat().ToString("0") + "lx");
+                else if (field == 10 && wire == 5) telemetry.Set("White Lux", reader.ReadFloat().ToString("0") + "lx");
+                else if (field == 11 && wire == 5) telemetry.Set("IR Lux", reader.ReadFloat().ToString("0") + "lx");
+                else if (field == 12 && wire == 5) telemetry.Set("UV Lux", reader.ReadFloat().ToString("0") + "lx");
+                else if (field == 13 && wire == 0) telemetry.Set("Wind Dir", ((uint)reader.ReadVarint()).ToString() + "deg");
+                else if (field == 14 && wire == 5) telemetry.Set("Wind", reader.ReadFloat().ToString("0.0") + "m/s");
+                else if (field == 15 && wire == 5) telemetry.Set("Weight", reader.ReadFloat().ToString("0.00") + "kg");
+                else if (field == 16 && wire == 5) telemetry.Set("Wind Gust", reader.ReadFloat().ToString("0.0") + "m/s");
+                else if (field == 17 && wire == 5) telemetry.Set("Wind Lull", reader.ReadFloat().ToString("0.0") + "m/s");
+                else if (field == 18 && wire == 5) telemetry.Set("Radiation", reader.ReadFloat().ToString("0.00") + "uR/h");
+                else if (field == 19 && wire == 5) telemetry.Set("Rain 1h", reader.ReadFloat().ToString("0.0") + "mm");
+                else if (field == 20 && wire == 5) telemetry.Set("Rain 24h", reader.ReadFloat().ToString("0.0") + "mm");
+                else if (field == 21 && wire == 0) telemetry.Set("Soil Moist", ((uint)reader.ReadVarint()).ToString() + "%");
+                else if (field == 22 && wire == 5) telemetry.Set("Soil Temp", reader.ReadFloat().ToString("0.0") + "C");
+                else if (field == 23 && wire == 5) telemetry.Set("OneWire " + (oneWireIndex++).ToString(), reader.ReadFloat().ToString("0.0") + "C");
+                else if (field == 23 && wire == 2)
+                {
+                    ProtoReader packed = reader.ReadMessage();
+                    while (!packed.End) telemetry.Set("OneWire " + (oneWireIndex++).ToString(), packed.ReadFloat().ToString("0.0") + "C");
+                }
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParseTelemetryAirQuality(ProtoReader reader, TelemetryInfo telemetry)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field >= 1 && field <= 13 && wire == 0) telemetry.Set(AirQualityName(field), ((uint)reader.ReadVarint()).ToString());
+                else if (field >= 14 && field <= 18 && wire == 5) telemetry.Set(AirQualityName(field), reader.ReadFloat().ToString("0.0"));
+                else if (field == 19 && wire == 0) telemetry.Set("PM4.0 std", ((uint)reader.ReadVarint()).ToString());
+                else if (field == 20 && wire == 0) telemetry.Set("Particles 4.0", ((uint)reader.ReadVarint()).ToString());
+                else if (field >= 21 && field <= 25 && wire == 5) telemetry.Set(AirQualityName(field), reader.ReadFloat().ToString("0.0"));
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParseTelemetryPower(ProtoReader reader, TelemetryInfo telemetry)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (wire == 5 && field >= 1 && field <= 16)
+                {
+                    int channel = ((field - 1) / 2) + 1;
+                    string kind = (field % 2) == 1 ? "V" : "A";
+                    telemetry.Set("CH" + channel.ToString() + " " + kind, reader.ReadFloat().ToString("0.00") + kind);
+                }
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParseTelemetryLocalStats(ProtoReader reader, TelemetryInfo telemetry)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0) telemetry.Set("Stats Uptime", FormatUptime((uint)reader.ReadVarint()));
+                else if (field == 2 && wire == 5) telemetry.Set("Stats Channel", reader.ReadFloat().ToString("0.0") + "%");
+                else if (field == 3 && wire == 5) telemetry.Set("Stats Air TX", reader.ReadFloat().ToString("0.0") + "%");
+                else if (field >= 4 && field <= 14 && wire == 0) telemetry.Set(LocalStatsName(field), ((uint)reader.ReadVarint()).ToString());
+                else if (field == 15 && wire == 0) telemetry.Set("Noise Floor", unchecked((int)reader.ReadVarint()).ToString() + "dBm");
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParseTelemetryHealth(ProtoReader reader, TelemetryInfo telemetry)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0) telemetry.Set("Heart", ((uint)reader.ReadVarint()).ToString() + "bpm");
+                else if (field == 2 && wire == 0) telemetry.Set("SpO2", ((uint)reader.ReadVarint()).ToString() + "%");
+                else if (field == 3 && wire == 5) telemetry.Set("Body Temp", reader.ReadFloat().ToString("0.0") + "C");
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParseTelemetryHost(ProtoReader reader, TelemetryInfo telemetry)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0) telemetry.Set("Host Uptime", FormatUptime((uint)reader.ReadVarint()));
+                else if (field == 9 && wire == 2) telemetry.Set("Host Info", reader.ReadString());
+                else if (wire == 0) telemetry.Set("Host " + field.ToString(), reader.ReadVarint().ToString());
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParseTelemetryTraffic(ProtoReader reader, TelemetryInfo telemetry)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (wire == 0) telemetry.Set("Traffic " + field.ToString(), ((uint)reader.ReadVarint()).ToString());
+                else reader.Skip(wire);
+            }
+        }
+
+        private static string AirQualityName(int field)
+        {
+            string[] names = new string[] { "", "PM1 std", "PM2.5 std", "PM10 std", "PM1 env", "PM2.5 env", "PM10 env", "Particles 0.3", "Particles 0.5", "Particles 1.0", "Particles 2.5", "Particles 5.0", "Particles 10", "CO2", "CO2 Temp", "CO2 Hum", "Formaldehyde", "Form Hum", "Form Temp", "PM4.0 std", "Particles 4.0", "PM Temp", "PM Hum", "VOC", "NOx", "Particle Size" };
+            return field >= 0 && field < names.Length ? names[field] : "Air " + field.ToString();
+        }
+
+        private static string LocalStatsName(int field)
+        {
+            string[] names = new string[] { "", "Stats Uptime", "Stats Channel", "Stats Air TX", "Packets TX", "Packets RX", "Bad RX", "Online Nodes", "Total Nodes", "RX Dupe", "TX Relay", "TX Relay Cancel", "Heap Total", "Heap Free", "TX Dropped" };
+            return field >= 0 && field < names.Length ? names[field] : "Stats " + field.ToString();
+        }
+
+        private static string FormatUptime(uint seconds)
+        {
+            uint days = seconds / 86400;
+            seconds %= 86400;
+            uint hours = seconds / 3600;
+            seconds %= 3600;
+            uint minutes = seconds / 60;
+            if (days > 0) return days.ToString() + "d " + hours.ToString() + "h";
+            if (hours > 0) return hours.ToString() + "h " + minutes.ToString() + "m";
+            return minutes.ToString() + "m";
+        }
+
+        private static FromRadioItem ParseMyInfo(ProtoReader reader)
+        {
+            FromRadioItem result = new FromRadioItem();
+            result.Kind = FromRadioKind.MyInfo;
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0) result.Number = (uint)reader.ReadVarint();
+                else if (field == 15 && wire == 0) result.ExpectedNodeCount = (uint)reader.ReadVarint();
+                else reader.Skip(wire);
+            }
+            return result;
+        }
+
+        private static NodeInfo ParseNode(ProtoReader reader)
+        {
+            NodeInfo node = new NodeInfo();
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0) node.Number = (uint)reader.ReadVarint();
+                else if (field == 2 && wire == 2) ParseUser(reader.ReadMessage(), node);
+                else if (field == 3 && wire == 2) ParsePosition(reader.ReadMessage(), node);
+                else if (field == 4 && wire == 5) { node.Snr = reader.ReadFloat(); node.HasSnr = true; }
+                else if (field == 5 && wire == 5) node.LastHeard = reader.ReadFixed32();
+                else if (field == 6 && wire == 2) ParseDeviceMetrics(reader.ReadMessage(), node);
+                else if (field == 9 && wire == 0) { node.HopsAway = (uint)reader.ReadVarint(); node.HasHopsAway = true; }
+                else reader.Skip(wire);
+            }
+            return node;
+        }
+
+        private static void ParseUser(ProtoReader reader, NodeInfo node)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (wire == 2 && field == 1) node.Id = reader.ReadString();
+                else if (wire == 2 && field == 2) node.LongName = reader.ReadString();
+                else if (wire == 2 && field == 3) node.ShortName = reader.ReadString();
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParsePosition(ProtoReader reader, NodeInfo node)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 5) { node.LatitudeI = reader.ReadSFixed32(); node.HasPosition = true; }
+                else if (field == 2 && wire == 5) { node.LongitudeI = reader.ReadSFixed32(); node.HasPosition = true; }
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParseDeviceMetrics(ProtoReader reader, NodeInfo node)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0)
+                {
+                    node.BatteryLevel = unchecked((int)(uint)reader.ReadVarint());
+                    node.HasBatteryLevel = true;
+                }
+                else if (field == 2 && wire == 5)
+                {
+                    node.Voltage = reader.ReadFloat();
+                    node.HasVoltage = true;
+                }
+                else reader.Skip(wire);
+            }
+        }
+
+        private static ChannelInfo ParseChannel(ProtoReader reader)
+        {
+            ChannelInfo channel = new ChannelInfo();
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0) channel.Index = unchecked((int)(uint)reader.ReadVarint());
+                else if (field == 2 && wire == 2) ParseChannelSettings(reader.ReadMessage(), channel);
+                else if (field == 3 && wire == 0) channel.Role = (int)reader.ReadVarint();
+                else reader.Skip(wire);
+            }
+            return channel;
+        }
+
+        private static void ParseChannelSettings(ProtoReader reader, ChannelInfo channel)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 2 && wire == 2)
+                {
+                    byte[] psk = reader.ReadBytes();
+                    channel.PskLength = psk == null ? 0 : psk.Length;
+                    channel.HasPskLength = true;
+                }
+                else if (field == 3 && wire == 2) channel.Name = reader.ReadString();
+                else if (field == 5 && wire == 0) { channel.UplinkEnabled = reader.ReadVarint() != 0; channel.HasUplinkEnabled = true; }
+                else if (field == 6 && wire == 0) { channel.DownlinkEnabled = reader.ReadVarint() != 0; channel.HasDownlinkEnabled = true; }
+                else if (field == 7 && wire == 2) ParseChannelModuleSettings(reader.ReadMessage(), channel);
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void ParseChannelModuleSettings(ProtoReader reader, ChannelInfo channel)
+        {
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 1 && wire == 0) { channel.PositionPrecision = (int)reader.ReadVarint(); channel.HasPositionPrecision = true; }
+                else if (field == 2 && wire == 0) { channel.Muted = reader.ReadVarint() != 0; channel.HasMuted = true; }
+                else reader.Skip(wire);
+            }
+        }
+
+        private static void WriteVarint(Stream stream, ulong value)
+        {
+            while (value >= 0x80)
+            {
+                stream.WriteByte((byte)(value | 0x80));
+                value >>= 7;
+            }
+            stream.WriteByte((byte)value);
+        }
+
+        private static byte[] EncodeAdminPacket(uint toNode, uint packetId, byte[] adminPayload)
+        {
+            MemoryStream data = new MemoryStream(96);
+            WriteVarintField(data, 1, 6); // PortNum.ADMIN_APP
+            WriteBytes(data, 2, adminPayload);
+            WriteBool(data, 3, true);
+
+            MemoryStream packet = new MemoryStream(128);
+            WriteFixed32(packet, 2, toNode);
+            WriteBytes(packet, 4, data.ToArray());
+            WriteFixed32(packet, 6, packetId);
+            WriteBool(packet, 10, true);
+
+            MemoryStream toRadio = new MemoryStream(140);
+            WriteBytes(toRadio, 1, packet.ToArray());
+            return toRadio.ToArray();
+        }
+
+        private static byte[] EncodeDataPacket(uint toNode, uint packetId, uint portNum, byte[] payload, bool wantResponse)
+        {
+            MemoryStream data = new MemoryStream(160);
+            WriteVarintField(data, 1, portNum);
+            WriteBytes(data, 2, payload);
+            WriteBool(data, 3, true);
+            if (wantResponse) WriteBool(data, 4, true);
+
+            MemoryStream packet = new MemoryStream(192);
+            if (toNode != 0) WriteFixed32(packet, 2, toNode);
+            WriteBytes(packet, 4, data.ToArray());
+            WriteFixed32(packet, 6, packetId);
+            WriteBool(packet, 10, true);
+
+            MemoryStream toRadio = new MemoryStream(220);
+            WriteBytes(toRadio, 1, packet.ToArray());
+            return toRadio.ToArray();
+        }
+
+        private static void WriteVarintField(Stream stream, int field, uint value)
+        {
+            WriteVarint(stream, (uint)(field << 3));
+            WriteVarint(stream, value);
+        }
+
+        private static void WriteBool(Stream stream, int field, bool value)
+        {
+            WriteVarintField(stream, field, value ? 1u : 0u);
+        }
+
+        private static void WriteBytes(Stream stream, int field, byte[] value)
+        {
+            if (value == null) value = new byte[0];
+            WriteVarint(stream, (uint)((field << 3) | 2));
+            WriteVarint(stream, (uint)value.Length);
+            stream.Write(value, 0, value.Length);
+        }
+
+        private static void WriteString(Stream stream, int field, string value)
+        {
+            byte[] bytes = Encoding.UTF8.GetBytes(value == null ? "" : value);
+            WriteBytes(stream, field, bytes);
+        }
+
+        private static void WriteFixed32(Stream stream, int field, uint value)
+        {
+            WriteVarint(stream, (uint)((field << 3) | 5));
+            stream.WriteByte((byte)value);
+            stream.WriteByte((byte)(value >> 8));
+            stream.WriteByte((byte)(value >> 16));
+            stream.WriteByte((byte)(value >> 24));
+        }
+    }
+}

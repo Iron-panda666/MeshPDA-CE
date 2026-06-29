@@ -1,0 +1,5543 @@
+using System;
+using System.Collections;
+using System.Drawing;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using PocketMesh.Core;
+
+namespace PocketMesh
+{
+    public sealed class MainForm : Form
+    {
+        private const string AppDisplayName = "PocketMesh - Ver. 02-B23";
+        private const string AppChangeTitle = "Config readback + network scan + map datasets";
+        private const string AppBuildDate = "2026-06-28";
+        private const string AppLicense = "Open source";
+        private readonly RadioClient radio = new RadioClient();
+        private readonly Panel content = new Panel();
+        private readonly Panel devPanel = new Panel();
+        private readonly Panel nodesPanel = new Panel();
+        private readonly Panel chatPanel = new Panel();
+        private readonly Panel channelPanel = new Panel();
+        private readonly Panel mapPanel = new Panel();
+        private readonly Panel settingsPanel = new Panel();
+        private readonly Panel overviewPanel = new Panel();
+        private readonly Panel easterEggPanel = new Panel();
+        private readonly Panel overviewStatusDot = new Panel();
+        private readonly Label overviewStatus = new Label();
+        private readonly Label overviewNodes = new Label();
+        private readonly Label overviewBattery = new Label();
+        private readonly Panel overviewBatteryIcon = new Panel();
+        private readonly Label overviewPdaBattery = new Label();
+        private readonly Label overviewClock = new Label();
+        private readonly Label status = new Label();
+        private readonly Label localNode = new Label();
+        private readonly Label devLocalInfo = new Label();
+        private readonly Label devTelemetry = new Label();
+        private readonly Label devRawLog = new Label();
+        private readonly Label nodeDetails = new Label();
+        private readonly Panel nodeBottomPanel = new Panel();
+        private readonly Button nodeInfoTab = new Button();
+        private readonly Button nodeMsgTab = new Button();
+        private readonly Button nodePingTab = new Button();
+        private readonly Panel nodeMsgPanel = new Panel();
+        private readonly TextBox nodeMsgInput = new TextBox();
+        private readonly Panel nodePingPanel = new Panel();
+        private readonly Label nodePingResult = new Label();
+        private readonly Panel reconnectPanel = new Panel();
+        private readonly Label reconnectText = new Label();
+        private readonly TextBox host = new TextBox();
+        private readonly TextBox portBox = new TextBox();
+        private readonly TextBox nodeLongName = new TextBox();
+        private readonly TextBox nodeShortName = new TextBox();
+        private readonly ComboBox regionBox = new ComboBox();
+        private readonly ComboBox roleBox = new ComboBox();
+        private readonly ComboBox modemPresetBox = new ComboBox();
+        private readonly ComboBox maxHopsBox = new ComboBox();
+        private readonly ComboBox mapSourceBox = new ComboBox();
+        private readonly ComboBox mapDatasetBox = new ComboBox();
+        private readonly TextBox mapPath = new TextBox();
+        private readonly CheckBox positionEnabled = new CheckBox();
+        private readonly ComboBox positionSourceBox = new ComboBox();
+        private readonly TextBox fixedLatitude = new TextBox();
+        private readonly TextBox fixedLongitude = new TextBox();
+        private readonly TextBox fixedAltitude = new TextBox();
+        private readonly ComboBox positionIntervalBox = new ComboBox();
+        private readonly CheckBox smartPositionEnabled = new CheckBox();
+        private readonly ComboBox positionPrecisionBox = new ComboBox();
+        private readonly CheckBox showPositionOnMap = new CheckBox();
+        private readonly CheckBox sharePositionToMesh = new CheckBox();
+        private readonly CheckBox saveTrackToSd = new CheckBox();
+        private readonly TextBox lowBatteryVoltage = new TextBox();
+        private readonly ComboBox screenThemeBox = new ComboBox();
+        private readonly ComboBox screenBrightnessBox = new ComboBox();
+        private readonly ComboBox screenFullscreenBox = new ComboBox();
+        private readonly Label infoVersion = new Label();
+        private readonly Label infoChanges = new Label();
+        private readonly Label infoHardware = new Label();
+        private readonly Label infoStorage = new Label();
+        private readonly Label infoInterfaces = new Label();
+        private readonly ComboBox memoryModeBox = new ComboBox();
+        private readonly CheckBox sdLoggingEnabled = new CheckBox();
+        private readonly TextBox dataPath = new TextBox();
+        private readonly Label memoryStatus = new Label();
+        private readonly ComboBox backupIntervalBox = new ComboBox();
+        private readonly TextBox backupPath = new TextBox();
+        private readonly Label lastBackup = new Label();
+        private readonly Timer backupTimer = new Timer();
+        private readonly CheckBox telemetryEnabled = new CheckBox();
+        private readonly CheckBox telemetryDevEnabled = new CheckBox();
+        private readonly CheckBox telemetryNodeEnabled = new CheckBox();
+        private readonly CheckBox autoReplyEnabled = new CheckBox();
+        private readonly CheckBox autoReplyPrivateEnabled = new CheckBox();
+        private readonly ComboBox defaultChatBox = new ComboBox();
+        private readonly ComboBox privateMessageModeBox = new ComboBox();
+        private readonly CheckBox privateUnreadEnabled = new CheckBox();
+        private readonly ComboBox autoReplyMinutesBox = new ComboBox();
+        private readonly ComboBox autoReplyCooldownBox = new ComboBox();
+        private readonly Timer autoReplyTimer = new Timer();
+        private readonly Timer easterEggTimer = new Timer();
+        private readonly Timer overviewTimer = new Timer();
+        private readonly Panel nodesCanvas = new Panel();
+        private readonly ListView nodes = new ListView();
+        private readonly ListBox channels = new ListBox();
+        private readonly ListBox chatMessages = new ListBox();
+        private readonly ListView channelList = new ListView();
+        private readonly Label channelDetails = new Label();
+        private readonly Panel chatTabsPanel = new Panel();
+        private readonly Button chatMainTab = new Button();
+        private readonly Button chatPrivateTab = new Button();
+        private readonly Button chatAdminTab = new Button();
+        private readonly Button chatRoomPrev = new Button();
+        private readonly Button chatRoomNext = new Button();
+        private readonly Button chatRoomClose = new Button();
+        private readonly Label chatChannelInfo = new Label();
+        private readonly Panel chatCanvas = new Panel();
+        private readonly TextBox chatInput = new TextBox();
+        private readonly Label chatTarget = new Label();
+        private readonly Panel softKeyboardPanel = new Panel();
+        private TextBox activeTextBox;
+        private bool softKeyboardCaps;
+        private readonly Hashtable nodeItemsByNumber = new Hashtable();
+        private readonly Hashtable channelInfosByIndex = new Hashtable();
+        private readonly Hashtable channelStatsByIndex = new Hashtable();
+        private readonly Hashtable autoReplyAnswered = new Hashtable();
+        private readonly ArrayList chatHistory = new ArrayList();
+        private readonly Hashtable privateChatNames = new Hashtable();
+        private readonly ArrayList privateChatNodes = new ArrayList();
+        private readonly ArrayList devRawLines = new ArrayList();
+        private readonly ArrayList savedNodeRowsBeforeDemo = new ArrayList();
+        private Hashtable savedNodeItemsBeforeDemo;
+        private int chatScrollOffset;
+        private int activeChatTab;
+        private int privateUnreadCount;
+        private uint directChatNode;
+        private int overviewBatteryPercent = -1;
+        private bool overviewBatteryPowered;
+        private NodeInfo localNodeInfo;
+        private NodeInfo savedLocalNodeBeforeDemo;
+        private NodeRecord selectedNodeRecord;
+        private NodeRecord expandedNodeRecord;
+        private string nodeDetailMode = "Info";
+        private int nodeListScrollOffset;
+        private string expandedSettingsSection = "RADIO";
+        private readonly ArrayList settingsSectionLabels = new ArrayList();
+        private readonly Hashtable settingsOriginalTop = new Hashtable();
+        private bool shuttingDown;
+        private bool demoMode;
+        private bool updatingMapDatasets;
+        private bool reconnectNoticeDismissed;
+        private bool expectingRadioRestart;
+        private bool screenFullScreenApplied;
+        private int versionTapCount;
+        private int easterEggCloseTapCount;
+        private int easterEggStep;
+        private string easterEggOutput = "";
+        private DateTime lastBackupTime = DateTime.MinValue;
+        private DateTime lastChannelStatsLog = DateTime.MinValue;
+        private DateTime autoReplyUntil = DateTime.MinValue;
+        private const int TileSize = 256;
+        private int mapZoom = 12;
+        private double mapCenterLat = 50.0755;
+        private double mapCenterLon = 14.4378;
+        private bool mapDragging;
+        private Point mapDragStart;
+        private double mapDragStartPixelX;
+        private double mapDragStartPixelY;
+        private readonly Hashtable menuButtonsByPanel = new Hashtable();
+        private Color uiBg = Color.FromArgb(13, 17, 23);
+        private Color uiPanel = Color.FromArgb(22, 27, 34);
+        private Color uiBorder = Color.FromArgb(48, 54, 61);
+        private Color uiText = Color.FromArgb(230, 237, 243);
+        private Color uiMuted = Color.FromArgb(139, 148, 158);
+        private Color uiBlue = Color.FromArgb(88, 166, 255);
+        private Color uiGreen = Color.FromArgb(63, 185, 80);
+        private Color uiYellow = Color.FromArgb(210, 153, 34);
+        private Color uiRed = Color.FromArgb(248, 81, 73);
+        private Color uiInputBg = Color.FromArgb(20, 31, 43);
+        private Color uiInputText = Color.FromArgb(230, 237, 243);
+        private readonly Font uiFont = new Font("Tahoma", 8, FontStyle.Regular);
+        private readonly Font uiFontBold = new Font("Tahoma", 8, FontStyle.Bold);
+        private readonly Font terminalFont = new Font("Courier New", 8, FontStyle.Bold);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MemoryStatus
+        {
+            public uint dwLength;
+            public uint dwMemoryLoad;
+            public uint dwTotalPhys;
+            public uint dwAvailPhys;
+            public uint dwTotalPageFile;
+            public uint dwAvailPageFile;
+            public uint dwTotalVirtual;
+            public uint dwAvailVirtual;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SystemPowerStatusEx
+        {
+            public byte ACLineStatus;
+            public byte BatteryFlag;
+            public byte BatteryLifePercent;
+            public byte Reserved1;
+            public uint BatteryLifeTime;
+            public uint BatteryFullLifeTime;
+            public byte Reserved2;
+            public byte BackupBatteryFlag;
+            public byte BackupBatteryLifePercent;
+            public byte Reserved3;
+            public uint BackupBatteryLifeTime;
+            public uint BackupBatteryFullLifeTime;
+        }
+
+        [DllImport("coredll.dll")]
+        private static extern void GlobalMemoryStatus(ref MemoryStatus status);
+
+        [DllImport("coredll.dll")]
+        private static extern bool GetSystemPowerStatusEx(ref SystemPowerStatusEx status, bool update);
+
+        [DllImport("coredll.dll", SetLastError = true)]
+        private static extern bool GetDiskFreeSpaceEx(string directoryName, out ulong freeBytesAvailable, out ulong totalNumberOfBytes, out ulong totalNumberOfFreeBytes);
+
+        [DllImport("aygshell.dll")]
+        private static extern bool SHFullScreen(IntPtr hwnd, uint state);
+
+        private const uint SHFS_SHOWTASKBAR = 0x0001;
+        private const uint SHFS_HIDETASKBAR = 0x0002;
+        private const uint SHFS_SHOWSIPBUTTON = 0x0004;
+        private const uint SHFS_HIDESIPBUTTON = 0x0008;
+        private const uint SHFS_SHOWSTARTICON = 0x0010;
+        private const uint SHFS_HIDESTARTICON = 0x0020;
+
+        private sealed class OptionItem
+        {
+            public readonly string Text;
+            public readonly int Value;
+            public OptionItem(string text, int value) { Text = text; Value = value; }
+            public override string ToString() { return Text; }
+        }
+
+        private sealed class MapDatasetItem
+        {
+            public readonly string Text;
+            public readonly string Path;
+            public MapDatasetItem(string text, string path) { Text = text; Path = path; }
+            public override string ToString() { return Text; }
+        }
+
+        private sealed class ScanResultItem
+        {
+            public readonly string Host;
+            public readonly int Port;
+            public ScanResultItem(string host, int port) { Host = host; Port = port; }
+            public override string ToString() { return Host + ":" + Port.ToString(); }
+        }
+
+        private sealed class ChatMessage
+        {
+            public string From;
+            public string Text;
+            public DateTime Time;
+            public bool Outgoing;
+            public bool Direct;
+            public bool HasPeerNode;
+            public uint PeerNode;
+            public string Status;
+        }
+
+        private sealed class ChannelStats
+        {
+            public int RxPackets;
+            public int Messages;
+            public int DirectMessages;
+            public int TelemetryPackets;
+            public int RssiSamples;
+            public int RssiTotal;
+            public int SnrSamples;
+            public float SnrTotal;
+            public DateTime FirstSeen = DateTime.MinValue;
+            public DateTime LastSeen = DateTime.MinValue;
+            public readonly Hashtable Nodes = new Hashtable();
+        }
+
+        public MainForm()
+        {
+            Text = AppDisplayName;
+            MinimizeBox = false;
+            AutoScroll = false;
+            KeyPreview = true;
+            TryLoadAppIcon();
+            BuildUi();
+            radio.StatusChanged += new EventHandler(RadioStatusChanged);
+            radio.ItemReceived += new EventHandler(RadioItemReceived);
+            backupTimer.Interval = 60000;
+            backupTimer.Tick += new EventHandler(BackupTimerTick);
+            backupTimer.Enabled = true;
+            autoReplyTimer.Interval = 60000;
+            autoReplyTimer.Tick += new EventHandler(AutoReplyTimerTick);
+            autoReplyTimer.Enabled = true;
+            easterEggTimer.Interval = 500;
+            easterEggTimer.Tick += new EventHandler(EasterEggTimerTick);
+            easterEggTimer.Enabled = false;
+            overviewTimer.Interval = 30000;
+            overviewTimer.Tick += new EventHandler(OverviewTimerTick);
+            overviewTimer.Enabled = true;
+        }
+
+        private void BuildUi()
+        {
+            content.Dock = DockStyle.Fill;
+            content.BackColor = uiBg;
+            Controls.Add(content);
+
+            Panel menu = new Panel();
+            menu.Dock = DockStyle.Bottom;
+            menu.Height = 44;
+            menu.BackColor = uiBg;
+            menu.Paint += new PaintEventHandler(MenuPanelPaint);
+            Controls.Add(menu);
+
+            BuildSoftKeyboardPanel();
+            Controls.Add(softKeyboardPanel);
+
+            BuildOverviewPanel();
+            Controls.Add(overviewPanel);
+            BuildEasterEggPanel();
+            Controls.Add(easterEggPanel);
+
+            string[] names = new string[] { "MAP", "CHAT", "NODE", "DEV", "SET" };
+            Panel[] panels = new Panel[] { mapPanel, chatPanel, nodesPanel, devPanel, settingsPanel };
+            int i;
+            int menuWidth = 240 / names.Length;
+            for (i = 0; i < names.Length; i++)
+            {
+                Button button = new Button();
+                button.Text = names[i];
+                button.Tag = panels[i];
+                button.Left = i * menuWidth;
+                button.Top = 3;
+                button.Width = menuWidth;
+                button.Height = 39;
+                TrySetFont(button, uiFontBold);
+                button.BackColor = uiPanel;
+                button.ForeColor = uiMuted;
+                button.Click += new EventHandler(MenuClick);
+                menu.Controls.Add(button);
+                menuButtonsByPanel[panels[i]] = button;
+                panels[i].Dock = DockStyle.Fill;
+                panels[i].BackColor = uiBg;
+                panels[i].Visible = false;
+                content.Controls.Add(panels[i]);
+            }
+
+            BuildDevPanel();
+            BuildNodesPanel();
+            BuildSettingsPanel();
+            BuildMapPanel();
+            BuildChatPanel();
+            ApplyTheme();
+            RegisterTextBoxes(Controls);
+            activeTextBox = chatInput;
+            ShowPanel(devPanel);
+            ApplyDefaultChatTab();
+        }
+
+        private void BuildOverviewPanel()
+        {
+            overviewPanel.Dock = DockStyle.Top;
+            overviewPanel.Height = 38;
+            overviewPanel.BackColor = uiPanel;
+            overviewPanel.Paint += new PaintEventHandler(OverviewPanelPaint);
+
+            overviewStatusDot.Left = 8; overviewStatusDot.Top = 9; overviewStatusDot.Width = 16; overviewStatusDot.Height = 16;
+            overviewStatusDot.Paint += new PaintEventHandler(OverviewStatusDotPaint);
+            overviewPanel.Controls.Add(overviewStatusDot);
+
+            overviewStatus.Left = 26; overviewStatus.Top = 10; overviewStatus.Width = 24; overviewStatus.Height = 18;
+            overviewStatus.Text = "OFF";
+            TrySetFont(overviewStatus, uiFontBold);
+            overviewStatus.ForeColor = uiRed;
+            overviewStatus.BackColor = uiPanel;
+            overviewPanel.Controls.Add(overviewStatus);
+
+            overviewNodes.Left = 52; overviewNodes.Top = 10; overviewNodes.Width = 30; overviewNodes.Height = 18;
+            overviewNodes.Text = "N: 0";
+            TrySetFont(overviewNodes, uiFont);
+            overviewNodes.ForeColor = uiBlue;
+            overviewNodes.BackColor = uiPanel;
+            overviewPanel.Controls.Add(overviewNodes);
+
+            overviewBatteryIcon.Visible = false;
+            overviewBatteryIcon.Left = 0; overviewBatteryIcon.Top = 0; overviewBatteryIcon.Width = 1; overviewBatteryIcon.Height = 1;
+            overviewBatteryIcon.Paint += new PaintEventHandler(OverviewBatteryIconPaint);
+            overviewPanel.Controls.Add(overviewBatteryIcon);
+
+            overviewBattery.Left = 84; overviewBattery.Top = 10; overviewBattery.Width = 62; overviewBattery.Height = 18;
+            overviewBattery.Text = "NODE --";
+            TrySetFont(overviewBattery, uiFont);
+            overviewBattery.ForeColor = uiMuted;
+            overviewBattery.BackColor = uiPanel;
+            overviewPanel.Controls.Add(overviewBattery);
+
+            overviewPdaBattery.Left = 148; overviewPdaBattery.Top = 10; overviewPdaBattery.Width = 58; overviewPdaBattery.Height = 18;
+            overviewPdaBattery.Text = "PDA --";
+            TrySetFont(overviewPdaBattery, uiFont);
+            overviewPdaBattery.ForeColor = uiMuted;
+            overviewPdaBattery.BackColor = uiPanel;
+            overviewPanel.Controls.Add(overviewPdaBattery);
+
+            overviewClock.Left = 207; overviewClock.Top = 10; overviewClock.Width = 32; overviewClock.Height = 18;
+            overviewClock.Text = DateTime.Now.ToString("HH:mm");
+            TrySetFont(overviewClock, uiFont);
+            overviewClock.ForeColor = uiMuted;
+            overviewClock.BackColor = uiPanel;
+            overviewClock.Visible = true;
+            overviewPanel.Controls.Add(overviewClock);
+
+            UpdatePdaOverview();
+        }
+
+        private void BuildSoftKeyboardPanel()
+        {
+            softKeyboardPanel.Dock = DockStyle.Bottom;
+            softKeyboardPanel.Height = 104;
+            softKeyboardPanel.BackColor = uiPanel;
+            softKeyboardPanel.Visible = false;
+
+            AddKeyboardRow("qwertyuiop", 4, 4, 22);
+            AddKeyboardRow("asdfghjkl", 14, 30, 22);
+            AddKeyboardRow("zxcvbnm", 28, 56, 22);
+
+            AddKeyboardButton("CAP", "CAP", 4, 82, 38, 22);
+            AddKeyboardButton("Space", " ", 46, 82, 70, 22);
+            AddKeyboardButton("Bksp", "BKSP", 120, 82, 46, 22);
+            AddKeyboardButton("Enter", "\r\n", 168, 82, 44, 22);
+            AddKeyboardButton("X", "HIDE", 216, 82, 22, 22);
+        }
+
+        private void BuildEasterEggPanel()
+        {
+            easterEggPanel.Dock = DockStyle.Fill;
+            easterEggPanel.BackColor = Color.Black;
+            easterEggPanel.Visible = false;
+            easterEggPanel.Click += new EventHandler(EasterEggPanelClick);
+            easterEggPanel.Paint += new PaintEventHandler(EasterEggPanelPaint);
+        }
+
+        private void EasterEggPanelPaint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(Color.Black);
+            g.DrawString(easterEggOutput, terminalFont, new SolidBrush(uiGreen), 6, 12);
+        }
+
+        private void VersionClick(object sender, EventArgs e)
+        {
+            versionTapCount++;
+            if (versionTapCount >= 10)
+            {
+                versionTapCount = 0;
+                ShowEasterEgg();
+            }
+        }
+
+        private void ShowEasterEgg()
+        {
+            easterEggCloseTapCount = 0;
+            easterEggStep = 0;
+            easterEggOutput = "";
+            easterEggPanel.Visible = true;
+            easterEggPanel.BringToFront();
+            easterEggTimer.Interval = 500;
+            easterEggTimer.Enabled = true;
+            EasterEggTimerTick(this, EventArgs.Empty);
+        }
+
+        private void EasterEggTimerTick(object sender, EventArgs e)
+        {
+            string line = "";
+            if (easterEggStep >= 0 && easterEggStep <= 2)
+            {
+                line = "Connecting to Metrix";
+                easterEggTimer.Interval = 500;
+            }
+            else if (easterEggStep == 3)
+            {
+                line = "> Connecting to mesh node...";
+                easterEggTimer.Interval = 1000;
+            }
+            else if (easterEggStep == 4)
+            {
+                line = "> Bypassing encryption?!";
+                easterEggTimer.Interval = 1000;
+            }
+            else if (easterEggStep == 5)
+            {
+                line = "> ACCESS GRANTED!";
+                easterEggTimer.Interval = 1000;
+            }
+            else if (easterEggStep == 6)
+            {
+                line = "> Welcome, Neo...";
+                easterEggTimer.Interval = 1000;
+            }
+            else if (easterEggStep == 7)
+            {
+                line = "";
+                easterEggTimer.Interval = 1000;
+            }
+            else if (easterEggStep == 8)
+            {
+                line = "PocketMesh secret room";
+                easterEggTimer.Interval = 1000;
+            }
+            else if (easterEggStep == 9)
+            {
+                line = "Tap anywhere 5x to close.";
+                easterEggTimer.Enabled = false;
+            }
+            else
+            {
+                easterEggTimer.Enabled = false;
+                return;
+            }
+
+            if (easterEggOutput.Length > 0) easterEggOutput += "\r\n";
+            easterEggOutput += line;
+            easterEggStep++;
+            easterEggPanel.Invalidate();
+        }
+
+        private void EasterEggPanelClick(object sender, EventArgs e)
+        {
+            easterEggCloseTapCount++;
+            if (easterEggCloseTapCount >= 5)
+            {
+                easterEggCloseTapCount = 0;
+                easterEggTimer.Enabled = false;
+                easterEggPanel.Visible = false;
+            }
+        }
+
+        private void AddKeyboardRow(string keys, int left, int top, int width)
+        {
+            int i;
+            for (i = 0; i < keys.Length; i++)
+            {
+                string key = keys.Substring(i, 1);
+                AddKeyboardButton(key.ToUpper(), key, left + i * width, top, width - 2, 22);
+            }
+        }
+
+        private void AddKeyboardButton(string text, string tag, int left, int top, int width, int height)
+        {
+            Button button = new Button();
+            button.Left = left;
+            button.Top = top;
+            button.Width = width;
+            button.Height = height;
+            button.Text = text;
+            button.Tag = tag;
+            button.Click += new EventHandler(SoftKeyboardKeyClick);
+            softKeyboardPanel.Controls.Add(button);
+        }
+
+        private void BuildDevPanel()
+        {
+            devPanel.AutoScroll = true;
+            devPanel.Paint += new PaintEventHandler(ContentPanelPaint);
+            status.Left = 8; status.Top = 8; status.Width = 222; status.Height = 32;
+            status.Text = "Disconnected";
+            devPanel.Controls.Add(status);
+            localNode.Left = 8; localNode.Top = 42; localNode.Width = 222; localNode.Height = 22;
+            localNode.Text = "Local node: unknown";
+            devPanel.Controls.Add(localNode);
+            Button version = new Button();
+            version.Left = 8; version.Top = 66; version.Width = 222; version.Height = 22;
+            version.Text = AppDisplayName;
+            version.Click += new EventHandler(VersionClick);
+            devPanel.Controls.Add(version);
+
+            Label api = new Label();
+            api.Left = 8; api.Top = 90; api.Width = 222; api.Height = 18;
+            api.Text = "Meshtastic TCP API";
+            devPanel.Controls.Add(api);
+
+            Button demo = new Button();
+            demo.Left = 8; demo.Top = 112; demo.Width = 80; demo.Height = 28; demo.Text = "Demo";
+            demo.Click += new EventHandler(DemoClick);
+            devPanel.Controls.Add(demo);
+
+            Label credits = new Label();
+            credits.Left = 8; credits.Top = 144; credits.Width = 220; credits.Height = 32;
+            credits.Text = "Made by Codex AI genius and human silliness :)";
+            devPanel.Controls.Add(credits);
+
+            reconnectPanel.Left = 8; reconnectPanel.Top = 182; reconnectPanel.Width = 222; reconnectPanel.Height = 58;
+            reconnectPanel.BackColor = Color.LightGray;
+            reconnectPanel.Visible = false;
+            devPanel.Controls.Add(reconnectPanel);
+
+            devLocalInfo.Left = 8; devLocalInfo.Top = 244; devLocalInfo.Width = 222; devLocalInfo.Height = 148;
+            devLocalInfo.Text = "Local node detail: waiting for data.";
+            devPanel.Controls.Add(devLocalInfo);
+
+            devTelemetry.Left = 8; devTelemetry.Top = 396; devTelemetry.Width = 222; devTelemetry.Height = 220;
+            devTelemetry.Text = "";
+            devPanel.Controls.Add(devTelemetry);
+
+            Label rawTitle = new Label();
+            rawTitle.Left = 8; rawTitle.Top = 622; rawTitle.Width = 222; rawTitle.Height = 18;
+            rawTitle.Text = "RAW / COMM LOG (25)";
+            devPanel.Controls.Add(rawTitle);
+
+            devRawLog.Left = 8; devRawLog.Top = 644; devRawLog.Width = 222; devRawLog.Height = 330;
+            devRawLog.Text = "";
+            devPanel.Controls.Add(devRawLog);
+
+            Label reconnectTitle = new Label();
+            reconnectTitle.Left = 6; reconnectTitle.Top = 4; reconnectTitle.Width = 170; reconnectTitle.Height = 18;
+            reconnectTitle.Text = "RECONNECT";
+            reconnectPanel.Controls.Add(reconnectTitle);
+
+            Button closeReconnect = new Button();
+            closeReconnect.Left = 184; closeReconnect.Top = 2; closeReconnect.Width = 30; closeReconnect.Height = 24;
+            closeReconnect.Text = "X";
+            closeReconnect.Click += new EventHandler(CloseReconnectClick);
+            reconnectPanel.Controls.Add(closeReconnect);
+
+            reconnectText.Left = 6; reconnectText.Top = 28; reconnectText.Width = 208; reconnectText.Height = 26;
+            reconnectText.Text = "Waiting for radio...";
+            reconnectPanel.Controls.Add(reconnectText);
+        }
+
+        private void BuildNodesPanel()
+        {
+            nodesPanel.Paint += new PaintEventHandler(ContentPanelPaint);
+            nodeBottomPanel.Dock = DockStyle.None;
+            nodeBottomPanel.Height = 0;
+            nodeBottomPanel.Visible = false;
+            nodeBottomPanel.Paint += new PaintEventHandler(CardPanelPaint);
+            nodesPanel.Controls.Add(nodeBottomPanel);
+
+            nodeInfoTab.Left = 0; nodeInfoTab.Top = 0; nodeInfoTab.Width = 78; nodeInfoTab.Height = 28;
+            nodeInfoTab.Text = "Info";
+            nodeInfoTab.Click += new EventHandler(NodeInfoTabClick);
+            nodeBottomPanel.Controls.Add(nodeInfoTab);
+
+            nodeMsgTab.Left = 78; nodeMsgTab.Top = 0; nodeMsgTab.Width = 78; nodeMsgTab.Height = 28;
+            nodeMsgTab.Text = "Msg";
+            nodeMsgTab.Click += new EventHandler(NodeMsgTabClick);
+            nodeBottomPanel.Controls.Add(nodeMsgTab);
+
+            nodePingTab.Left = 156; nodePingTab.Top = 0; nodePingTab.Width = 78; nodePingTab.Height = 28;
+            nodePingTab.Text = "Ping";
+            nodePingTab.Click += new EventHandler(NodePingTabClick);
+            nodeBottomPanel.Controls.Add(nodePingTab);
+
+            nodeDetails.Left = 4;
+            nodeDetails.Top = 34;
+            nodeDetails.Width = 230;
+            nodeDetails.Height = 138;
+            nodeDetails.Text = "No nodes yet.";
+            nodeBottomPanel.Controls.Add(nodeDetails);
+
+            BuildNodeMessagePanel();
+            BuildNodePingPanel();
+
+            nodes.Dock = DockStyle.Fill;
+            nodes.View = View.Details;
+            nodes.FullRowSelect = true;
+            nodes.HeaderStyle = ColumnHeaderStyle.Nonclickable;
+            AddNodeColumn("Node", 72);
+            AddNodeColumn("SNR", 44);
+            AddNodeColumn("Hop", 28);
+            AddNodeColumn("BAT", 38);
+            AddNodeColumn("Last", 46);
+            nodes.SelectedIndexChanged += new EventHandler(NodeSelectedIndexChanged);
+
+            nodesCanvas.Dock = DockStyle.Fill;
+            nodesCanvas.Paint += new PaintEventHandler(NodesCanvasPaint);
+            nodesCanvas.MouseDown += new MouseEventHandler(NodesCanvasMouseDown);
+            nodesPanel.Controls.Add(nodesCanvas);
+            nodesCanvas.BringToFront();
+        }
+
+        private void BuildNodeMessagePanel()
+        {
+            nodeMsgPanel.Left = 0;
+            nodeMsgPanel.Top = 34;
+            nodeMsgPanel.Width = 240;
+            nodeMsgPanel.Height = 138;
+            nodeMsgPanel.Visible = false;
+            nodeBottomPanel.Controls.Add(nodeMsgPanel);
+
+            Label hint = new Label();
+            hint.Left = 4; hint.Top = 0; hint.Width = 220; hint.Height = 18;
+            hint.Text = "Direct message to selected node";
+            nodeMsgPanel.Controls.Add(hint);
+
+            nodeMsgInput.Left = 4; nodeMsgInput.Top = 20; nodeMsgInput.Width = 170; nodeMsgInput.Height = 28;
+            nodeMsgInput.Text = "";
+            nodeMsgPanel.Controls.Add(nodeMsgInput);
+
+            Button send = new Button();
+            send.Left = 180; send.Top = 20; send.Width = 54; send.Height = 28;
+            send.Text = "Send";
+            send.Click += new EventHandler(NodeDetailSendClick);
+            nodeMsgPanel.Controls.Add(send);
+
+            AddPresetNodeMessage("Test ping", 4, 56);
+            AddPresetNodeMessage("Praha 4", 72, 56);
+            AddPresetNodeMessage("ACK?", 134, 56);
+            AddPresetNodeMessage("GPS ok?", 182, 56);
+        }
+
+        private void BuildNodePingPanel()
+        {
+            nodePingPanel.Left = 0;
+            nodePingPanel.Top = 34;
+            nodePingPanel.Width = 240;
+            nodePingPanel.Height = 138;
+            nodePingPanel.Visible = false;
+            nodeBottomPanel.Controls.Add(nodePingPanel);
+
+            Button ping = new Button();
+            ping.Left = 4; ping.Top = 0; ping.Width = 112; ping.Height = 32;
+            ping.Text = "Test ping";
+            ping.Click += new EventHandler(NodeDetailPingClick);
+            nodePingPanel.Controls.Add(ping);
+
+            Button route = new Button();
+            route.Left = 122; route.Top = 0; route.Width = 112; route.Height = 32;
+            route.Text = "Traceroute";
+            route.Click += new EventHandler(NodeDetailTracerouteClick);
+            nodePingPanel.Controls.Add(route);
+
+            Button test = new Button();
+            test.Left = 4; test.Top = 38; test.Width = 112; test.Height = 32;
+            test.Text = "Test msg";
+            test.Click += new EventHandler(NodeDetailTestMessageClick);
+            nodePingPanel.Controls.Add(test);
+
+            Button info = new Button();
+            info.Left = 122; info.Top = 38; info.Width = 112; info.Height = 32;
+            info.Text = "Node info";
+            info.Click += new EventHandler(NodeInfoTabClick);
+            nodePingPanel.Controls.Add(info);
+
+            nodePingResult.Left = 4; nodePingResult.Top = 78; nodePingResult.Width = 230; nodePingResult.Height = 34;
+            nodePingResult.Text = "No result yet - press Test ping";
+            nodePingPanel.Controls.Add(nodePingResult);
+        }
+
+        private void AddPresetNodeMessage(string text, int left, int top)
+        {
+            Button button = new Button();
+            button.Left = left;
+            button.Top = top;
+            button.Width = 62;
+            button.Height = 24;
+            button.Text = text;
+            button.Tag = text;
+            button.Click += new EventHandler(NodeMessagePresetClick);
+            nodeMsgPanel.Controls.Add(button);
+        }
+
+        private void BuildChannelPanel()
+        {
+            channelDetails.Dock = DockStyle.Bottom;
+            channelDetails.Height = 132;
+            channelDetails.Text = "No channel selected.";
+            channelPanel.Controls.Add(channelDetails);
+
+            channelList.Dock = DockStyle.Fill;
+            channelList.View = View.Details;
+            channelList.FullRowSelect = true;
+            channelList.HeaderStyle = ColumnHeaderStyle.Nonclickable;
+            AddChannelColumn("Slot", 34);
+            AddChannelColumn("Name", 76);
+            AddChannelColumn("Role", 66);
+            AddChannelColumn("Key", 58);
+            channelList.SelectedIndexChanged += new EventHandler(ChannelSelectedIndexChanged);
+            channelPanel.Controls.Add(channelList);
+            channelList.BringToFront();
+
+            EnsureChannelRows();
+        }
+
+        private void AddChannelColumn(string text, int width)
+        {
+            ColumnHeader column = new ColumnHeader();
+            column.Text = text;
+            column.Width = width;
+            channelList.Columns.Add(column);
+        }
+
+        private void BuildMapPanel()
+        {
+            mapPanel.BackColor = Color.White;
+            mapPanel.Paint += new PaintEventHandler(MapPanelPaint);
+            mapPanel.MouseDown += new MouseEventHandler(MapPanelMouseDown);
+            mapPanel.MouseMove += new MouseEventHandler(MapPanelMouseMove);
+            mapPanel.MouseUp += new MouseEventHandler(MapPanelMouseUp);
+
+            Button zoomIn = new Button();
+            zoomIn.Left = 4; zoomIn.Top = 4; zoomIn.Width = 34; zoomIn.Height = 30; zoomIn.Text = "+";
+            zoomIn.Click += new EventHandler(MapZoomInClick);
+            mapPanel.Controls.Add(zoomIn);
+
+            Button zoomOut = new Button();
+            zoomOut.Left = 42; zoomOut.Top = 4; zoomOut.Width = 34; zoomOut.Height = 30; zoomOut.Text = "-";
+            zoomOut.Click += new EventHandler(MapZoomOutClick);
+            mapPanel.Controls.Add(zoomOut);
+
+            Button locate = new Button();
+            locate.Left = 80; locate.Top = 4; locate.Width = 48; locate.Height = 30; locate.Text = "LOC";
+            locate.Click += new EventHandler(MapLocateClick);
+            mapPanel.Controls.Add(locate);
+        }
+
+        private void AddNodeColumn(string text, int width)
+        {
+            ColumnHeader column = new ColumnHeader();
+            column.Text = text;
+            column.Width = width;
+            nodes.Columns.Add(column);
+        }
+
+        private void NodesCanvasPaint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Rectangle rect = nodesCanvas.ClientRectangle;
+            g.Clear(uiBg);
+
+            Brush titleBrush = new SolidBrush(uiText);
+            Brush mutedBrush = new SolidBrush(uiMuted);
+            Brush blueBrush = new SolidBrush(uiBlue);
+            g.DrawString("NODES (" + nodes.Items.Count.ToString() + ")", uiFontBold, titleBrush, 8, 6);
+            g.DrawString("Online: " + nodes.Items.Count.ToString(), uiFont, new SolidBrush(uiGreen), rect.Width - 80, 8);
+
+            int y = 28 - nodeListScrollOffset;
+            int cardHeight = 84;
+            int expandedHeight = 150;
+            int i;
+            for (i = 0; i < nodes.Items.Count; i++)
+            {
+                ListViewItem item = nodes.Items[i];
+                NodeRecord record = item.Tag as NodeRecord;
+                if (record == null || record.Node == null) continue;
+                if (y > rect.Height) break;
+                if (y + cardHeight >= 0) DrawNodeCard(g, record, i, y, rect.Width - 8, cardHeight);
+                y += cardHeight;
+                if (record == expandedNodeRecord)
+                {
+                    if (y + expandedHeight >= 0) DrawExpandedNode(g, record, 4, y, rect.Width - 8, expandedHeight);
+                    y += expandedHeight;
+                }
+                y += 6;
+            }
+
+            if (nodes.Items.Count == 0)
+            {
+                g.DrawRectangle(new Pen(uiBorder), 8, 32, rect.Width - 16, 58);
+                g.DrawString("No nodes yet.", uiFontBold, mutedBrush, 18, 44);
+                g.DrawString("Use Demo or connect radio.", uiFont, blueBrush, 18, 62);
+            }
+
+            DrawNodeScrollBar(g, rect);
+        }
+
+        private void DrawNodeScrollBar(Graphics g, Rectangle rect)
+        {
+            int contentHeight = GetNodeListContentHeight();
+            if (contentHeight <= rect.Height) return;
+            int barX = rect.Width - 8;
+            int trackTop = 28;
+            int trackHeight = rect.Height - trackTop - 4;
+            if (trackHeight < 20) return;
+            g.DrawRectangle(new Pen(uiBorder), barX, trackTop, 5, trackHeight);
+            int thumbHeight = (rect.Height * trackHeight) / contentHeight;
+            if (thumbHeight < 18) thumbHeight = 18;
+            if (thumbHeight > trackHeight) thumbHeight = trackHeight;
+            int maxScroll = GetNodeMaxScroll();
+            int thumbTop = trackTop;
+            if (maxScroll > 0) thumbTop += (nodeListScrollOffset * (trackHeight - thumbHeight)) / maxScroll;
+            g.FillRectangle(new SolidBrush(uiBlue), barX + 1, thumbTop + 1, 4, thumbHeight - 2);
+        }
+
+        private int GetNodeListContentHeight()
+        {
+            int y = 28;
+            int i;
+            for (i = 0; i < nodes.Items.Count; i++)
+            {
+                NodeRecord record = nodes.Items[i].Tag as NodeRecord;
+                y += 84 + (record == expandedNodeRecord ? 150 : 0) + 6;
+            }
+            return y + 4;
+        }
+
+        private int GetNodeMaxScroll()
+        {
+            int max = GetNodeListContentHeight() - nodesCanvas.Height;
+            return max < 0 ? 0 : max;
+        }
+
+        private void ScrollNodesBy(int delta)
+        {
+            nodeListScrollOffset += delta;
+            int max = GetNodeMaxScroll();
+            if (nodeListScrollOffset < 0) nodeListScrollOffset = 0;
+            if (nodeListScrollOffset > max) nodeListScrollOffset = max;
+            nodesCanvas.Invalidate();
+        }
+
+        private void DrawNodeCard(Graphics g, NodeRecord record, int index, int y, int width, int height)
+        {
+            NodeInfo node = record.Node;
+            bool selected = selectedNodeRecord == record;
+            int x = 4;
+            Rectangle card = new Rectangle(x, y, width, height);
+            Color selectedBg = IsLightTheme() ? Color.FromArgb(204, 225, 248) : Color.FromArgb(18, 39, 62);
+            Brush bg = new SolidBrush(selected ? selectedBg : uiPanel);
+            Pen border = new Pen(selected ? uiBlue : uiBorder);
+            g.FillRectangle(bg, card);
+            g.DrawRectangle(border, card);
+
+            Brush stateBrush = new SolidBrush(uiGreen);
+            g.FillEllipse(stateBrush, x + 10, y + 14, 10, 10);
+            g.DrawString(Shorten(node.DisplayName, 15), uiFontBold, new SolidBrush(uiText), x + 26, y + 8);
+            g.DrawString(Shorten(node.NumberText, 10) + "  " + node.LastHeardText + "  GPS " + (node.HasPosition ? "OK" : "-"), uiFont, new SolidBrush(uiMuted), x + 26, y + 27);
+
+            string rssi = record.HasBestRssi ? record.BestRssi.ToString() + " dBm" : "-";
+            DrawNodeMetric(g, x + 10, y + 50, 66, "RSSI", rssi, record.HasBestRssi ? SignalColor(record.BestRssi) : uiMuted);
+            DrawNodeMetric(g, x + 82, y + 50, 58, "SNR", node.SignalText, node.HasSnr ? uiGreen : uiMuted);
+            DrawNodeMetric(g, x + 146, y + 50, 56, "BAT", GetBatteryText(node), BatteryColor(node));
+            string arrow = expandedNodeRecord == record ? "^" : "v";
+            g.DrawString(arrow, uiFontBold, new SolidBrush(selected ? uiBlue : uiMuted), x + width - 24, y + 10);
+        }
+
+        private void DrawExpandedNode(Graphics g, NodeRecord record, int x, int y, int width, int height)
+        {
+            NodeInfo node = record.Node;
+            Rectangle box = new Rectangle(x, y, width, height);
+            Color detailBg = IsLightTheme() ? uiInputBg : Color.FromArgb(10, 21, 32);
+            g.FillRectangle(new SolidBrush(detailBg), box);
+            g.DrawRectangle(new Pen(uiBlue), box);
+
+            DrawInlineTab(g, x + 8, y + 6, 60, "Info", nodeDetailMode == "Info");
+            DrawInlineTab(g, x + 74, y + 6, 60, "Msg", nodeDetailMode == "Msg");
+            DrawInlineTab(g, x + 140, y + 6, 60, "Ping", nodeDetailMode == "Ping");
+            g.DrawLine(new Pen(uiBorder), x + 6, y + 31, x + width - 8, y + 31);
+
+            if (nodeDetailMode == "Msg")
+            {
+                g.DrawString("Direct message -> opens CHAT", uiFontBold, new SolidBrush(uiText), x + 10, y + 42);
+                g.DrawString("Tap here or press OK.", uiFont, new SolidBrush(uiMuted), x + 10, y + 60);
+                DrawActionButton(g, x + 10, y + 86, 70, "Open");
+                DrawActionButton(g, x + 86, y + 86, 70, "Test");
+                return;
+            }
+            if (nodeDetailMode == "Ping")
+            {
+                DrawActionButton(g, x + 10, y + 42, 80, "Ping");
+                DrawActionButton(g, x + 98, y + 42, 96, "Traceroute");
+                DrawActionButton(g, x + 10, y + 82, 80, "Test msg");
+                g.DrawString(Shorten(nodePingResult.Text, 26), uiFont, new SolidBrush(uiMuted), x + 10, y + 120);
+                return;
+            }
+
+            string text = "";
+            text += DetailRow("Node ID", node.NumberText);
+            text += DetailRow("Name", node.DisplayName);
+            text += DetailRow("Last", node.LastHeardText);
+            text += DetailRow("Hops", node.HopsText);
+            if (record.HasBestRssi) text += DetailRow("RSSI", record.BestRssi.ToString() + " dBm");
+            text += DetailRow("SNR", node.SignalText);
+            text += DetailRow("Battery", GetBatteryText(node) + " " + node.VoltageText);
+            text += DetailRow("GPS", node.PositionText);
+            if (record.HasBestDistance) text += DetailRow("Distance", FormatDistance(record.BestDistanceMeters));
+            g.DrawString(text, uiFont, new SolidBrush(uiText), x + 10, y + 38);
+        }
+
+        private void DrawInlineTab(Graphics g, int x, int y, int w, string text, bool active)
+        {
+            Color inactive = IsLightTheme() ? uiInputBg : uiPanel;
+            g.FillRectangle(new SolidBrush(active ? uiBlue : inactive), x, y, w, 22);
+            g.DrawRectangle(new Pen(uiBorder), x, y, w, 22);
+            g.DrawString(text, uiFontBold, new SolidBrush(active ? Color.White : uiText), x + 8, y + 4);
+        }
+
+        private void DrawActionButton(Graphics g, int x, int y, int w, string text)
+        {
+            g.FillRectangle(new SolidBrush(IsLightTheme() ? uiInputBg : uiPanel), x, y, w, 28);
+            g.DrawRectangle(new Pen(uiBlue), x, y, w, 28);
+            g.DrawString(text, uiFontBold, new SolidBrush(uiText), x + 8, y + 7);
+        }
+
+        private void DrawNodeMetric(Graphics g, int x, int y, int w, string label, string value, Color color)
+        {
+            g.DrawLine(new Pen(uiBorder), x - 4, y - 2, x - 4, y + 26);
+            g.DrawString(label, uiFont, new SolidBrush(uiMuted), x, y);
+            g.DrawString(Shorten(value, 9), uiFontBold, new SolidBrush(color), x, y + 14);
+        }
+
+        private Color SignalColor(int rssi)
+        {
+            if (rssi >= -75) return uiGreen;
+            if (rssi >= -95) return uiYellow;
+            return uiRed;
+        }
+
+        private Color BatteryColor(NodeInfo node)
+        {
+            if (node == null || !node.HasBatteryLevel) return uiMuted;
+            if (node.BatteryLevel >= 50) return uiGreen;
+            if (node.BatteryLevel >= 20) return uiYellow;
+            return uiRed;
+        }
+
+        private void NodesCanvasMouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.X > nodesCanvas.Width - 18)
+            {
+                if (e.Y < nodesCanvas.Height / 2) ScrollNodesBy(-88);
+                else ScrollNodesBy(88);
+                return;
+            }
+
+            int index;
+            NodeRecord record = HitTestNodeCard(e.Y, out index);
+            if (record == null || record.Node == null) return;
+            int yInCard = HitTestNodeCardTop(index);
+            int absoluteY = e.Y + nodeListScrollOffset;
+            if (record == expandedNodeRecord && absoluteY > yInCard + 84)
+            {
+                HandleExpandedNodeClick(e.X, absoluteY - yInCard - 84);
+                return;
+            }
+            selectedNodeRecord = record;
+            SelectNodeIndex(index);
+            if (e.X > nodesCanvas.Width - 44)
+            {
+                if (expandedNodeRecord == record) expandedNodeRecord = null;
+                else { expandedNodeRecord = record; nodeDetailMode = "Info"; }
+            }
+            nodesCanvas.Invalidate();
+        }
+
+        private NodeRecord HitTestNodeCard(int y, out int index)
+        {
+            int absoluteY = y + nodeListScrollOffset;
+            int current = 28;
+            int i;
+            for (i = 0; i < nodes.Items.Count; i++)
+            {
+                NodeRecord record = nodes.Items[i].Tag as NodeRecord;
+                int h = 84 + (record == expandedNodeRecord ? 150 : 0);
+                if (absoluteY >= current && absoluteY < current + h)
+                {
+                    index = i;
+                    return record;
+                }
+                current += h + 6;
+            }
+            index = -1;
+            return null;
+        }
+
+        private int HitTestNodeCardTop(int index)
+        {
+            int current = 28;
+            int i;
+            for (i = 0; i < index && i < nodes.Items.Count; i++)
+            {
+                NodeRecord record = nodes.Items[i].Tag as NodeRecord;
+                current += 84 + (record == expandedNodeRecord ? 150 : 0) + 6;
+            }
+            return current;
+        }
+
+        private void HandleExpandedNodeClick(int x, int y)
+        {
+            if (y >= 6 && y <= 30)
+            {
+                if (x < 70) nodeDetailMode = "Info";
+                else if (x < 136) nodeDetailMode = "Msg";
+                else nodeDetailMode = "Ping";
+                nodesCanvas.Invalidate();
+                return;
+            }
+            if (nodeDetailMode == "Msg")
+            {
+                if (y >= 40) OpenSelectedNodeChat();
+            }
+            else if (nodeDetailMode == "Ping")
+            {
+                if (y >= 42 && y <= 72 && x < 96) NodeDetailPingClick(this, EventArgs.Empty);
+                else if (y >= 42 && y <= 72) NodeDetailTracerouteClick(this, EventArgs.Empty);
+                else if (y >= 82 && y <= 112) NodeDetailTestMessageClick(this, EventArgs.Empty);
+            }
+            nodesCanvas.Invalidate();
+        }
+
+        private void BuildChatPanel()
+        {
+            chatPanel.Paint += new PaintEventHandler(ContentPanelPaint);
+            chatTarget.Dock = DockStyle.Top; chatTarget.Height = 24;
+            chatTarget.Text = "";
+            chatPanel.Controls.Add(chatTarget);
+
+            chatChannelInfo.Dock = DockStyle.Top;
+            chatChannelInfo.Height = 24;
+            chatChannelInfo.Text = "Disconnected";
+            chatPanel.Controls.Add(chatChannelInfo);
+
+            chatTabsPanel.Dock = DockStyle.Top;
+            chatTabsPanel.Height = 30;
+            chatPanel.Controls.Add(chatTabsPanel);
+
+            chatMainTab.Left = 0; chatMainTab.Top = 0; chatMainTab.Width = 60; chatMainTab.Height = 28;
+            chatMainTab.Text = "LongFast";
+            chatMainTab.Click += new EventHandler(ChatMainTabClick);
+            chatTabsPanel.Controls.Add(chatMainTab);
+
+            chatPrivateTab.Left = 60; chatPrivateTab.Top = 0; chatPrivateTab.Width = 68; chatPrivateTab.Height = 28;
+            chatPrivateTab.Text = "Private";
+            chatPrivateTab.Click += new EventHandler(ChatPrivateTabClick);
+            chatTabsPanel.Controls.Add(chatPrivateTab);
+
+            chatAdminTab.Left = 128; chatAdminTab.Top = 0; chatAdminTab.Width = 48; chatAdminTab.Height = 28;
+            chatAdminTab.Text = "Admin";
+            chatAdminTab.Click += new EventHandler(ChatAdminTabClick);
+            chatTabsPanel.Controls.Add(chatAdminTab);
+
+            chatRoomPrev.Left = 176; chatRoomPrev.Top = 0; chatRoomPrev.Width = 20; chatRoomPrev.Height = 28;
+            chatRoomPrev.Text = "<";
+            chatRoomPrev.Click += new EventHandler(ChatRoomPrevClick);
+            chatTabsPanel.Controls.Add(chatRoomPrev);
+
+            chatRoomNext.Left = 196; chatRoomNext.Top = 0; chatRoomNext.Width = 20; chatRoomNext.Height = 28;
+            chatRoomNext.Text = ">";
+            chatRoomNext.Click += new EventHandler(ChatRoomNextClick);
+            chatTabsPanel.Controls.Add(chatRoomNext);
+
+            chatRoomClose.Left = 216; chatRoomClose.Top = 0; chatRoomClose.Width = 22; chatRoomClose.Height = 28;
+            chatRoomClose.Text = "x";
+            chatRoomClose.Click += new EventHandler(ChatRoomCloseClick);
+            chatTabsPanel.Controls.Add(chatRoomClose);
+
+            Panel inputPanel = new Panel();
+            inputPanel.Dock = DockStyle.Bottom;
+            inputPanel.Height = 40;
+            chatPanel.Controls.Add(inputPanel);
+
+            chatInput.Left = 4; chatInput.Top = 6; chatInput.Width = 164;
+            inputPanel.Controls.Add(chatInput);
+
+            Button send = new Button();
+            send.Left = 174; send.Top = 6; send.Width = 62; send.Height = 28; send.Text = "Send";
+            send.Click += new EventHandler(ChatSendClick);
+            inputPanel.Controls.Add(send);
+
+            channels.Items.Add("Main");
+            channels.Items.Add("Ch2");
+            channels.Items.Add("DM");
+            channels.Items.Add("KBD");
+            channels.SelectedIndex = 0;
+            chatCanvas.Dock = DockStyle.Fill;
+            chatCanvas.Paint += new PaintEventHandler(ChatCanvasPaint);
+            chatCanvas.MouseDown += new MouseEventHandler(ChatCanvasMouseDown);
+            chatPanel.Controls.Add(chatCanvas);
+            SetChatTab(0);
+            chatTabsPanel.BringToFront();
+            chatChannelInfo.BringToFront();
+            chatTarget.BringToFront();
+        }
+
+        private void BuildSettingsPanel()
+        {
+            settingsPanel.AutoScroll = true;
+            settingsPanel.Paint += new PaintEventHandler(ContentPanelPaint);
+            int y = 8;
+
+            Button topExit = new Button();
+            topExit.Left = 8; topExit.Top = y; topExit.Width = 210; topExit.Height = 34; topExit.Text = "EXIT APPLICATION";
+            topExit.Tag = "PINNED";
+            topExit.Click += new EventHandler(ExitClick);
+            settingsPanel.Controls.Add(topExit);
+            y += 44;
+
+            BuildInfoSettingsSection(ref y);
+
+            AddSection("RADIO", ref y);
+            Label label = new Label();
+            label.Left = 8; label.Top = y; label.Width = 120; label.Text = "Heltec IP:";
+            settingsPanel.Controls.Add(label);
+            Label portLabel = new Label();
+            portLabel.Left = 148; portLabel.Top = y; portLabel.Width = 70; portLabel.Text = "Port:";
+            settingsPanel.Controls.Add(portLabel);
+            y += 22;
+
+            host.Left = 8; host.Top = y; host.Width = 132; host.Text = "192.168.1.100";
+            settingsPanel.Controls.Add(host);
+            portBox.Left = 148; portBox.Top = y; portBox.Width = 70; portBox.Text = "4403";
+            settingsPanel.Controls.Add(portBox);
+            y += 34;
+
+            Button editIpPort = new Button();
+            editIpPort.Left = 8; editIpPort.Top = y; editIpPort.Width = 100; editIpPort.Height = 30; editIpPort.Text = "Edit IP";
+            editIpPort.Click += new EventHandler(EditIpPortClick);
+            settingsPanel.Controls.Add(editIpPort);
+            Button scanIpPort = new Button();
+            scanIpPort.Left = 118; scanIpPort.Top = y; scanIpPort.Width = 100; scanIpPort.Height = 30; scanIpPort.Text = "Scan";
+            scanIpPort.Click += new EventHandler(ScanIpPortClick);
+            settingsPanel.Controls.Add(scanIpPort);
+            y += 38;
+
+            Button connect = new Button();
+            connect.Left = 8; connect.Top = y; connect.Width = 100; connect.Height = 34; connect.Text = "Connect";
+            connect.Click += new EventHandler(ConnectClick);
+            settingsPanel.Controls.Add(connect);
+            Button disconnect = new Button();
+            disconnect.Left = 118; disconnect.Top = y; disconnect.Width = 100; disconnect.Height = 34; disconnect.Text = "Disconnect";
+            disconnect.Click += new EventHandler(DisconnectClick);
+            settingsPanel.Controls.Add(disconnect);
+            y += 42;
+
+            AddSection("NODE", ref y);
+            Label nodeNameLabel = new Label();
+            nodeNameLabel.Left = 8; nodeNameLabel.Top = y; nodeNameLabel.Width = 210; nodeNameLabel.Text = "Long / short name:";
+            settingsPanel.Controls.Add(nodeNameLabel);
+            y += 22;
+
+            nodeLongName.Left = 8; nodeLongName.Top = y; nodeLongName.Width = 145;
+            settingsPanel.Controls.Add(nodeLongName);
+            nodeShortName.Left = 160; nodeShortName.Top = y; nodeShortName.Width = 58;
+            settingsPanel.Controls.Add(nodeShortName);
+            y += 34;
+
+            regionBox.Left = 8; regionBox.Top = y; regionBox.Width = 100; regionBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            FillRegionBox();
+            settingsPanel.Controls.Add(regionBox);
+            roleBox.Left = 118; roleBox.Top = y; roleBox.Width = 100; roleBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            FillRoleBox();
+            settingsPanel.Controls.Add(roleBox);
+            y += 36;
+
+            Label presetLabel = new Label();
+            presetLabel.Left = 8; presetLabel.Top = y; presetLabel.Width = 210; presetLabel.Text = "Modem preset:";
+            settingsPanel.Controls.Add(presetLabel);
+            y += 22;
+
+            modemPresetBox.Left = 8; modemPresetBox.Top = y; modemPresetBox.Width = 210; modemPresetBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            FillModemPresetBox();
+            settingsPanel.Controls.Add(modemPresetBox);
+            y += 36;
+
+            Label hopsLabel = new Label();
+            hopsLabel.Left = 8; hopsLabel.Top = y; hopsLabel.Width = 100; hopsLabel.Text = "Max hops:";
+            settingsPanel.Controls.Add(hopsLabel);
+            maxHopsBox.Left = 118; maxHopsBox.Top = y; maxHopsBox.Width = 100; maxHopsBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            FillMaxHopsBox();
+            settingsPanel.Controls.Add(maxHopsBox);
+            y += 36;
+
+            Button saveNode = new Button();
+            saveNode.Left = 8; saveNode.Top = y; saveNode.Width = 210; saveNode.Height = 34; saveNode.Text = "Save node";
+            saveNode.Click += new EventHandler(SaveNodeClick);
+            settingsPanel.Controls.Add(saveNode);
+            y += 44;
+
+            AddSection("POSITION", ref y);
+            positionEnabled.Left = 8; positionEnabled.Top = y; positionEnabled.Width = 210; positionEnabled.Height = 24;
+            positionEnabled.Text = "Position enabled";
+            positionEnabled.Checked = true;
+            settingsPanel.Controls.Add(positionEnabled);
+            y += 28;
+
+            Label sourceLabel = new Label();
+            sourceLabel.Left = 8; sourceLabel.Top = y; sourceLabel.Width = 100; sourceLabel.Text = "Source:";
+            settingsPanel.Controls.Add(sourceLabel);
+            positionSourceBox.Left = 118; positionSourceBox.Top = y; positionSourceBox.Width = 100; positionSourceBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(positionSourceBox, "GPS node", 0);
+            AddOption(positionSourceBox, "Fixed", 1);
+            AddOption(positionSourceBox, "No pos", 2);
+            SelectOption(positionSourceBox, 0);
+            settingsPanel.Controls.Add(positionSourceBox);
+            y += 36;
+
+            fixedLatitude.Left = 8; fixedLatitude.Top = y; fixedLatitude.Width = 68; fixedLatitude.Text = "50.0755";
+            settingsPanel.Controls.Add(fixedLatitude);
+            fixedLongitude.Left = 82; fixedLongitude.Top = y; fixedLongitude.Width = 68; fixedLongitude.Text = "14.4378";
+            settingsPanel.Controls.Add(fixedLongitude);
+            fixedAltitude.Left = 156; fixedAltitude.Top = y; fixedAltitude.Width = 62; fixedAltitude.Text = "0";
+            settingsPanel.Controls.Add(fixedAltitude);
+            y += 34;
+
+            Label intervalLabel = new Label();
+            intervalLabel.Left = 8; intervalLabel.Top = y; intervalLabel.Width = 100; intervalLabel.Text = "Broadcast:";
+            settingsPanel.Controls.Add(intervalLabel);
+            positionIntervalBox.Left = 118; positionIntervalBox.Top = y; positionIntervalBox.Width = 100; positionIntervalBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(positionIntervalBox, "Off", 0);
+            AddOption(positionIntervalBox, "30 sec", 30);
+            AddOption(positionIntervalBox, "1 min", 60);
+            AddOption(positionIntervalBox, "5 min", 300);
+            AddOption(positionIntervalBox, "15 min", 900);
+            AddOption(positionIntervalBox, "30 min", 1800);
+            AddOption(positionIntervalBox, "1 h", 3600);
+            SelectOption(positionIntervalBox, 900);
+            settingsPanel.Controls.Add(positionIntervalBox);
+            y += 36;
+
+            smartPositionEnabled.Left = 8; smartPositionEnabled.Top = y; smartPositionEnabled.Width = 210; smartPositionEnabled.Height = 24;
+            smartPositionEnabled.Text = "Smart position";
+            smartPositionEnabled.Checked = true;
+            settingsPanel.Controls.Add(smartPositionEnabled);
+            y += 28;
+
+            Label precisionLabel = new Label();
+            precisionLabel.Left = 8; precisionLabel.Top = y; precisionLabel.Width = 100; precisionLabel.Text = "Precision:";
+            settingsPanel.Controls.Add(precisionLabel);
+            positionPrecisionBox.Left = 118; positionPrecisionBox.Top = y; positionPrecisionBox.Width = 100; positionPrecisionBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(positionPrecisionBox, "Exact", 0);
+            AddOption(positionPrecisionBox, "Reduced", 1);
+            AddOption(positionPrecisionBox, "Approx", 2);
+            SelectOption(positionPrecisionBox, 0);
+            settingsPanel.Controls.Add(positionPrecisionBox);
+            y += 36;
+
+            showPositionOnMap.Left = 8; showPositionOnMap.Top = y; showPositionOnMap.Width = 210; showPositionOnMap.Height = 24;
+            showPositionOnMap.Text = "Show position on map";
+            showPositionOnMap.Checked = true;
+            showPositionOnMap.Click += new EventHandler(PositionLocalSettingChanged);
+            settingsPanel.Controls.Add(showPositionOnMap);
+            y += 28;
+
+            sharePositionToMesh.Left = 8; sharePositionToMesh.Top = y; sharePositionToMesh.Width = 210; sharePositionToMesh.Height = 24;
+            sharePositionToMesh.Text = "Share position to mesh";
+            sharePositionToMesh.Checked = true;
+            settingsPanel.Controls.Add(sharePositionToMesh);
+            y += 28;
+
+            saveTrackToSd.Left = 8; saveTrackToSd.Top = y; saveTrackToSd.Width = 210; saveTrackToSd.Height = 24;
+            saveTrackToSd.Text = "Save track to SD";
+            settingsPanel.Controls.Add(saveTrackToSd);
+            y += 28;
+
+            Button savePosition = new Button();
+            savePosition.Left = 8; savePosition.Top = y; savePosition.Width = 210; savePosition.Height = 34; savePosition.Text = "Save position";
+            savePosition.Click += new EventHandler(SavePositionClick);
+            settingsPanel.Controls.Add(savePosition);
+            y += 44;
+
+            AddSection("MAPS", ref y);
+            Label mapSourceLabel = new Label();
+            mapSourceLabel.Left = 8; mapSourceLabel.Top = y; mapSourceLabel.Width = 210; mapSourceLabel.Text = "Map source:";
+            settingsPanel.Controls.Add(mapSourceLabel);
+            y += 22;
+
+            mapSourceBox.Left = 8; mapSourceBox.Top = y; mapSourceBox.Width = 210; mapSourceBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            mapSourceBox.Items.Add("OSM tiles - storage");
+            mapSourceBox.Items.Add("Disabled");
+            mapSourceBox.Items.Add("MBTiles - later");
+            mapSourceBox.Items.Add("Online HTTP - later");
+            mapSourceBox.SelectedIndex = 0;
+            settingsPanel.Controls.Add(mapSourceBox);
+            y += 36;
+
+            Label insertLabel = new Label();
+            insertLabel.Left = 8; insertLabel.Top = y; insertLabel.Width = 210; insertLabel.Text = "Insert / choose from storage:";
+            settingsPanel.Controls.Add(insertLabel);
+            y += 22;
+
+            mapPath.Left = 8; mapPath.Top = y; mapPath.Width = 108; mapPath.Text = "\\Storage Card\\PocketMesh\\maps";
+            settingsPanel.Controls.Add(mapPath);
+            Button browseMap = new Button();
+            browseMap.Left = 122; browseMap.Top = y; browseMap.Width = 42; browseMap.Height = 26; browseMap.Text = "...";
+            browseMap.Click += new EventHandler(BrowseMapClick);
+            settingsPanel.Controls.Add(browseMap);
+            Button exeMap = new Button();
+            exeMap.Left = 170; exeMap.Top = y; exeMap.Width = 48; exeMap.Height = 26; exeMap.Text = "EXE";
+            exeMap.Click += new EventHandler(UseExeMapClick);
+            settingsPanel.Controls.Add(exeMap);
+            y += 34;
+
+            Button testMap = new Button();
+            testMap.Left = 8; testMap.Top = y; testMap.Width = 210; testMap.Height = 30; testMap.Text = "Test map folder";
+            testMap.Click += new EventHandler(TestMapClick);
+            settingsPanel.Controls.Add(testMap);
+            y += 38;
+
+            Label datasetLabel = new Label();
+            datasetLabel.Left = 8; datasetLabel.Top = y; datasetLabel.Width = 210; datasetLabel.Text = "Map dataset:";
+            settingsPanel.Controls.Add(datasetLabel);
+            y += 22;
+
+            mapDatasetBox.Left = 8; mapDatasetBox.Top = y; mapDatasetBox.Width = 210; mapDatasetBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            mapDatasetBox.SelectedIndexChanged += new EventHandler(MapDatasetChanged);
+            settingsPanel.Controls.Add(mapDatasetBox);
+            y += 36;
+
+            Label mapHint = new Label();
+            mapHint.Left = 8; mapHint.Top = y; mapHint.Width = 210; mapHint.Height = 44;
+            mapHint.Text = "Format: offline OSM image tiles, z/x/y.png or jpg.";
+            settingsPanel.Controls.Add(mapHint);
+            y += 54;
+
+            AddSection("CHAT", ref y);
+            Label defaultChatLabel = new Label();
+            defaultChatLabel.Left = 8; defaultChatLabel.Top = y; defaultChatLabel.Width = 100; defaultChatLabel.Text = "Default tab:";
+            settingsPanel.Controls.Add(defaultChatLabel);
+            defaultChatBox.Left = 118; defaultChatBox.Top = y; defaultChatBox.Width = 100; defaultChatBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(defaultChatBox, "Primary", 0);
+            AddOption(defaultChatBox, "Private", 1);
+            SelectOption(defaultChatBox, 0);
+            defaultChatBox.SelectedIndexChanged += new EventHandler(ChatSettingChanged);
+            settingsPanel.Controls.Add(defaultChatBox);
+            y += 36;
+
+            Label privateModeLabel = new Label();
+            privateModeLabel.Left = 8; privateModeLabel.Top = y; privateModeLabel.Width = 100; privateModeLabel.Text = "Private msg:";
+            settingsPanel.Controls.Add(privateModeLabel);
+            privateMessageModeBox.Left = 118; privateMessageModeBox.Top = y; privateMessageModeBox.Width = 100; privateMessageModeBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(privateMessageModeBox, "Notify only", 0);
+            AddOption(privateMessageModeBox, "Auto open", 1);
+            SelectOption(privateMessageModeBox, 0);
+            settingsPanel.Controls.Add(privateMessageModeBox);
+            y += 36;
+
+            privateUnreadEnabled.Left = 8; privateUnreadEnabled.Top = y; privateUnreadEnabled.Width = 210; privateUnreadEnabled.Height = 24;
+            privateUnreadEnabled.Text = "Show Private unread count";
+            privateUnreadEnabled.Checked = true;
+            privateUnreadEnabled.Click += new EventHandler(ChatSettingChanged);
+            settingsPanel.Controls.Add(privateUnreadEnabled);
+            y += 28;
+
+            autoReplyEnabled.Left = 8; autoReplyEnabled.Top = y; autoReplyEnabled.Width = 210; autoReplyEnabled.Height = 24;
+            autoReplyEnabled.Text = "Auto reply to ping/test";
+            autoReplyEnabled.Click += new EventHandler(AutoReplyEnabledChanged);
+            settingsPanel.Controls.Add(autoReplyEnabled);
+            y += 28;
+
+            autoReplyPrivateEnabled.Left = 8; autoReplyPrivateEnabled.Top = y; autoReplyPrivateEnabled.Width = 210; autoReplyPrivateEnabled.Height = 24;
+            autoReplyPrivateEnabled.Text = "Also private messages";
+            autoReplyPrivateEnabled.Checked = true;
+            settingsPanel.Controls.Add(autoReplyPrivateEnabled);
+            y += 28;
+
+            Label autoReplyLabel = new Label();
+            autoReplyLabel.Left = 8; autoReplyLabel.Top = y; autoReplyLabel.Width = 100; autoReplyLabel.Text = "Auto off:";
+            settingsPanel.Controls.Add(autoReplyLabel);
+            autoReplyMinutesBox.Left = 118; autoReplyMinutesBox.Top = y; autoReplyMinutesBox.Width = 100; autoReplyMinutesBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(autoReplyMinutesBox, "10 min", 10);
+            AddOption(autoReplyMinutesBox, "20 min", 20);
+            AddOption(autoReplyMinutesBox, "30 min", 30);
+            AddOption(autoReplyMinutesBox, "40 min", 40);
+            AddOption(autoReplyMinutesBox, "50 min", 50);
+            AddOption(autoReplyMinutesBox, "60 min", 60);
+            SelectOption(autoReplyMinutesBox, 10);
+            settingsPanel.Controls.Add(autoReplyMinutesBox);
+            y += 36;
+
+            Label cooldownLabel = new Label();
+            cooldownLabel.Left = 8; cooldownLabel.Top = y; cooldownLabel.Width = 100; cooldownLabel.Text = "Reply again:";
+            settingsPanel.Controls.Add(cooldownLabel);
+            autoReplyCooldownBox.Left = 118; autoReplyCooldownBox.Top = y; autoReplyCooldownBox.Width = 100; autoReplyCooldownBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(autoReplyCooldownBox, "5 min", 5);
+            AddOption(autoReplyCooldownBox, "10 min", 10);
+            AddOption(autoReplyCooldownBox, "20 min", 20);
+            AddOption(autoReplyCooldownBox, "30 min", 30);
+            AddOption(autoReplyCooldownBox, "60 min", 60);
+            SelectOption(autoReplyCooldownBox, 30);
+            settingsPanel.Controls.Add(autoReplyCooldownBox);
+            y += 36;
+
+            Label chatHint = new Label();
+            chatHint.Left = 8; chatHint.Top = y; chatHint.Width = 210; chatHint.Height = 42;
+            chatHint.Text = "Replies to ping/test with per-node cooldown.";
+            settingsPanel.Controls.Add(chatHint);
+            y += 52;
+
+            AddSection("TELEMETRY", ref y);
+            telemetryEnabled.Left = 8; telemetryEnabled.Top = y; telemetryEnabled.Width = 210; telemetryEnabled.Height = 24;
+            telemetryEnabled.Text = "Decode telemetry";
+            telemetryEnabled.Checked = true;
+            settingsPanel.Controls.Add(telemetryEnabled);
+            y += 28;
+
+            telemetryDevEnabled.Left = 8; telemetryDevEnabled.Top = y; telemetryDevEnabled.Width = 210; telemetryDevEnabled.Height = 24;
+            telemetryDevEnabled.Text = "Show in DEV";
+            telemetryDevEnabled.Checked = true;
+            settingsPanel.Controls.Add(telemetryDevEnabled);
+            y += 28;
+
+            telemetryNodeEnabled.Left = 8; telemetryNodeEnabled.Top = y; telemetryNodeEnabled.Width = 210; telemetryNodeEnabled.Height = 24;
+            telemetryNodeEnabled.Text = "Show in NODE detail";
+            telemetryNodeEnabled.Checked = true;
+            settingsPanel.Controls.Add(telemetryNodeEnabled);
+            y += 34;
+
+            AddSection("DATA", ref y);
+            Label backupLabel = new Label();
+            backupLabel.Left = 8; backupLabel.Top = y; backupLabel.Width = 210; backupLabel.Text = "Node backup interval:";
+            settingsPanel.Controls.Add(backupLabel);
+            y += 22;
+
+            backupIntervalBox.Left = 8; backupIntervalBox.Top = y; backupIntervalBox.Width = 210; backupIntervalBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(backupIntervalBox, "Off", 0);
+            AddOption(backupIntervalBox, "Every 5 min", 5);
+            AddOption(backupIntervalBox, "Every 10 min", 10);
+            AddOption(backupIntervalBox, "Every 30 min", 30);
+            SelectOption(backupIntervalBox, 0);
+            settingsPanel.Controls.Add(backupIntervalBox);
+            y += 36;
+
+            backupPath.Left = 8; backupPath.Top = y; backupPath.Width = 108; backupPath.Text = "\\Storage Card\\PocketMesh\\backup";
+            settingsPanel.Controls.Add(backupPath);
+            Button browseBackup = new Button();
+            browseBackup.Left = 122; browseBackup.Top = y; browseBackup.Width = 42; browseBackup.Height = 26; browseBackup.Text = "...";
+            browseBackup.Click += new EventHandler(BrowseBackupClick);
+            settingsPanel.Controls.Add(browseBackup);
+            Button exeBackup = new Button();
+            exeBackup.Left = 170; exeBackup.Top = y; exeBackup.Width = 48; exeBackup.Height = 26; exeBackup.Text = "EXE";
+            exeBackup.Click += new EventHandler(UseExeBackupClick);
+            settingsPanel.Controls.Add(exeBackup);
+            y += 34;
+
+            Button exportData = new Button();
+            exportData.Left = 8; exportData.Top = y; exportData.Width = 100; exportData.Height = 34; exportData.Text = "Export CSV";
+            exportData.Click += new EventHandler(ExportNodesClick);
+            settingsPanel.Controls.Add(exportData);
+
+            Button clearData = new Button();
+            clearData.Left = 118; clearData.Top = y; clearData.Width = 100; clearData.Height = 34; clearData.Text = "Clear nodes";
+            clearData.Click += new EventHandler(ClearNodesClick);
+            settingsPanel.Controls.Add(clearData);
+            y += 42;
+
+            lastBackup.Left = 8; lastBackup.Top = y; lastBackup.Width = 210; lastBackup.Height = 38;
+            lastBackup.Text = "Last backup: never";
+            settingsPanel.Controls.Add(lastBackup);
+            y += 48;
+
+            AddSection("MEMORY", ref y);
+            Label memoryModeLabel = new Label();
+            memoryModeLabel.Left = 8; memoryModeLabel.Top = y; memoryModeLabel.Width = 100; memoryModeLabel.Text = "Mode:";
+            settingsPanel.Controls.Add(memoryModeLabel);
+            memoryModeBox.Left = 118; memoryModeBox.Top = y; memoryModeBox.Width = 100; memoryModeBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(memoryModeBox, "Low RAM", 50);
+            AddOption(memoryModeBox, "Balanced", 150);
+            AddOption(memoryModeBox, "High RAM", 500);
+            SelectOption(memoryModeBox, 50);
+            memoryModeBox.SelectedIndexChanged += new EventHandler(MemorySettingChanged);
+            settingsPanel.Controls.Add(memoryModeBox);
+            y += 36;
+
+            sdLoggingEnabled.Left = 8; sdLoggingEnabled.Top = y; sdLoggingEnabled.Width = 210; sdLoggingEnabled.Height = 24;
+            sdLoggingEnabled.Text = "Use SD for logs/stats";
+            sdLoggingEnabled.Checked = true;
+            sdLoggingEnabled.Click += new EventHandler(MemorySettingChanged);
+            settingsPanel.Controls.Add(sdLoggingEnabled);
+            y += 28;
+
+            dataPath.Left = 8; dataPath.Top = y; dataPath.Width = 108; dataPath.Text = "\\Storage Card\\PocketMesh\\data";
+            settingsPanel.Controls.Add(dataPath);
+            Button browseData = new Button();
+            browseData.Left = 122; browseData.Top = y; browseData.Width = 42; browseData.Height = 26; browseData.Text = "...";
+            browseData.Click += new EventHandler(BrowseDataClick);
+            settingsPanel.Controls.Add(browseData);
+            Button exeData = new Button();
+            exeData.Left = 170; exeData.Top = y; exeData.Width = 48; exeData.Height = 26; exeData.Text = "EXE";
+            exeData.Click += new EventHandler(UseExeDataClick);
+            settingsPanel.Controls.Add(exeData);
+            y += 34;
+
+            memoryStatus.Left = 8; memoryStatus.Top = y; memoryStatus.Width = 210; memoryStatus.Height = 50;
+            memoryStatus.Text = "RAM chat limit: 50. Logs go to SD when enabled.";
+            settingsPanel.Controls.Add(memoryStatus);
+            y += 60;
+
+            AddSection("SYSTEM", ref y);
+            Label batteryLabel = new Label();
+            batteryLabel.Left = 8; batteryLabel.Top = y; batteryLabel.Width = 142; batteryLabel.Text = "Low battery V:";
+            settingsPanel.Controls.Add(batteryLabel);
+            lowBatteryVoltage.Left = 160; lowBatteryVoltage.Top = y; lowBatteryVoltage.Width = 58; lowBatteryVoltage.Text = "3.4";
+            lowBatteryVoltage.TextChanged += new EventHandler(LowBatteryVoltageChanged);
+            settingsPanel.Controls.Add(lowBatteryVoltage);
+            y += 34;
+
+            Label batteryHint = new Label();
+            batteryHint.Left = 8; batteryHint.Top = y; batteryHint.Width = 210; batteryHint.Height = 54;
+            batteryHint.Text = "18650 default: full 4.20V, nominal 3.6-3.7V, low 3.40V, critical 3.20V.";
+            settingsPanel.Controls.Add(batteryHint);
+            y += 64;
+
+            AddSection("SCREEN", ref y);
+            Label themeLabel = new Label();
+            themeLabel.Left = 8; themeLabel.Top = y; themeLabel.Width = 100; themeLabel.Text = "Theme:";
+            settingsPanel.Controls.Add(themeLabel);
+            screenThemeBox.Left = 118; screenThemeBox.Top = y; screenThemeBox.Width = 100; screenThemeBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(screenThemeBox, "Dark", 0);
+            AddOption(screenThemeBox, "Light", 1);
+            SelectOption(screenThemeBox, 0);
+            screenThemeBox.SelectedIndexChanged += new EventHandler(ScreenSettingChanged);
+            settingsPanel.Controls.Add(screenThemeBox);
+            y += 36;
+
+            Label brightnessLabel = new Label();
+            brightnessLabel.Left = 8; brightnessLabel.Top = y; brightnessLabel.Width = 100; brightnessLabel.Text = "App bright:";
+            settingsPanel.Controls.Add(brightnessLabel);
+            screenBrightnessBox.Left = 118; screenBrightnessBox.Top = y; screenBrightnessBox.Width = 100; screenBrightnessBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(screenBrightnessBox, "25%", 25);
+            AddOption(screenBrightnessBox, "50%", 50);
+            AddOption(screenBrightnessBox, "75%", 75);
+            AddOption(screenBrightnessBox, "100%", 100);
+            SelectOption(screenBrightnessBox, 100);
+            screenBrightnessBox.SelectedIndexChanged += new EventHandler(ScreenSettingChanged);
+            settingsPanel.Controls.Add(screenBrightnessBox);
+            y += 36;
+
+            Label fullscreenLabel = new Label();
+            fullscreenLabel.Left = 8; fullscreenLabel.Top = y; fullscreenLabel.Width = 100; fullscreenLabel.Text = "Fullscreen:";
+            settingsPanel.Controls.Add(fullscreenLabel);
+            screenFullscreenBox.Left = 118; screenFullscreenBox.Top = y; screenFullscreenBox.Width = 100; screenFullscreenBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(screenFullscreenBox, "Off", 0);
+            AddOption(screenFullscreenBox, "App only", 1);
+            AddOption(screenFullscreenBox, "Hide bar", 2);
+            SelectOption(screenFullscreenBox, 0);
+            screenFullscreenBox.SelectedIndexChanged += new EventHandler(ScreenSettingChanged);
+            settingsPanel.Controls.Add(screenFullscreenBox);
+            y += 36;
+
+            Label screenHint = new Label();
+            screenHint.Left = 8; screenHint.Top = y; screenHint.Width = 210; screenHint.Height = 50;
+            screenHint.Text = "Fullscreen is experimental. Hide bar tries to hide Windows top bar.";
+            settingsPanel.Controls.Add(screenHint);
+            y += 60;
+
+            AddSection("REMOTE NODE", ref y);
+            Button remoteReboot = new Button();
+            remoteReboot.Left = 8; remoteReboot.Top = y; remoteReboot.Width = 210; remoteReboot.Height = 36; remoteReboot.Text = "[REBOOT] Radio";
+            remoteReboot.Click += new EventHandler(RemoteRebootClick);
+            settingsPanel.Controls.Add(remoteReboot);
+            y += 42;
+
+            Button remoteShutdown = new Button();
+            remoteShutdown.Left = 8; remoteShutdown.Top = y; remoteShutdown.Width = 210; remoteShutdown.Height = 36; remoteShutdown.Text = "[POWER OFF] Radio";
+            remoteShutdown.Click += new EventHandler(RemoteShutdownClick);
+            settingsPanel.Controls.Add(remoteShutdown);
+            y += 42;
+
+            Button remoteConfig = new Button();
+            remoteConfig.Left = 8; remoteConfig.Top = y; remoteConfig.Width = 210; remoteConfig.Height = 36; remoteConfig.Text = "[REFRESH] Reload config";
+            remoteConfig.Click += new EventHandler(RemoteConfigClick);
+            settingsPanel.Controls.Add(remoteConfig);
+            y += 42;
+
+            Button remoteFactory = new Button();
+            remoteFactory.Left = 8; remoteFactory.Top = y; remoteFactory.Width = 210; remoteFactory.Height = 36; remoteFactory.Text = "[RESET] Factory config";
+            remoteFactory.Click += new EventHandler(RemoteFactoryResetClick);
+            settingsPanel.Controls.Add(remoteFactory);
+            y += 44;
+
+            Label remoteHint = new Label();
+            remoteHint.Left = 8; remoteHint.Top = y; remoteHint.Width = 210; remoteHint.Height = 54;
+            remoteHint.Text = "Remote actions affect the connected Meshtastic radio, not this PDA. Factory reset asks 1+1 first.";
+            settingsPanel.Controls.Add(remoteHint);
+            y += 64;
+
+            CaptureSettingsLayout();
+            RefreshMapDatasetList();
+            RefreshSettingsLayout();
+        }
+
+        private void BuildInfoSettingsSection(ref int y)
+        {
+            AddSection("INFO", ref y);
+
+            infoVersion.Left = 8; infoVersion.Top = y; infoVersion.Width = 210; infoVersion.Height = 56;
+            settingsPanel.Controls.Add(infoVersion);
+            y += 66;
+
+            infoChanges.Left = 8; infoChanges.Top = y; infoChanges.Width = 210; infoChanges.Height = 92;
+            settingsPanel.Controls.Add(infoChanges);
+            y += 102;
+
+            infoHardware.Left = 8; infoHardware.Top = y; infoHardware.Width = 210; infoHardware.Height = 104;
+            settingsPanel.Controls.Add(infoHardware);
+            y += 114;
+
+            infoStorage.Left = 8; infoStorage.Top = y; infoStorage.Width = 210; infoStorage.Height = 82;
+            settingsPanel.Controls.Add(infoStorage);
+            y += 92;
+
+            infoInterfaces.Left = 8; infoInterfaces.Top = y; infoInterfaces.Width = 210; infoInterfaces.Height = 78;
+            settingsPanel.Controls.Add(infoInterfaces);
+            y += 88;
+
+            Button refresh = new Button();
+            refresh.Left = 8; refresh.Top = y; refresh.Width = 210; refresh.Height = 30; refresh.Text = "Refresh info";
+            refresh.Click += new EventHandler(RefreshInfoClick);
+            settingsPanel.Controls.Add(refresh);
+            y += 40;
+
+            RefreshInfoLabels();
+        }
+
+        private void AddSection(string title, ref int y)
+        {
+            Button section = new Button();
+            section.Left = 6; section.Top = y; section.Width = 224; section.Height = 22;
+            section.Text = "  " + title;
+            section.Tag = title;
+            section.ForeColor = uiBlue;
+            section.BackColor = uiPanel;
+            section.Click += new EventHandler(SettingsSectionClick);
+            settingsPanel.Controls.Add(section);
+            settingsSectionLabels.Add(section);
+            y += 28;
+        }
+
+        private void SettingsSectionClick(object sender, EventArgs e)
+        {
+            Control control = sender as Control;
+            if (control == null || control.Tag == null) return;
+            string title = control.Tag.ToString();
+            if (expandedSettingsSection == title) expandedSettingsSection = "";
+            else expandedSettingsSection = title;
+            RefreshSettingsLayout();
+        }
+
+        private void CaptureSettingsLayout()
+        {
+            settingsOriginalTop.Clear();
+            foreach (Control control in settingsPanel.Controls)
+                settingsOriginalTop[control] = control.Top;
+        }
+
+        private void RefreshSettingsLayout()
+        {
+            ArrayList controls = SortedSettingsControls();
+            string currentSection = "";
+            bool expanded = false;
+            int y = 8;
+            int lastRowTop = -1;
+            int rowY = 0;
+            int rowHeight = 0;
+            try { settingsPanel.AutoScrollPosition = new Point(0, 0); } catch { }
+
+            int i;
+            for (i = 0; i < controls.Count; i++)
+            {
+                Control control = (Control)controls[i];
+                string sectionTitle = control.Tag as string;
+                bool isSection = sectionTitle != null && IsSectionLabel(sectionTitle);
+                if (sectionTitle == "PINNED")
+                {
+                    control.Visible = true;
+                    control.Top = y;
+                    y += control.Height + 10;
+                    lastRowTop = -1;
+                    rowHeight = 0;
+                    currentSection = "";
+                    expanded = false;
+                    continue;
+                }
+                if (isSection)
+                {
+                    if (expanded && lastRowTop >= 0) y = rowY + rowHeight + 8;
+                    currentSection = sectionTitle;
+                    expanded = expandedSettingsSection == currentSection;
+                    control.Visible = true;
+                    control.Top = y;
+                    control.Text = (expanded ? "v  " : ">  ") + currentSection;
+                    y += 30;
+                    lastRowTop = -1;
+                    rowHeight = 0;
+                    continue;
+                }
+
+                if (currentSection.Length == 0 || !expanded)
+                {
+                    control.Visible = false;
+                    continue;
+                }
+
+                int originalTop = GetOriginalTop(control);
+                if (lastRowTop != originalTop)
+                {
+                    if (lastRowTop >= 0) y = rowY + rowHeight + 6;
+                    rowY = y;
+                    rowHeight = 0;
+                    lastRowTop = originalTop;
+                }
+                control.Top = rowY;
+                control.Visible = true;
+                if (control.Height > rowHeight) rowHeight = control.Height;
+            }
+        }
+
+        private ArrayList SortedSettingsControls()
+        {
+            ArrayList list = new ArrayList();
+            foreach (Control control in settingsPanel.Controls) list.Add(control);
+            int i, j;
+            for (i = 0; i < list.Count - 1; i++)
+            {
+                for (j = i + 1; j < list.Count; j++)
+                {
+                    Control a = (Control)list[i];
+                    Control b = (Control)list[j];
+                    if (GetOriginalTop(a) > GetOriginalTop(b))
+                    {
+                        object tmp = list[i];
+                        list[i] = list[j];
+                        list[j] = tmp;
+                    }
+                }
+            }
+            return list;
+        }
+
+        private int GetOriginalTop(Control control)
+        {
+            object value = settingsOriginalTop[control];
+            if (value is int) return (int)value;
+            return control.Top;
+        }
+
+        private void RefreshInfoClick(object sender, EventArgs e)
+        {
+            RefreshInfoLabels();
+        }
+
+        private void RefreshInfoLabels()
+        {
+            infoVersion.Text = "License: " + AppLicense + "\r\n" +
+                "Version: " + AppDisplayName + "\r\n" +
+                "Change: " + AppChangeTitle + "\r\n" +
+                "Date: " + AppBuildDate;
+
+            infoChanges.Text = "Changes:\r\n" +
+                "- Radio config readback\r\n" +
+                "- TCP IP/port scanner\r\n" +
+                "- Map dataset selector\r\n" +
+                "- B22 UI/status fixes kept";
+
+            infoHardware.Text = "Device:\r\n" +
+                "OS: " + SafeText(GetOsText()) + "\r\n" +
+                "Model: " + SafeText(GetDeviceModelText()) + "\r\n" +
+                "Screen: " + ClientSize.Width.ToString() + "x" + ClientSize.Height.ToString() + "\r\n" +
+                SafeText(GetRamText()) + "\r\n" +
+                SafeText(GetPowerText());
+
+            infoStorage.Text = "Storage:\r\n" + SafeText(GetStorageText());
+            infoInterfaces.Text = "Interfaces:\r\n" + SafeText(GetInterfacesText());
+        }
+
+        private static string SafeText(string text)
+        {
+            if (text == null || text.Length == 0) return "n/a";
+            return text;
+        }
+
+        private static string GetOsText()
+        {
+            return "Windows Mobile / CE";
+        }
+
+        private static string GetDeviceModelText()
+        {
+            return "n/a";
+        }
+
+        private static string GetRamText()
+        {
+            try
+            {
+                MemoryStatus memory = new MemoryStatus();
+                memory.dwLength = (uint)Marshal.SizeOf(typeof(MemoryStatus));
+                GlobalMemoryStatus(ref memory);
+                return "RAM: " + FormatBytes(memory.dwAvailPhys) + " free / " + FormatBytes(memory.dwTotalPhys) + " total (" + memory.dwMemoryLoad.ToString() + "%)";
+            }
+            catch
+            {
+                return "RAM: n/a";
+            }
+        }
+
+        private static string GetPowerText()
+        {
+            try
+            {
+                SystemPowerStatusEx power = new SystemPowerStatusEx();
+                if (!GetSystemPowerStatusEx(ref power, true)) return "Power: n/a";
+                string ac = "unknown";
+                if (power.ACLineStatus == 0) ac = "battery";
+                else if (power.ACLineStatus == 1) ac = "charging/AC";
+
+                string percent = power.BatteryLifePercent == 255 ? "n/a" : power.BatteryLifePercent.ToString() + "%";
+                return "Power: " + ac + ", batt " + percent;
+            }
+            catch
+            {
+                return "Power: n/a";
+            }
+        }
+
+        private static string GetStorageText()
+        {
+            string text = "App: " + FormatDiskInfo(GetAppFolder()) + "\r\n";
+            text += "SD: " + FormatDiskInfo(FindStorageCardPath());
+            return text;
+        }
+
+        private static string GetInterfacesText()
+        {
+            string text = "IP: " + GetIpAddressesText() + "\r\n";
+            text += "WiFi/BT: adapter type n/a\r\n";
+            text += "COM/USB: manual / n/a";
+            return text;
+        }
+
+        private static string GetIpAddressesText()
+        {
+            return "n/a";
+        }
+
+        private static string FindStorageCardPath()
+        {
+            string[] roots = new string[] { "\\Storage Card", "\\SD Card", "\\CF Card", "\\Mounted Volume" };
+            int i;
+            for (i = 0; i < roots.Length; i++)
+            {
+                try { if (Directory.Exists(roots[i])) return roots[i]; }
+                catch { }
+            }
+            return "\\Storage Card";
+        }
+
+        private static string FormatDiskInfo(string path)
+        {
+            try
+            {
+                if (path == null || path.Length == 0) return "n/a";
+                ulong free;
+                ulong total;
+                ulong totalFree;
+                if (GetDiskFreeSpaceEx(path, out free, out total, out totalFree))
+                    return FormatBytes(free) + " free / " + FormatBytes(total);
+                if (Directory.Exists(path)) return "exists, free n/a";
+            }
+            catch { }
+            return "n/a";
+        }
+
+        private static string FormatBytes(ulong bytes)
+        {
+            double value = (double)bytes;
+            if (value >= 1073741824.0) return (value / 1073741824.0).ToString("0.0") + " GB";
+            if (value >= 1048576.0) return (value / 1048576.0).ToString("0.0") + " MB";
+            if (value >= 1024.0) return (value / 1024.0).ToString("0.0") + " KB";
+            return bytes.ToString() + " B";
+        }
+
+        private static string GetAppFolder()
+        {
+            string folder = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().GetName().CodeBase);
+            if (folder == null) return "";
+            if (StartsWithIgnoreCase(folder, "file:\\")) folder = folder.Substring(6);
+            return folder;
+        }
+
+        private void FillRegionBox()
+        {
+            AddOption(regionBox, "UNSET", 0);
+            AddOption(regionBox, "US", 1);
+            AddOption(regionBox, "EU_433", 2);
+            AddOption(regionBox, "EU_868", 3);
+            AddOption(regionBox, "CN", 4);
+            AddOption(regionBox, "JP", 5);
+            AddOption(regionBox, "ANZ", 6);
+            AddOption(regionBox, "KR", 7);
+            AddOption(regionBox, "TW", 8);
+            AddOption(regionBox, "RU", 9);
+            AddOption(regionBox, "IN", 10);
+            AddOption(regionBox, "NZ_865", 11);
+            AddOption(regionBox, "TH", 12);
+            AddOption(regionBox, "LORA_24", 13);
+            AddOption(regionBox, "UA_433", 14);
+            AddOption(regionBox, "UA_868", 15);
+            AddOption(regionBox, "MY_433", 16);
+            AddOption(regionBox, "MY_919", 17);
+            AddOption(regionBox, "SG_923", 18);
+            AddOption(regionBox, "PH_433", 19);
+            AddOption(regionBox, "PH_868", 20);
+            AddOption(regionBox, "PH_915", 21);
+            AddOption(regionBox, "ANZ_433", 22);
+            AddOption(regionBox, "KZ_433", 23);
+            AddOption(regionBox, "KZ_863", 24);
+            AddOption(regionBox, "NP_865", 25);
+            AddOption(regionBox, "BR_902", 26);
+            AddOption(regionBox, "ITU1_2M", 27);
+            AddOption(regionBox, "ITU2_2M", 28);
+            AddOption(regionBox, "EU_866", 29);
+            AddOption(regionBox, "EU_874", 30);
+            AddOption(regionBox, "EU_917", 31);
+            AddOption(regionBox, "EU_N_868", 32);
+            AddOption(regionBox, "ITU3_2M", 33);
+            AddOption(regionBox, "ITU1_70CM", 34);
+            AddOption(regionBox, "ITU2_70CM", 35);
+            AddOption(regionBox, "ITU3_70CM", 36);
+            AddOption(regionBox, "ITU2_125CM", 37);
+            SelectOption(regionBox, 3);
+        }
+
+        private void FillRoleBox()
+        {
+            AddOption(roleBox, "CLIENT", 0);
+            AddOption(roleBox, "CLIENT_MUTE", 1);
+            AddOption(roleBox, "ROUTER", 2);
+            AddOption(roleBox, "ROUTER_CLIENT", 3);
+            AddOption(roleBox, "REPEATER", 4);
+            AddOption(roleBox, "TRACKER", 5);
+            AddOption(roleBox, "SENSOR", 6);
+            AddOption(roleBox, "TAK", 7);
+            AddOption(roleBox, "CLIENT_HIDDEN", 8);
+            AddOption(roleBox, "LOST_FOUND", 9);
+            AddOption(roleBox, "TAK_TRACKER", 10);
+            AddOption(roleBox, "ROUTER_LATE", 11);
+            AddOption(roleBox, "CLIENT_BASE", 12);
+            SelectOption(roleBox, 0);
+        }
+
+        private void FillModemPresetBox()
+        {
+            AddOption(modemPresetBox, "LONG_FAST", 0);
+            AddOption(modemPresetBox, "LONG_SLOW", 1);
+            AddOption(modemPresetBox, "VERY_LONG_SLOW", 2);
+            AddOption(modemPresetBox, "MEDIUM_SLOW", 3);
+            AddOption(modemPresetBox, "MEDIUM_FAST", 4);
+            AddOption(modemPresetBox, "SHORT_SLOW", 5);
+            AddOption(modemPresetBox, "SHORT_FAST", 6);
+            AddOption(modemPresetBox, "LONG_MODERATE", 7);
+            AddOption(modemPresetBox, "SHORT_TURBO", 8);
+            SelectOption(modemPresetBox, 0);
+        }
+
+        private void FillMaxHopsBox()
+        {
+            AddOption(maxHopsBox, "1", 1);
+            AddOption(maxHopsBox, "2", 2);
+            AddOption(maxHopsBox, "3", 3);
+            AddOption(maxHopsBox, "4", 4);
+            AddOption(maxHopsBox, "5", 5);
+            AddOption(maxHopsBox, "6", 6);
+            AddOption(maxHopsBox, "7", 7);
+            SelectOption(maxHopsBox, 3);
+        }
+
+        private static void AddOption(ComboBox box, string text, int value)
+        {
+            box.Items.Add(new OptionItem(text, value));
+        }
+
+        private static void SelectOption(ComboBox box, int value)
+        {
+            int i;
+            for (i = 0; i < box.Items.Count; i++)
+                if (((OptionItem)box.Items[i]).Value == value) { box.SelectedIndex = i; return; }
+            if (box.Items.Count > 0) box.SelectedIndex = 0;
+        }
+
+        private static void AddPlaceholder(Panel panel, string text)
+        {
+            Label label = new Label();
+            label.Dock = DockStyle.Fill;
+            label.Text = text;
+            panel.Controls.Add(label);
+        }
+
+        private void TryLoadAppIcon()
+        {
+            try
+            {
+                string appFolder = GetAppFolder();
+                string iconFile = Path.Combine(appFolder, "PocketMesh_icon_simple_32.ico");
+                if (!File.Exists(iconFile)) iconFile = Path.Combine(Path.Combine(appFolder, "Assets"), "PocketMesh_icon_simple_32.ico");
+                if (File.Exists(iconFile))
+                {
+                    FileStream stream = new FileStream(iconFile, FileMode.Open, FileAccess.Read);
+                    try { Icon = new Icon(stream); }
+                    finally { stream.Close(); }
+                }
+            }
+            catch { }
+        }
+
+        private void ApplyTheme()
+        {
+            UpdateUiColors();
+            BackColor = uiBg;
+            ForeColor = uiText;
+            TrySetFont(this, uiFont);
+            ApplyThemeTo(Controls);
+            nodes.BackColor = uiBg;
+            nodes.ForeColor = uiText;
+            nodesCanvas.BackColor = uiBg;
+            channelList.BackColor = uiBg;
+            channelList.ForeColor = uiText;
+            channelPanel.BackColor = uiBg;
+            channelDetails.BackColor = uiPanel;
+            channelDetails.ForeColor = uiText;
+            channels.BackColor = uiBg;
+            channels.ForeColor = uiText;
+            chatTabsPanel.BackColor = uiPanel;
+            chatChannelInfo.BackColor = uiBg;
+            chatChannelInfo.ForeColor = uiMuted;
+            chatTarget.BackColor = uiBg;
+            chatTarget.ForeColor = uiMuted;
+            chatMessages.BackColor = uiBg;
+            chatMessages.ForeColor = uiText;
+            chatCanvas.BackColor = uiBg;
+            settingsPanel.BackColor = uiBg;
+            devPanel.BackColor = uiBg;
+            nodesPanel.BackColor = uiBg;
+            chatPanel.BackColor = uiBg;
+            reconnectPanel.BackColor = uiPanel;
+            reconnectText.BackColor = uiPanel;
+            reconnectText.ForeColor = uiText;
+            nodeBottomPanel.BackColor = uiPanel;
+            nodeMsgPanel.BackColor = uiPanel;
+            nodePingPanel.BackColor = uiPanel;
+            nodeDetails.BackColor = uiPanel;
+            nodeDetails.ForeColor = uiText;
+            nodePingResult.BackColor = uiPanel;
+            nodePingResult.ForeColor = uiMuted;
+            devLocalInfo.BackColor = uiBg;
+            devLocalInfo.ForeColor = uiText;
+            devTelemetry.BackColor = uiBg;
+            devTelemetry.ForeColor = uiMuted;
+            status.ForeColor = uiText;
+            localNode.ForeColor = uiBlue;
+            overviewPanel.BackColor = uiPanel;
+            overviewStatusDot.BackColor = uiInputBg;
+            overviewStatus.BackColor = uiInputBg;
+            overviewNodes.BackColor = uiInputBg;
+            overviewBattery.BackColor = uiInputBg;
+            overviewBatteryIcon.BackColor = uiInputBg;
+            overviewPdaBattery.BackColor = uiInputBg;
+            overviewClock.BackColor = uiInputBg;
+            easterEggPanel.BackColor = Color.Black;
+            mapPanel.BackColor = uiBg;
+            chatCanvas.Invalidate();
+            mapPanel.Invalidate();
+            overviewPanel.Invalidate();
+            overviewStatusDot.Invalidate();
+            overviewBatteryIcon.Invalidate();
+            UpdatePdaOverview();
+            nodeBottomPanel.Invalidate();
+            nodesCanvas.Invalidate();
+        }
+
+        private void MenuPanelPaint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Rectangle rect = ((Control)sender).ClientRectangle;
+            g.Clear(uiBg);
+            g.DrawLine(new Pen(uiBorder), 0, 0, rect.Width, 0);
+            int w = rect.Width / 5;
+            int i;
+            for (i = 1; i < 5; i++)
+                g.DrawLine(new Pen(uiBorder), i * w, 4, i * w, rect.Height - 2);
+        }
+
+        private void ContentPanelPaint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Rectangle rect = ((Control)sender).ClientRectangle;
+            g.DrawRectangle(new Pen(uiBorder), 3, 3, rect.Width - 7, rect.Height - 7);
+        }
+
+        private void CardPanelPaint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Rectangle rect = ((Control)sender).ClientRectangle;
+            g.Clear(uiPanel);
+            g.DrawLine(new Pen(uiBorder), 0, 0, rect.Width, 0);
+            g.DrawRectangle(new Pen(uiBorder), 4, 32, rect.Width - 9, rect.Height - 37);
+        }
+
+        private void OverviewPanelPaint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Rectangle rect = overviewPanel.ClientRectangle;
+            g.Clear(uiPanel);
+            DrawPill(g, 4, 4, rect.Width - 8, 28);
+            g.DrawLine(new Pen(uiBorder), 0, rect.Height - 1, rect.Width, rect.Height - 1);
+        }
+
+        private void OverviewStatusDotPaint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(uiInputBg);
+            Brush brush = new SolidBrush(overviewStatus.ForeColor);
+            g.FillEllipse(brush, 2, 2, 12, 12);
+            g.DrawEllipse(new Pen(uiBorder), 2, 2, 12, 12);
+        }
+
+        private void OverviewBatteryIconPaint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(uiInputBg);
+            DrawBatteryIcon(g, 1, 4, 28, 13, overviewBatteryPercent, overviewBatteryPowered);
+        }
+
+        private void DrawBatteryIcon(Graphics g, int x, int y, int w, int h, int percent, bool powered)
+        {
+            Pen border = new Pen(uiBorder);
+            g.DrawRectangle(border, x, y, w, h);
+            g.FillRectangle(new SolidBrush(uiBorder), x + w + 1, y + 4, 2, h - 8);
+
+            Color fillColor = BatteryPercentColor(percent, powered);
+            int bars = BatteryBarsFromPercent(percent, powered);
+            int barWidth = 4;
+            int gap = 2;
+            int startX = x + 3;
+            int i;
+            for (i = 0; i < 4; i++)
+            {
+                Rectangle bar = new Rectangle(startX + i * (barWidth + gap), y + 3, barWidth, h - 5);
+                g.DrawRectangle(new Pen(uiBorder), bar);
+                if (i < bars) g.FillRectangle(new SolidBrush(fillColor), bar.X + 1, bar.Y + 1, bar.Width - 1, bar.Height - 1);
+            }
+
+            if (powered)
+            {
+                Pen plugPen = new Pen(uiBlue);
+                g.DrawLine(plugPen, x + 12, y + 1, x + 8, y + 8);
+                g.DrawLine(plugPen, x + 8, y + 8, x + 14, y + 8);
+                g.DrawLine(plugPen, x + 14, y + 8, x + 10, y + h + 1);
+            }
+        }
+
+        private Color BatteryPercentColor(int percent, bool powered)
+        {
+            if (powered) return uiBlue;
+            if (percent < 0) return uiMuted;
+            if (percent <= 15) return uiRed;
+            if (percent <= 35) return uiYellow;
+            if (percent <= 65) return Color.FromArgb(95, 210, 100);
+            return uiGreen;
+        }
+
+        private static int BatteryBarsFromPercent(int percent, bool powered)
+        {
+            if (powered) return 4;
+            if (percent < 0) return 0;
+            if (percent <= 4) return 0;
+            if (percent <= 15) return 1;
+            if (percent <= 35) return 2;
+            if (percent <= 65) return 3;
+            return 4;
+        }
+
+        private void DrawPill(Graphics g, int x, int y, int w, int h)
+        {
+            Brush fill = new SolidBrush(IsLightTheme() ? uiInputBg : Color.FromArgb(16, 24, 33));
+            Pen border = new Pen(uiBorder);
+            g.FillRectangle(fill, x, y, w, h);
+            g.DrawRectangle(border, x, y, w - 1, h - 1);
+        }
+
+        private void ScreenSettingChanged(object sender, EventArgs e)
+        {
+            ApplyTheme();
+            ApplyScreenMode();
+            ShowPanel(GetVisibleContentPanel());
+        }
+
+        private void OverviewTimerTick(object sender, EventArgs e)
+        {
+            UpdatePdaOverview();
+        }
+
+        private void UpdatePdaOverview()
+        {
+            overviewClock.Text = DateTime.Now.ToString("HH:mm");
+            try
+            {
+                SystemPowerStatusEx power = new SystemPowerStatusEx();
+                if (!GetSystemPowerStatusEx(ref power, true))
+                {
+                    overviewPdaBattery.Text = "PDA --";
+                    overviewPdaBattery.ForeColor = uiMuted;
+                    return;
+                }
+                string text = "PDA ";
+                if (power.BatteryLifePercent == 255) text += "--";
+                else text += power.BatteryLifePercent.ToString() + "%";
+                if (power.ACLineStatus == 1) text += " AC";
+                overviewPdaBattery.Text = text;
+                overviewPdaBattery.ForeColor = power.ACLineStatus == 1 ? uiBlue : BatteryPercentColor(power.BatteryLifePercent == 255 ? -1 : power.BatteryLifePercent, false);
+            }
+            catch
+            {
+                overviewPdaBattery.Text = "PDA --";
+                overviewPdaBattery.ForeColor = uiMuted;
+            }
+        }
+
+        private void ApplyScreenMode()
+        {
+            OptionItem item = screenFullscreenBox.SelectedItem as OptionItem;
+            int mode = item == null ? 0 : item.Value;
+            bool enabled = mode > 0;
+            try
+            {
+                FormBorderStyle = enabled ? FormBorderStyle.None : FormBorderStyle.FixedSingle;
+                WindowState = FormWindowState.Maximized;
+            }
+            catch { }
+
+            try
+            {
+                if (mode == 2)
+                {
+                    SHFullScreen(Handle, SHFS_HIDETASKBAR | SHFS_HIDESIPBUTTON | SHFS_HIDESTARTICON);
+                    screenFullScreenApplied = true;
+                }
+                else if (screenFullScreenApplied)
+                {
+                    SHFullScreen(Handle, SHFS_SHOWTASKBAR | SHFS_SHOWSIPBUTTON | SHFS_SHOWSTARTICON);
+                    screenFullScreenApplied = false;
+                }
+            }
+            catch
+            {
+                screenFullScreenApplied = false;
+            }
+        }
+
+        private Panel GetVisibleContentPanel()
+        {
+            foreach (Control control in content.Controls)
+            {
+                Panel panel = control as Panel;
+                if (panel != null && panel.Visible) return panel;
+            }
+            return chatPanel;
+        }
+
+        private void UpdateUiColors()
+        {
+            OptionItem theme = screenThemeBox.SelectedItem as OptionItem;
+            OptionItem brightness = screenBrightnessBox.SelectedItem as OptionItem;
+            bool light = IsLightTheme();
+            int percent = brightness == null ? 100 : brightness.Value;
+            if (percent < 25) percent = 25;
+            if (percent > 100) percent = 100;
+
+            if (light)
+            {
+                uiBg = BlendColor(Color.FromArgb(190, 194, 198), Color.FromArgb(246, 248, 250), percent);
+                uiPanel = BlendColor(Color.FromArgb(172, 178, 184), Color.FromArgb(225, 229, 234), percent);
+                uiBorder = BlendColor(Color.FromArgb(110, 118, 128), Color.FromArgb(175, 184, 193), percent);
+                uiText = Color.FromArgb(20, 24, 31);
+                uiMuted = Color.FromArgb(86, 95, 108);
+                uiBlue = Color.FromArgb(0, 95, 184);
+                uiGreen = Color.FromArgb(20, 130, 65);
+                uiYellow = Color.FromArgb(142, 96, 0);
+                uiRed = Color.FromArgb(176, 32, 32);
+                uiInputBg = Color.White;
+                uiInputText = Color.FromArgb(20, 24, 31);
+            }
+            else
+            {
+                uiBg = BlendColor(Color.Black, Color.FromArgb(7, 18, 30), percent);
+                uiPanel = BlendColor(Color.FromArgb(4, 8, 12), Color.FromArgb(16, 28, 40), percent);
+                uiBorder = BlendColor(Color.FromArgb(18, 25, 32), Color.FromArgb(58, 70, 82), percent);
+                uiText = BlendColor(Color.FromArgb(150, 156, 164), Color.FromArgb(230, 237, 243), percent);
+                uiMuted = BlendColor(Color.FromArgb(88, 94, 104), Color.FromArgb(139, 148, 158), percent);
+                uiBlue = BlendColor(Color.FromArgb(42, 100, 160), Color.FromArgb(88, 166, 255), percent);
+                uiGreen = BlendColor(Color.FromArgb(28, 110, 48), Color.FromArgb(63, 185, 80), percent);
+                uiYellow = BlendColor(Color.FromArgb(120, 84, 22), Color.FromArgb(210, 153, 34), percent);
+                uiRed = BlendColor(Color.FromArgb(140, 42, 40), Color.FromArgb(248, 81, 73), percent);
+                uiInputBg = Color.FromArgb(20, 31, 43);
+                uiInputText = uiText;
+            }
+        }
+
+        private bool IsLightTheme()
+        {
+            OptionItem theme = screenThemeBox.SelectedItem as OptionItem;
+            return theme != null && theme.Value == 1;
+        }
+
+        private static Color BlendColor(Color low, Color high, int percent)
+        {
+            int p = percent;
+            if (p < 0) p = 0;
+            if (p > 100) p = 100;
+            int r = low.R + ((high.R - low.R) * p) / 100;
+            int g = low.G + ((high.G - low.G) * p) / 100;
+            int b = low.B + ((high.B - low.B) * p) / 100;
+            return Color.FromArgb(r, g, b);
+        }
+
+        private void ApplyThemeTo(Control.ControlCollection controls)
+        {
+            foreach (Control control in controls)
+            {
+                TrySetFont(control, uiFont);
+                if (control is Panel)
+                {
+                    control.BackColor = uiBg;
+                    control.ForeColor = uiText;
+                }
+                else if (control is Label)
+                {
+                    bool section = IsSectionLabel(control.Text);
+                    control.BackColor = section ? uiPanel : (control.Parent == null ? uiBg : control.Parent.BackColor);
+                    control.ForeColor = section ? uiBlue : uiText;
+                }
+                else if (control is Button)
+                {
+                    control.BackColor = uiPanel;
+                    control.ForeColor = uiText;
+                    TrySetFont(control, uiFontBold);
+                }
+                else if (control is TextBox)
+                {
+                    control.BackColor = uiInputBg;
+                    control.ForeColor = uiInputText;
+                }
+                else if (control is ComboBox)
+                {
+                    control.BackColor = uiInputBg;
+                    control.ForeColor = uiInputText;
+                }
+                else if (control is CheckBox)
+                {
+                    control.BackColor = control.Parent == null ? uiBg : control.Parent.BackColor;
+                    control.ForeColor = uiText;
+                }
+                if (control.Controls.Count > 0) ApplyThemeTo(control.Controls);
+            }
+        }
+
+        private static void TrySetFont(Control control, Font font)
+        {
+            try { control.Font = font; }
+            catch (NotSupportedException) { }
+            catch { }
+        }
+
+        private void RegisterTextBoxes(Control.ControlCollection controls)
+        {
+            foreach (Control control in controls)
+            {
+                TextBox textBox = control as TextBox;
+                if (textBox != null) textBox.GotFocus += new EventHandler(TextBoxGotFocus);
+                if (control.Controls.Count > 0) RegisterTextBoxes(control.Controls);
+            }
+        }
+
+        private void TextBoxGotFocus(object sender, EventArgs e)
+        {
+            activeTextBox = sender as TextBox;
+        }
+
+        private void SoftKeyboardToggleClick(object sender, EventArgs e)
+        {
+            softKeyboardPanel.Visible = !softKeyboardPanel.Visible;
+            if (activeTextBox == null) activeTextBox = chatInput;
+            try { activeTextBox.Focus(); } catch { }
+        }
+
+        private void SoftKeyboardKeyClick(object sender, EventArgs e)
+        {
+            Button button = sender as Button;
+            if (button == null || button.Tag == null) return;
+            string key = button.Tag.ToString();
+            if (key == "HIDE")
+            {
+                softKeyboardPanel.Visible = false;
+                return;
+            }
+            if (activeTextBox == null) activeTextBox = chatInput;
+            if (key == "CAP")
+            {
+                softKeyboardCaps = !softKeyboardCaps;
+                button.ForeColor = softKeyboardCaps ? uiGreen : uiBlue;
+                return;
+            }
+            if (key == "BKSP") { SoftKeyboardBackspace(); return; }
+            if (key.Length == 1 && softKeyboardCaps) key = key.ToUpper();
+            SoftKeyboardInsert(key);
+        }
+
+        private void SoftKeyboardInsert(string text)
+        {
+            if (activeTextBox == null || text == null) return;
+            try
+            {
+                int start = activeTextBox.SelectionStart;
+                string value = activeTextBox.Text;
+                activeTextBox.Text = value.Substring(0, start) + text + value.Substring(start);
+                activeTextBox.SelectionStart = start + text.Length;
+            }
+            catch
+            {
+                activeTextBox.Text += text;
+            }
+            try { activeTextBox.Focus(); } catch { }
+        }
+
+        private void SoftKeyboardBackspace()
+        {
+            if (activeTextBox == null) return;
+            try
+            {
+                int start = activeTextBox.SelectionStart;
+                if (start <= 0) return;
+                string value = activeTextBox.Text;
+                activeTextBox.Text = value.Substring(0, start - 1) + value.Substring(start);
+                activeTextBox.SelectionStart = start - 1;
+            }
+            catch
+            {
+                if (activeTextBox.Text.Length > 0)
+                    activeTextBox.Text = activeTextBox.Text.Substring(0, activeTextBox.Text.Length - 1);
+            }
+            try { activeTextBox.Focus(); } catch { }
+        }
+
+        private void MenuClick(object sender, EventArgs e) { ShowPanel((Panel)((Button)sender).Tag); }
+
+        private void ShowPanel(Panel panel)
+        {
+            foreach (Control control in content.Controls) control.Visible = control == panel;
+            foreach (DictionaryEntry entry in menuButtonsByPanel)
+            {
+                Button button = entry.Value as Button;
+                if (button == null) continue;
+                bool active = entry.Key == panel;
+                button.ForeColor = active ? Color.White : uiMuted;
+                button.BackColor = active ? Color.FromArgb(11, 85, 180) : uiPanel;
+            }
+            panel.BringToFront();
+            if (panel == mapPanel) mapPanel.Invalidate();
+        }
+
+        private void MapZoomInClick(object sender, EventArgs e)
+        {
+            if (mapZoom < 18) mapZoom++;
+            mapPanel.Invalidate();
+        }
+
+        private void MapZoomOutClick(object sender, EventArgs e)
+        {
+            if (mapZoom > 1) mapZoom--;
+            mapPanel.Invalidate();
+        }
+
+        private void MapLocateClick(object sender, EventArgs e)
+        {
+            if (CenterMapOnLocalNode()) mapPanel.Invalidate();
+            else MessageBox.Show("Local node has no GPS position yet.", "PocketMesh");
+        }
+
+        private void MapPanelMouseDown(object sender, MouseEventArgs e)
+        {
+            mapDragging = true;
+            mapDragStart = new Point(e.X, e.Y);
+            mapDragStartPixelX = LonToPixelX(mapCenterLon, mapZoom);
+            mapDragStartPixelY = LatToPixelY(mapCenterLat, mapZoom);
+        }
+
+        private void MapPanelMouseMove(object sender, MouseEventArgs e)
+        {
+            if (!mapDragging) return;
+            double centerX = mapDragStartPixelX - (e.X - mapDragStart.X);
+            double centerY = mapDragStartPixelY - (e.Y - mapDragStart.Y);
+            SetMapCenterFromPixels(centerX, centerY);
+            mapPanel.Invalidate();
+        }
+
+        private void MapPanelMouseUp(object sender, MouseEventArgs e)
+        {
+            mapDragging = false;
+        }
+
+        private void MapPanelPaint(object sender, PaintEventArgs e)
+        {
+            DrawMap(e.Graphics, mapPanel.ClientRectangle);
+        }
+
+        private void DrawMap(Graphics graphics, Rectangle rect)
+        {
+            graphics.Clear(uiBg);
+            double centerX = LonToPixelX(mapCenterLon, mapZoom);
+            double centerY = LatToPixelY(mapCenterLat, mapZoom);
+            double topLeftX = centerX - rect.Width / 2.0;
+            double topLeftY = centerY - rect.Height / 2.0;
+
+            int firstTileX = (int)Math.Floor(topLeftX / TileSize);
+            int firstTileY = (int)Math.Floor(topLeftY / TileSize);
+            int lastTileX = (int)Math.Floor((topLeftX + rect.Width) / TileSize);
+            int lastTileY = (int)Math.Floor((topLeftY + rect.Height) / TileSize);
+            int maxTile = 1 << mapZoom;
+
+            int tx, ty;
+            for (ty = firstTileY; ty <= lastTileY; ty++)
+            {
+                if (ty < 0 || ty >= maxTile) continue;
+                for (tx = firstTileX; tx <= lastTileX; tx++)
+                {
+                    int wrappedX = tx;
+                    while (wrappedX < 0) wrappedX += maxTile;
+                    while (wrappedX >= maxTile) wrappedX -= maxTile;
+                    int drawX = (int)Math.Round(tx * TileSize - topLeftX);
+                    int drawY = (int)Math.Round(ty * TileSize - topLeftY);
+                    DrawTile(graphics, wrappedX, ty, drawX, drawY);
+                }
+            }
+
+            DrawMapNodes(graphics, topLeftX, topLeftY);
+            DrawScaleBar(graphics, rect);
+
+            string info = "Z" + mapZoom.ToString() + " " + mapCenterLat.ToString("0.000") + "," + mapCenterLon.ToString("0.000");
+            graphics.FillRectangle(new SolidBrush(uiPanel), 4, rect.Height - 42, rect.Width - 8, 18);
+            graphics.DrawString(info, uiFont, new SolidBrush(uiBlue), 8, rect.Height - 40);
+        }
+
+        private void DrawScaleBar(Graphics graphics, Rectangle rect)
+        {
+            double metersPerPixel = 156543.03392 * Math.Cos(mapCenterLat * Math.PI / 180.0) / (1 << mapZoom);
+            int maxPixels = Math.Max(60, rect.Width / 3);
+            double maxMeters = metersPerPixel * maxPixels;
+            double scaleMeters = NiceScaleMeters(maxMeters);
+            int pixels = (int)Math.Round(scaleMeters / metersPerPixel);
+            if (pixels < 20) return;
+
+            int x = 8;
+            int y = rect.Height - 18;
+            Pen line = new Pen(uiText);
+            Brush panel = new SolidBrush(uiPanel);
+            Brush textBrush = new SolidBrush(uiText);
+            graphics.FillRectangle(panel, x - 3, y - 14, pixels + 46, 18);
+            graphics.DrawLine(line, x, y, x + pixels, y);
+            graphics.DrawLine(line, x, y - 4, x, y + 4);
+            graphics.DrawLine(line, x + pixels, y - 4, x + pixels, y + 4);
+            graphics.DrawString(FormatScale(scaleMeters), uiFont, textBrush, x + pixels + 6, y - 10);
+        }
+
+        private static double NiceScaleMeters(double maxMeters)
+        {
+            double[] values = new double[] { 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000 };
+            int i;
+            for (i = values.Length - 1; i >= 0; i--)
+                if (values[i] <= maxMeters) return values[i];
+            return 5;
+        }
+
+        private static string FormatScale(double meters)
+        {
+            if (meters >= 1000.0) return (meters / 1000.0).ToString("0.#") + " km";
+            return meters.ToString("0") + " m";
+        }
+
+        private void DrawTile(Graphics graphics, int x, int y, int drawX, int drawY)
+        {
+            string file = FindTileFile(mapZoom, x, y);
+            if (file.Length > 0)
+            {
+                try
+                {
+                    using (Bitmap bitmap = new Bitmap(file))
+                    {
+                        graphics.DrawImage(bitmap, drawX, drawY);
+                    }
+                    return;
+                }
+                catch { }
+            }
+
+            Rectangle box = new Rectangle(drawX, drawY, TileSize, TileSize);
+            graphics.FillRectangle(new SolidBrush(uiBg), box);
+            graphics.DrawRectangle(new Pen(uiBorder), box);
+            graphics.DrawString("no tile\r\n" + mapZoom.ToString() + "/" + x.ToString() + "/" + y.ToString(), uiFont, new SolidBrush(uiMuted), drawX + 6, drawY + 6);
+        }
+
+        private string FindTileFile(int zoom, int x, int y)
+        {
+            string root = mapPath.Text.Trim();
+            if (root.Length == 0) return "";
+            string basePath = Path.Combine(Path.Combine(Path.Combine(root, zoom.ToString()), x.ToString()), y.ToString());
+            string png = basePath + ".png";
+            if (File.Exists(png)) return png;
+            string jpg = basePath + ".jpg";
+            if (File.Exists(jpg)) return jpg;
+            string jpeg = basePath + ".jpeg";
+            if (File.Exists(jpeg)) return jpeg;
+            return "";
+        }
+
+        private void DrawMapNodes(Graphics graphics, double topLeftX, double topLeftY)
+        {
+            if (!showPositionOnMap.Checked) return;
+            foreach (DictionaryEntry entry in nodeItemsByNumber)
+            {
+                ListViewItem row = entry.Value as ListViewItem;
+                if (row == null) continue;
+                NodeRecord record = row.Tag as NodeRecord;
+                if (record == null || record.Node == null || !record.Node.HasPosition) continue;
+                NodeInfo node = record.Node;
+                int x = (int)Math.Round(LonToPixelX(node.LongitudeI / 10000000.0, mapZoom) - topLeftX);
+                int y = (int)Math.Round(LatToPixelY(node.LatitudeI / 10000000.0, mapZoom) - topLeftY);
+                if (x < -40 || y < -20 || x > mapPanel.Width + 40 || y > mapPanel.Height + 20) continue;
+
+                Brush brush = new SolidBrush(uiRed);
+                graphics.FillEllipse(brush, x - 4, y - 4, 8, 8);
+                graphics.DrawEllipse(new Pen(Color.White), x - 4, y - 4, 8, 8);
+                string label = node.ShortName.Length > 0 ? node.ShortName : node.DisplayName;
+                if (label.Length > 4) label = label.Substring(0, 4);
+                string distance = "";
+                double meters;
+                if (localNodeInfo != null && NodeRecord.TryDistanceMeters(node, localNodeInfo, out meters))
+                    distance = " " + FormatDistance(meters);
+                graphics.DrawString(label + distance, uiFontBold, new SolidBrush(Color.Black), x + 6, y - 7);
+                graphics.DrawString(label + distance, uiFontBold, new SolidBrush(uiText), x + 5, y - 8);
+            }
+        }
+
+        private bool CenterMapOnLocalNode()
+        {
+            if (localNodeInfo == null || !localNodeInfo.HasPosition) return false;
+            mapCenterLat = localNodeInfo.LatitudeI / 10000000.0;
+            mapCenterLon = localNodeInfo.LongitudeI / 10000000.0;
+            return true;
+        }
+
+        private void PanMapPixels(int dx, int dy)
+        {
+            double x = LonToPixelX(mapCenterLon, mapZoom) + dx;
+            double y = LatToPixelY(mapCenterLat, mapZoom) + dy;
+            SetMapCenterFromPixels(x, y);
+            mapPanel.Invalidate();
+        }
+
+        private void SetMapCenterFromPixels(double x, double y)
+        {
+            mapCenterLon = PixelXToLon(x, mapZoom);
+            mapCenterLat = PixelYToLat(y, mapZoom);
+            if (mapCenterLat > 85.0) mapCenterLat = 85.0;
+            if (mapCenterLat < -85.0) mapCenterLat = -85.0;
+        }
+
+        private static double LonToPixelX(double lon, int zoom)
+        {
+            double scale = TileSize * (1 << zoom);
+            return (lon + 180.0) / 360.0 * scale;
+        }
+
+        private static double LatToPixelY(double lat, int zoom)
+        {
+            double sin = Math.Sin(lat * Math.PI / 180.0);
+            double scale = TileSize * (1 << zoom);
+            return (0.5 - Math.Log((1.0 + sin) / (1.0 - sin)) / (4.0 * Math.PI)) * scale;
+        }
+
+        private static double PixelXToLon(double x, int zoom)
+        {
+            double scale = TileSize * (1 << zoom);
+            return x / scale * 360.0 - 180.0;
+        }
+
+        private static double PixelYToLat(double y, int zoom)
+        {
+            double scale = TileSize * (1 << zoom);
+            double n = Math.PI - 2.0 * Math.PI * y / scale;
+            return 180.0 / Math.PI * Math.Atan(0.5 * (Math.Exp(n) - Math.Exp(-n)));
+        }
+
+        private void ConnectClick(object sender, EventArgs e)
+        {
+            int port;
+            try { port = int.Parse(portBox.Text.Trim()); }
+            catch { MessageBox.Show("Invalid TCP port.", "PocketMesh"); return; }
+            if (port <= 0 || port > 65535)
+            {
+                MessageBox.Show("TCP port must be 1-65535.", "PocketMesh");
+                return;
+            }
+            radio.Start(host.Text.Trim(), port);
+            ShowPanel(devPanel);
+        }
+
+        private void EditIpPortClick(object sender, EventArgs e)
+        {
+            Form form = new Form();
+            form.Text = "IP / Port";
+            form.Width = 230;
+            form.Height = 170;
+            form.MinimizeBox = false;
+
+            Label ipLabel = new Label(); ipLabel.Left = 8; ipLabel.Top = 8; ipLabel.Width = 200; ipLabel.Text = "IP address:"; form.Controls.Add(ipLabel);
+            string[] parts = host.Text.Trim().Split('.');
+            TextBox ip1 = MakeSmallTextBox(form, 8, 28, parts.Length > 0 ? parts[0] : "192");
+            TextBox ip2 = MakeSmallTextBox(form, 58, 28, parts.Length > 1 ? parts[1] : "168");
+            TextBox ip3 = MakeSmallTextBox(form, 108, 28, parts.Length > 2 ? parts[2] : "1");
+            TextBox ip4 = MakeSmallTextBox(form, 158, 28, parts.Length > 3 ? parts[3] : "100");
+
+            Label portLabel = new Label(); portLabel.Left = 8; portLabel.Top = 62; portLabel.Width = 60; portLabel.Text = "Port:"; form.Controls.Add(portLabel);
+            TextBox portEdit = new TextBox(); portEdit.Left = 70; portEdit.Top = 58; portEdit.Width = 70; portEdit.Text = portBox.Text; form.Controls.Add(portEdit);
+            Button def = new Button(); def.Left = 146; def.Top = 56; def.Width = 62; def.Height = 28; def.Text = "4403"; form.Controls.Add(def);
+            def.Click += delegate { portEdit.Text = "4403"; };
+
+            Button ok = new Button(); ok.Left = 48; ok.Top = 104; ok.Width = 62; ok.Height = 30; ok.Text = "OK"; form.Controls.Add(ok);
+            Button cancel = new Button(); cancel.Left = 118; cancel.Top = 104; cancel.Width = 70; cancel.Height = 30; cancel.Text = "Cancel"; form.Controls.Add(cancel);
+            ok.Click += delegate
+            {
+                host.Text = NormalizeIpPart(ip1.Text) + "." + NormalizeIpPart(ip2.Text) + "." + NormalizeIpPart(ip3.Text) + "." + NormalizeIpPart(ip4.Text);
+                portBox.Text = NormalizePort(portEdit.Text);
+                form.DialogResult = DialogResult.OK;
+                form.Close();
+            };
+            cancel.Click += delegate { form.DialogResult = DialogResult.Cancel; form.Close(); };
+            form.ShowDialog();
+            form.Dispose();
+        }
+
+        private void ScanIpPortClick(object sender, EventArgs e)
+        {
+            Form form = new Form();
+            form.Text = "Scan mesh TCP";
+            form.Width = 240;
+            form.Height = 300;
+            form.MinimizeBox = false;
+
+            Label prefixLabel = new Label(); prefixLabel.Left = 6; prefixLabel.Top = 8; prefixLabel.Width = 70; prefixLabel.Text = "Subnet:"; form.Controls.Add(prefixLabel);
+            TextBox prefix = new TextBox(); prefix.Left = 78; prefix.Top = 4; prefix.Width = 90; prefix.Text = GetHostPrefix(host.Text); form.Controls.Add(prefix);
+            Label slash = new Label(); slash.Left = 172; slash.Top = 8; slash.Width = 50; slash.Text = ".1-254"; form.Controls.Add(slash);
+
+            Label portsLabel = new Label(); portsLabel.Left = 6; portsLabel.Top = 38; portsLabel.Width = 70; portsLabel.Text = "Ports:"; form.Controls.Add(portsLabel);
+            TextBox ports = new TextBox(); ports.Left = 78; ports.Top = 34; ports.Width = 142; ports.Text = UniquePortList(portBox.Text); form.Controls.Add(ports);
+
+            Label scanStatus = new Label(); scanStatus.Left = 6; scanStatus.Top = 66; scanStatus.Width = 216; scanStatus.Height = 28; scanStatus.Text = "Ready. Default Meshtastic TCP is 4403."; form.Controls.Add(scanStatus);
+
+            ListBox results = new ListBox(); results.Left = 6; results.Top = 98; results.Width = 216; results.Height = 110; form.Controls.Add(results);
+
+            Button scan = new Button(); scan.Left = 6; scan.Top = 216; scan.Width = 66; scan.Height = 30; scan.Text = "Scan"; form.Controls.Add(scan);
+            Button use = new Button(); use.Left = 80; use.Top = 216; use.Width = 66; use.Height = 30; use.Text = "Use"; form.Controls.Add(use);
+            Button cancel = new Button(); cancel.Left = 154; cancel.Top = 216; cancel.Width = 66; cancel.Height = 30; cancel.Text = "Cancel"; form.Controls.Add(cancel);
+
+            scan.Click += delegate
+            {
+                results.Items.Clear();
+                string subnet = NormalizeSubnetPrefix(prefix.Text);
+                if (subnet.Length == 0)
+                {
+                    MessageBox.Show("Subnet must look like 192.168.1", "PocketMesh");
+                    return;
+                }
+                int[] portValues = ParsePortList(ports.Text);
+                if (portValues.Length == 0)
+                {
+                    MessageBox.Show("Enter at least one TCP port.", "PocketMesh");
+                    return;
+                }
+                scanStatus.Text = "Scanning " + subnet + ".x ...";
+                Cursor.Current = Cursors.WaitCursor;
+                try
+                {
+                    int found = ScanSubnet(subnet, portValues, results, scanStatus);
+                    scanStatus.Text = found.ToString() + " device(s) found.";
+                    if (found == 0) MessageBox.Show("No TCP service found. Check WiFi, subnet and port.", "PocketMesh");
+                }
+                finally
+                {
+                    Cursor.Current = Cursors.Default;
+                }
+            };
+
+            use.Click += delegate
+            {
+                ScanResultItem item = results.SelectedItem as ScanResultItem;
+                if (item == null)
+                {
+                    MessageBox.Show("Select a result first.", "PocketMesh");
+                    return;
+                }
+                host.Text = item.Host;
+                portBox.Text = item.Port.ToString();
+                form.DialogResult = DialogResult.OK;
+                form.Close();
+            };
+            cancel.Click += delegate { form.DialogResult = DialogResult.Cancel; form.Close(); };
+
+            form.ShowDialog();
+            form.Dispose();
+        }
+
+        private static string GetHostPrefix(string value)
+        {
+            try
+            {
+                string text = value == null ? "" : value.Trim();
+                string[] parts = text.Split('.');
+                if (parts.Length >= 3)
+                    return NormalizeIpPart(parts[0]) + "." + NormalizeIpPart(parts[1]) + "." + NormalizeIpPart(parts[2]);
+            }
+            catch { }
+            return "192.168.1";
+        }
+
+        private static string NormalizeSubnetPrefix(string value)
+        {
+            try
+            {
+                string[] parts = (value == null ? "" : value.Trim()).Split('.');
+                if (parts.Length != 3) return "";
+                return NormalizeIpPart(parts[0]) + "." + NormalizeIpPart(parts[1]) + "." + NormalizeIpPart(parts[2]);
+            }
+            catch { }
+            return "";
+        }
+
+        private static string UniquePortList(string text)
+        {
+            int port = 4403;
+            try { port = int.Parse((text == null ? "" : text.Trim())); } catch { port = 4403; }
+            if (port < 1 || port > 65535) port = 4403;
+            if (port == 4403) return "4403";
+            return port.ToString() + ",4403";
+        }
+
+        private static int[] ParsePortList(string text)
+        {
+            ArrayList values = new ArrayList();
+            string[] parts = (text == null ? "" : text).Split(',');
+            int i;
+            for (i = 0; i < parts.Length; i++)
+            {
+                int port;
+                if (!TryParseInt32(parts[i], out port)) continue;
+                if (port < 1 || port > 65535) continue;
+                bool exists = false;
+                int j;
+                for (j = 0; j < values.Count; j++)
+                    if ((int)values[j] == port) exists = true;
+                if (!exists) values.Add(port);
+            }
+            int[] result = new int[values.Count];
+            for (i = 0; i < values.Count; i++) result[i] = (int)values[i];
+            return result;
+        }
+
+        private int ScanSubnet(string subnet, int[] ports, ListBox results, Label scanStatus)
+        {
+            int found = 0;
+            int last;
+            for (last = 1; last <= 254; last++)
+            {
+                string ip = subnet + "." + last.ToString();
+                int p;
+                for (p = 0; p < ports.Length; p++)
+                {
+                    if (TestTcpPort(ip, ports[p], 120))
+                    {
+                        results.Items.Add(new ScanResultItem(ip, ports[p]));
+                        found++;
+                    }
+                }
+                if ((last % 8) == 0)
+                {
+                    scanStatus.Text = "Scanning " + ip + "  found " + found.ToString();
+                    Application.DoEvents();
+                }
+            }
+            if (results.Items.Count == 1) results.SelectedIndex = 0;
+            return found;
+        }
+
+        private static bool TestTcpPort(string ip, int port, int timeoutMs)
+        {
+            Socket socket = null;
+            try
+            {
+                IPAddress address = IPAddress.Parse(ip);
+                socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+                IAsyncResult result = socket.BeginConnect(new IPEndPoint(address, port), null, null);
+                bool ok = result.AsyncWaitHandle.WaitOne(timeoutMs, false);
+                if (!ok) return false;
+                socket.EndConnect(result);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                try { if (socket != null) socket.Close(); } catch { }
+            }
+        }
+
+        private TextBox MakeSmallTextBox(Form form, int left, int top, string value)
+        {
+            TextBox box = new TextBox();
+            box.Left = left; box.Top = top; box.Width = 42; box.Text = NormalizeIpPart(value);
+            form.Controls.Add(box);
+            return box;
+        }
+
+        private static string NormalizeIpPart(string text)
+        {
+            int value = 0;
+            try { value = int.Parse(text.Trim()); } catch { value = 0; }
+            if (value < 0) value = 0;
+            if (value > 255) value = 255;
+            return value.ToString();
+        }
+
+        private static string NormalizePort(string text)
+        {
+            int value = 4403;
+            try { value = int.Parse(text.Trim()); } catch { value = 4403; }
+            if (value < 1) value = 4403;
+            if (value > 65535) value = 65535;
+            return value.ToString();
+        }
+
+        private void DisconnectClick(object sender, EventArgs e) { radio.Stop(); }
+
+        private void DemoClick(object sender, EventArgs e)
+        {
+            if (demoMode)
+            {
+                RestoreAfterDemo();
+                return;
+            }
+            SaveStateBeforeDemo();
+            LoadDemoNodes();
+            demoMode = true;
+        }
+
+        private void LoadDemoNodes()
+        {
+            nodeItemsByNumber.Clear();
+            nodes.Items.Clear();
+            selectedNodeRecord = null;
+            expandedNodeRecord = null;
+            nodeListScrollOffset = 0;
+
+            NodeInfo local = MakeDemoNode(0x12345678, "PocketMesh Praha", "PM", 50.0755, 14.4378, 9.5f, 0, 87, 3.92f);
+            UpsertNode(local);
+            localNodeInfo = local;
+            localNode.Text = "Local node: " + local.NumberText + "  (DEMO)";
+
+            NodeInfo baseNode = MakeDemoNode(0xa1b2c3d4, "Praha Base", "BASE", 50.0870, 14.4200, 8.4f, 1, 92, 4.05f);
+            NodeInfo carNode = MakeDemoNode(0xb2c3d4e5, "Mobile Car", "CAR", 50.0610, 14.4650, 5.8f, 2, 63, 3.74f);
+            NodeInfo roofNode = MakeDemoNode(0xc3d4e5f6, "Roof Sensor", "ROOF", 50.1010, 14.3900, 3.2f, 3, 41, 3.51f);
+            UpsertNode(baseNode);
+            UpsertNode(carNode);
+            UpsertNode(roofNode);
+
+            TelemetryInfo telemetry = new TelemetryInfo();
+            telemetry.Set("Temp", "24.6C");
+            telemetry.Set("Humidity", "51%");
+            telemetry.Set("Pressure", "1012hPa");
+            telemetry.Set("Voltage", "3.92V");
+            UpsertTelemetry(local.Number, telemetry, true, -61, true, 9.5f);
+
+            TelemetryInfo roofTelemetry = new TelemetryInfo();
+            roofTelemetry.Set("Radiation", "0.12uR/h");
+            roofTelemetry.Set("Temp", "22.1C");
+            roofTelemetry.Set("Battery", "41%");
+            UpsertTelemetry(roofNode.Number, roofTelemetry, true, -88, true, 3.2f);
+
+            overviewStatus.Text = "DEMO";
+            overviewStatus.ForeColor = uiBlue;
+            overviewStatus.BackColor = uiPanel;
+            overviewStatusDot.Invalidate();
+            overviewNodes.Text = "N: " + nodeItemsByNumber.Count.ToString();
+            UpdateOverviewBattery(local);
+            mapCenterLat = 50.0755;
+            mapCenterLon = 14.4378;
+            AddChatLine("DEMO: node simulation loaded");
+            AddChatLine("!a1b2c3d4 -> CH: Ahoj, test ping?");
+            ShowPanel(nodesPanel);
+        }
+
+        private void SaveStateBeforeDemo()
+        {
+            savedLocalNodeBeforeDemo = localNodeInfo;
+            savedNodeItemsBeforeDemo = (Hashtable)nodeItemsByNumber.Clone();
+            savedNodeRowsBeforeDemo.Clear();
+            int i;
+            for (i = 0; i < nodes.Items.Count; i++) savedNodeRowsBeforeDemo.Add(nodes.Items[i]);
+        }
+
+        private void RestoreAfterDemo()
+        {
+            nodeItemsByNumber.Clear();
+            nodes.Items.Clear();
+            if (savedNodeItemsBeforeDemo != null)
+            {
+                foreach (DictionaryEntry entry in savedNodeItemsBeforeDemo)
+                    nodeItemsByNumber[entry.Key] = entry.Value;
+            }
+            int i;
+            for (i = 0; i < savedNodeRowsBeforeDemo.Count; i++)
+                nodes.Items.Add((ListViewItem)savedNodeRowsBeforeDemo[i]);
+            localNodeInfo = savedLocalNodeBeforeDemo;
+            selectedNodeRecord = null;
+            expandedNodeRecord = null;
+            nodeListScrollOffset = 0;
+            demoMode = false;
+            savedNodeRowsBeforeDemo.Clear();
+            savedNodeItemsBeforeDemo = null;
+            localNode.Text = localNodeInfo == null ? "Local node: unknown" : "Local node: " + localNodeInfo.NumberText;
+            overviewStatus.Text = "OFF";
+            overviewStatus.ForeColor = uiRed;
+            overviewStatusDot.Invalidate();
+            overviewNodes.Text = "N: " + nodeItemsByNumber.Count.ToString();
+            if (localNodeInfo == null) UpdateOverviewBatteryUnknown();
+            else UpdateOverviewBattery(localNodeInfo);
+            AddChatLine("DEMO: off - restored normal view");
+            UpdateDevLocalInfo();
+            mapPanel.Invalidate();
+            nodesCanvas.Invalidate();
+            ShowPanel(devPanel);
+        }
+
+        private static NodeInfo MakeDemoNode(uint number, string longName, string shortName, double lat, double lon, float snr, uint hops, int battery, float voltage)
+        {
+            NodeInfo node = new NodeInfo();
+            node.Number = number;
+            node.Id = "!" + number.ToString("x8");
+            node.LongName = longName;
+            node.ShortName = shortName;
+            node.LatitudeI = (int)(lat * 10000000.0);
+            node.LongitudeI = (int)(lon * 10000000.0);
+            node.HasPosition = true;
+            node.Snr = snr;
+            node.HasSnr = true;
+            node.HopsAway = hops;
+            node.HasHopsAway = true;
+            node.BatteryLevel = battery;
+            node.HasBatteryLevel = true;
+            node.Voltage = voltage;
+            node.HasVoltage = true;
+            uint now = (uint)(DateTime.UtcNow.Subtract(new DateTime(1970, 1, 1))).TotalSeconds;
+            node.LastHeard = now;
+            return node;
+        }
+
+        private void ChatSendClick(object sender, EventArgs e)
+        {
+            string text = chatInput.Text.Trim();
+            if (text.Length == 0) return;
+            try
+            {
+                uint target = directChatNode == 0 ? 0xffffffff : directChatNode;
+                if (directChatNode != 0) EnsurePrivateRoom(directChatNode, GetNodeName(directChatNode));
+                if (!demoMode) radio.SendText(target, text);
+                string prefix = directChatNode == 0 ? "ME -> " + GetActiveChatName() + ": " : "ME -> !" + directChatNode.ToString("x8") + ": ";
+                AddChatLine(prefix + text, directChatNode, directChatNode != 0);
+                if (demoMode && directChatNode != 0) ShowDemoReply(directChatNode, GetPrivateRoomName(directChatNode));
+                else if (demoMode) AddChatLine("DEMO: channel message not sent to radio");
+                chatInput.Text = "";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private void ChatChannelClick(object sender, EventArgs e)
+        {
+            directChatNode = 0;
+            chatTarget.Text = "Target: Channel";
+        }
+
+        private void ChatMainTabClick(object sender, EventArgs e)
+        {
+            SetChatTab(0);
+        }
+
+        private void ChatPrivateTabClick(object sender, EventArgs e)
+        {
+            if (directChatNode == 0 && privateChatNodes.Count > 0) directChatNode = (uint)privateChatNodes[0];
+            SetChatTab(1);
+        }
+
+        private void ChatAdminTabClick(object sender, EventArgs e)
+        {
+            SetChatTab(2);
+        }
+
+        private void ChatRoomPrevClick(object sender, EventArgs e)
+        {
+            MovePrivateRoom(-1);
+        }
+
+        private void ChatRoomNextClick(object sender, EventArgs e)
+        {
+            MovePrivateRoom(1);
+        }
+
+        private void ChatRoomCloseClick(object sender, EventArgs e)
+        {
+            if (activeChatTab == 1 && directChatNode != 0) ClosePrivateRoom(directChatNode);
+        }
+
+        private void SetChatTab(int tab)
+        {
+            activeChatTab = tab;
+            if (tab == 0) directChatNode = 0;
+            if (tab == 1) privateUnreadCount = 0;
+
+            chatMainTab.BackColor = tab == 0 ? uiBlue : uiPanel;
+            chatPrivateTab.BackColor = tab == 1 ? uiBlue : uiPanel;
+            chatAdminTab.BackColor = tab == 2 ? uiBlue : uiPanel;
+            chatMainTab.ForeColor = tab == 0 ? Color.White : uiMuted;
+            chatPrivateTab.ForeColor = tab == 1 ? Color.White : uiMuted;
+            chatAdminTab.ForeColor = tab == 2 ? Color.White : uiMuted;
+
+            if (tab == 0) chatTarget.Text = "Channel: " + chatMainTab.Text;
+            else if (tab == 1) chatTarget.Text = directChatNode == 0 ? "Private: select node in NODE" : "Private: " + GetPrivateRoomName(directChatNode);
+            else chatTarget.Text = "Channel: " + chatAdminTab.Text;
+            UpdatePrivateTabText();
+            UpdateChatChannelInfo();
+            chatCanvas.Invalidate();
+        }
+
+        private void ApplyDefaultChatTab()
+        {
+            OptionItem item = defaultChatBox.SelectedItem as OptionItem;
+            SetChatTab(item == null ? 0 : item.Value);
+        }
+
+        private void ChatSettingChanged(object sender, EventArgs e)
+        {
+            ApplyDefaultChatTab();
+        }
+
+        private void HandleIncomingPrivate(uint fromNode)
+        {
+            EnsurePrivateRoom(fromNode, GetNodeName(fromNode));
+            directChatNode = fromNode;
+            OptionItem mode = privateMessageModeBox.SelectedItem as OptionItem;
+            bool autoOpen = mode != null && mode.Value == 1;
+            if (autoOpen)
+            {
+                SetChatTab(1);
+                ShowPanel(chatPanel);
+            }
+            else
+            {
+                if (activeChatTab != 1) privateUnreadCount++;
+                UpdatePrivateTabText();
+                UpdateChatChannelInfo();
+            }
+        }
+
+        private void UpdatePrivateTabText()
+        {
+            if (privateUnreadEnabled.Checked && privateUnreadCount > 0 && activeChatTab != 1)
+                chatPrivateTab.Text = "Priv(" + privateUnreadCount.ToString() + ")";
+            else if (activeChatTab == 1 && directChatNode != 0)
+                chatPrivateTab.Text = Shorten(GetPrivateRoomName(directChatNode), 8);
+            else
+                chatPrivateTab.Text = "Private";
+        }
+
+        private string GetActiveChatName()
+        {
+            if (activeChatTab == 0) return chatMainTab.Text;
+            if (activeChatTab == 1) return directChatNode == 0 ? "Private" : GetPrivateRoomName(directChatNode);
+            return chatAdminTab.Text;
+        }
+
+        private void EnsurePrivateRoom(uint node, string name)
+        {
+            if (node == 0) return;
+            if (!privateChatNodes.Contains(node)) privateChatNodes.Add(node);
+            if (name == null || name.Length == 0) name = "!" + node.ToString("x8");
+            privateChatNames[node] = name;
+            UpdatePrivateTabText();
+        }
+
+        private string GetPrivateRoomName(uint node)
+        {
+            object value = privateChatNames[node];
+            if (value != null) return value.ToString();
+            return GetNodeName(node);
+        }
+
+        private string GetNodeName(uint node)
+        {
+            ListViewItem row = (ListViewItem)nodeItemsByNumber[node];
+            if (row != null)
+            {
+                NodeRecord record = row.Tag as NodeRecord;
+                if (record != null && record.Node != null) return record.Node.DisplayName;
+                if (row.Text != null && row.Text.Length > 0) return row.Text;
+            }
+            return "!" + node.ToString("x8");
+        }
+
+        private void MovePrivateRoom(int delta)
+        {
+            if (privateChatNodes.Count == 0) return;
+            int index = 0;
+            int i;
+            for (i = 0; i < privateChatNodes.Count; i++)
+            {
+                if ((uint)privateChatNodes[i] == directChatNode) { index = i; break; }
+            }
+            index += delta;
+            if (index < 0) index = privateChatNodes.Count - 1;
+            if (index >= privateChatNodes.Count) index = 0;
+            directChatNode = (uint)privateChatNodes[index];
+            SetChatTab(1);
+        }
+
+        private void ClosePrivateRoom(uint node)
+        {
+            int index = privateChatNodes.IndexOf(node);
+            if (index >= 0) privateChatNodes.RemoveAt(index);
+            privateChatNames.Remove(node);
+            if (privateChatNodes.Count == 0) directChatNode = 0;
+            else
+            {
+                if (index >= privateChatNodes.Count) index = privateChatNodes.Count - 1;
+                directChatNode = (uint)privateChatNodes[index];
+            }
+            SetChatTab(1);
+        }
+
+        private void UpdateChatChannelInfo()
+        {
+            string state = radio.Status == null ? "Disconnected" : radio.Status;
+            string shortState = state.IndexOf("Connected") >= 0 ? "Connected" : (state.IndexOf("Connecting") >= 0 ? "Connecting" : "Disconnected");
+            string region = "-";
+            OptionItem item = regionBox.SelectedItem as OptionItem;
+            if (item != null) region = item.Text;
+            chatChannelInfo.Text = shortState + " - " + GetActiveChatName() + " - " + region;
+        }
+
+        private void ApplyChannelToChatTabs(ChannelInfo channel)
+        {
+            if (channel == null || channel.Name == null || channel.Name.Length == 0) return;
+            if (channel.Index == 0) chatMainTab.Text = Shorten(channel.Name, 9);
+            else if (channel.Index == 2) chatAdminTab.Text = Shorten(channel.Name, 9);
+            SetChatTab(activeChatTab);
+        }
+
+        private void EnsureChannelRows()
+        {
+            int i;
+            for (i = 0; i < 8; i++)
+            {
+                if (channelInfosByIndex[i] == null)
+                {
+                    ChannelInfo channel = new ChannelInfo();
+                    channel.Index = i;
+                    channel.Role = 0;
+                    channelInfosByIndex[i] = channel;
+                    AddOrUpdateChannelRow(channel);
+                }
+            }
+        }
+
+        private void UpsertChannel(ChannelInfo channel)
+        {
+            if (channel == null) return;
+            if (channel.Index < 0 || channel.Index > 7) return;
+            channelInfosByIndex[channel.Index] = channel;
+            AddOrUpdateChannelRow(channel);
+            ApplyChannelToChatTabs(channel);
+            RefreshSelectedChannelDetails();
+        }
+
+        private void AddOrUpdateChannelRow(ChannelInfo channel)
+        {
+            ListViewItem row = FindChannelRow(channel.Index);
+            string name = channel.Name == null || channel.Name.Length == 0 ? "- empty slot -" : channel.Name;
+            if (row == null)
+            {
+                row = new ListViewItem(channel.Index.ToString());
+                row.SubItems.Add(name);
+                row.SubItems.Add(channel.RoleText);
+                row.SubItems.Add(channel.KeyText);
+                row.Tag = channel;
+                channelList.Items.Add(row);
+            }
+            else
+            {
+                row.Text = channel.Index.ToString();
+                row.SubItems[1].Text = name;
+                row.SubItems[2].Text = channel.RoleText;
+                row.SubItems[3].Text = channel.KeyText;
+                row.Tag = channel;
+            }
+        }
+
+        private ListViewItem FindChannelRow(int index)
+        {
+            int i;
+            for (i = 0; i < channelList.Items.Count; i++)
+            {
+                ChannelInfo channel = channelList.Items[i].Tag as ChannelInfo;
+                if (channel != null && channel.Index == index) return channelList.Items[i];
+            }
+            return null;
+        }
+
+        private void ChannelSelectedIndexChanged(object sender, EventArgs e)
+        {
+            RefreshSelectedChannelDetails();
+        }
+
+        private void RefreshSelectedChannelDetails()
+        {
+            if (channelList.SelectedIndices.Count == 0)
+            {
+                channelDetails.Text = "Select a channel.";
+                return;
+            }
+            ChannelInfo channel = channelList.Items[channelList.SelectedIndices[0]].Tag as ChannelInfo;
+            if (channel == null)
+            {
+                channelDetails.Text = "No channel data.";
+                return;
+            }
+            channelDetails.Text = BuildChannelDetailText(channel);
+        }
+
+        private string BuildChannelDetailText(ChannelInfo channel)
+        {
+            string name = channel.Name == null || channel.Name.Length == 0 ? "- empty slot -" : channel.Name;
+            string text = "Slot " + channel.Index.ToString() + "  " + name + "\r\n";
+            text += "Role: " + channel.RoleText + "  Key: " + channel.KeyText + "\r\n";
+            text += "Uplink: " + BoolText(channel.HasUplinkEnabled, channel.UplinkEnabled) + "  Downlink: " + BoolText(channel.HasDownlinkEnabled, channel.DownlinkEnabled) + "\r\n";
+            text += "Muted: " + BoolText(channel.HasMuted, channel.Muted) + "  Pos precision: " + (channel.HasPositionPrecision ? channel.PositionPrecision.ToString() : "-") + "\r\n";
+
+            ChannelStats stats = channelStatsByIndex[channel.Index] as ChannelStats;
+            if (stats == null || stats.RxPackets == 0)
+            {
+                text += "Stats: no packets yet.";
+                return text;
+            }
+            text += "RX: " + stats.RxPackets.ToString() + "  Msg: " + stats.Messages.ToString() + "  Tel: " + stats.TelemetryPackets.ToString() + "\r\n";
+            text += "Nodes: " + stats.Nodes.Count.ToString() + "  Direct: " + stats.DirectMessages.ToString() + "  AvgRSSI: " + AverageRssiText(stats) + "\r\n";
+            text += "AvgSNR: " + AverageSnrText(stats) + "  Last: " + stats.LastSeen.ToString("HH:mm:ss");
+            return text;
+        }
+
+        private static string BoolText(bool hasValue, bool value)
+        {
+            if (!hasValue) return "-";
+            return value ? "ON" : "OFF";
+        }
+
+        private static string AverageRssiText(ChannelStats stats)
+        {
+            if (stats == null || stats.RssiSamples == 0) return "-";
+            return (stats.RssiTotal / stats.RssiSamples).ToString() + " dBm";
+        }
+
+        private static string AverageSnrText(ChannelStats stats)
+        {
+            if (stats == null || stats.SnrSamples == 0) return "-";
+            return (stats.SnrTotal / stats.SnrSamples).ToString("0.0") + " dB";
+        }
+
+        private void UpdateChannelStats(FromRadioItem item)
+        {
+            if (item == null) return;
+            if (item.Kind != FromRadioKind.TextMessage && item.Kind != FromRadioKind.Telemetry) return;
+            int index = item.HasChannelIndex ? item.ChannelIndex : 0;
+            if (index < 0 || index > 7) index = 0;
+            ChannelStats stats = channelStatsByIndex[index] as ChannelStats;
+            if (stats == null)
+            {
+                stats = new ChannelStats();
+                channelStatsByIndex[index] = stats;
+            }
+            DateTime now = DateTime.Now;
+            if (stats.FirstSeen == DateTime.MinValue) stats.FirstSeen = now;
+            stats.LastSeen = now;
+            stats.RxPackets++;
+            if (item.Kind == FromRadioKind.TextMessage)
+            {
+                stats.Messages++;
+                if (item.ToNode != 0 && item.ToNode != 0xffffffff) stats.DirectMessages++;
+            }
+            else if (item.Kind == FromRadioKind.Telemetry) stats.TelemetryPackets++;
+            if (item.HasRssi) { stats.RssiTotal += item.Rssi; stats.RssiSamples++; }
+            if (item.HasSnr) { stats.SnrTotal += item.Snr; stats.SnrSamples++; }
+            if (item.Number != 0) stats.Nodes[item.Number] = true;
+            RefreshSelectedChannelDetails();
+            if (sdLoggingEnabled.Checked && (lastChannelStatsLog == DateTime.MinValue || now.Subtract(lastChannelStatsLog).TotalSeconds >= 60))
+                AppendChannelStatsSnapshot();
+        }
+
+        private void AppendChannelStatsSnapshot()
+        {
+            try
+            {
+                string file = Path.Combine(GetDataFolder(), "channel-stats-" + DateTime.Now.ToString("yyyyMMdd") + ".csv");
+                bool header = !File.Exists(file);
+                StreamWriter writer = new StreamWriter(file, true, System.Text.Encoding.UTF8);
+                try
+                {
+                    if (header) writer.WriteLine("Time,Slot,Name,Role,Key,RxPackets,Messages,DirectMessages,TelemetryPackets,UniqueNodes,AvgRSSI,AvgSNR,LastSeen");
+                    int i;
+                    for (i = 0; i < 8; i++)
+                    {
+                        ChannelStats stats = channelStatsByIndex[i] as ChannelStats;
+                        if (stats == null || stats.RxPackets == 0) continue;
+                        ChannelInfo channel = channelInfosByIndex[i] as ChannelInfo;
+                        string name = channel == null ? "" : channel.Name;
+                        string role = channel == null ? "" : channel.RoleText;
+                        string key = channel == null ? "" : channel.KeyText;
+                        writer.Write(EscapeCsv(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"))); writer.Write(",");
+                        writer.Write(EscapeCsv(i.ToString())); writer.Write(",");
+                        writer.Write(EscapeCsv(name)); writer.Write(",");
+                        writer.Write(EscapeCsv(role)); writer.Write(",");
+                        writer.Write(EscapeCsv(key)); writer.Write(",");
+                        writer.Write(EscapeCsv(stats.RxPackets.ToString())); writer.Write(",");
+                        writer.Write(EscapeCsv(stats.Messages.ToString())); writer.Write(",");
+                        writer.Write(EscapeCsv(stats.DirectMessages.ToString())); writer.Write(",");
+                        writer.Write(EscapeCsv(stats.TelemetryPackets.ToString())); writer.Write(",");
+                        writer.Write(EscapeCsv(stats.Nodes.Count.ToString())); writer.Write(",");
+                        writer.Write(EscapeCsv(AverageRssiText(stats))); writer.Write(",");
+                        writer.Write(EscapeCsv(AverageSnrText(stats))); writer.Write(",");
+                        writer.WriteLine(EscapeCsv(stats.LastSeen == DateTime.MinValue ? "" : stats.LastSeen.ToString("yyyy-MM-dd HH:mm:ss")));
+                    }
+                }
+                finally { writer.Close(); }
+                lastChannelStatsLog = DateTime.Now;
+                UpdateMemoryStatus("Stats saved: " + lastChannelStatsLog.ToString("HH:mm:ss"));
+            }
+            catch (Exception ex)
+            {
+                UpdateMemoryStatus("Stats log failed: " + ex.Message);
+            }
+        }
+
+        private void AppendTrackLog(NodeInfo node)
+        {
+            if (!saveTrackToSd.Checked || node == null || !node.HasPosition) return;
+            try
+            {
+                string file = Path.Combine(GetDataFolder(), "track-" + DateTime.Now.ToString("yyyyMMdd") + ".csv");
+                bool header = !File.Exists(file);
+                StreamWriter writer = new StreamWriter(file, true, System.Text.Encoding.UTF8);
+                try
+                {
+                    if (header) writer.WriteLine("Time,NodeID,Latitude,Longitude,Altitude,Battery");
+                    writer.Write(EscapeCsv(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"))); writer.Write(",");
+                    writer.Write(EscapeCsv(node.NumberText)); writer.Write(",");
+                    writer.Write(EscapeCsv((node.LatitudeI / 10000000.0).ToString("0.000000"))); writer.Write(",");
+                    writer.Write(EscapeCsv((node.LongitudeI / 10000000.0).ToString("0.000000"))); writer.Write(",");
+                    writer.Write(EscapeCsv("")); writer.Write(",");
+                    writer.WriteLine(EscapeCsv(GetBatteryText(node)));
+                }
+                finally { writer.Close(); }
+            }
+            catch (Exception ex)
+            {
+                UpdateMemoryStatus("Track log failed: " + ex.Message);
+            }
+        }
+
+        private void ChatChannelSelected(object sender, EventArgs e)
+        {
+            if (channels.SelectedItem == null) return;
+            string item = channels.SelectedItem.ToString();
+            if (item == "KBD")
+            {
+                softKeyboardPanel.Visible = !softKeyboardPanel.Visible;
+                channels.SelectedIndex = 0;
+                return;
+            }
+            if (item == "Main")
+            {
+                directChatNode = 0;
+                chatTarget.Text = "Main channel";
+            }
+            else if (item == "Ch2")
+            {
+                directChatNode = 0;
+                chatTarget.Text = "Secondary channel";
+            }
+            else if (item == "DM")
+            {
+                chatTarget.Text = directChatNode == 0 ? "DM: select node in NODE" : "DM: !" + directChatNode.ToString("x8");
+            }
+        }
+
+        private void AutoReplyEnabledChanged(object sender, EventArgs e)
+        {
+            if (autoReplyEnabled.Checked)
+            {
+                autoReplyAnswered.Clear();
+                OptionItem minutes = autoReplyMinutesBox.SelectedItem as OptionItem;
+                int value = minutes == null ? 10 : minutes.Value;
+                autoReplyUntil = DateTime.Now.AddMinutes(value);
+                AddChatLine("AUTO: enabled for " + value.ToString() + " min");
+            }
+            else
+            {
+                autoReplyUntil = DateTime.MinValue;
+                AddChatLine("AUTO: disabled");
+            }
+        }
+
+        private void AutoReplyTimerTick(object sender, EventArgs e)
+        {
+            if (!autoReplyEnabled.Checked) return;
+            if (autoReplyUntil != DateTime.MinValue && DateTime.Now >= autoReplyUntil)
+            {
+                autoReplyEnabled.Checked = false;
+                autoReplyAnswered.Clear();
+                AddChatLine("AUTO: timer expired");
+            }
+        }
+
+        private void MaybeAutoReply(uint fromNode, uint toNode, string text)
+        {
+            if (!autoReplyEnabled.Checked || fromNode == 0 || text == null) return;
+            if (fromNode == radio.LocalNodeNumber) return;
+            bool isPrivate = toNode != 0 && toNode != 0xffffffff;
+            if (isPrivate && !autoReplyPrivateEnabled.Checked) return;
+            if (isPrivate && toNode != radio.LocalNodeNumber) return;
+            if (autoReplyUntil != DateTime.MinValue && DateTime.Now >= autoReplyUntil)
+            {
+                autoReplyEnabled.Checked = false;
+                return;
+            }
+
+            string normalized = text.Trim().ToLower();
+            if (!ContainsAutoReplyTrigger(normalized)) return;
+            object lastObject = autoReplyAnswered[fromNode];
+            if (lastObject is DateTime)
+            {
+                DateTime lastReply = (DateTime)lastObject;
+                OptionItem cooldown = autoReplyCooldownBox.SelectedItem as OptionItem;
+                int minutes = cooldown == null ? 30 : cooldown.Value;
+                if (DateTime.Now.Subtract(lastReply).TotalMinutes < minutes) return;
+            }
+
+            try
+            {
+                radio.SendText(fromNode, "Pong - Praha - auto reply");
+                autoReplyAnswered[fromNode] = DateTime.Now;
+                if (isPrivate) EnsurePrivateRoom(fromNode, GetNodeName(fromNode));
+                AddChatLine("AUTO " + (isPrivate ? "DM" : "CH") + " -> !" + fromNode.ToString("x8") + ": Pong - Praha - auto reply", fromNode, isPrivate);
+            }
+            catch (Exception ex)
+            {
+                AddChatLine("AUTO failed: " + ex.Message);
+            }
+        }
+
+        private static bool ContainsAutoReplyTrigger(string text)
+        {
+            if (text == null || text.Length == 0) return false;
+            return ContainsWord(text, "ping") || ContainsWord(text, "test");
+        }
+
+        private static bool ContainsWord(string text, string word)
+        {
+            int index = text.IndexOf(word);
+            while (index >= 0)
+            {
+                bool beforeOk = index == 0 || !IsWordChar(text[index - 1]);
+                int after = index + word.Length;
+                bool afterOk = after >= text.Length || !IsWordChar(text[after]);
+                if (beforeOk && afterOk) return true;
+                index = text.IndexOf(word, index + 1);
+            }
+            return false;
+        }
+
+        private static bool IsWordChar(char value)
+        {
+            return (value >= 'a' && value <= 'z') || (value >= '0' && value <= '9');
+        }
+
+        private void NodeInfoTabClick(object sender, EventArgs e)
+        {
+            ShowNodeTab("Info");
+        }
+
+        private void NodeMsgTabClick(object sender, EventArgs e)
+        {
+            ShowNodeTab("Msg");
+        }
+
+        private void NodePingTabClick(object sender, EventArgs e)
+        {
+            ShowNodeTab("Ping");
+        }
+
+        private void ShowNodeTab(string mode)
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record != null) selectedNodeRecord = record;
+            if (selectedNodeRecord == null || selectedNodeRecord.Node == null)
+            {
+                nodeBottomPanel.Visible = false;
+                return;
+            }
+
+            nodeBottomPanel.Visible = false;
+            expandedNodeRecord = selectedNodeRecord;
+            nodeDetailMode = mode;
+            nodeDetails.Visible = mode == "Info";
+            nodeMsgPanel.Visible = mode == "Msg";
+            nodePingPanel.Visible = mode == "Ping";
+
+            nodeInfoTab.BackColor = mode == "Info" ? uiBlue : uiBg;
+            nodeMsgTab.BackColor = mode == "Msg" ? uiBlue : uiBg;
+            nodePingTab.BackColor = mode == "Ping" ? uiBlue : uiBg;
+            nodeInfoTab.ForeColor = mode == "Info" ? Color.White : uiMuted;
+            nodeMsgTab.ForeColor = mode == "Msg" ? Color.White : uiMuted;
+            nodePingTab.ForeColor = mode == "Ping" ? Color.White : uiMuted;
+
+            if (mode == "Info") ShowNodeDetails(selectedNodeRecord.Node);
+            if (mode == "Msg") { try { nodeMsgInput.Focus(); } catch { } }
+            nodeBottomPanel.Invalidate();
+            nodesCanvas.Invalidate();
+        }
+
+        private void NodeMessagePresetClick(object sender, EventArgs e)
+        {
+            Button button = sender as Button;
+            if (button == null || button.Tag == null) return;
+            nodeMsgInput.Text = button.Tag.ToString();
+            nodeMsgInput.Focus();
+        }
+
+        private void NodeDetailSendClick(object sender, EventArgs e)
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record != null) selectedNodeRecord = record;
+            if (selectedNodeRecord == null || selectedNodeRecord.Node == null)
+            {
+                MessageBox.Show("Select a node first.", "PocketMesh");
+                return;
+            }
+            string text = nodeMsgInput.Text.Trim();
+            if (text.Length == 0) return;
+            try
+            {
+                if (!demoMode) radio.SendText(selectedNodeRecord.Node.Number, text);
+                EnsurePrivateRoom(selectedNodeRecord.Node.Number, selectedNodeRecord.Node.DisplayName);
+                AddChatLine("ME -> " + selectedNodeRecord.Node.DisplayName + ": " + text, selectedNodeRecord.Node.Number, true);
+                nodePingResult.Text = (demoMode ? "Demo message saved " : "Message sent ") + DateTime.Now.ToString("HH:mm:ss");
+                nodeMsgInput.Text = "";
+                if (demoMode) ShowDemoReply(selectedNodeRecord.Node.Number, selectedNodeRecord.Node.DisplayName);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private void NodeDetailPingClick(object sender, EventArgs e)
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record != null) selectedNodeRecord = record;
+            if (selectedNodeRecord == null || selectedNodeRecord.Node == null)
+            {
+                MessageBox.Show("Select a node first.", "PocketMesh");
+                return;
+            }
+            try
+            {
+                if (!demoMode) radio.SendPing(selectedNodeRecord.Node.Number);
+                nodePingResult.Text = (demoMode ? "Demo ping " : "Ping sent ") + DateTime.Now.ToString("HH:mm:ss") + "\r\nWaiting for reply in chat/status.";
+                EnsurePrivateRoom(selectedNodeRecord.Node.Number, selectedNodeRecord.Node.DisplayName);
+                AddChatLine("PING -> " + selectedNodeRecord.Node.DisplayName + " " + DateTime.Now.ToString("HH:mm:ss"), selectedNodeRecord.Node.Number, true);
+                if (demoMode) AddChatLine("!" + selectedNodeRecord.Node.Number.ToString("x8") + " -> DM: Pong (demo)", selectedNodeRecord.Node.Number, true);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private void NodeDetailTestMessageClick(object sender, EventArgs e)
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record != null) selectedNodeRecord = record;
+            if (selectedNodeRecord == null || selectedNodeRecord.Node == null)
+            {
+                MessageBox.Show("Select a node first.", "PocketMesh");
+                return;
+            }
+            try
+            {
+                string text = "PocketMesh test " + DateTime.Now.ToString("HH:mm:ss");
+                if (!demoMode) radio.SendText(selectedNodeRecord.Node.Number, text);
+                nodePingResult.Text = (demoMode ? "Demo test message " : "Test message sent ") + DateTime.Now.ToString("HH:mm:ss");
+                EnsurePrivateRoom(selectedNodeRecord.Node.Number, selectedNodeRecord.Node.DisplayName);
+                AddChatLine("TEST -> " + selectedNodeRecord.Node.DisplayName + ": " + text, selectedNodeRecord.Node.Number, true);
+                if (demoMode) ShowDemoReply(selectedNodeRecord.Node.Number, selectedNodeRecord.Node.DisplayName);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private void NodeDetailTracerouteClick(object sender, EventArgs e)
+        {
+            nodePingResult.Text = "Traceroute is planned.\r\nNeeds route packet + reply parser.";
+        }
+
+        private void NodeInfoClick(object sender, EventArgs e)
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record == null || record.Node == null)
+            {
+                MessageBox.Show("Select a node first.", "PocketMesh");
+                return;
+            }
+            ShowNodeDetails(record.Node);
+            MessageBox.Show(record.Node.NumberText + "\r\n" + record.Node.DisplayName + "\r\nGPS: " + record.Node.PositionText + "\r\nSNR: " + record.Node.SignalText, "Node info");
+        }
+
+        private void NodeMessageClick(object sender, EventArgs e)
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record == null || record.Node == null)
+            {
+                MessageBox.Show("Select a node first.", "PocketMesh");
+                return;
+            }
+            directChatNode = record.Node.Number;
+            EnsurePrivateRoom(record.Node.Number, record.Node.DisplayName);
+            SetChatTab(1);
+            chatTarget.Text = "Private: " + record.Node.DisplayName + " " + record.Node.NumberText;
+            chatInput.Text = "";
+            ShowPanel(chatPanel);
+        }
+
+        private void NodePingClick(object sender, EventArgs e)
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record == null || record.Node == null)
+            {
+                MessageBox.Show("Select a node first.", "PocketMesh");
+                return;
+            }
+            try
+            {
+                if (!demoMode) radio.SendPing(record.Node.Number);
+                EnsurePrivateRoom(record.Node.Number, record.Node.DisplayName);
+                AddChatLine("PING -> " + record.Node.DisplayName + " " + DateTime.Now.ToString("HH:mm:ss"), record.Node.Number, true);
+                if (demoMode) AddChatLine("!" + record.Node.Number.ToString("x8") + " -> DM: Pong (demo)", record.Node.Number, true);
+                ShowPanel(chatPanel);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private void NodeTestClick(object sender, EventArgs e)
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record == null || record.Node == null)
+            {
+                MessageBox.Show("Select a node first.", "PocketMesh");
+                return;
+            }
+            try
+            {
+                string text = "PocketMesh test " + DateTime.Now.ToString("HH:mm:ss");
+                if (!demoMode) radio.SendText(record.Node.Number, text);
+                EnsurePrivateRoom(record.Node.Number, record.Node.DisplayName);
+                AddChatLine("TEST -> " + record.Node.DisplayName + ": " + text, record.Node.Number, true);
+                if (demoMode) ShowDemoReply(record.Node.Number, record.Node.DisplayName);
+                ShowPanel(chatPanel);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private NodeRecord GetSelectedNodeRecord()
+        {
+            if (selectedNodeRecord != null) return selectedNodeRecord;
+            if (nodes.SelectedIndices.Count == 0) return null;
+            return nodes.Items[nodes.SelectedIndices[0]].Tag as NodeRecord;
+        }
+
+        private void SelectNodeIndex(int index)
+        {
+            if (index < 0 || index >= nodes.Items.Count) return;
+            try
+            {
+                int i;
+                for (i = 0; i < nodes.Items.Count; i++) nodes.Items[i].Selected = false;
+                nodes.Items[index].Selected = true;
+                nodes.Items[index].Focused = true;
+                selectedNodeRecord = nodes.Items[index].Tag as NodeRecord;
+            }
+            catch
+            {
+                selectedNodeRecord = nodes.Items[index].Tag as NodeRecord;
+            }
+        }
+
+        private int GetSelectedNodeIndex()
+        {
+            int i;
+            for (i = 0; i < nodes.Items.Count; i++)
+            {
+                NodeRecord record = nodes.Items[i].Tag as NodeRecord;
+                if (record != null && record == selectedNodeRecord) return i;
+            }
+            if (nodes.SelectedIndices.Count > 0) return nodes.SelectedIndices[0];
+            return -1;
+        }
+
+        private void OpenSelectedNodeChat()
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record == null || record.Node == null) return;
+            directChatNode = record.Node.Number;
+            EnsurePrivateRoom(record.Node.Number, record.Node.DisplayName);
+            SetChatTab(1);
+            chatTarget.Text = "Private: " + record.Node.DisplayName + " " + record.Node.NumberText;
+            ShowPanel(chatPanel);
+        }
+
+        private void ShowDemoReply(uint nodeNumber, string displayName)
+        {
+            if (!demoMode) return;
+            if (displayName == null || displayName.Length == 0) displayName = "!" + nodeNumber.ToString("x8");
+            AddChatLine("!" + nodeNumber.ToString("x8") + " -> DM: Demo ACK from " + Shorten(displayName, 12), nodeNumber, true);
+        }
+
+        private void AddChatLine(string text)
+        {
+            AddChatLine(text, 0, false);
+        }
+
+        private void AddChatLine(string text, uint peerNode, bool hasPeerNode)
+        {
+            string rawText = text == null ? "" : text;
+            ChatMessage message = new ChatMessage();
+            message.Time = DateTime.Now;
+            message.Status = "";
+            message.From = "";
+            message.Text = rawText;
+            message.Outgoing = message.Text.StartsWith("ME ->") || message.Text.StartsWith("AUTO") || message.Text.StartsWith("TEST ->") || message.Text.StartsWith("PING ->");
+            message.Direct = message.Text.IndexOf("DM") >= 0 || message.Text.IndexOf("-> !") >= 0;
+            message.HasPeerNode = hasPeerNode;
+            message.PeerNode = peerNode;
+            if (hasPeerNode) message.Direct = true;
+            if (message.Outgoing) message.Status = "OK";
+            int colon = message.Text.IndexOf(": ");
+            if (colon > 0 && colon < 24)
+            {
+                message.From = message.Text.Substring(0, colon);
+                message.Text = message.Text.Substring(colon + 2);
+            }
+            chatHistory.Add(message);
+            TrimChatHistory();
+            AppendChatLog(rawText);
+            AppendRawLog((message.Outgoing ? "TX " : "RX ") + Shorten(rawText, 35));
+            chatCanvas.Invalidate();
+        }
+
+        private void AppendRawLog(string text)
+        {
+            string line = DateTime.Now.ToString("HH:mm:ss") + " " + (text == null ? "" : text);
+            if (line.Length > 42) line = line.Substring(0, 42);
+            devRawLines.Add(line);
+            while (devRawLines.Count > 25) devRawLines.RemoveAt(0);
+            string all = "";
+            int i;
+            for (i = 0; i < devRawLines.Count; i++)
+            {
+                if (i > 0) all += "\r\n";
+                all += (string)devRawLines[i];
+            }
+            devRawLog.Text = all;
+        }
+
+        private void TrimChatHistory()
+        {
+            int limit = GetChatRamLimit();
+            while (chatHistory.Count > limit) chatHistory.RemoveAt(0);
+        }
+
+        private int GetChatRamLimit()
+        {
+            OptionItem item = memoryModeBox.SelectedItem as OptionItem;
+            if (item == null || item.Value <= 0) return 50;
+            return item.Value;
+        }
+
+        private void MemorySettingChanged(object sender, EventArgs e)
+        {
+            TrimChatHistory();
+            UpdateMemoryStatus("");
+            chatCanvas.Invalidate();
+        }
+
+        private void UpdateMemoryStatus(string suffix)
+        {
+            string text = "RAM chat limit: " + GetChatRamLimit().ToString() + ". SD logs: " + (sdLoggingEnabled.Checked ? "ON" : "OFF") + ".";
+            if (suffix != null && suffix.Length > 0) text += "\r\n" + suffix;
+            memoryStatus.Text = text;
+        }
+
+        private void AppendChatLog(string text)
+        {
+            if (!sdLoggingEnabled.Checked) return;
+            try
+            {
+                string file = Path.Combine(GetDataFolder(), "chat-" + DateTime.Now.ToString("yyyyMMdd") + ".csv");
+                bool header = !File.Exists(file);
+                StreamWriter writer = new StreamWriter(file, true, System.Text.Encoding.UTF8);
+                try
+                {
+                    if (header) writer.WriteLine("Time,Text");
+                    writer.Write(EscapeCsv(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"))); writer.Write(",");
+                    writer.WriteLine(EscapeCsv(text));
+                }
+                finally { writer.Close(); }
+            }
+            catch (Exception ex)
+            {
+                UpdateMemoryStatus("SD log failed: " + ex.Message);
+            }
+        }
+
+        private string GetDataFolder()
+        {
+            string folder = dataPath.Text.Trim();
+            if (folder.Length == 0) folder = "\\Storage Card\\PocketMesh\\data";
+            Directory.CreateDirectory(folder);
+            return folder;
+        }
+
+        private void UseExeDataClick(object sender, EventArgs e)
+        {
+            string folder = Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().GetName().CodeBase), "data");
+            if (StartsWithIgnoreCase(folder, "file:\\")) folder = folder.Substring(6);
+            dataPath.Text = folder;
+            try { Directory.CreateDirectory(folder); } catch { }
+            UpdateMemoryStatus("Data path set: " + dataPath.Text);
+        }
+
+        private void ChatCanvasMouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Y < chatCanvas.Height / 2) chatScrollOffset += 40;
+            else chatScrollOffset -= 40;
+            if (chatScrollOffset < 0) chatScrollOffset = 0;
+            chatCanvas.Invalidate();
+        }
+
+        private void ChatCanvasPaint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Rectangle rect = chatCanvas.ClientRectangle;
+            g.Clear(uiBg);
+            int y = rect.Height - 6 + chatScrollOffset;
+            int i;
+            for (i = chatHistory.Count - 1; i >= 0; i--)
+            {
+                ChatMessage msg = (ChatMessage)chatHistory[i];
+                if (!ShouldShowChatMessage(msg)) continue;
+                ArrayList lines = WrapChatText(msg.Text, 24);
+                int bubbleW = 0;
+                int li;
+                for (li = 0; li < lines.Count; li++)
+                {
+                    int w = ((string)lines[li]).Length * 7 + 14;
+                    if (w > bubbleW) bubbleW = w;
+                }
+                if (bubbleW < 44) bubbleW = 44;
+                if (bubbleW > rect.Width - 38) bubbleW = rect.Width - 38;
+
+                int bubbleH = lines.Count * 14 + 20;
+                y -= bubbleH + 14;
+                if (y > rect.Height) continue;
+                if (y + bubbleH < 0) break;
+
+                int x = msg.Outgoing ? rect.Width - bubbleW - 8 : 8;
+                Color bubbleColor = GetChatBubbleColor(msg.Outgoing);
+                DrawSoftBubble(g, x, y + 12, bubbleW, bubbleH, bubbleColor);
+
+                if (!msg.Outgoing && msg.From.Length > 0)
+                    g.DrawString(Shorten(msg.From, 18), uiFont, new SolidBrush(uiMuted), x, y);
+
+                int textY = y + 16;
+                for (li = 0; li < lines.Count; li++)
+                {
+                    g.DrawString((string)lines[li], uiFont, new SolidBrush(GetChatTextColor(msg.Outgoing)), x + 6, textY);
+                    textY += 14;
+                }
+
+                string meta = msg.Time.ToString("HH:mm") + (msg.Status.Length > 0 ? " " + msg.Status : "");
+                int metaX = msg.Outgoing ? x + bubbleW - 48 : x + bubbleW - 36;
+                g.DrawString(meta, uiFont, new SolidBrush(uiMuted), metaX, y + bubbleH - 2);
+            }
+        }
+
+        private Color GetChatBubbleColor(bool outgoing)
+        {
+            if (IsLightTheme())
+            {
+                if (outgoing) return Color.FromArgb(207, 228, 255);
+                return Color.White;
+            }
+            return outgoing ? Color.FromArgb(13, 65, 157) : Color.FromArgb(33, 38, 45);
+        }
+
+        private Color GetChatTextColor(bool outgoing)
+        {
+            if (IsLightTheme()) return uiText;
+            return Color.White;
+        }
+
+        private void DrawSoftBubble(Graphics g, int x, int y, int w, int h, Color color)
+        {
+            Brush brush = new SolidBrush(color);
+            Pen border = new Pen(IsLightTheme() ? uiBorder : color);
+            if (w < 8 || h < 8)
+            {
+                g.FillRectangle(brush, x, y, w, h);
+                g.DrawRectangle(border, x, y, w, h);
+                return;
+            }
+            g.FillRectangle(brush, x + 2, y, w - 4, h);
+            g.FillRectangle(brush, x, y + 2, w, h - 4);
+            g.DrawLine(border, x + 2, y, x + w - 3, y);
+            g.DrawLine(border, x + 2, y + h, x + w - 3, y + h);
+            g.DrawLine(border, x, y + 2, x, y + h - 3);
+            g.DrawLine(border, x + w, y + 2, x + w, y + h - 3);
+        }
+
+        private bool ShouldShowChatMessage(ChatMessage msg)
+        {
+            if (msg == null) return false;
+            if (activeChatTab == 1)
+            {
+                if (!msg.Direct) return false;
+                if (directChatNode == 0) return true;
+                return msg.HasPeerNode && msg.PeerNode == directChatNode;
+            }
+            if (activeChatTab == 0) return !msg.Direct;
+            return !msg.Direct && msg.From.IndexOf("Admin") >= 0;
+        }
+
+        private static ArrayList WrapChatText(string text, int maxChars)
+        {
+            ArrayList lines = new ArrayList();
+            if (text == null) text = "";
+            while (text.Length > maxChars)
+            {
+                int cut = maxChars;
+                int space = text.LastIndexOf(' ', maxChars);
+                if (space > 6) cut = space;
+                lines.Add(text.Substring(0, cut));
+                text = text.Substring(cut).Trim();
+            }
+            lines.Add(text);
+            return lines;
+        }
+
+        private static string Shorten(string text, int max)
+        {
+            if (text == null) return "";
+            if (text.Length <= max) return text;
+            return text.Substring(0, max);
+        }
+
+        private void ClearNodesClick(object sender, EventArgs e)
+        {
+            DialogResult result = MessageBox.Show("Clear all visible nodes from memory?", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (result != DialogResult.Yes) return;
+            nodeItemsByNumber.Clear();
+            nodes.Items.Clear();
+            selectedNodeRecord = null;
+            nodeBottomPanel.Visible = false;
+            nodeDetails.Text = "No nodes yet.";
+            nodeListScrollOffset = 0;
+            nodesCanvas.Invalidate();
+            devTelemetry.Text = "";
+            devLocalInfo.Text = "Local node detail: waiting for data.";
+            overviewNodes.Text = "N: 0";
+            UpdateOverviewBatteryUnknown();
+        }
+
+        private void ExportNodesClick(object sender, EventArgs e)
+        {
+            try
+            {
+                string file = ExportNodesCsv(false);
+                MessageBox.Show("Nodes exported:\r\n" + file, "PocketMesh");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private void BackupTimerTick(object sender, EventArgs e)
+        {
+            OptionItem interval = backupIntervalBox.SelectedItem as OptionItem;
+            if (interval == null || interval.Value <= 0) return;
+            if (nodeItemsByNumber.Count == 0) return;
+            if (lastBackupTime != DateTime.MinValue && DateTime.Now.Subtract(lastBackupTime).TotalMinutes < interval.Value) return;
+
+            try { ExportNodesCsv(true); }
+            catch (Exception ex) { lastBackup.Text = "Last backup failed: " + ex.Message; }
+        }
+
+        private string ExportNodesCsv(bool automatic)
+        {
+            if (nodeItemsByNumber.Count == 0) throw new InvalidOperationException("No nodes to export.");
+
+            string folder = backupPath.Text.Trim();
+            if (folder.Length == 0) folder = "\\Storage Card\\PocketMesh\\backup";
+            Directory.CreateDirectory(folder);
+
+            string prefix = automatic ? "nodes-auto-" : "nodes-";
+            string file = Path.Combine(folder, prefix + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".csv");
+            StreamWriter writer = new StreamWriter(file, false, System.Text.Encoding.UTF8);
+            try
+            {
+                writer.WriteLine("NodeID,LongName,ShortName,Hardware,Firmware,Role,FirstSeen,LastSeen,TimesSeen,BestRSSI,BestSNR,BestDistance,Latitude,Longitude,Altitude");
+                int i;
+                for (i = 0; i < nodes.Items.Count; i++)
+                {
+                    NodeRecord record = nodes.Items[i].Tag as NodeRecord;
+                    if (record == null || record.Node == null) continue;
+                    NodeInfo node = record.Node;
+                    writer.Write(EscapeCsv(node.NumberText)); writer.Write(",");
+                    writer.Write(EscapeCsv(node.LongName)); writer.Write(",");
+                    writer.Write(EscapeCsv(node.ShortName)); writer.Write(",");
+                    writer.Write(EscapeCsv("")); writer.Write(",");
+                    writer.Write(EscapeCsv("")); writer.Write(",");
+                    writer.Write(EscapeCsv("")); writer.Write(",");
+                    writer.Write(EscapeCsv(record.FirstSeen == DateTime.MinValue ? "" : record.FirstSeen.ToString("yyyy-MM-dd HH:mm:ss"))); writer.Write(",");
+                    writer.Write(EscapeCsv(record.LastSeen == DateTime.MinValue ? "" : record.LastSeen.ToString("yyyy-MM-dd HH:mm:ss"))); writer.Write(",");
+                    writer.Write(EscapeCsv(record.TimesSeen.ToString())); writer.Write(",");
+                    writer.Write(EscapeCsv("")); writer.Write(",");
+                    writer.Write(EscapeCsv(record.HasBestSnr ? record.BestSnr.ToString("0.0") : "")); writer.Write(",");
+                    writer.Write(EscapeCsv(record.HasBestDistance ? FormatDistance(record.BestDistanceMeters) : "")); writer.Write(",");
+                    writer.Write(EscapeCsv(node.HasPosition ? (node.LatitudeI / 10000000.0).ToString("0.000000") : "")); writer.Write(",");
+                    writer.Write(EscapeCsv(node.HasPosition ? (node.LongitudeI / 10000000.0).ToString("0.000000") : "")); writer.Write(",");
+                    writer.WriteLine(EscapeCsv(""));
+                }
+            }
+            finally { writer.Close(); }
+
+            lastBackupTime = DateTime.Now;
+            lastBackup.Text = "Last backup: " + lastBackupTime.ToString("HH:mm:ss");
+            return file;
+        }
+
+        private static string EscapeCsv(string value)
+        {
+            if (value == null) value = "";
+            value = value.Replace("\"", "\"\"");
+            return "\"" + value + "\"";
+        }
+
+        private static string FormatDistance(double meters)
+        {
+            if (meters < 1000.0) return meters.ToString("0") + "m";
+            return (meters / 1000.0).ToString("0.0") + "km";
+        }
+
+        private void BrowseMapClick(object sender, EventArgs e)
+        {
+            string selected = ShowFolderPicker("MAP FOLDER", mapPath.Text, true);
+            if (selected.Length == 0) return;
+            mapPath.Text = FindBestTileRoot(NormalizeTileRoot(selected));
+            RefreshMapDatasetList();
+            MessageBox.Show("Map source set:\r\n" + mapPath.Text + "\r\n" + TestMapFolderText(mapPath.Text), "PocketMesh");
+            mapPanel.Invalidate();
+        }
+
+        private void UseExeMapClick(object sender, EventArgs e)
+        {
+            string folder = Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().GetName().CodeBase), "maps");
+            if (StartsWithIgnoreCase(folder, "file:\\")) folder = folder.Substring(6);
+            mapPath.Text = FindBestTileRoot(folder);
+            RefreshMapDatasetList();
+            MessageBox.Show("Map source set: " + mapPath.Text + "\r\n" + TestMapFolderText(mapPath.Text), "PocketMesh");
+            mapPanel.Invalidate();
+        }
+
+        private void BrowseBackupClick(object sender, EventArgs e)
+        {
+            string selected = ShowFolderPicker("BACKUP FOLDER", backupPath.Text, false);
+            if (selected.Length == 0) return;
+            backupPath.Text = selected;
+            MessageBox.Show("Backup path set:\r\n" + backupPath.Text, "PocketMesh");
+        }
+
+        private void UseExeBackupClick(object sender, EventArgs e)
+        {
+            string folder = Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().GetName().CodeBase), "backup");
+            if (StartsWithIgnoreCase(folder, "file:\\")) folder = folder.Substring(6);
+            backupPath.Text = folder;
+            try { Directory.CreateDirectory(folder); } catch { }
+            MessageBox.Show("Backup path set: " + backupPath.Text, "PocketMesh");
+        }
+
+        private void BrowseDataClick(object sender, EventArgs e)
+        {
+            string selected = ShowFolderPicker("DATA FOLDER", dataPath.Text, false);
+            if (selected.Length == 0) return;
+            dataPath.Text = selected;
+            try { Directory.CreateDirectory(selected); } catch { }
+            UpdateMemoryStatus("Data path set: " + dataPath.Text);
+        }
+
+        private void TestMapClick(object sender, EventArgs e)
+        {
+            RefreshMapDatasetList();
+            MessageBox.Show(TestMapFolderText(mapPath.Text), "PocketMesh");
+        }
+
+        private void MapDatasetChanged(object sender, EventArgs e)
+        {
+            if (updatingMapDatasets) return;
+            MapDatasetItem item = mapDatasetBox.SelectedItem as MapDatasetItem;
+            if (item == null || item.Path == null || item.Path.Length == 0) return;
+            mapPath.Text = item.Path;
+            mapPanel.Invalidate();
+        }
+
+        private void RefreshMapDatasetList()
+        {
+            updatingMapDatasets = true;
+            try
+            {
+                string current = mapPath.Text == null ? "" : mapPath.Text.Trim();
+                string baseFolder = FindMapBaseFolder(current);
+                mapDatasetBox.Items.Clear();
+                if (baseFolder.Length == 0)
+                {
+                    mapDatasetBox.Items.Add(new MapDatasetItem("Auto", current));
+                    mapDatasetBox.SelectedIndex = 0;
+                    return;
+                }
+
+                string best = FindBestTileRoot(baseFolder);
+                mapDatasetBox.Items.Add(new MapDatasetItem("Auto / first valid", best));
+
+                try
+                {
+                    string[] dirs = Directory.GetDirectories(baseFolder);
+                    int i;
+                    for (i = 0; i < dirs.Length; i++)
+                    {
+                        string candidate = FindBestTileRoot(dirs[i]);
+                        if (FindAnyTile(candidate).Length > 0)
+                            mapDatasetBox.Items.Add(new MapDatasetItem(Path.GetFileName(dirs[i]), candidate));
+                    }
+                }
+                catch { }
+
+                int selected = 0;
+                int x;
+                for (x = 0; x < mapDatasetBox.Items.Count; x++)
+                {
+                    MapDatasetItem item = mapDatasetBox.Items[x] as MapDatasetItem;
+                    if (item != null && string.Compare(item.Path, current, true) == 0)
+                    {
+                        selected = x;
+                        break;
+                    }
+                }
+                mapDatasetBox.SelectedIndex = selected;
+            }
+            finally
+            {
+                updatingMapDatasets = false;
+            }
+        }
+
+        private string FindMapBaseFolder(string path)
+        {
+            try
+            {
+                if (path == null || path.Length == 0) return "";
+                if (File.Exists(path)) path = Path.GetDirectoryName(path);
+                if (path == null || path.Length == 0) return "";
+                string name = Path.GetFileName(path);
+                int dummy;
+                if (TryParseInt32(name, out dummy))
+                {
+                    string parent = Path.GetDirectoryName(path);
+                    if (parent != null && parent.Length > 0) path = parent;
+                    name = Path.GetFileName(path);
+                    if (TryParseInt32(name, out dummy))
+                    {
+                        parent = Path.GetDirectoryName(path);
+                        if (parent != null && parent.Length > 0) path = parent;
+                    }
+                }
+                string parentPath = Path.GetDirectoryName(path);
+                if (parentPath != null && parentPath.Length > 0)
+                {
+                    string parentName = Path.GetFileName(parentPath);
+                    if (string.Compare(parentName, "maps", true) == 0) return parentPath;
+                }
+                return path;
+            }
+            catch
+            {
+                return path;
+            }
+        }
+
+        private string ShowFolderPicker(string title, string startPath, bool mapMode)
+        {
+            string currentPath = startPath == null ? "" : startPath.Trim();
+            if (currentPath.Length == 0 || !Directory.Exists(currentPath)) currentPath = FindStorageCardPath();
+            string result = "";
+
+            Form form = new Form();
+            form.Text = title;
+            form.Width = 240;
+            form.Height = 300;
+            form.MinimizeBox = false;
+
+            Label pathLabel = new Label();
+            pathLabel.Left = 4; pathLabel.Top = 4; pathLabel.Width = 228; pathLabel.Height = 32;
+            form.Controls.Add(pathLabel);
+
+            Button sd = new Button(); sd.Left = 4; sd.Top = 40; sd.Width = 48; sd.Height = 26; sd.Text = "SD"; form.Controls.Add(sd);
+            Button exe = new Button(); exe.Left = 56; exe.Top = 40; exe.Width = 48; exe.Height = 26; exe.Text = "EXE"; form.Controls.Add(exe);
+            Button doc = new Button(); doc.Left = 108; doc.Top = 40; doc.Width = 48; doc.Height = 26; doc.Text = "DOC"; form.Controls.Add(doc);
+            Button up = new Button(); up.Left = 160; up.Top = 40; up.Width = 48; up.Height = 26; up.Text = "UP"; form.Controls.Add(up);
+
+            ListBox list = new ListBox();
+            list.Left = 4; list.Top = 72; list.Width = 228; list.Height = 132;
+            form.Controls.Add(list);
+
+            Label statusLabel = new Label();
+            statusLabel.Left = 4; statusLabel.Top = 208; statusLabel.Width = 228; statusLabel.Height = 30;
+            form.Controls.Add(statusLabel);
+
+            Button open = new Button(); open.Left = 4; open.Top = 242; open.Width = 60; open.Height = 30; open.Text = "Open"; form.Controls.Add(open);
+            Button use = new Button(); use.Left = 70; use.Top = 242; use.Width = 70; use.Height = 30; use.Text = "USE"; form.Controls.Add(use);
+            Button cancel = new Button(); cancel.Left = 148; cancel.Top = 242; cancel.Width = 78; cancel.Height = 30; cancel.Text = "Cancel"; form.Controls.Add(cancel);
+
+            FolderPickerRefresh(currentPath, pathLabel, list, statusLabel, mapMode);
+
+            sd.Click += delegate { currentPath = FindStorageCardPath(); FolderPickerRefresh(currentPath, pathLabel, list, statusLabel, mapMode); };
+            exe.Click += delegate { currentPath = GetAppFolder(); FolderPickerRefresh(currentPath, pathLabel, list, statusLabel, mapMode); };
+            doc.Click += delegate { currentPath = "\\My Documents"; FolderPickerRefresh(currentPath, pathLabel, list, statusLabel, mapMode); };
+            up.Click += delegate {
+                try
+                {
+                    string parent = Path.GetDirectoryName(currentPath);
+                    if (parent != null && parent.Length > 0) currentPath = parent;
+                }
+                catch { }
+                FolderPickerRefresh(currentPath, pathLabel, list, statusLabel, mapMode);
+            };
+            open.Click += delegate {
+                if (list.SelectedItem == null) return;
+                string name = list.SelectedItem.ToString();
+                if (StartsWithIgnoreCase(name, "> ")) name = name.Substring(2);
+                currentPath = Path.Combine(currentPath, name);
+                FolderPickerRefresh(currentPath, pathLabel, list, statusLabel, mapMode);
+            };
+            use.Click += delegate { result = currentPath; form.DialogResult = DialogResult.OK; form.Close(); };
+            cancel.Click += delegate { form.DialogResult = DialogResult.Cancel; form.Close(); };
+
+            DialogResult dr = form.ShowDialog();
+            form.Dispose();
+            if (dr == DialogResult.OK) return result;
+            return "";
+        }
+
+        private void FolderPickerRefresh(string path, Label pathLabel, ListBox list, Label statusLabel, bool mapMode)
+        {
+            pathLabel.Text = ShortPath(path);
+            list.Items.Clear();
+            try
+            {
+                string[] dirs = Directory.GetDirectories(path);
+                int i;
+                for (i = 0; i < dirs.Length; i++)
+                    list.Items.Add("> " + Path.GetFileName(dirs[i]));
+            }
+            catch { }
+            statusLabel.Text = mapMode ? TestMapFolderText(path) : "Folder: " + (Directory.Exists(path) ? "OK" : "missing");
+        }
+
+        private string ShortPath(string path)
+        {
+            if (path == null) return "";
+            if (path.Length <= 32) return path;
+            return "..." + path.Substring(path.Length - 29);
+        }
+
+        private string TestMapFolderText(string folder)
+        {
+            string root = FindBestTileRoot(folder);
+            string found = FindAnyTile(root);
+            if (found.Length > 0) return "OK: tiles found " + found;
+            return "No tiles found. Expected z/x/y.jpg";
+        }
+
+        private string FindBestTileRoot(string folder)
+        {
+            try
+            {
+                if (folder == null || folder.Length == 0 || !Directory.Exists(folder)) return folder;
+                if (FindAnyTile(folder).Length > 0) return folder;
+                string[] dirs = Directory.GetDirectories(folder);
+                int i;
+                for (i = 0; i < dirs.Length; i++)
+                {
+                    if (FindAnyTile(dirs[i]).Length > 0) return dirs[i];
+                }
+            }
+            catch { }
+            return folder;
+        }
+
+        private string FindAnyTile(string folder)
+        {
+            try
+            {
+                if (folder == null || folder.Length == 0 || !Directory.Exists(folder)) return "";
+                string[] zooms = Directory.GetDirectories(folder);
+                int zi;
+                for (zi = 0; zi < zooms.Length; zi++)
+                {
+                    int z;
+                    if (!TryParseInt32(Path.GetFileName(zooms[zi]), out z)) continue;
+                    string[] xs = Directory.GetDirectories(zooms[zi]);
+                    int xi;
+                    for (xi = 0; xi < xs.Length; xi++)
+                    {
+                        int x;
+                        if (!TryParseInt32(Path.GetFileName(xs[xi]), out x)) continue;
+                        string[] files = Directory.GetFiles(xs[xi]);
+                        int fi;
+                        for (fi = 0; fi < files.Length; fi++)
+                        {
+                            string ext = Path.GetExtension(files[fi]).ToLower();
+                            if (ext == ".jpg" || ext == ".jpeg" || ext == ".png")
+                                return Path.GetFileName(zooms[zi]) + "/" + Path.GetFileName(xs[xi]) + "/" + Path.GetFileName(files[fi]);
+                        }
+                    }
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        private static bool StartsWithIgnoreCase(string value, string prefix)
+        {
+            if (value == null || prefix == null || value.Length < prefix.Length) return false;
+            return string.Compare(value.Substring(0, prefix.Length), prefix, true) == 0;
+        }
+
+        private static bool TryParseInt32(string text, out int value)
+        {
+            value = 0;
+            if (text == null) return false;
+            try
+            {
+                text = text.Trim();
+                if (text.Length == 0) return false;
+                value = int.Parse(text);
+                return true;
+            }
+            catch
+            {
+                value = 0;
+                return false;
+            }
+        }
+
+        private static bool ConfirmSelectedPath(string title, string pickedFile, string finalPath)
+        {
+            string text = "Selected file:\r\n" + pickedFile + "\r\n\r\nUse folder:\r\n" + finalPath + "?";
+            DialogResult result = MessageBox.Show(text, title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            return result == DialogResult.Yes;
+        }
+
+        private static bool IsSectionLabel(string value)
+        {
+            if (value == null) return false;
+            string text = value.Trim();
+            if (text.Length > 2 && (text.Substring(0, 1) == ">" || text.Substring(0, 1) == "v"))
+                text = text.Substring(1).Trim();
+            if (text.Length < 3) return false;
+            if (text == "INFO" || text == "RADIO" || text == "NODE" || text == "POSITION") return true;
+            if (text == "MAPS" || text == "CHAT" || text == "TELEMETRY" || text == "DATA") return true;
+            if (text == "MEMORY" || text == "SYSTEM" || text == "SCREEN" || text == "REMOTE NODE") return true;
+            if (text == "EXIT") return true;
+            return false;
+        }
+
+        private string NormalizeTileRoot(string path)
+        {
+            if (path == null) return "";
+            path = path.Trim();
+            if (File.Exists(path)) path = Path.GetDirectoryName(path);
+            string name = Path.GetFileName(path);
+            int dummy;
+            if (TryParseInt32(name, out dummy))
+            {
+                string parent = Path.GetDirectoryName(path);
+                if (parent != null && parent.Length > 0) path = parent;
+                name = Path.GetFileName(path);
+                if (TryParseInt32(name, out dummy))
+                {
+                    parent = Path.GetDirectoryName(path);
+                    if (parent != null && parent.Length > 0) path = parent;
+                }
+            }
+            return path;
+        }
+
+        private void SaveNodeClick(object sender, EventArgs e)
+        {
+            string longName = nodeLongName.Text.Trim();
+            string shortName = nodeShortName.Text.Trim();
+            if (longName.Length == 0)
+            {
+                MessageBox.Show("Enter node name.", "PocketMesh");
+                return;
+            }
+            if (shortName.Length == 0) shortName = MakeShortName(longName);
+            if (longName.Length > 24)
+            {
+                MessageBox.Show("Long name must be max. 24 chars.", "PocketMesh");
+                return;
+            }
+            if (shortName.Length > 4)
+            {
+                MessageBox.Show("Short name must be max. 4 chars.", "PocketMesh");
+                return;
+            }
+
+            OptionItem region = regionBox.SelectedItem as OptionItem;
+            OptionItem role = roleBox.SelectedItem as OptionItem;
+            OptionItem preset = modemPresetBox.SelectedItem as OptionItem;
+            OptionItem hops = maxHopsBox.SelectedItem as OptionItem;
+            if (region == null || role == null || preset == null || hops == null) return;
+
+            DialogResult result = MessageBox.Show("Write settings to node? Radio may restart.", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (result != DialogResult.Yes) return;
+
+            try
+            {
+                expectingRadioRestart = true;
+                reconnectNoticeDismissed = false;
+                radio.ApplyNodeSettings(longName, shortName, role.Value, region.Value, preset.Value, hops.Value);
+                status.Text = "Settings sent: " + region.Text + " / " + role.Text + " / " + preset.Text + " / hops " + hops.Text;
+                ShowReconnectNotice("Settings sent. If radio reboots, PocketMesh will reconnect automatically.");
+                ShowPanel(devPanel);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private void RemoteConfigClick(object sender, EventArgs e)
+        {
+            try
+            {
+                radio.RequestConfig();
+                status.Text = "Config reload requested";
+                ShowPanel(devPanel);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private void SavePositionClick(object sender, EventArgs e)
+        {
+            OptionItem source = positionSourceBox.SelectedItem as OptionItem;
+            OptionItem interval = positionIntervalBox.SelectedItem as OptionItem;
+            if (source == null || interval == null) return;
+
+            double lat = 0;
+            double lon = 0;
+            int alt = 0;
+            bool fixedMode = source.Value == 1;
+            if (fixedMode)
+            {
+                if (!TryParseDouble(fixedLatitude.Text, out lat) || !TryParseDouble(fixedLongitude.Text, out lon))
+                {
+                    MessageBox.Show("Enter valid fixed latitude/longitude.", "PocketMesh");
+                    return;
+                }
+                try { alt = int.Parse(fixedAltitude.Text.Trim()); }
+                catch { alt = 0; }
+            }
+
+            DialogResult result = MessageBox.Show("Write position settings to node?", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (result != DialogResult.Yes) return;
+
+            try
+            {
+                bool gpsEnabled = positionEnabled.Checked && source.Value == 0;
+                bool noPosition = !positionEnabled.Checked || source.Value == 2;
+                int gpsMode = noPosition ? 0 : (gpsEnabled ? 1 : 0);
+                int broadcastSecs = sharePositionToMesh.Checked ? interval.Value : 0;
+                radio.ApplyPositionSettings(broadcastSecs, smartPositionEnabled.Checked, fixedMode, gpsMode, fixedMode, lat, lon, alt);
+                status.Text = "Position settings sent";
+                ShowReconnectNotice("Position settings sent. If radio restarts, PocketMesh will reconnect.");
+                ShowPanel(devPanel);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private static bool TryParseDouble(string text, out double value)
+        {
+            value = 0;
+            if (text == null) return false;
+            text = text.Trim().Replace(',', '.');
+            try
+            {
+                value = double.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        private void PositionLocalSettingChanged(object sender, EventArgs e)
+        {
+            mapPanel.Invalidate();
+        }
+
+        private void RemoteRebootClick(object sender, EventArgs e)
+        {
+            DialogResult result = MessageBox.Show("Reboot connected Meshtastic radio?", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (result != DialogResult.Yes) return;
+            try
+            {
+                expectingRadioRestart = true;
+                reconnectNoticeDismissed = false;
+                radio.RebootRadio(2);
+                ShowReconnectNotice("Reboot command sent. PocketMesh will reconnect automatically.");
+                ShowPanel(devPanel);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private void RemoteShutdownClick(object sender, EventArgs e)
+        {
+            DialogResult result = MessageBox.Show("Shutdown connected Meshtastic radio? You may need physical power to turn it on again.", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (result != DialogResult.Yes) return;
+            try
+            {
+                expectingRadioRestart = true;
+                reconnectNoticeDismissed = false;
+                radio.ShutdownRadio(2);
+                ShowReconnectNotice("Shutdown command sent. Radio may go offline.");
+                ShowPanel(devPanel);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private void RemoteFactoryResetClick(object sender, EventArgs e)
+        {
+            DialogResult result = MessageBox.Show("Factory reset radio config? This can erase Meshtastic settings.", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Exclamation, MessageBoxDefaultButton.Button2);
+            if (result != DialogResult.Yes) return;
+            if (!AskFactoryResetChecksum()) return;
+
+            try
+            {
+                expectingRadioRestart = true;
+                reconnectNoticeDismissed = false;
+                radio.FactoryResetConfig(2);
+                ShowReconnectNotice("Factory reset command sent. Radio may reboot or go offline.");
+                ShowPanel(devPanel);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PocketMesh");
+            }
+        }
+
+        private bool AskFactoryResetChecksum()
+        {
+            Form prompt = new Form();
+            prompt.Text = "Factory reset";
+            prompt.Width = 220;
+            prompt.Height = 130;
+            prompt.MinimizeBox = false;
+
+            Label label = new Label();
+            label.Left = 8; label.Top = 8; label.Width = 190; label.Height = 38;
+            label.Text = "Control sum: 1+1=?";
+            prompt.Controls.Add(label);
+
+            TextBox answer = new TextBox();
+            answer.Left = 8; answer.Top = 48; answer.Width = 80;
+            prompt.Controls.Add(answer);
+
+            Button ok = new Button();
+            ok.Left = 96; ok.Top = 46; ok.Width = 46; ok.Height = 28; ok.Text = "OK";
+            ok.DialogResult = DialogResult.OK;
+            prompt.Controls.Add(ok);
+
+            Button cancel = new Button();
+            cancel.Left = 148; cancel.Top = 46; cancel.Width = 62; cancel.Height = 28; cancel.Text = "Cancel";
+            cancel.DialogResult = DialogResult.Cancel;
+            prompt.Controls.Add(cancel);
+
+            DialogResult result = prompt.ShowDialog();
+            bool accepted = result == DialogResult.OK && answer.Text.Trim() == "2";
+            if (!accepted && result == DialogResult.OK) MessageBox.Show("Wrong answer. Factory reset cancelled.", "PocketMesh");
+            prompt.Dispose();
+            return accepted;
+        }
+
+        private static string MakeShortName(string value)
+        {
+            string compact = value.Replace(" ", "");
+            if (compact.Length > 4) compact = compact.Substring(0, 4);
+            return compact.ToUpper();
+        }
+
+        private float GetLowBatteryVoltage()
+        {
+            string text = lowBatteryVoltage.Text.Trim().Replace(',', '.');
+            try
+            {
+                float value = float.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+                if (value < 2.5f || value > 4.3f) return 3.4f;
+                return value;
+            }
+            catch
+            {
+                return 3.4f;
+            }
+        }
+
+        private string GetBatteryText(NodeInfo node)
+        {
+            return node.GetBatteryText(GetLowBatteryVoltage());
+        }
+
+        private string GetBatteryBarsText(NodeInfo node)
+        {
+            return node.GetBatteryBarsText(GetLowBatteryVoltage());
+        }
+
+        private void UpdateOverviewBatteryUnknown()
+        {
+            overviewBatteryPercent = -1;
+            overviewBatteryPowered = false;
+            overviewBattery.Text = "NODE --";
+            overviewBattery.ForeColor = uiMuted;
+            overviewBatteryIcon.Invalidate();
+        }
+
+        private void UpdateOverviewBattery(NodeInfo node)
+        {
+            if (node == null)
+            {
+                UpdateOverviewBatteryUnknown();
+                return;
+            }
+
+            overviewBatteryPowered = node.HasBatteryLevel && node.BatteryLevel > 100;
+            if (node.HasBatteryLevel && node.BatteryLevel <= 100)
+            {
+                overviewBatteryPercent = node.BatteryLevel;
+                overviewBattery.Text = "NODE " + node.BatteryLevel.ToString() + "%";
+            }
+            else if (overviewBatteryPowered)
+            {
+                overviewBatteryPercent = 100;
+                overviewBattery.Text = "NODE AC";
+            }
+            else if (node.HasVoltage)
+            {
+                overviewBatteryPercent = -1;
+                overviewBattery.Text = "NODE " + node.Voltage.ToString("0.0") + "V";
+            }
+            else
+            {
+                overviewBatteryPercent = -1;
+                overviewBattery.Text = "NODE --";
+            }
+            overviewBattery.ForeColor = BatteryPercentColor(overviewBatteryPercent, overviewBatteryPowered);
+            overviewBatteryIcon.Invalidate();
+        }
+
+        private void UpdateOverviewBatteryFromTelemetry(TelemetryInfo telemetry)
+        {
+            if (telemetry == null)
+            {
+                UpdateOverviewBatteryUnknown();
+                return;
+            }
+            string battery = telemetry.Get("Battery");
+            string voltage = telemetry.Get("Voltage");
+            if (battery.Length > 0)
+            {
+                string raw = battery.Replace("%", "").Trim();
+                int value;
+                if (TryParseInt32(raw, out value))
+                {
+                    overviewBatteryPowered = value > 100;
+                    overviewBatteryPercent = overviewBatteryPowered ? 100 : value;
+                    overviewBattery.Text = overviewBatteryPowered ? "NODE AC" : "NODE " + value.ToString() + "%";
+                    overviewBattery.ForeColor = BatteryPercentColor(overviewBatteryPercent, overviewBatteryPowered);
+                    overviewBatteryIcon.Invalidate();
+                    return;
+                }
+                overviewBattery.Text = "NODE " + Shorten(battery, 4);
+            }
+            else if (voltage.Length > 0)
+            {
+                overviewBatteryPercent = -1;
+                overviewBatteryPowered = false;
+                overviewBattery.Text = "NODE " + Shorten(voltage, 4);
+            }
+            else
+            {
+                UpdateOverviewBatteryUnknown();
+                return;
+            }
+            overviewBattery.ForeColor = BatteryPercentColor(overviewBatteryPercent, overviewBatteryPowered);
+            overviewBatteryIcon.Invalidate();
+        }
+
+        private void LowBatteryVoltageChanged(object sender, EventArgs e)
+        {
+            RefreshBatteryDisplays();
+        }
+
+        private void RefreshBatteryDisplays()
+        {
+            int i;
+            for (i = 0; i < nodes.Items.Count; i++)
+            {
+                ListViewItem row = nodes.Items[i];
+                NodeRecord record = row.Tag as NodeRecord;
+                if (record == null || record.Node == null) continue;
+                NodeInfo node = record.Node;
+                row.SubItems[3].Text = GetBatteryText(node);
+                if (node.Number == radio.LocalNodeNumber && (node.HasBatteryLevel || node.HasVoltage))
+                    UpdateOverviewBattery(node);
+            }
+            if (nodes.SelectedIndices.Count > 0)
+            {
+                NodeRecord selected = nodes.Items[nodes.SelectedIndices[0]].Tag as NodeRecord;
+                if (selected != null && selected.Node != null) ShowNodeDetails(selected.Node);
+            }
+        }
+
+        private void ExitClick(object sender, EventArgs e)
+        {
+            DialogResult result = MessageBox.Show("Exit PocketMesh?", "PocketMesh", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (result != DialogResult.Yes) return;
+
+            shuttingDown = true;
+            radio.Stop();
+            Application.Exit();
+            Close();
+        }
+
+        private void RadioStatusChanged(object sender, EventArgs e)
+        {
+            if (InvokeRequired) { BeginInvoke(new EventHandler(RadioStatusChanged), new object[] { sender, e }); return; }
+            status.Text = radio.Status;
+            AppendRawLog("STATUS " + radio.Status);
+            UpdateOverviewStatus(radio.Status);
+            UpdateChatChannelInfo();
+            UpdateReconnectNotice(radio.Status);
+        }
+
+        private void UpdateOverviewStatus(string value)
+        {
+            if (value == null) value = "";
+            if (value == "Connected")
+            {
+                overviewStatus.Text = "ON";
+                overviewStatus.BackColor = uiInputBg;
+                overviewStatus.ForeColor = uiGreen;
+                overviewStatusDot.Invalidate();
+            }
+            else if (value.IndexOf("Connecting") >= 0 || value.IndexOf("loading") >= 0)
+            {
+                overviewStatus.Text = "RCN";
+                overviewStatus.BackColor = uiInputBg;
+                overviewStatus.ForeColor = uiYellow;
+                overviewStatusDot.Invalidate();
+            }
+            else
+            {
+                overviewStatus.Text = "OFF";
+                overviewStatus.BackColor = uiInputBg;
+                overviewStatus.ForeColor = uiRed;
+                overviewStatusDot.Invalidate();
+            }
+        }
+
+        private void CloseReconnectClick(object sender, EventArgs e)
+        {
+            reconnectNoticeDismissed = true;
+            reconnectPanel.Visible = false;
+        }
+
+        private void ShowReconnectNotice(string text)
+        {
+            if (reconnectNoticeDismissed) return;
+            reconnectText.Text = text;
+            reconnectPanel.Visible = true;
+            reconnectPanel.BringToFront();
+        }
+
+        private void UpdateReconnectNotice(string value)
+        {
+            if (value == null) return;
+            if (value == "Connected")
+            {
+                HideReconnectNotice();
+                return;
+            }
+
+            if (value.IndexOf("Connection failed") >= 0)
+            {
+                expectingRadioRestart = true;
+                ShowReconnectNotice("Connection lost. Reconnecting automatically...");
+            }
+            else if (expectingRadioRestart && value.IndexOf("Connecting") >= 0)
+            {
+                ShowReconnectNotice("Radio is restarting or offline. Reconnecting...");
+            }
+            else if (expectingRadioRestart && value.IndexOf("loading") >= 0)
+            {
+                ShowReconnectNotice("Radio found. Loading configuration...");
+            }
+        }
+
+        private void HideReconnectNotice()
+        {
+            expectingRadioRestart = false;
+            reconnectNoticeDismissed = false;
+            reconnectPanel.Visible = false;
+        }
+
+        private void RadioItemReceived(object sender, EventArgs e)
+        {
+            if (InvokeRequired) { BeginInvoke(new EventHandler(RadioItemReceived), new object[] { sender, e }); return; }
+            FromRadioItem item = ((FromRadioEventArgs)e).Item;
+            if (item == null) return;
+            AppendRawLog("RX " + item.Kind.ToString() + " !" + item.Number.ToString("x8"));
+            if (item.Kind == FromRadioKind.MyInfo)
+            {
+                localNode.Text = "Local node: !" + item.Number.ToString("x8") + "  (nodes: " + item.ExpectedNodeCount.ToString() + ")";
+                UpdateDevLocalInfo();
+                HideReconnectNotice();
+            }
+            else if (item.Kind == FromRadioKind.Node && item.Node != null)
+            {
+                UpsertNode(item.Node);
+                if (item.Node.Number == radio.LocalNodeNumber && nodeLongName.Text.Length == 0)
+                {
+                    nodeLongName.Text = item.Node.DisplayName;
+                    nodeShortName.Text = item.Node.ShortName;
+                }
+            }
+            else if (item.Kind == FromRadioKind.Telemetry && item.Telemetry != null && telemetryEnabled.Checked)
+            {
+                UpdateChannelStats(item);
+                UpsertTelemetry(item.Number, item.Telemetry, item.HasRssi, item.Rssi, item.HasSnr, item.Snr);
+            }
+            else if (item.Kind == FromRadioKind.TextMessage && item.Text != null)
+            {
+                UpdateChannelStats(item);
+                bool isPrivate = item.ToNode != 0 && item.ToNode != 0xffffffff;
+                if (isPrivate) HandleIncomingPrivate(item.Number);
+                AddChatLine("!" + item.Number.ToString("x8") + (isPrivate ? " -> DM: " : " -> CH: ") + item.Text, item.Number, isPrivate);
+                MaybeAutoReply(item.Number, item.ToNode, item.Text);
+            }
+            else if (item.Kind == FromRadioKind.Channel && item.Channel != null)
+            {
+                UpsertChannel(item.Channel);
+            }
+            else if (item.Kind == FromRadioKind.Config && item.Config != null)
+            {
+                ApplyRadioConfigToSettings(item.Config);
+            }
+        }
+
+        private void ApplyRadioConfigToSettings(RadioConfigInfo config)
+        {
+            if (config == null || !config.HasAny) return;
+
+            if (config.HasRole) SelectOption(roleBox, config.Role);
+            if (config.HasRegion) SelectOption(regionBox, config.Region);
+            if (config.HasModemPreset) SelectOption(modemPresetBox, config.ModemPreset);
+            if (config.HasHopLimit) SelectOption(maxHopsBox, config.HopLimit);
+
+            if (config.HasPositionBroadcastSecs)
+            {
+                positionEnabled.Checked = config.PositionBroadcastSecs > 0;
+                sharePositionToMesh.Checked = config.PositionBroadcastSecs > 0;
+                SelectNearestPositionInterval(config.PositionBroadcastSecs);
+            }
+            if (config.HasSmartPosition) smartPositionEnabled.Checked = config.SmartPosition;
+            if (config.HasFixedPosition || config.HasPositionBroadcastSecs || config.HasGpsMode)
+            {
+                if (config.HasFixedPosition && config.FixedPosition) SelectOption(positionSourceBox, 1);
+                else if (config.HasPositionBroadcastSecs && config.PositionBroadcastSecs == 0) SelectOption(positionSourceBox, 2);
+                else SelectOption(positionSourceBox, 0);
+            }
+
+            UpdateMemoryStatus("Radio config loaded " + DateTime.Now.ToString("HH:mm:ss"));
+            AppendRawLog("CFG applied to SET");
+        }
+
+        private void SelectNearestPositionInterval(int seconds)
+        {
+            int[] values = new int[] { 0, 30, 60, 300, 900, 1800, 3600 };
+            int best = values[0];
+            int bestDiff = Math.Abs(seconds - best);
+            int i;
+            for (i = 1; i < values.Length; i++)
+            {
+                int diff = Math.Abs(seconds - values[i]);
+                if (diff < bestDiff)
+                {
+                    best = values[i];
+                    bestDiff = diff;
+                }
+            }
+            SelectOption(positionIntervalBox, best);
+        }
+
+        private void UpsertTelemetry(uint nodeNumber, TelemetryInfo telemetry, bool hasRssi, int rssi, bool hasSnr, float snr)
+        {
+            ListViewItem row = (ListViewItem)nodeItemsByNumber[nodeNumber];
+            NodeRecord record;
+            if (row == null)
+            {
+                NodeInfo placeholder = new NodeInfo();
+                placeholder.Number = nodeNumber;
+                record = new NodeRecord();
+                record.Node = placeholder;
+                row = new ListViewItem(placeholder.DisplayName);
+                row.SubItems.Add("-");
+                row.SubItems.Add("-");
+                row.SubItems.Add("-");
+                row.SubItems.Add(DateTime.Now.ToString("HH:mm"));
+                row.Tag = record;
+                nodeItemsByNumber[nodeNumber] = row;
+                nodes.Items.Add(row);
+            }
+            else
+            {
+                record = row.Tag as NodeRecord;
+                if (record == null)
+                {
+                    record = new NodeRecord();
+                    record.Node = new NodeInfo();
+                    record.Node.Number = nodeNumber;
+                    row.Tag = record;
+                }
+            }
+
+            record.UpdateTelemetry(telemetry, hasRssi, rssi, hasSnr, snr);
+            row.SubItems[4].Text = DateTime.Now.ToString("HH:mm");
+            overviewNodes.Text = "N: " + nodeItemsByNumber.Count.ToString();
+
+            if (nodeNumber == radio.LocalNodeNumber)
+            {
+                if (telemetry.Get("Battery").Length > 0 || telemetry.Get("Voltage").Length > 0)
+                    UpdateOverviewBatteryFromTelemetry(telemetry);
+                UpdateDevLocalInfo();
+            }
+
+            if (nodes.SelectedIndices.Count > 0)
+            {
+                NodeRecord selected = nodes.Items[nodes.SelectedIndices[0]].Tag as NodeRecord;
+                if (selected == record && record.Node != null) ShowNodeDetails(record.Node);
+            }
+            nodesCanvas.Invalidate();
+        }
+
+        private void UpsertNode(NodeInfo node)
+        {
+            ListViewItem row = (ListViewItem)nodeItemsByNumber[node.Number];
+            NodeRecord record;
+            if (row == null)
+            {
+                record = new NodeRecord();
+                record.Update(node, localNodeInfo);
+                row = new ListViewItem(node.DisplayName);
+                row.SubItems.Add(node.SignalText);
+                row.SubItems.Add(node.HopsText);
+                row.SubItems.Add(GetBatteryText(node));
+                row.SubItems.Add(node.LastHeardText);
+                row.Tag = record;
+                nodeItemsByNumber[node.Number] = row;
+                nodes.Items.Add(row);
+            }
+            else
+            {
+                record = row.Tag as NodeRecord;
+                if (record == null) record = new NodeRecord();
+                record.Update(node, localNodeInfo);
+                row.Text = node.DisplayName;
+                row.SubItems[1].Text = node.SignalText;
+                row.SubItems[2].Text = node.HopsText;
+                row.SubItems[3].Text = GetBatteryText(node);
+                row.SubItems[4].Text = node.LastHeardText;
+                row.Tag = record;
+            }
+
+            if (node.Number == radio.LocalNodeNumber)
+            {
+                localNodeInfo = node;
+                RecalculateDistances();
+                AppendTrackLog(node);
+                UpdateDevLocalInfo();
+            }
+            overviewNodes.Text = "N: " + nodeItemsByNumber.Count.ToString();
+            if (node.Number == radio.LocalNodeNumber && (node.HasBatteryLevel || node.HasVoltage))
+                UpdateOverviewBattery(node);
+            if (selectedNodeRecord == record && nodeDetailMode == "Info") ShowNodeDetails(node);
+            if (mapPanel.Visible && node.HasPosition) mapPanel.Invalidate();
+            nodesCanvas.Invalidate();
+        }
+
+        private void NodeSelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (nodes.SelectedIndices.Count == 0) return;
+            ListViewItem row = nodes.Items[nodes.SelectedIndices[0]];
+            NodeRecord record = row.Tag as NodeRecord;
+            if (record != null && record.Node != null)
+            {
+                selectedNodeRecord = record;
+                ShowNodeTab("Info");
+            }
+        }
+
+        private void ShowNodeDetails(NodeInfo node)
+        {
+            ListViewItem row = (ListViewItem)nodeItemsByNumber[node.Number];
+            NodeRecord record = row == null ? null : row.Tag as NodeRecord;
+            if (record != null) selectedNodeRecord = record;
+
+            string text = "NODE DETAIL\r\n";
+            text += DetailRow("Node ID", node.NumberText);
+            text += DetailRow("Name", node.DisplayName);
+            text += DetailRow("Last", node.LastHeardText);
+            text += DetailRow("Hops", node.HopsText);
+            if (record != null && record.HasBestRssi) text += DetailRow("RSSI", record.BestRssi.ToString() + " dBm");
+            text += DetailRow("SNR", node.SignalText);
+            text += DetailRow("Battery", GetBatteryBarsText(node) + " " + GetBatteryText(node) + " " + node.VoltageText);
+            text += DetailRow("GPS", node.PositionText);
+            if (record != null && record.HasBestDistance) text += DetailRow("Distance", FormatDistance(record.BestDistanceMeters));
+            if (telemetryNodeEnabled.Checked && record != null && record.Telemetry.HasAny)
+                text += "TELEMETRY\r\n" + BuildTelemetryText(record.Telemetry, 4);
+            nodeDetails.Text = text;
+        }
+
+        private static string DetailRow(string label, string value)
+        {
+            if (value == null || value.Length == 0) value = "-";
+            if (value.Length > 18) value = value.Substring(0, 18);
+            string left = label + ":";
+            while (left.Length < 10) left += " ";
+            return left + value + "\r\n";
+        }
+
+        private string BuildTelemetryText(TelemetryInfo telemetry, int maxLines)
+        {
+            if (telemetry == null || !telemetry.HasAny) return "";
+            string[] preferred = new string[] { "Temp", "Humidity", "Pressure", "Radiation", "Battery", "Voltage", "Channel", "Air TX", "CO2", "PM2.5 env", "PM10 env", "Lux", "Wind", "Rain 1h", "Soil Moist", "Uptime" };
+            string text = "";
+            int count = 0;
+            int i;
+            for (i = 0; i < preferred.Length && count < maxLines; i++)
+            {
+                string value = telemetry.Get(preferred[i]);
+                if (value.Length == 0) continue;
+                text += DetailRow(preferred[i], value);
+                count++;
+            }
+            if (telemetry.LastTelemetry != DateTime.MinValue && count < maxLines)
+            {
+                text += DetailRow("Tel", telemetry.LastTelemetry.ToString("HH:mm"));
+            }
+            return text;
+        }
+
+        private void UpdateDevLocalInfo()
+        {
+            NodeInfo node = localNodeInfo;
+            if (node == null || radio.LocalNodeNumber == 0)
+            {
+                devLocalInfo.Text = "Local node detail: waiting for data.";
+                devTelemetry.Text = "";
+                return;
+            }
+
+            ListViewItem row = (ListViewItem)nodeItemsByNumber[node.Number];
+            NodeRecord record = row == null ? null : row.Tag as NodeRecord;
+            string text = "LOCAL NODE\r\n";
+            text += "ID: " + node.NumberText + "\r\n";
+            text += "Name: " + node.DisplayName + "\r\n";
+            text += "Short: " + node.ShortName + "\r\n";
+            text += "GPS: " + node.PositionText + "\r\n";
+            text += "Hops: " + node.HopsText + "  SNR: " + node.SignalText + "\r\n";
+            if (record != null && record.HasBestRssi) text += "Best RSSI: " + record.BestRssi.ToString() + " dBm\r\n";
+            text += "Battery: " + GetBatteryBarsText(node) + " " + GetBatteryText(node) + " " + node.VoltageText + "\r\n";
+            text += "Last heard: " + node.LastHeardText;
+            devLocalInfo.Text = text;
+
+            if (record != null && record.Telemetry.HasAny)
+                devTelemetry.Text = "SENSORS / TELEMETRY\r\n" + BuildTelemetryLines(record.Telemetry);
+            else
+                devTelemetry.Text = "SENSORS / TELEMETRY\r\nNo telemetry yet.";
+        }
+
+        private string BuildTelemetryLines(TelemetryInfo telemetry)
+        {
+            if (telemetry == null || !telemetry.HasAny) return "No telemetry yet.";
+            string[] preferred = new string[] { "Battery", "Voltage", "Channel", "Air TX", "Temp", "Humidity", "Pressure", "Gas Resistance", "Radiation", "CO2", "PM1.0 env", "PM2.5 env", "PM10 env", "PM1.0 std", "PM2.5 std", "PM10 std", "Lux", "UV Lux", "IR Lux", "White Lux", "Wind", "Wind Dir", "Rain 1h", "Rain 24h", "Soil Moist", "Soil Temp", "Weight", "Distance", "Uptime", "Online Nodes", "Total Nodes", "Packets TX", "Packets RX", "Bad RX", "TX Dropped", "Heap Free" };
+            Hashtable used = new Hashtable();
+            string text = "";
+            int i;
+            for (i = 0; i < preferred.Length; i++)
+            {
+                string value = telemetry.Get(preferred[i]);
+                if (value.Length == 0) continue;
+                text += preferred[i] + ": " + value + "\r\n";
+                used[preferred[i]] = true;
+            }
+            foreach (DictionaryEntry entry in telemetry.Values)
+            {
+                string key = entry.Key == null ? "" : entry.Key.ToString();
+                if (key.Length == 0 || used[key] != null) continue;
+                text += key + ": " + entry.Value.ToString() + "\r\n";
+            }
+            if (telemetry.LastTelemetry != DateTime.MinValue)
+                text += "Last telemetry: " + telemetry.LastTelemetry.ToString("yyyy-MM-dd HH:mm:ss");
+            return text;
+        }
+
+        private void RecalculateDistances()
+        {
+            if (localNodeInfo == null) return;
+            int i;
+            for (i = 0; i < nodes.Items.Count; i++)
+            {
+                NodeRecord record = nodes.Items[i].Tag as NodeRecord;
+                if (record == null || record.Node == null) continue;
+                double distance;
+                if (NodeRecord.TryDistanceMeters(record.Node, localNodeInfo, out distance) && (!record.HasBestDistance || distance < record.BestDistanceMeters))
+                {
+                    record.BestDistanceMeters = distance;
+                    record.HasBestDistance = true;
+                }
+            }
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            RestoreScreenMode();
+            radio.Stop();
+            base.OnClosed(e);
+        }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            RestoreScreenMode();
+            if (shuttingDown) radio.Stop();
+            base.OnClosing(e);
+        }
+
+        private void RestoreScreenMode()
+        {
+            try
+            {
+                if (screenFullScreenApplied)
+                    SHFullScreen(Handle, SHFS_SHOWTASKBAR | SHFS_SHOWSIPBUTTON | SHFS_SHOWSTARTICON);
+            }
+            catch { }
+            screenFullScreenApplied = false;
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (mapPanel.Visible)
+            {
+                if (e.KeyCode == Keys.Left) { PanMapPixels(-80, 0); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Right) { PanMapPixels(80, 0); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Up) { PanMapPixels(0, -80); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Down) { PanMapPixels(0, 80); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Return) { MapLocateClick(this, EventArgs.Empty); e.Handled = true; return; }
+            }
+            if (nodesPanel.Visible)
+            {
+                if (e.KeyCode == Keys.Up) { MoveNodeSelection(-1); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Down) { MoveNodeSelection(1); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Return) { ToggleSelectedNodeExpanded(); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Left) { MoveNodeTab(-1); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Right) { MoveNodeTab(1); e.Handled = true; return; }
+            }
+            if (settingsPanel.Visible)
+            {
+                if (e.KeyCode == Keys.Up) { MoveSettingsSection(-1); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Down) { MoveSettingsSection(1); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Left) { expandedSettingsSection = ""; RefreshSettingsLayout(); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Right || e.KeyCode == Keys.Return) { EnsureSettingsSectionOpen(); e.Handled = true; return; }
+            }
+            base.OnKeyDown(e);
+        }
+
+        private void MoveNodeSelection(int delta)
+        {
+            if (nodes.Items.Count == 0) return;
+            int index = GetSelectedNodeIndex();
+            if (index < 0) index = 0;
+            else index += delta;
+            if (index < 0) index = 0;
+            if (index >= nodes.Items.Count) index = nodes.Items.Count - 1;
+            SelectNodeIndex(index);
+            selectedNodeRecord = nodes.Items[index].Tag as NodeRecord;
+            EnsureNodeVisible(index);
+            nodesCanvas.Invalidate();
+        }
+
+        private void EnsureNodeVisible(int index)
+        {
+            if (index < 0 || index >= nodes.Items.Count) return;
+            int top = HitTestNodeCardTop(index);
+            int height = 84;
+            NodeRecord record = nodes.Items[index].Tag as NodeRecord;
+            if (record == expandedNodeRecord) height += 150;
+            int viewTop = nodeListScrollOffset + 28;
+            int viewBottom = nodeListScrollOffset + nodesCanvas.Height - 4;
+            if (top < viewTop) nodeListScrollOffset = top - 28;
+            else if (top + height > viewBottom) nodeListScrollOffset = top + height - nodesCanvas.Height + 12;
+            int max = GetNodeMaxScroll();
+            if (nodeListScrollOffset < 0) nodeListScrollOffset = 0;
+            if (nodeListScrollOffset > max) nodeListScrollOffset = max;
+        }
+
+        private void ToggleSelectedNodeExpanded()
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record == null) return;
+            if (expandedNodeRecord == record) expandedNodeRecord = null;
+            else { expandedNodeRecord = record; nodeDetailMode = "Info"; }
+            EnsureNodeVisible(GetSelectedNodeIndex());
+            nodesCanvas.Invalidate();
+        }
+
+        private void MoveNodeTab(int delta)
+        {
+            string[] modes = new string[] { "Info", "Msg", "Ping" };
+            int index = 0;
+            int i;
+            for (i = 0; i < modes.Length; i++) if (modes[i] == nodeDetailMode) index = i;
+            index += delta;
+            if (index < 0) index = 0;
+            if (index >= modes.Length) index = modes.Length - 1;
+            nodeDetailMode = modes[index];
+            if (expandedNodeRecord == null) expandedNodeRecord = GetSelectedNodeRecord();
+            nodesCanvas.Invalidate();
+        }
+
+        private void MoveSettingsSection(int delta)
+        {
+            if (settingsSectionLabels.Count == 0) return;
+            int index = GetSettingsSectionIndex(expandedSettingsSection);
+            if (index < 0) index = 0;
+            else index += delta;
+            if (index < 0) index = 0;
+            if (index >= settingsSectionLabels.Count) index = settingsSectionLabels.Count - 1;
+            Control control = (Control)settingsSectionLabels[index];
+            expandedSettingsSection = control.Tag.ToString();
+            RefreshSettingsLayout();
+        }
+
+        private int GetSettingsSectionIndex(string title)
+        {
+            int i;
+            for (i = 0; i < settingsSectionLabels.Count; i++)
+            {
+                Control control = (Control)settingsSectionLabels[i];
+                if (control.Tag != null && control.Tag.ToString() == title) return i;
+            }
+            return -1;
+        }
+
+        private void EnsureSettingsSectionOpen()
+        {
+            if (expandedSettingsSection.Length == 0 && settingsSectionLabels.Count > 0)
+                expandedSettingsSection = ((Control)settingsSectionLabels[0]).Tag.ToString();
+            RefreshSettingsLayout();
+        }
+    }
+}

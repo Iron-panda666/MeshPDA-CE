@@ -1,0 +1,76 @@
+# Architektura adapteru
+
+## Datova cesta
+
+```text
+PocketMesh -> WinMobile SerialPort/COMx -> CF serial controller -> UART
+          -> ESP32 BLE bridge -> Meshtastic BLE -> Heltec V4
+```
+
+PDA nesmi znat BLE. Z pohledu Windows Mobile i PocketMesh je adapter obycejny
+seriovy port.
+
+## Vrstvy
+
+| Vrstva | Odpovednost | Poznamka |
+|---|---|---|
+| PocketMesh serial transport | otevreni `COMx`, cteni/zapis streamu | az budouci faze |
+| Windows Mobile driver | enumerace CF I/O karty jako COM | nejvetsi riziko |
+| CF serial hardware | 16C550-kompatibilni registry, IRQ, FIFO | musi byt realny UART/controller |
+| ESP firmware | UART stream, BLE central, reconnect | oddelene od PDA |
+| Heltec V4 | Meshtastic BLE peripheral | bez uprav v Rev. A |
+
+## Varianty CF serial casti
+
+### Varianta A: existujici CF serial karta jako zaklad
+
+Nejrychlejsi cesta k overeni `COMx`. Najit kartu, kterou hx4700/WM rozpozna, a
+merit jeji chovani. Pokud jde o dostupny cip/controller, muze se pouzit stejne
+reseni nebo jeho moderni nahrada.
+
+Plusy:
+- nejmensi riziko driveru;
+- rychle overeni PocketMesh serial transportu;
+- realne timingy a registry.
+
+Minusy:
+- dostupnost starsich karet;
+- nejasna dokumentace cipu;
+- mechanicky hack muze byt krehky.
+
+### Varianta B: CF I/O + 16C550 kompatibilni UART
+
+Klasicky seriovy model: CF I/O prostor mapuje registry UARTu typu 16550/16C550.
+Windows Mobile driver musi kartu identifikovat jako seriovou.
+
+Plusy:
+- znamy programovy model;
+- dobre se meri a simuluje;
+- ESP dostane obycejny UART.
+
+Minusy:
+- je nutna spravna CIS/identifikace;
+- WM nemusi vzit genericky UART bez driveru;
+- IRQ a power management se musi trefit presne.
+
+### Varianta C: CPLD/FPGA + UART core
+
+CPLD dekoduje CF signaly, poskytne I/O registry, FIFO a interrupt. UART core muze
+byt v CPLD/FPGA nebo jako externi UART cip.
+
+Plusy:
+- maximalni kontrola nad timingem a registry;
+- lze emulovat konkretni kartu;
+- vhodne pro Rev. A ladeni.
+
+Minusy:
+- vetsi vyvojova narocnost;
+- potreba analyzovat, co WM driver ocekava;
+- pozor na 5 V toleranci a napajeci sekvence.
+
+## Doporuceni
+
+Pro Rev. A nejprve overit realnou komercni CF serial kartu v hx4700. Pokud ji
+WM vidi jako `COMx`, opsat driver/registry a signalove chovani. Paralelne navrhnout
+PCB tak, aby unesla variantu CPLD + externi 16C550 UART. ESP cast drzet oddelene
+pres jumpery, aby slo samostatne testovat CF UART i BLE bridge.

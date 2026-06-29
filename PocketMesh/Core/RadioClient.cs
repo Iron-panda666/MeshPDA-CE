@@ -1,0 +1,203 @@
+using System;
+using System.Threading;
+
+namespace PocketMesh.Core
+{
+    internal sealed class FromRadioEventArgs : EventArgs
+    {
+        public readonly FromRadioItem Item;
+        public FromRadioEventArgs(FromRadioItem item) { Item = item; }
+    }
+
+    internal sealed class RadioClient
+    {
+        private readonly TcpTransport transport = new TcpTransport();
+        private Thread worker;
+        private volatile bool stopping;
+        private string host;
+        private int port;
+        private uint nonce;
+        private uint localNodeNumber;
+        private uint packetCounter;
+        private readonly object sendLock = new object();
+
+        public event EventHandler StatusChanged;
+        public event EventHandler ItemReceived;
+        public string Status = "Disconnected";
+        public uint LocalNodeNumber { get { return localNodeNumber; } }
+
+        public void Start(string host, int port)
+        {
+            Stop();
+            this.host = host;
+            this.port = port;
+            stopping = false;
+            worker = new Thread(new ThreadStart(Run));
+            worker.IsBackground = true;
+            worker.Start();
+        }
+
+        public void Stop()
+        {
+            stopping = true;
+            transport.Close();
+            if (worker != null && worker != Thread.CurrentThread)
+            {
+                worker.Join(1500);
+                worker = null;
+            }
+        }
+
+        private void Run()
+        {
+            while (!stopping)
+            {
+                try
+                {
+                    SetStatus("Connecting " + host + ":" + port.ToString());
+                    transport.Connect(host, port);
+                    nonce = unchecked((uint)Environment.TickCount);
+                    if (nonce == 0) nonce = 1;
+                    transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));
+                    SetStatus("Connected, loading configuration");
+                    while (!stopping)
+                    {
+                        FromRadioItem item = MeshtasticCodec.DecodeFromRadio(transport.ReadFrame());
+                        if (item.Kind != FromRadioKind.Unknown)
+                        {
+                            if (item.Kind == FromRadioKind.MyInfo) localNodeNumber = item.Number;
+                            OnItemReceived(item);
+                            if (item.Kind == FromRadioKind.ConfigComplete && item.Number == nonce)
+                                SetStatus("Connected");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    if (!stopping) SetStatus("Connection failed: " + ex.Message);
+                }
+                finally { transport.Close(); }
+                if (!stopping) Thread.Sleep(3000);
+            }
+            SetStatus("Disconnected");
+        }
+
+        public void ApplyNodeSettings(string longName, string shortName, int role, int region, int modemPreset, int hopLimit)
+        {
+            if (localNodeNumber == 0) throw new InvalidOperationException("Connect first and wait for local node info.");
+            lock (sendLock)
+            {
+                transport.WriteFrame(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber, NextPacketId()));
+                transport.WriteFrame(MeshtasticCodec.EncodeSetOwner(localNodeNumber, NextPacketId(), longName, shortName));
+                transport.WriteFrame(MeshtasticCodec.EncodeSetDeviceRole(localNodeNumber, NextPacketId(), role));
+                transport.WriteFrame(MeshtasticCodec.EncodeSetLoraRegion(localNodeNumber, NextPacketId(), region));
+                transport.WriteFrame(MeshtasticCodec.EncodeSetLoraModemPreset(localNodeNumber, NextPacketId(), modemPreset));
+                transport.WriteFrame(MeshtasticCodec.EncodeSetLoraHopLimit(localNodeNumber, NextPacketId(), hopLimit));
+                transport.WriteFrame(MeshtasticCodec.EncodeCommitEditSettings(localNodeNumber, NextPacketId()));
+            }
+            SetStatus("Settings sent to node");
+        }
+
+        public void RequestConfig()
+        {
+            lock (sendLock)
+            {
+                nonce = unchecked((uint)Environment.TickCount);
+                if (nonce == 0) nonce = 1;
+                transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));
+            }
+            SetStatus("Config requested");
+        }
+
+        public void ApplyPositionSettings(int broadcastSecs, bool smartEnabled, bool fixedPosition, int gpsMode, bool setFixedPosition, double lat, double lon, int alt)
+        {
+            if (localNodeNumber == 0) throw new InvalidOperationException("Connect first and wait for local node info.");
+            if (broadcastSecs < 0) broadcastSecs = 0;
+            lock (sendLock)
+            {
+                transport.WriteFrame(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber, NextPacketId()));
+                transport.WriteFrame(MeshtasticCodec.EncodeSetPositionConfig(localNodeNumber, NextPacketId(), broadcastSecs, smartEnabled, fixedPosition, gpsMode));
+                if (setFixedPosition)
+                    transport.WriteFrame(MeshtasticCodec.EncodeSetFixedPosition(localNodeNumber, NextPacketId(), lat, lon, alt));
+                else
+                    transport.WriteFrame(MeshtasticCodec.EncodeRemoveFixedPosition(localNodeNumber, NextPacketId()));
+                transport.WriteFrame(MeshtasticCodec.EncodeCommitEditSettings(localNodeNumber, NextPacketId()));
+            }
+            SetStatus("Position settings sent");
+        }
+
+        public void RebootRadio(int seconds)
+        {
+            if (localNodeNumber == 0) throw new InvalidOperationException("Connect first and wait for local node info.");
+            if (seconds < 1) seconds = 1;
+            lock (sendLock)
+            {
+                transport.WriteFrame(MeshtasticCodec.EncodeReboot(localNodeNumber, NextPacketId(), seconds));
+            }
+            SetStatus("Reboot command sent");
+        }
+
+        public void ShutdownRadio(int seconds)
+        {
+            if (localNodeNumber == 0) throw new InvalidOperationException("Connect first and wait for local node info.");
+            if (seconds < 1) seconds = 1;
+            lock (sendLock)
+            {
+                transport.WriteFrame(MeshtasticCodec.EncodeShutdown(localNodeNumber, NextPacketId(), seconds));
+            }
+            SetStatus("Shutdown command sent");
+        }
+
+        public void FactoryResetConfig(int seconds)
+        {
+            if (localNodeNumber == 0) throw new InvalidOperationException("Connect first and wait for local node info.");
+            if (seconds < 1) seconds = 1;
+            lock (sendLock)
+            {
+                transport.WriteFrame(MeshtasticCodec.EncodeFactoryResetConfig(localNodeNumber, NextPacketId(), seconds));
+            }
+            SetStatus("Factory reset command sent");
+        }
+
+        public void SendText(uint toNode, string text)
+        {
+            if (text == null || text.Trim().Length == 0) throw new ArgumentException("Message is empty.");
+            lock (sendLock)
+            {
+                transport.WriteFrame(MeshtasticCodec.EncodeTextMessage(toNode, NextPacketId(), text));
+            }
+            SetStatus(toNode == 0xffffffff ? "Channel message sent" : "Direct message sent");
+        }
+
+        public void SendPing(uint toNode)
+        {
+            if (toNode == 0 || toNode == 0xffffffff) throw new ArgumentException("Select a node first.");
+            lock (sendLock)
+            {
+                transport.WriteFrame(MeshtasticCodec.EncodePing(toNode, NextPacketId()));
+            }
+            SetStatus("Ping sent");
+        }
+
+        private uint NextPacketId()
+        {
+            if (packetCounter == 0) packetCounter = unchecked((uint)Environment.TickCount);
+            packetCounter++;
+            if (packetCounter == 0) packetCounter = 1;
+            return packetCounter;
+        }
+
+        private void SetStatus(string value)
+        {
+            Status = value;
+            EventHandler handler = StatusChanged;
+            if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        private void OnItemReceived(FromRadioItem item)
+        {
+            EventHandler handler = ItemReceived;
+            if (handler != null) handler(this, new FromRadioEventArgs(item));
+        }
+    }
+}
