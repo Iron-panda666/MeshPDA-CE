@@ -21,7 +21,17 @@ Suggested filenames:
 - `06-settings.png`
 - `07-connect.png`
 
+Current reference mock screenshots:
+
+- `01-map.png`
+- `02-chat.png`
+- `03-node-list.png`
+- `04-node-detail.png`
+- `05-dev.png`
+- `06-settings.png`
+
 Notes:
 
 - Use these images as UI references only.
+- These are generated mock/reference screenshots, not direct captures from a physical hx4700.
 - The live application should still use low-RAM controls and avoid bitmap-heavy UI.
