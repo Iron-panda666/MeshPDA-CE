@@ -12,13 +12,14 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 02-B25";
-        private const string AppChangeTitle = "Folder rename cleanup";
-        private const string AppBuildDate = "2026-06-28";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 02-B28";
+        private const string AppChangeTitle = "Bridge info / single-client plan";
+        private const string AppBuildDate = "2026-06-30";
         private const string AppLicense = "Open source";
         private readonly RadioClient radio = new RadioClient();
         private readonly Panel content = new Panel();
         private readonly Panel devPanel = new Panel();
+        private readonly Panel connectPanel = new Panel();
         private readonly Panel nodesPanel = new Panel();
         private readonly Panel chatPanel = new Panel();
         private readonly Panel channelPanel = new Panel();
@@ -51,6 +52,15 @@ namespace MeshPDACE
         private readonly Label reconnectText = new Label();
         private readonly TextBox host = new TextBox();
         private readonly TextBox portBox = new TextBox();
+        private readonly ComboBox connectModeBox = new ComboBox();
+        private readonly Label connectModeTitle = new Label();
+        private readonly Label connectModeDetails = new Label();
+        private readonly TextBox bridgeIp = new TextBox();
+        private readonly TextBox bridgePort = new TextBox();
+        private readonly TextBox bridgeTargetIp = new TextBox();
+        private readonly TextBox bridgeTargetPort = new TextBox();
+        private readonly ComboBox bridgeComBox = new ComboBox();
+        private readonly ComboBox bridgeBaudBox = new ComboBox();
         private readonly TextBox nodeLongName = new TextBox();
         private readonly TextBox nodeShortName = new TextBox();
         private readonly ComboBox regionBox = new ComboBox();
@@ -75,6 +85,9 @@ namespace MeshPDACE
         private readonly ComboBox screenThemeBox = new ComboBox();
         private readonly ComboBox screenBrightnessBox = new ComboBox();
         private readonly ComboBox screenFullscreenBox = new ComboBox();
+        private readonly ComboBox screenDisplayModeBox = new ComboBox();
+        private readonly ComboBox screenOrientationBox = new ComboBox();
+        private readonly ComboBox screenScaleBox = new ComboBox();
         private readonly Label infoVersion = new Label();
         private readonly Label infoChanges = new Label();
         private readonly Label infoHardware = new Label();
@@ -143,7 +156,7 @@ namespace MeshPDACE
         private NodeRecord expandedNodeRecord;
         private string nodeDetailMode = "Info";
         private int nodeListScrollOffset;
-        private string expandedSettingsSection = "RADIO";
+        private string expandedSettingsSection = "INFO";
         private readonly ArrayList settingsSectionLabels = new ArrayList();
         private readonly Hashtable settingsOriginalTop = new Hashtable();
         private bool shuttingDown;
@@ -179,9 +192,9 @@ namespace MeshPDACE
         private Color uiRed = Color.FromArgb(248, 81, 73);
         private Color uiInputBg = Color.FromArgb(20, 31, 43);
         private Color uiInputText = Color.FromArgb(230, 237, 243);
-        private readonly Font uiFont = new Font("Tahoma", 8, FontStyle.Regular);
-        private readonly Font uiFontBold = new Font("Tahoma", 8, FontStyle.Bold);
-        private readonly Font terminalFont = new Font("Courier New", 8, FontStyle.Bold);
+        private Font uiFont = new Font("Tahoma", 8, FontStyle.Regular);
+        private Font uiFontBold = new Font("Tahoma", 8, FontStyle.Bold);
+        private Font terminalFont = new Font("Courier New", 8, FontStyle.Bold);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct MemoryStatus
@@ -328,8 +341,8 @@ namespace MeshPDACE
             BuildEasterEggPanel();
             Controls.Add(easterEggPanel);
 
-            string[] names = new string[] { "MAP", "CHAT", "NODE", "DEV", "SET" };
-            Panel[] panels = new Panel[] { mapPanel, chatPanel, nodesPanel, devPanel, settingsPanel };
+            string[] names = new string[] { "MAP", "CHAT", "NODE", "CON", "SET" };
+            Panel[] panels = new Panel[] { mapPanel, chatPanel, nodesPanel, connectPanel, settingsPanel };
             int i;
             int menuWidth = 240 / names.Length;
             for (i = 0; i < names.Length; i++)
@@ -353,6 +366,12 @@ namespace MeshPDACE
                 content.Controls.Add(panels[i]);
             }
 
+            devPanel.Dock = DockStyle.Fill;
+            devPanel.BackColor = uiBg;
+            devPanel.Visible = false;
+            content.Controls.Add(devPanel);
+
+            BuildConnectPanel();
             BuildDevPanel();
             BuildNodesPanel();
             BuildSettingsPanel();
@@ -361,7 +380,7 @@ namespace MeshPDACE
             ApplyTheme();
             RegisterTextBoxes(Controls);
             activeTextBox = chatInput;
-            ShowPanel(devPanel);
+            ShowPanel(connectPanel);
             ApplyDefaultChatTab();
         }
 
@@ -563,6 +582,134 @@ namespace MeshPDACE
             button.Tag = tag;
             button.Click += new EventHandler(SoftKeyboardKeyClick);
             softKeyboardPanel.Controls.Add(button);
+        }
+
+        private void BuildConnectPanel()
+        {
+            connectPanel.AutoScroll = true;
+            connectPanel.Paint += new PaintEventHandler(ContentPanelPaint);
+            int y = 8;
+
+            Label title = new Label();
+            title.Left = 8; title.Top = y; title.Width = 222; title.Height = 22;
+            title.Text = "CONNECT";
+            connectPanel.Controls.Add(title);
+            y += 28;
+
+            Label modeLabel = new Label();
+            modeLabel.Left = 8; modeLabel.Top = y; modeLabel.Width = 70; modeLabel.Text = "Mode:";
+            connectPanel.Controls.Add(modeLabel);
+            connectModeBox.Left = 78; connectModeBox.Top = y - 2; connectModeBox.Width = 150; connectModeBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(connectModeBox, "Direct TCP", 0);
+            AddOption(connectModeBox, "BridgeAP WiFi", 1);
+            AddOption(connectModeBox, "Bridge BT COM", 2);
+            AddOption(connectModeBox, "Bridge BLE", 3);
+            SelectOption(connectModeBox, 0);
+            connectModeBox.SelectedIndexChanged += new EventHandler(ConnectModeChanged);
+            connectPanel.Controls.Add(connectModeBox);
+            y += 36;
+
+            connectModeTitle.Left = 8; connectModeTitle.Top = y; connectModeTitle.Width = 222; connectModeTitle.Height = 20;
+            connectModeTitle.Text = "Direct TCP";
+            connectPanel.Controls.Add(connectModeTitle);
+            y += 24;
+
+            Label targetLabel = new Label();
+            targetLabel.Left = 8; targetLabel.Top = y; targetLabel.Width = 120; targetLabel.Text = "Target IP:";
+            connectPanel.Controls.Add(targetLabel);
+            Label targetPortLabel = new Label();
+            targetPortLabel.Left = 148; targetPortLabel.Top = y; targetPortLabel.Width = 70; targetPortLabel.Text = "Port:";
+            connectPanel.Controls.Add(targetPortLabel);
+            y += 22;
+
+            host.Left = 8; host.Top = y; host.Width = 132; host.Text = "192.168.1.100";
+            connectPanel.Controls.Add(host);
+            portBox.Left = 148; portBox.Top = y; portBox.Width = 70; portBox.Text = "4403";
+            connectPanel.Controls.Add(portBox);
+            y += 34;
+
+            Button editIpPort = new Button();
+            editIpPort.Left = 8; editIpPort.Top = y; editIpPort.Width = 100; editIpPort.Height = 30; editIpPort.Text = "Edit IP";
+            editIpPort.Click += new EventHandler(EditIpPortClick);
+            connectPanel.Controls.Add(editIpPort);
+            Button scanIpPort = new Button();
+            scanIpPort.Left = 118; scanIpPort.Top = y; scanIpPort.Width = 100; scanIpPort.Height = 30; scanIpPort.Text = "Scan";
+            scanIpPort.Click += new EventHandler(ScanIpPortClick);
+            connectPanel.Controls.Add(scanIpPort);
+            y += 40;
+
+            Label bridgeLabel = new Label();
+            bridgeLabel.Left = 8; bridgeLabel.Top = y; bridgeLabel.Width = 222; bridgeLabel.Height = 20;
+            bridgeLabel.Text = "BRIDGE / PROFILE";
+            connectPanel.Controls.Add(bridgeLabel);
+            y += 24;
+
+            Label bIpLabel = new Label();
+            bIpLabel.Left = 8; bIpLabel.Top = y; bIpLabel.Width = 78; bIpLabel.Text = "Bridge IP:";
+            connectPanel.Controls.Add(bIpLabel);
+            bridgeIp.Left = 90; bridgeIp.Top = y - 2; bridgeIp.Width = 84; bridgeIp.Text = "192.168.77.1";
+            connectPanel.Controls.Add(bridgeIp);
+            bridgePort.Left = 180; bridgePort.Top = y - 2; bridgePort.Width = 38; bridgePort.Text = "4403";
+            connectPanel.Controls.Add(bridgePort);
+            y += 32;
+
+            Label btLabel = new Label();
+            btLabel.Left = 8; btLabel.Top = y; btLabel.Width = 78; btLabel.Text = "BT COM:";
+            connectPanel.Controls.Add(btLabel);
+            bridgeComBox.Left = 90; bridgeComBox.Top = y - 2; bridgeComBox.Width = 60; bridgeComBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(bridgeComBox, "COM1", 1);
+            AddOption(bridgeComBox, "COM2", 2);
+            AddOption(bridgeComBox, "COM3", 3);
+            AddOption(bridgeComBox, "COM4", 4);
+            AddOption(bridgeComBox, "COM5", 5);
+            AddOption(bridgeComBox, "COM6", 6);
+            AddOption(bridgeComBox, "COM7", 7);
+            AddOption(bridgeComBox, "COM8", 8);
+            SelectOption(bridgeComBox, 6);
+            connectPanel.Controls.Add(bridgeComBox);
+            bridgeBaudBox.Left = 156; bridgeBaudBox.Top = y - 2; bridgeBaudBox.Width = 62; bridgeBaudBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(bridgeBaudBox, "9600", 9600);
+            AddOption(bridgeBaudBox, "38400", 38400);
+            AddOption(bridgeBaudBox, "115200", 115200);
+            SelectOption(bridgeBaudBox, 115200);
+            connectPanel.Controls.Add(bridgeBaudBox);
+            y += 34;
+
+            Label upstreamLabel = new Label();
+            upstreamLabel.Left = 8; upstreamLabel.Top = y; upstreamLabel.Width = 222; upstreamLabel.Height = 20;
+            upstreamLabel.Text = "Bridge target Heltec:";
+            connectPanel.Controls.Add(upstreamLabel);
+            y += 22;
+
+            bridgeTargetIp.Left = 8; bridgeTargetIp.Top = y; bridgeTargetIp.Width = 132; bridgeTargetIp.Text = "192.168.1.50";
+            connectPanel.Controls.Add(bridgeTargetIp);
+            bridgeTargetPort.Left = 148; bridgeTargetPort.Top = y; bridgeTargetPort.Width = 70; bridgeTargetPort.Text = "4403";
+            connectPanel.Controls.Add(bridgeTargetPort);
+            y += 36;
+
+            Button statusButton = new Button();
+            statusButton.Left = 8; statusButton.Top = y; statusButton.Width = 100; statusButton.Height = 30; statusButton.Text = "Status";
+            statusButton.Click += new EventHandler(BridgeStatusClick);
+            connectPanel.Controls.Add(statusButton);
+            Button setTarget = new Button();
+            setTarget.Left = 118; setTarget.Top = y; setTarget.Width = 100; setTarget.Height = 30; setTarget.Text = "Set target";
+            setTarget.Click += new EventHandler(BridgeSetTargetClick);
+            connectPanel.Controls.Add(setTarget);
+            y += 40;
+
+            Button connect = new Button();
+            connect.Left = 8; connect.Top = y; connect.Width = 100; connect.Height = 34; connect.Text = "Connect";
+            connect.Click += new EventHandler(ConnectClick);
+            connectPanel.Controls.Add(connect);
+            Button disconnect = new Button();
+            disconnect.Left = 118; disconnect.Top = y; disconnect.Width = 100; disconnect.Height = 34; disconnect.Text = "Disconnect";
+            disconnect.Click += new EventHandler(DisconnectClick);
+            connectPanel.Controls.Add(disconnect);
+            y += 44;
+
+            connectModeDetails.Left = 8; connectModeDetails.Top = y; connectModeDetails.Width = 222; connectModeDetails.Height = 94;
+            connectPanel.Controls.Add(connectModeDetails);
+            UpdateConnectModeUi();
         }
 
         private void BuildDevPanel()
@@ -1194,40 +1341,18 @@ namespace MeshPDACE
 
             BuildInfoSettingsSection(ref y);
 
-            AddSection("RADIO", ref y);
-            Label label = new Label();
-            label.Left = 8; label.Top = y; label.Width = 120; label.Text = "Heltec IP:";
-            settingsPanel.Controls.Add(label);
-            Label portLabel = new Label();
-            portLabel.Left = 148; portLabel.Top = y; portLabel.Width = 70; portLabel.Text = "Port:";
-            settingsPanel.Controls.Add(portLabel);
-            y += 22;
-
-            host.Left = 8; host.Top = y; host.Width = 132; host.Text = "192.168.1.100";
-            settingsPanel.Controls.Add(host);
-            portBox.Left = 148; portBox.Top = y; portBox.Width = 70; portBox.Text = "4403";
-            settingsPanel.Controls.Add(portBox);
-            y += 34;
-
-            Button editIpPort = new Button();
-            editIpPort.Left = 8; editIpPort.Top = y; editIpPort.Width = 100; editIpPort.Height = 30; editIpPort.Text = "Edit IP";
-            editIpPort.Click += new EventHandler(EditIpPortClick);
-            settingsPanel.Controls.Add(editIpPort);
-            Button scanIpPort = new Button();
-            scanIpPort.Left = 118; scanIpPort.Top = y; scanIpPort.Width = 100; scanIpPort.Height = 30; scanIpPort.Text = "Scan";
-            scanIpPort.Click += new EventHandler(ScanIpPortClick);
-            settingsPanel.Controls.Add(scanIpPort);
-            y += 38;
-
-            Button connect = new Button();
-            connect.Left = 8; connect.Top = y; connect.Width = 100; connect.Height = 34; connect.Text = "Connect";
-            connect.Click += new EventHandler(ConnectClick);
-            settingsPanel.Controls.Add(connect);
-            Button disconnect = new Button();
-            disconnect.Left = 118; disconnect.Top = y; disconnect.Width = 100; disconnect.Height = 34; disconnect.Text = "Disconnect";
-            disconnect.Click += new EventHandler(DisconnectClick);
-            settingsPanel.Controls.Add(disconnect);
+            AddSection("DEV/DIAGNOSTICS", ref y);
+            Button openDev = new Button();
+            openDev.Left = 8; openDev.Top = y; openDev.Width = 210; openDev.Height = 34; openDev.Text = "Open diagnostics";
+            openDev.Click += new EventHandler(OpenDiagnosticsClick);
+            settingsPanel.Controls.Add(openDev);
             y += 42;
+
+            Label devHint = new Label();
+            devHint.Left = 8; devHint.Top = y; devHint.Width = 210; devHint.Height = 42;
+            devHint.Text = "DEV contains local node info, telemetry, reconnect messages and raw communication log.";
+            settingsPanel.Controls.Add(devHint);
+            y += 52;
 
             AddSection("NODE", ref y);
             Label nodeNameLabel = new Label();
@@ -1634,11 +1759,49 @@ namespace MeshPDACE
             settingsPanel.Controls.Add(screenFullscreenBox);
             y += 36;
 
+            Label displayLabel = new Label();
+            displayLabel.Left = 8; displayLabel.Top = y; displayLabel.Width = 100; displayLabel.Text = "Display:";
+            settingsPanel.Controls.Add(displayLabel);
+            screenDisplayModeBox.Left = 118; screenDisplayModeBox.Top = y; screenDisplayModeBox.Width = 100; screenDisplayModeBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(screenDisplayModeBox, "Native", 0);
+            AddOption(screenDisplayModeBox, "QVGA", 1);
+            AddOption(screenDisplayModeBox, "hx4700", 2);
+            AddOption(screenDisplayModeBox, "PC test", 3);
+            SelectOption(screenDisplayModeBox, 0);
+            screenDisplayModeBox.SelectedIndexChanged += new EventHandler(ScreenSettingChanged);
+            settingsPanel.Controls.Add(screenDisplayModeBox);
+            y += 36;
+
+            Label orientationLabel = new Label();
+            orientationLabel.Left = 8; orientationLabel.Top = y; orientationLabel.Width = 100; orientationLabel.Text = "Orient:";
+            settingsPanel.Controls.Add(orientationLabel);
+            screenOrientationBox.Left = 118; screenOrientationBox.Top = y; screenOrientationBox.Width = 100; screenOrientationBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(screenOrientationBox, "Auto", 0);
+            AddOption(screenOrientationBox, "Portrait", 1);
+            AddOption(screenOrientationBox, "Landscape", 2);
+            SelectOption(screenOrientationBox, 0);
+            screenOrientationBox.SelectedIndexChanged += new EventHandler(ScreenSettingChanged);
+            settingsPanel.Controls.Add(screenOrientationBox);
+            y += 36;
+
+            Label scaleLabel = new Label();
+            scaleLabel.Left = 8; scaleLabel.Top = y; scaleLabel.Width = 100; scaleLabel.Text = "UI scale:";
+            settingsPanel.Controls.Add(scaleLabel);
+            screenScaleBox.Left = 118; screenScaleBox.Top = y; screenScaleBox.Width = 100; screenScaleBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(screenScaleBox, "Auto", 0);
+            AddOption(screenScaleBox, "100%", 100);
+            AddOption(screenScaleBox, "125%", 125);
+            AddOption(screenScaleBox, "150%", 150);
+            SelectOption(screenScaleBox, 0);
+            screenScaleBox.SelectedIndexChanged += new EventHandler(ScreenSettingChanged);
+            settingsPanel.Controls.Add(screenScaleBox);
+            y += 36;
+
             Label screenHint = new Label();
-            screenHint.Left = 8; screenHint.Top = y; screenHint.Width = 210; screenHint.Height = 50;
-            screenHint.Text = "Fullscreen is experimental. Hide bar tries to hide Windows top bar.";
+            screenHint.Left = 8; screenHint.Top = y; screenHint.Width = 210; screenHint.Height = 72;
+            screenHint.Text = "Native keeps PDA size. PC test/hx4700 can force window size for layout checks. Scale changes fonts only.";
             settingsPanel.Controls.Add(screenHint);
-            y += 60;
+            y += 82;
 
             AddSection("REMOTE NODE", ref y);
             Button remoteReboot = new Button();
@@ -1688,9 +1851,9 @@ namespace MeshPDACE
             settingsPanel.Controls.Add(infoChanges);
             y += 102;
 
-            infoHardware.Left = 8; infoHardware.Top = y; infoHardware.Width = 210; infoHardware.Height = 104;
+            infoHardware.Left = 8; infoHardware.Top = y; infoHardware.Width = 210; infoHardware.Height = 122;
             settingsPanel.Controls.Add(infoHardware);
-            y += 114;
+            y += 132;
 
             infoStorage.Left = 8; infoStorage.Top = y; infoStorage.Width = 210; infoStorage.Height = 82;
             settingsPanel.Controls.Add(infoStorage);
@@ -1844,15 +2007,16 @@ namespace MeshPDACE
                 "Date: " + AppBuildDate;
 
             infoChanges.Text = "Changes:\r\n" +
-                "- Radio config readback\r\n" +
-                "- TCP IP/port scanner\r\n" +
-                "- Map dataset selector\r\n" +
-                "- B22 UI/status fixes kept";
+                "- CON bridge info updated\r\n" +
+                "- M5StickC MeshPDA-Bridge plan\r\n" +
+                "- Single PDA client for first FW\r\n" +
+                "- WPA/WPA2 bridge AP notes";
 
             infoHardware.Text = "Device:\r\n" +
                 "OS: " + SafeText(GetOsText()) + "\r\n" +
                 "Model: " + SafeText(GetDeviceModelText()) + "\r\n" +
                 "Screen: " + ClientSize.Width.ToString() + "x" + ClientSize.Height.ToString() + "\r\n" +
+                "Display: " + GetDisplayModeText() + "\r\n" +
                 SafeText(GetRamText()) + "\r\n" +
                 SafeText(GetPowerText());
 
@@ -2102,6 +2266,7 @@ namespace MeshPDACE
 
         private void ApplyTheme()
         {
+            UpdateUiFonts();
             UpdateUiColors();
             BackColor = uiBg;
             ForeColor = uiText;
@@ -2126,6 +2291,7 @@ namespace MeshPDACE
             chatMessages.ForeColor = uiText;
             chatCanvas.BackColor = uiBg;
             settingsPanel.BackColor = uiBg;
+            connectPanel.BackColor = uiBg;
             devPanel.BackColor = uiBg;
             nodesPanel.BackColor = uiBg;
             chatPanel.BackColor = uiBg;
@@ -2163,6 +2329,32 @@ namespace MeshPDACE
             UpdatePdaOverview();
             nodeBottomPanel.Invalidate();
             nodesCanvas.Invalidate();
+        }
+
+        private void UpdateUiFonts()
+        {
+            OptionItem scale = screenScaleBox.SelectedItem as OptionItem;
+            int percent = scale == null ? 0 : scale.Value;
+            float size = 8;
+            if (percent == 125) size = 9;
+            else if (percent == 150) size = 10;
+
+            try
+            {
+                uiFont = new Font("Tahoma", size, FontStyle.Regular);
+                uiFontBold = new Font("Tahoma", size, FontStyle.Bold);
+                terminalFont = new Font("Courier New", size, FontStyle.Bold);
+            }
+            catch
+            {
+                try
+                {
+                    uiFont = new Font("Tahoma", 8, FontStyle.Regular);
+                    uiFontBold = new Font("Tahoma", 8, FontStyle.Bold);
+                    terminalFont = new Font("Courier New", 8, FontStyle.Bold);
+                }
+                catch { }
+            }
         }
 
         private void MenuPanelPaint(object sender, PaintEventArgs e)
@@ -2280,6 +2472,7 @@ namespace MeshPDACE
             ApplyTheme();
             ApplyScreenMode();
             ShowPanel(GetVisibleContentPanel());
+            RefreshInfoLabels();
         }
 
         private void OverviewTimerTick(object sender, EventArgs e)
@@ -2315,13 +2508,18 @@ namespace MeshPDACE
 
         private void ApplyScreenMode()
         {
+            ApplyDisplayMode();
+
             OptionItem item = screenFullscreenBox.SelectedItem as OptionItem;
             int mode = item == null ? 0 : item.Value;
             bool enabled = mode > 0;
+            OptionItem display = screenDisplayModeBox.SelectedItem as OptionItem;
+            int displayMode = display == null ? 0 : display.Value;
             try
             {
                 FormBorderStyle = enabled ? FormBorderStyle.None : FormBorderStyle.FixedSingle;
-                WindowState = FormWindowState.Maximized;
+                if (enabled || displayMode == 0) WindowState = FormWindowState.Maximized;
+                else WindowState = FormWindowState.Normal;
             }
             catch { }
 
@@ -2342,6 +2540,66 @@ namespace MeshPDACE
             {
                 screenFullScreenApplied = false;
             }
+        }
+
+        private void ApplyDisplayMode()
+        {
+            OptionItem display = screenDisplayModeBox.SelectedItem as OptionItem;
+            int mode = display == null ? 0 : display.Value;
+            if (mode == 0) return;
+
+            int width = 240;
+            int height = 320;
+            if (mode == 2)
+            {
+                width = 480;
+                height = 640;
+            }
+            else if (mode == 3)
+            {
+                width = 480;
+                height = 640;
+            }
+
+            OptionItem orientation = screenOrientationBox.SelectedItem as OptionItem;
+            int orient = orientation == null ? 0 : orientation.Value;
+            if (orient == 2)
+            {
+                int tmp = width;
+                width = height;
+                height = tmp;
+            }
+            else if (orient == 0 && mode == 3)
+            {
+                int tmp = width;
+                width = height;
+                height = tmp;
+            }
+
+            try
+            {
+                OptionItem full = screenFullscreenBox.SelectedItem as OptionItem;
+                int fullMode = full == null ? 0 : full.Value;
+                if (fullMode == 0)
+                {
+                    WindowState = FormWindowState.Normal;
+                    FormBorderStyle = FormBorderStyle.FixedSingle;
+                    Width = width;
+                    Height = height;
+                }
+            }
+            catch { }
+        }
+
+        private string GetDisplayModeText()
+        {
+            OptionItem display = screenDisplayModeBox.SelectedItem as OptionItem;
+            OptionItem orientation = screenOrientationBox.SelectedItem as OptionItem;
+            OptionItem scale = screenScaleBox.SelectedItem as OptionItem;
+            string displayText = display == null ? "Native" : display.Text;
+            string orientText = orientation == null ? "Auto" : orientation.Text;
+            string scaleText = scale == null ? "Auto" : scale.Text;
+            return displayText + " / " + orientText + " / " + scaleText;
         }
 
         private Panel GetVisibleContentPanel()
@@ -2538,6 +2796,89 @@ namespace MeshPDACE
             try { activeTextBox.Focus(); } catch { }
         }
 
+        private void ConnectModeChanged(object sender, EventArgs e)
+        {
+            UpdateConnectModeUi();
+        }
+
+        private int GetConnectMode()
+        {
+            OptionItem mode = connectModeBox.SelectedItem as OptionItem;
+            return mode == null ? 0 : mode.Value;
+        }
+
+        private void UpdateConnectModeUi()
+        {
+            int mode = GetConnectMode();
+            bool bridgeWifi = mode == 1;
+            bool bridgeBt = mode == 2;
+            bool bridgeBle = mode == 3;
+
+            bridgeIp.Enabled = bridgeWifi || bridgeBle;
+            bridgePort.Enabled = bridgeWifi || bridgeBle;
+            bridgeComBox.Enabled = bridgeBt;
+            bridgeBaudBox.Enabled = bridgeBt;
+            bridgeTargetIp.Enabled = bridgeWifi || bridgeBt || bridgeBle;
+            bridgeTargetPort.Enabled = bridgeWifi || bridgeBt || bridgeBle;
+
+            if (mode == 0)
+            {
+                connectModeTitle.Text = "Direct TCP -> Heltec";
+                connectModeDetails.Text = "PDA connects to the same Wi-Fi/router as Heltec.\r\nTarget IP/port above is the Meshtastic radio.\r\nThis is the current working mode.";
+            }
+            else if (mode == 1)
+            {
+                connectModeTitle.Text = "Wi-Fi BridgeAP -> TCP";
+                host.Text = bridgeIp.Text;
+                portBox.Text = bridgePort.Text;
+                connectModeDetails.Text = "PDA joins SSID MeshPDA-Bridge.\r\nOne PDA client in first FW. Bridge forwards to Heltec TCP.\r\nAP security target: WPA for hx4700, WPA2 for Honeywell.";
+            }
+            else if (mode == 2)
+            {
+                connectModeTitle.Text = "BT COM -> Wi-Fi TCP";
+                connectModeDetails.Text = "PDA opens MeshPDA-Bridge as Bluetooth SPP/COM.\r\nSingle COM client in first FW. Bridge forwards to Heltec TCP/Wi-Fi.\r\nApp serial backend is planned.";
+            }
+            else
+            {
+                connectModeTitle.Text = "Bridge BLE";
+                host.Text = bridgeIp.Text;
+                portBox.Text = bridgePort.Text;
+                connectModeDetails.Text = "Experimental future mode.\r\nM5StickC bridge talks BLE to Meshtastic/MeshCore.\r\nBLE pairing code may be shown on node LCD.";
+            }
+        }
+
+        private void OpenDiagnosticsClick(object sender, EventArgs e)
+        {
+            ShowPanel(devPanel);
+        }
+
+        private void BridgeStatusClick(object sender, EventArgs e)
+        {
+            int mode = GetConnectMode();
+            if (mode == 0)
+            {
+                MessageBox.Show("Direct TCP mode has no bridge. Use Scan/Test/Connect.", "MeshPDA-CE");
+                return;
+            }
+            MessageBox.Show("MeshPDA-Bridge status protocol is planned for M5StickC firmware.\r\nFirst firmware target: one PDA client only.\r\nExpected command: PMB STATUS", "MeshPDA-CE");
+        }
+
+        private void BridgeSetTargetClick(object sender, EventArgs e)
+        {
+            int mode = GetConnectMode();
+            if (mode == 0)
+            {
+                MessageBox.Show("Direct TCP target is the IP/port above.", "MeshPDA-CE");
+                return;
+            }
+            if (mode == 1 || mode == 3)
+            {
+                host.Text = bridgeIp.Text;
+                portBox.Text = bridgePort.Text;
+            }
+            MessageBox.Show("MeshPDA-Bridge target prepared:\r\n" + bridgeTargetIp.Text + ":" + bridgeTargetPort.Text + "\r\nFirmware command planned: PMB TARGET", "MeshPDA-CE");
+        }
+
         private void MenuClick(object sender, EventArgs e) { ShowPanel((Panel)((Button)sender).Tag); }
 
         private void ShowPanel(Panel panel)
@@ -2547,7 +2888,7 @@ namespace MeshPDACE
             {
                 Button button = entry.Value as Button;
                 if (button == null) continue;
-                bool active = entry.Key == panel;
+                bool active = entry.Key == panel || (panel == devPanel && entry.Key == settingsPanel);
                 button.ForeColor = active ? Color.White : uiMuted;
                 button.BackColor = active ? Color.FromArgb(11, 85, 180) : uiPanel;
             }
@@ -2789,6 +3130,18 @@ namespace MeshPDACE
 
         private void ConnectClick(object sender, EventArgs e)
         {
+            int mode = GetConnectMode();
+            if (mode == 1 || mode == 3)
+            {
+                host.Text = bridgeIp.Text;
+                portBox.Text = bridgePort.Text;
+            }
+            else if (mode == 2)
+            {
+                MessageBox.Show("Bridge BT COM backend is planned for the next bridge milestone.\r\nFor now use Direct TCP or BridgeAP WiFi.", "MeshPDA-CE");
+                return;
+            }
+
             int port;
             try { port = int.Parse(portBox.Text.Trim()); }
             catch { MessageBox.Show("Invalid TCP port.", "MeshPDA-CE"); return; }
@@ -4618,7 +4971,7 @@ namespace MeshPDACE
             if (text.Length > 2 && (text.Substring(0, 1) == ">" || text.Substring(0, 1) == "v"))
                 text = text.Substring(1).Trim();
             if (text.Length < 3) return false;
-            if (text == "INFO" || text == "RADIO" || text == "NODE" || text == "POSITION") return true;
+            if (text == "INFO" || text == "CONNECT" || text == "DEV/DIAGNOSTICS" || text == "NODE" || text == "POSITION") return true;
             if (text == "MAPS" || text == "CHAT" || text == "TELEMETRY" || text == "DATA") return true;
             if (text == "MEMORY" || text == "SYSTEM" || text == "SCREEN" || text == "REMOTE NODE") return true;
             if (text == "EXIT") return true;

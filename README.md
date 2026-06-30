@@ -2,6 +2,26 @@
 
 MeshPDA-CE is a lightweight Windows Mobile 5/6 client prototype for HP iPAQ hx4700-class PDA devices.
 
+## Project status
+
+Active work is currently split into two practical parts:
+
+- `MeshPDA-CE/` - the Windows Mobile / Windows CE PDA client application.
+- `MeshPDA-Bridge-FW/` - the planned M5StickC / ESP32-PICO companion bridge firmware.
+
+The older `MeshPDA-CE-CF-BLE-Serial-Bridge/` hardware concept is **paused** and kept only as archived research notes. It is superseded by `MeshPDA-Bridge-FW` because the CF card direction requires high-risk CompactFlash I/O hardware, Windows Mobile `COMx` enumeration, possible driver/CIS work, and custom PCB validation before the bridge protocol is proven.
+
+Current recommended development path:
+
+```text
+PDA -> MeshPDA-CE
+    -> direct Wi-Fi TCP, or planned MeshPDA-Bridge
+MeshPDA-Bridge-FW / M5StickC
+    -> Wi-Fi TCP first
+    -> Bluetooth Classic SPP and BLE later
+Heltec V4 / Meshtastic
+```
+
 Current target:
 
 - Meshtastic first, MeshCore later.
@@ -23,10 +43,27 @@ The HP iPAQ hx4700 is used as an important low-RAM optimization target because i
 
 In short: the UI and memory budget are optimized with hx4700-class hardware in mind, but direct Wi-Fi testing is currently better suited to PDA hardware with WPA2 support.
 
+## MeshPDA-Bridge development
+
+A companion bridge firmware is planned for M5StickC / ESP32-PICO hardware under the working name `MeshPDA-Bridge`.
+
+First bridge goal:
+
+- PDA connects to the bridge over Wi-Fi AP (`MeshPDA-Bridge`) or Bluetooth Classic SPP/COM.
+- Bridge connects onward to Heltec V4 / Meshtastic over Wi-Fi TCP first.
+- BLE/MeshCore bridge modes are planned later.
+- First firmware will support one PDA client only; multi-client master/slave mode is intentionally postponed.
+- Bridge AP security target is WPA-PSK for hx4700 compatibility where possible, and WPA2-PSK for Honeywell/newer PDA devices.
+
+Active firmware work lives in [`MeshPDA-Bridge-FW/`](MeshPDA-Bridge-FW/).
+
+The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BLE-Serial-Bridge/README.md`](MeshPDA-CE-CF-BLE-Serial-Bridge/README.md).
+
 ## Repository layout
 
 - `MeshPDA-CE/` - .NET Compact Framework 3.5 application source.
-- `MeshPDA-CE-CF-BLE-Serial-Bridge/` - concept notes for a future CF/BLE serial bridge adapter.
+- `MeshPDA-Bridge-FW/` - PlatformIO firmware skeleton for M5StickC / ESP32-PICO bridge.
+- `MeshPDA-CE-CF-BLE-Serial-Bridge/` - paused CF/BLE serial bridge research notes, superseded by `MeshPDA-Bridge-FW/`.
 - `docs/screenshots/` - UI screenshots and device-size reference images.
 - `NAVRH.md` - early project notes.
 

@@ -4,11 +4,11 @@
 
 ```text
 MeshPDA-CE -> WinMobile SerialPort/COMx -> CF serial controller -> UART
-          -> ESP32 BLE bridge -> Meshtastic BLE -> Heltec V4
+          -> ESP32 bridge -> BLE / Wi-Fi / USB debug
 ```
 
-PDA nesmi znat BLE. Z pohledu Windows Mobile i MeshPDA-CE je adapter obycejny
-seriovy port.
+PDA nesmi znat BLE, Wi-Fi ani USB periferie za adapterem. Z pohledu Windows
+Mobile i MeshPDA-CE je adapter obycejny seriovy port.
 
 ## Vrstvy
 
@@ -17,8 +17,9 @@ seriovy port.
 | MeshPDA-CE serial transport | otevreni `COMx`, cteni/zapis streamu | az budouci faze |
 | Windows Mobile driver | enumerace CF I/O karty jako COM | nejvetsi riziko |
 | CF serial hardware | 16C550-kompatibilni registry, IRQ, FIFO | musi byt realny UART/controller |
-| ESP firmware | UART stream, BLE central, reconnect | oddelene od PDA |
-| Heltec V4 | Meshtastic BLE peripheral | bez uprav v Rev. A |
+| ESP firmware | UART stream, BLE/Wi-Fi bridge, reconnect | oddelene od PDA |
+| Raspberry Pi fallback | serial daemon, Wi-Fi/BLE/USB knihovny | jen laboratorni zaloha |
+| Heltec V4 / USB / Wi-Fi cil | koncova periferie nebo sit | podle zvoleneho rezimu |
 
 ## Varianty CF serial casti
 
@@ -71,7 +72,20 @@ Minusy:
 ## Doporuceni
 
 Pro Rev. A nejprve overit realnou komercni CF serial kartu v hx4700. Pokud ji
-WM vidi jako `COMx`, opsat driver/registry a signalove chovani. Paralelne navrhnout
-PCB tak, aby unesla variantu CPLD + externi 16C550 UART. ESP cast drzet oddelene
-pres jumpery, aby slo samostatne testovat CF UART i BLE bridge.
+WM vidi jako `COMx`, opsat driver/registry a signalove chovani. Paralelne
+navrhnout PCB tak, aby unesla variantu CPLD + externi 16C550 UART. ESP32 cast
+drzet oddelene pres jumpery, aby slo samostatne testovat CF UART, ESP32 i PC
+USB-UART diagnostiku.
+
+## Proc ESP32-first
+
+| Volba | Plusy | Minusy | Napajeni |
+|---|---|---|---|
+| ESP32-C3/S3 | nizka spotreba, jednoduche UART/BLE/Wi-Fi, vhodne pro finalni modul | USB host je omezenejsi, knihovny pro BLE/Meshtastic je nutne doladit | mozna z CF po mereni, vyvojove z USB-C |
+| Raspberry Pi Zero/CM | Linux, hotove knihovny, Wi-Fi/BLE/USB host, snadne logovani | vyssi spotreba, pomalejsi boot, vetsi mechanika | externi napajeni, ne z CF |
+
+Hlavni smer je ESP32. Raspberry Pi ponechat jen jako docasny laboratorni nastroj,
+pokud bude potreba rychle overit protokol v Linuxu. Prakticky postup: Rev. A
+navrhnout tak, aby CF serial cast koncila normalnim 3.3 V UARTem na headeru.
+Na tento header pak lze pripojit ESP32 nebo PC USB-UART bez zmeny CF casti.
 

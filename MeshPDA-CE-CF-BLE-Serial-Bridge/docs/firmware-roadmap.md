@@ -4,9 +4,18 @@
 
 - UART stream k CF serial casti.
 - BLE central/client k Heltec V4.
+- Volitelny Wi-Fi bridge pro TCP/UDP testy.
 - Reconnect po ztrate BLE.
 - Jednoducha diagnostika pres USB-UART.
 - Stavove LED a logicke chybove stavy.
+
+## Raspberry Pi fallback odpovednosti
+
+- UART stream k CF serial casti pres `/dev/tty*`.
+- Linux BLE/Wi-Fi/USB knihovny podle zvoleneho rezimu.
+- USB host/hub podpora, idealne s externim napajenim hubu.
+- Logovani, konfigurace a watchdog pres systemd.
+- Pouze rychly laboratorni vyvoj protokolu pred prepsanim do ESP32 firmware.
 
 ## Faze
 
@@ -37,6 +46,20 @@
 - RX/TX fronty, timeouty a backpressure.
 - Volitelne RTS/CTS.
 - Watchdog a reconnect bez restartu celeho ESP.
+
+### FW-3b: UART <-> Wi-Fi/USB gateway
+
+- TCP/UDP server nebo klient pro testovani bez BLE.
+- Volitelny USB debug kanal oddeleny od produkcniho UART streamu.
+- Zakaz posilani logu do PDA datoveho streamu.
+
+### RPI-0: volitelny Linux fallback
+
+- Otevrit UART z CF casti jako `/dev/tty*`.
+- Udelat jednoduchy serial echo daemon.
+- Pridat Wi-Fi/BLE/USB knihovny podle ciloveho testu.
+- Spustit jako systemd service a logovat chyby.
+- Nepovazovat za cilovy firmware kvuli spotrebe a boot time.
 
 ### FW-4: PDA integrace
 
@@ -77,6 +100,9 @@ Transport ma byt izolovany od UI stejne jako TCP transport. Meshtastic codec by
 mel zustat sdileny, pokud ESP poskytne stejny stream ramec jako TCP API. Pokud
 BLE API vyzaduje jine rameckovani, preklad patri primarne do ESP, aby PDA zustalo
 jednoduche.
+
+Raspberry Pi varianta muze slouzit jen jako rychly vyvojovy mezikrok: protokol
+se overi v Pythonu/C na Linuxu a az stabilni cast se prenese do ESP32.
 
 ## Diagnosticke prikazy Rev. A
 

@@ -1,0 +1,28 @@
+#pragma once
+
+#include <Arduino.h>
+
+#ifndef MESH_PDA_BRIDGE_FW_VERSION
+#define MESH_PDA_BRIDGE_FW_VERSION "0.1.0-dev"
+#endif
+
+static const char *BRIDGE_NAME = "MeshPDA-Bridge";
+static const char *BRIDGE_AP_SSID = "MeshPDA-Bridge";
+static const char *BRIDGE_AP_PASSWORD = "meshpda123";
+
+static const uint8_t BRIDGE_AP_IP_1 = 192;
+static const uint8_t BRIDGE_AP_IP_2 = 168;
+static const uint8_t BRIDGE_AP_IP_3 = 77;
+static const uint8_t BRIDGE_AP_IP_4 = 1;
+
+static const uint16_t BRIDGE_TCP_PORT = 4403;
+static const uint16_t BRIDGE_DEFAULT_TARGET_PORT = 4403;
+static const char *BRIDGE_DEFAULT_TARGET_IP = "192.168.1.50";
+
+enum BridgeMode
+{
+    BRIDGE_MODE_AP_TCP = 0,
+    BRIDGE_MODE_BT_TCP = 1,
+    BRIDGE_MODE_AP_BLE = 2,
+    BRIDGE_MODE_BT_BLE = 3
+};

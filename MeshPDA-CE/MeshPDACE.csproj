@@ -13,7 +13,7 @@
     <DeployDirSuffix>MeshPDACE</DeployDirSuffix>
     <TargetFrameworkIdentifier>.NETCompactFramework</TargetFrameworkIdentifier>
     <FileAlignment>512</FileAlignment>
-    <ApplicationIcon>Assets\MeshPDACE_icon_simple_32.ico</ApplicationIcon>
+    <Win32Resource>Assets\MeshPDACE_version.res</Win32Resource>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
     <DebugSymbols>true</DebugSymbols>
@@ -52,6 +52,8 @@
     <Content Include="Assets\MeshPDACE_icon_simple_48.png" />
     <Content Include="Assets\MeshPDACE_icon_simple_64.png" />
     <Content Include="Assets\MeshPDACE_icon_simple_mesh.svg" />
+    <Content Include="Assets\MeshPDACE_version.rc" />
+    <None Include="Assets\MeshPDACE_version.res" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CompactFramework.CSharp.targets" />
 </Project>

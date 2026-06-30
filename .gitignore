@@ -1,6 +1,8 @@
 # MeshPDA-CE / Windows Mobile build outputs
 MeshPDA-CE/bin/
 MeshPDA-CE/obj/
+MeshPDA-Bridge-FW/.pio/
+MeshPDA-Bridge-FW/.vscode/
 *.exe
 *.dll
 *.pdb

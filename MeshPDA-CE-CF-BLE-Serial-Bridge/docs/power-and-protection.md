@@ -6,22 +6,34 @@ Adapter musi jit napajet z CF slotu PDA i z externiho USB-C zdroje. Pri vyvoji
 je bezpecnejsi zacit z USB-C a CF VCC nejdriv jen merit. Az potom povolit
 napajeni z PDA.
 
+ESP32 muze byt kandidat pro napajeni z CF slotu az po mereni proudu. Raspberry
+Pi neni cilova napajeci varianta a patri jen do laboratorniho testu s vlastnim
+zdrojem. USB hub brat jako externi napajeny blok; CF slot PDA nema byt zdroj
+pro proudove narocne periferie.
+
 ## Blok napajeni
 
 ```text
 CF VCC ---- polyfuse ---- ideal diode / load switch ----+
                                                        +---- 3.3 V regulator ---- CF logic / UART / ESP32
 USB-C 5 V -- polyfuse ---- ideal diode / power mux ----+
+EXT 5 V ---- polyfuse ---- ideal diode / power mux ----+
 ```
 
 ## Doporuceni
 
 - USB-C pouze jako 5 V sink, bez USB-PD vyjednavani.
+- USB-A pouzit jen tam, kde je jasna role: periferie/host za ESP32-S3 nebo
+  laboratorni powered hub. Nepoustet proud z PDA do externiho USB hubu.
+- USB hub pro periferie mit radeji s vlastnim napajenim.
 - Prepinani CF/USB resit power muxem nebo ideal-diode ORingem, ne obycejnym
   spojenim zdroju.
-- Mit jumper `PWR_SRC`: CF / USB / OFF.
+- Mit jumper `PWR_SRC`: CF / USB-C / EXT / OFF.
+- Mit oddeleny jumper `ESP_PWR`: ESP ON/OFF.
 - Mit jumper nebo merici rezistor pro proud z CF.
 - ESP32 napajet pres dostatecny 3.3 V regulator s rezervou pro BLE spicky.
+- Raspberry Pi pri pripadnem laboratornim testu napajet mimo CF vetev a spojit
+  jen GND/signaly podle potreby.
 - Bulk kondenzatory: 47-220 uF na vstupu, 22-100 uF na 3.3 V vetvi, plus 100 nF
   u kazdeho IO/logic cipu.
 - Oddelit analogicky "prvni power-up" od PDA: nejdrive bez PDA, potom pres CF
@@ -41,6 +53,7 @@ USB-C 5 V -- polyfuse ---- ideal diode / power mux ----+
 ## Testpointy
 
 - `TP_CF_VCC`, `TP_USB_5V`, `TP_3V3`, `TP_GND`
+- `TP_EXT_5V`, pokud bude externi zdroj nebo powered hub
 - `TP_CF_CURRENT` pres merici rezistor nebo jumper
 - `TP_RESET_CF`, `TP_RESET_ESP`
 - `TP_UART_TX_ESP`, `TP_UART_RX_ESP`, `TP_RTS`, `TP_CTS`
@@ -50,6 +63,7 @@ USB-C 5 V -- polyfuse ---- ideal diode / power mux ----+
 
 - `PWR_CF`
 - `PWR_USB`
+- `PWR_EXT`
 - `3V3_OK`
 - `ESP_BOOT`
 - `BLE_CONN`
