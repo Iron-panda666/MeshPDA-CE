@@ -9,7 +9,7 @@
     <PlatformFamilyName>PocketPC</PlatformFamilyName>
     <PlatformID>4118C335-430C-497f-BE48-11C3316B135E</PlatformID>
     <OSVersion>5.01</OSVersion>
-    <NativePlatformName>Windows Mobile 5.0 Pocket PC SDK</NativePlatformName>
+    <NativePlatformName>Windows Mobile 6 Professional Device</NativePlatformName>
     <DeployDirSuffix>MeshPDACE</DeployDirSuffix>
     <TargetFrameworkIdentifier>.NETCompactFramework</TargetFrameworkIdentifier>
     <FileAlignment>512</FileAlignment>

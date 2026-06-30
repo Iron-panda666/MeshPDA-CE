@@ -1,5 +1,23 @@
 # Changelog
 
+## MeshPDA-CE Ver. 02-B29 - LightCardUI
+
+Date: 2026-06-30
+
+- Started the light custom-drawn card UI preview.
+- Updated NODE list rendering toward white card layout with blue active border.
+- Added larger node titles, status dot, compact metrics, and visible chevron expand/collapse.
+- Reworked expanded node detail into stacked rows with Info / Msg / Ping tabs.
+- Updated top overview/status bar toward the new light dashboard style.
+- Improved MAP overlay: smaller semi-transparent-style GPS/zoom label and larger map overlay font.
+- Moved MAP GPS/zoom overlay slightly higher and added a clear no-map-data message.
+- Added automatic EXE `maps` folder detection at startup when valid tiles are present.
+- Reduced QVGA bottom navigation height and centered NODE card layout on wider displays.
+- Adjusted NODE card text/metric positioning to reduce overlap in VGA/QVGA layouts.
+- Fixed Matrix easter egg typo.
+- Switched project build baseline to Windows Mobile 6 Professional SDK while keeping WM5+ compatibility as the runtime goal.
+- Kept this as a local preview change; not published until visual approval.
+
 ## MeshPDA-CE Ver. 02-B28 - BridgeInfo
 
 Date: 2026-06-30

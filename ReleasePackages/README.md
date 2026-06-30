@@ -3,10 +3,11 @@
 This folder contains downloadable MeshPDA-CE ZIP packages for convenient PDA transfer.
 
 The ZIP packages are intentionally separate from normal source/build output folders.
-Each current ZIP can include both the portable `.exe` and a Windows Mobile `.cab` installer.
+Each current ZIP can include the portable `.exe`; selected stable builds can also include a Windows Mobile `.cab` installer.
 
 Current package:
 
+- `MeshPDA-CE-Ver-02-B29-LightCardUI-Portable.zip` - preview/test build, portable `.exe` only.
 - `MeshPDA-CE-Ver-02-B28-Portable.zip`
 - `MeshPDA-CE-Ver-02-B27-Portable.zip`
 - `MeshPDA-CE-Ver-02-B26-Portable.zip`
@@ -16,10 +17,10 @@ Contents:
 
 - `MeshPDACE.exe`
 - `MeshPDACE_icon_simple_32.ico`
-- matching `.ARM.CAB`
-- `README.md`
-- `CHANGELOG.md`
-- `maps/README.txt`
+- optional matching `.ARM.CAB`
+- optional `README.md`
+- optional `CHANGELOG.md`
+- optional `maps/README.txt`
 
 Portable use: copy the extracted folder to the PDA or SD/CF card and run `MeshPDACE.exe`. This is the recommended/live mode and does not require installation.
 

@@ -30,6 +30,23 @@ Current target:
 - Offline raster map tiles from SD card.
 - Chat, node list, telemetry, map view, device/status/settings screens.
 
+## Build and compatibility target
+
+MeshPDA-CE is now developed and built against the **Windows Mobile 6 Professional SDK** with **.NET Compact Framework 3.5**.
+
+The runtime goal remains:
+
+```text
+Windows Mobile 5 / Windows Mobile 6 / Windows CE-class PDA devices
+```
+
+The code intentionally avoids WM6-only APIs unless a safe fallback exists. In practice:
+
+- WM6 Professional SDK is the build/development baseline.
+- WM5 compatibility is preserved where possible.
+- HP iPAQ hx4700 remains the low-RAM/VGA reference device.
+- Honeywell Dolphin 6110 / WM6-class devices are the practical test baseline.
+
 ## Hardware / Wi-Fi notes
 
 MeshPDA-CE is currently developed for Windows Mobile PDA devices that can connect to the same network as the Meshtastic node, preferably with WPA2-capable Wi-Fi hardware.
@@ -65,7 +82,17 @@ The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BL
 - `MeshPDA-Bridge-FW/` - PlatformIO firmware skeleton for M5StickC / ESP32-PICO bridge.
 - `MeshPDA-CE-CF-BLE-Serial-Bridge/` - paused CF/BLE serial bridge research notes, superseded by `MeshPDA-Bridge-FW/`.
 - `docs/screenshots/` - UI screenshots and device-size reference images.
-- `NAVRH.md` - early project notes.
+- `NAVRH.md` / `NAVRH-EN.md` - English project plan.
+- `NAVRH-CZ.md` - Czech project plan.
+
+## Development roadmap
+
+- `v0.1` - TCP / diagnostics prototype: IP:4403, framing, reconnect, minimal protobuf codec, MyNodeInfo/channels/node DB/config readout, DEV log.
+- `v0.2` - Chat: channels/rooms, broadcast/direct text, queue/ACK state, bounded history.
+- `v0.3` - Nodes: node list/detail, SNR/RSSI, dBm/percent/bars, battery, hops, last contact, sorting/filtering.
+- `v0.4` - Offline map: local OSM raster tiles, pan/zoom, GPS/node markers, RAM-limited tile cache.
+- `v0.5` - Device and Settings: persistent settings, device info, restart/shutdown, reconnect stability, suspend/resume behavior, CAB installer.
+- `v0.6+` - MeshCore: new transport/protocol adapter behind the shared UI and capability-based feature display.
 
 ## Build notes
 

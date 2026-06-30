@@ -1,155 +1,124 @@
-# MeshPDA-CE pro HP iPAQ hx4700
+# MeshPDA-CE project plan
 
-## Cíl
+This file is the English project plan. The Czech version is kept in `NAVRH-CZ.md`.
 
-Lehký nativní klient pro Windows Mobile 5/6 a HP iPAQ hx4700. První řada
-podporuje Meshtastic přes Wi-Fi a TCP API zařízení (výchozí port 4403).
-Komunikační a doménová vrstva musí být oddělena od formulářů, aby bylo možné
-později přidat druhý adaptér pro MeshCore.
+## Goal
 
-Výstup pro Windows Mobile není Android APK. Bude to ARMv4I EXE distribuované
-instalačním CAB balíčkem.
+MeshPDA-CE is a lightweight native client for Windows Mobile / Windows CE PDA devices.
 
-## Cílová platforma
+The first product line targets Meshtastic over Wi-Fi / TCP API, with MeshCore support planned later through a separate adapter layer.
 
-- HP iPAQ hx4700, 480 x 640 px, dotykové ovládání
-- Windows Mobile 5/6
-- Visual Studio 2008, C# a .NET Compact Framework 3.5
-- maximálně 60 MB dostupné RAM; cílová pracovní sada aplikace do 12-18 MB
-- žádný WebView, Material UI, SQLite ani plná protobuf runtime knihovna
+The output is not an Android APK. It is a portable ARM-compatible `.exe` for .NET Compact Framework 3.5, with optional CAB packaging for stable builds.
 
-## Architektura
+## Target platform
 
-1. `Transport` - TCP socket, reconnect, timeout a rámcování streamu.
-2. `MeshtasticCodec` - úsporný protobuf reader/writer pouze pro používaná pole.
-3. `MeshtasticAdapter` - inicializace, chat, nodes, pozice a admin příkazy.
-4. `Domain` - společné modely `Room`, `Message`, `Node`, `Position`, `DeviceState`.
-5. `Storage` - malé append-only binární soubory a preference; omezená historie.
-6. `UI` - jeden hlavní formulář a panely MAP / CHAT / NODE / DEV / SET.
+- Build baseline: Windows Mobile 6 Professional SDK.
+- Runtime goal: Windows Mobile 5 / Windows Mobile 6 / Windows CE-class PDA devices.
+- Framework: .NET Compact Framework 3.5.
+- Reference low-RAM device: HP iPAQ hx4700, VGA 480 x 640 px.
+- Practical test device: Honeywell Dolphin 6110 / WM6-class PDA.
+- RAM target: keep the working set small enough for 64 MB-class PDA devices.
+- Avoid heavy dependencies: no WebView UI, no Material UI, no SQLite, no full protobuf runtime.
 
-Budoucí `MeshCoreAdapter` implementuje stejné rozhraní jako
-`MeshtasticAdapter`; formuláře proto nebudou znát konkrétní protokol.
+## Architecture
 
-## Meshtastic TCP
+1. `Transport` - TCP socket, reconnect, timeout and Meshtastic stream framing.
+2. `MeshtasticCodec` - compact protobuf reader/writer for only the fields we need.
+3. `MeshtasticAdapter` - initialization, chat, nodes, position and admin commands.
+4. `Domain` - shared models for rooms, messages, nodes, positions and device state.
+5. `Storage` - small append-only files, bounded history and user preferences.
+6. `UI` - one main form with MAP / CHAT / NODE / CON / SET panels.
 
-- TCP port: 4403
-- rámec: `0x94 0xC3`, délka payloadu jako big-endian `uint16`, potom protobuf
-- směr do rádia: `ToRadio`; směr z rádia: `FromRadio`
-- maximální payload streamu: 512 B
-- po připojení klient odešle `ToRadio.want_config_id` s náhodným nenulovým nonce
-- zařízení postupně vrátí vlastní info, kanály, konfiguraci, node databázi a
-  `config_complete_id` se stejným nonce
-- TCP firmware dovoluje jen jednoho současného API klienta; nové připojení
-  ukončí předchozí
-- neaktivní TCP spojení firmware ukončuje po 15 minutách; klient bude mít
-  reconnect a může posílat lehký heartbeat
+Future `MeshCoreAdapter` should implement the same boundary as the Meshtastic adapter, so the UI does not need to know protocol-specific details.
 
-Codec nebude generovaný z celé současné sady `.proto`. Implementuje wire typy
-protobufu a zachová/ignoruje neznámá pole. Tím zůstane malý a bude odolnější
-vůči novějším firmware verzím.
+## Development versions
 
-## Obrazovky
+### v0.1 - TCP / diagnostics prototype
 
-### CHAT
+Status: mostly implemented.
 
-- horní volba kanálu/room a případně přímého příjemce
-- virtuální seznam posledních zpráv; starší historie se načte po stránkách
-- stav odeslání, ACK/chyba a čas
-- vstupní pole a velké tlačítko Odeslat
-- žádné samostatné ovládací prvky pro každou zprávu
-
-### MAP
-
-- offline rastrové OSM dlaždice/obrázky na SD kartě
-- jednoduchý viewport s pan/zoom; vždy se drží jen viditelné dlaždice a malý LRU
-  cache v RAM
-- značky node podle poslední známé GPS pozice, vlastní pozice a stáří dat
-- povinná atribuce OpenStreetMap; automatické hromadné stahování z veřejného
-  tile serveru nebude součástí PDA klienta
-
-### NODE
-
-- jméno, short name/ID, poslední kontakt, hops, baterie a poloha
-- poslední dostupné SNR a RSSI, případně sloupcový indikátor
-- volba dBm / sloupce / odhad procent v nastavení
-- „procenta“ budou jen uživatelsky vysvětlený převod z RSSI, ne skutečná
-  kvalita linky; node databáze obvykle drží SNR a RSSI je vlastnost přijatého
-  paketu, takže u vzdálených nebo dlouho neslyšených nodů nemusí být údaj
-  dostupný
-
-### DEV
-
-- údaje lokálního rádia, firmware, hardware, baterie, uptime a stav spojení
-- restart, shutdown a další podporované admin akce
-- nebezpečné akce vždy s potvrzením a pouze pokud je firmware/hardware nabízí
-
-### SET
-
-- IP/hostname, port, automatické připojení a reconnect
-- jednotka signálu, historie, jazyk a cesty k mapám
-- později bezpečná editace vybrané konfigurace node
-
-## Vývojové verze
-
-### v0.1 - TCP/diagnostický prototyp
-
-- připojení na IP:4403, framing, reconnect
-- minimální protobuf codec
-- načtení `MyNodeInfo`, kanálů, node databáze a dokončení konfigurace
-- DEV konzole a log do souboru
+- Connect to IP:4403.
+- Stream framing and reconnect.
+- Minimal protobuf codec.
+- Read MyNodeInfo, channels, node database and core configuration.
+- DEV diagnostics console and raw communication log.
 
 ### v0.2 - Chat
 
-- seznam kanálů/rooms, příjem a odesílání textu
-- broadcast a direct message
-- stav fronty/ACK, omezená historie a chybové stavy
+Status: implemented as a working prototype.
+
+- Channel / room list.
+- Receive and send text.
+- Broadcast and direct messages.
+- Limited history.
+- Queue / ACK state and failure reporting are still future hardening work.
 
 ### v0.3 - Nodes
 
-- přehled a detail node
-- SNR/RSSI, sloupce/procenta/dBm, baterie, hops, poslední kontakt
-- třídění a filtrování bez držení dalších kopií dat
+Status: active preview / UI polish phase.
 
-### v0.4 - Offline mapa
+- Node overview and expandable detail.
+- RSSI/SNR, dBm, battery, hops, last contact and GPS state.
+- Sorting/filtering should stay memory-friendly and avoid duplicate data copies.
+- Current focus: custom-drawn LightCardUI for readable PDA screens.
 
-- lokální OSM dlaždice, pan/zoom, GPS pozice a node markery
-- RAM-limitovaný cache a nástroj/formát pro přípravu map na PC
+### v0.4 - Offline map
 
-### v0.5 - Device a Settings
+Status: partially implemented.
 
-- trvalé nastavení, informace o zařízení, restart/shutdown
-- stabilizace reconnectu, chování po suspend/resume a CAB instalátor
-- měření pracovní sady a dlouhodobý test na reálném hx4700
+- Local OSM-style raster tiles from storage.
+- Pan / zoom.
+- GPS position and node markers.
+- Scale indicator and map overlay.
+- RAM-limited tile cache and a PC-side map preparation workflow remain planned.
+
+### v0.5 - Device and Settings
+
+Status: partially implemented.
+
+- Persistent settings.
+- Device information.
+- Reconnect behavior.
+- Remote restart / shutdown controls where firmware supports them.
+- Suspend/resume stability and CAB installer workflow still need hardening.
 
 ### v0.6+ - MeshCore
 
-- nový transport/protokolový adaptér bez změny společného UI
-- přepnutí typu sítě v nastavení; funkce se zobrazí podle capabilities adaptéru
+Status: future milestone.
 
-## RAM rozpočet
+- Add a new transport/protocol adapter without changing the shared UI.
+- Select network type in settings.
+- Show or hide features according to adapter capabilities.
 
-| Část | Cíl |
-|---|---:|
-| CLR + formuláře + fonty | 5-8 MB |
-| model node/chat/config | 1-2 MB |
-| socket a protobuf buffery | pod 256 KB |
-| mapový cache | 2-4 MB, konfigurovatelný |
-| pracovní bitmapa/backbuffer | 1-2 MB |
-| rezerva a fragmentace | 4 MB |
-| celkem za běhu | přibližně 12-18 MB |
+## Map data policy
 
-Bitmapy musí být po opuštění mapy explicitně uvolněné. Seznamy budou kreslené
-vlastníkem/virtuální, historie omezená počtem záznamů a síťové čtení bude
-streamované do jednoho opakovaně používaného bufferu.
+The PDA app should use offline raster tiles stored on SD/CF card or next to the executable in a `maps` folder.
 
-## První akceptační test
+Expected structure:
 
-Na reálném hx4700 se klient připojí přes Wi-Fi k Heltec V4, požádá o
-konfiguraci, zobrazí název lokálního node a seznam kanálů/nodů, zůstane
-stabilní po suspend/resume a po ztrátě Wi-Fi se automaticky znovu připojí.
+```text
+maps/
+  12/
+    2205/
+      1376.jpg
+```
 
-## Potvrzené vývojové prostředí
+The app should not bulk-download OpenStreetMap public tile servers directly.
 
-- Visual Studio 2008 se Smart Device SDK
-- C# a .NET Compact Framework 3.5
-- aktuální firmware Meshtastic (při založení projektu stable v2.7.15)
+## First acceptance test
+
+On a real PDA:
+
+1. Connect the PDA to the same network as the Heltec V4 / Meshtastic node.
+2. Start MeshPDA-CE.
+3. Connect to the Meshtastic TCP API.
+4. Read local node information, channels and visible nodes.
+5. Display chat, node list, telemetry and offline map data.
+6. Survive Wi-Fi loss, reconnect and suspend/resume without memory growth.
+
+## Confirmed development environment
+
+- Visual Studio 2008.
+- Windows Mobile 6 Professional SDK as the build baseline.
+- .NET Compact Framework 3.5 SDK.
+- Runtime compatibility target: Windows Mobile 5 and newer where practical.

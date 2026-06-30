@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 02-B28";
-        private const string AppChangeTitle = "Bridge info / single-client plan";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 02-B29";
+        private const string AppChangeTitle = "LightCardUI preview";
         private const string AppBuildDate = "2026-06-30";
         private const string AppLicense = "Open source";
         private readonly RadioClient radio = new RadioClient();
@@ -156,6 +156,10 @@ namespace MeshPDACE
         private NodeRecord expandedNodeRecord;
         private string nodeDetailMode = "Info";
         private int nodeListScrollOffset;
+        private const int NodeListTop = 22;
+        private const int NodeCardHeight = 58;
+        private const int NodeExpandedHeight = 232;
+        private const int NodeCardGap = 6;
         private string expandedSettingsSection = "INFO";
         private readonly ArrayList settingsSectionLabels = new ArrayList();
         private readonly Hashtable settingsOriginalTop = new Hashtable();
@@ -165,6 +169,8 @@ namespace MeshPDACE
         private bool reconnectNoticeDismissed;
         private bool expectingRadioRestart;
         private bool screenFullScreenApplied;
+        private string lastMapTileCheckPath = "";
+        private bool lastMapTileCheckResult;
         private int versionTapCount;
         private int easterEggCloseTapCount;
         private int easterEggStep;
@@ -194,6 +200,8 @@ namespace MeshPDACE
         private Color uiInputText = Color.FromArgb(230, 237, 243);
         private Font uiFont = new Font("Tahoma", 8, FontStyle.Regular);
         private Font uiFontBold = new Font("Tahoma", 8, FontStyle.Bold);
+        private Font uiMapFont = new Font("Tahoma", 9, FontStyle.Bold);
+        private Font uiLargeFont = new Font("Tahoma", 12, FontStyle.Bold);
         private Font terminalFont = new Font("Courier New", 8, FontStyle.Bold);
 
         [StructLayout(LayoutKind.Sequential)]
@@ -331,6 +339,7 @@ namespace MeshPDACE
             menu.Height = 44;
             menu.BackColor = uiBg;
             menu.Paint += new PaintEventHandler(MenuPanelPaint);
+            menu.Resize += new EventHandler(MenuResize);
             Controls.Add(menu);
 
             BuildSoftKeyboardPanel();
@@ -344,7 +353,7 @@ namespace MeshPDACE
             string[] names = new string[] { "MAP", "CHAT", "NODE", "CON", "SET" };
             Panel[] panels = new Panel[] { mapPanel, chatPanel, nodesPanel, connectPanel, settingsPanel };
             int i;
-            int menuWidth = 240 / names.Length;
+            int menuWidth = Math.Max(44, Width / names.Length);
             for (i = 0; i < names.Length; i++)
             {
                 Button button = new Button();
@@ -365,6 +374,7 @@ namespace MeshPDACE
                 panels[i].Visible = false;
                 content.Controls.Add(panels[i]);
             }
+            LayoutMenuButtons(menu);
 
             devPanel.Dock = DockStyle.Fill;
             devPanel.BackColor = uiBg;
@@ -384,59 +394,117 @@ namespace MeshPDACE
             ApplyDefaultChatTab();
         }
 
+        private void MenuResize(object sender, EventArgs e)
+        {
+            LayoutMenuButtons((Panel)sender);
+        }
+
+        private void LayoutMenuButtons(Panel menu)
+        {
+            if (menu == null || menu.Controls.Count == 0) return;
+            int count = menu.Controls.Count;
+            int desiredHeight = menu.Width <= 260 ? 36 : 44;
+            if (menu.Height != desiredHeight) menu.Height = desiredHeight;
+            int w = Math.Max(40, menu.Width / count);
+            int i;
+            for (i = 0; i < count; i++)
+            {
+                Control button = menu.Controls[i];
+                button.Left = i * w;
+                button.Top = 2;
+                button.Width = (i == count - 1) ? menu.Width - i * w : w;
+                button.Height = menu.Height - 4;
+            }
+            menu.Invalidate();
+        }
+
         private void BuildOverviewPanel()
         {
             overviewPanel.Dock = DockStyle.Top;
             overviewPanel.Height = 38;
             overviewPanel.BackColor = uiPanel;
             overviewPanel.Paint += new PaintEventHandler(OverviewPanelPaint);
+            overviewPanel.Resize += new EventHandler(OverviewPanelResize);
 
-            overviewStatusDot.Left = 8; overviewStatusDot.Top = 9; overviewStatusDot.Width = 16; overviewStatusDot.Height = 16;
+            overviewStatusDot.Left = 7; overviewStatusDot.Top = 8; overviewStatusDot.Width = 20; overviewStatusDot.Height = 20;
             overviewStatusDot.Paint += new PaintEventHandler(OverviewStatusDotPaint);
             overviewPanel.Controls.Add(overviewStatusDot);
 
-            overviewStatus.Left = 26; overviewStatus.Top = 10; overviewStatus.Width = 24; overviewStatus.Height = 18;
+            overviewStatus.Left = 31; overviewStatus.Top = 9; overviewStatus.Width = 28; overviewStatus.Height = 20;
             overviewStatus.Text = "OFF";
             TrySetFont(overviewStatus, uiFontBold);
             overviewStatus.ForeColor = uiRed;
             overviewStatus.BackColor = uiPanel;
             overviewPanel.Controls.Add(overviewStatus);
 
-            overviewNodes.Left = 52; overviewNodes.Top = 10; overviewNodes.Width = 30; overviewNodes.Height = 18;
-            overviewNodes.Text = "N: 0";
-            TrySetFont(overviewNodes, uiFont);
-            overviewNodes.ForeColor = uiBlue;
+            overviewNodes.Left = 66; overviewNodes.Top = 9; overviewNodes.Width = 36; overviewNodes.Height = 20;
+            overviewNodes.Text = "N:0";
+            TrySetFont(overviewNodes, uiFontBold);
+            overviewNodes.ForeColor = uiText;
             overviewNodes.BackColor = uiPanel;
             overviewPanel.Controls.Add(overviewNodes);
 
-            overviewBatteryIcon.Visible = false;
-            overviewBatteryIcon.Left = 0; overviewBatteryIcon.Top = 0; overviewBatteryIcon.Width = 1; overviewBatteryIcon.Height = 1;
+            overviewBatteryIcon.Visible = true;
+            overviewBatteryIcon.Left = 174; overviewBatteryIcon.Top = 8; overviewBatteryIcon.Width = 34; overviewBatteryIcon.Height = 20;
             overviewBatteryIcon.Paint += new PaintEventHandler(OverviewBatteryIconPaint);
             overviewPanel.Controls.Add(overviewBatteryIcon);
 
-            overviewBattery.Left = 84; overviewBattery.Top = 10; overviewBattery.Width = 62; overviewBattery.Height = 18;
+            overviewBattery.Left = 106; overviewBattery.Top = 9; overviewBattery.Width = 64; overviewBattery.Height = 20;
             overviewBattery.Text = "NODE --";
-            TrySetFont(overviewBattery, uiFont);
+            TrySetFont(overviewBattery, uiFontBold);
             overviewBattery.ForeColor = uiMuted;
             overviewBattery.BackColor = uiPanel;
             overviewPanel.Controls.Add(overviewBattery);
 
-            overviewPdaBattery.Left = 148; overviewPdaBattery.Top = 10; overviewPdaBattery.Width = 58; overviewPdaBattery.Height = 18;
+            overviewPdaBattery.Left = 210; overviewPdaBattery.Top = 9; overviewPdaBattery.Width = 64; overviewPdaBattery.Height = 20;
             overviewPdaBattery.Text = "PDA --";
-            TrySetFont(overviewPdaBattery, uiFont);
+            TrySetFont(overviewPdaBattery, uiFontBold);
             overviewPdaBattery.ForeColor = uiMuted;
             overviewPdaBattery.BackColor = uiPanel;
             overviewPanel.Controls.Add(overviewPdaBattery);
 
-            overviewClock.Left = 207; overviewClock.Top = 10; overviewClock.Width = 32; overviewClock.Height = 18;
+            overviewClock.Left = 276; overviewClock.Top = 9; overviewClock.Width = 42; overviewClock.Height = 20;
             overviewClock.Text = DateTime.Now.ToString("HH:mm");
-            TrySetFont(overviewClock, uiFont);
-            overviewClock.ForeColor = uiMuted;
+            TrySetFont(overviewClock, uiFontBold);
+            overviewClock.ForeColor = uiText;
             overviewClock.BackColor = uiPanel;
             overviewClock.Visible = true;
             overviewPanel.Controls.Add(overviewClock);
 
+            LayoutOverviewPanel();
             UpdatePdaOverview();
+        }
+
+        private void OverviewPanelResize(object sender, EventArgs e)
+        {
+            LayoutOverviewPanel();
+        }
+
+        private void LayoutOverviewPanel()
+        {
+            int w = overviewPanel.Width;
+            if (w <= 260)
+            {
+                overviewStatusDot.Left = 7; overviewStatusDot.Top = 9; overviewStatusDot.Width = 16; overviewStatusDot.Height = 16;
+                overviewStatus.Left = 26; overviewStatus.Top = 10; overviewStatus.Width = 34; overviewStatus.Height = 18;
+                overviewNodes.Left = 62; overviewNodes.Top = 10; overviewNodes.Width = 34; overviewNodes.Height = 18;
+                overviewBattery.Left = 98; overviewBattery.Top = 10; overviewBattery.Width = 58; overviewBattery.Height = 18;
+                overviewBatteryIcon.Visible = false;
+                overviewPdaBattery.Left = 158; overviewPdaBattery.Top = 10; overviewPdaBattery.Width = 48; overviewPdaBattery.Height = 18;
+                overviewClock.Left = Math.Max(206, w - 34); overviewClock.Top = 10; overviewClock.Width = 34; overviewClock.Height = 18;
+            }
+            else
+            {
+                overviewBatteryIcon.Visible = true;
+                overviewStatusDot.Left = 14; overviewStatusDot.Top = 7; overviewStatusDot.Width = 22; overviewStatusDot.Height = 22;
+                overviewStatus.Left = 44; overviewStatus.Top = 8; overviewStatus.Width = 48; overviewStatus.Height = 22;
+                overviewNodes.Left = 110; overviewNodes.Top = 8; overviewNodes.Width = 54; overviewNodes.Height = 22;
+                overviewBattery.Left = 184; overviewBattery.Top = 8; overviewBattery.Width = 82; overviewBattery.Height = 22;
+                overviewPdaBattery.Left = 292; overviewPdaBattery.Top = 8; overviewPdaBattery.Width = 84; overviewPdaBattery.Height = 22;
+                overviewBatteryIcon.Left = Math.Max(380, w - 120); overviewBatteryIcon.Top = 7; overviewBatteryIcon.Width = 38; overviewBatteryIcon.Height = 22;
+                overviewClock.Left = Math.Max(420, w - 60); overviewClock.Top = 8; overviewClock.Width = 58; overviewClock.Height = 22;
+            }
+            overviewPanel.Invalidate();
         }
 
         private void BuildSoftKeyboardPanel()
@@ -500,7 +568,7 @@ namespace MeshPDACE
             string line = "";
             if (easterEggStep >= 0 && easterEggStep <= 2)
             {
-                line = "Connecting to Metrix";
+                line = "Connecting to Matrix";
                 easterEggTimer.Interval = 500;
             }
             else if (easterEggStep == 3)
@@ -988,9 +1056,11 @@ namespace MeshPDACE
             g.DrawString("NODES (" + nodes.Items.Count.ToString() + ")", uiFontBold, titleBrush, 8, 6);
             g.DrawString("Online: " + nodes.Items.Count.ToString(), uiFont, new SolidBrush(uiGreen), rect.Width - 80, 8);
 
-            int y = 28 - nodeListScrollOffset;
-            int cardHeight = 84;
-            int expandedHeight = 150;
+            int listWidth = GetNodeDrawWidth(rect);
+            int listX = GetNodeDrawLeft(rect);
+            int y = NodeListTop - nodeListScrollOffset;
+            int cardHeight = NodeCardHeight;
+            int expandedHeight = NodeExpandedHeight;
             int i;
             for (i = 0; i < nodes.Items.Count; i++)
             {
@@ -998,14 +1068,14 @@ namespace MeshPDACE
                 NodeRecord record = item.Tag as NodeRecord;
                 if (record == null || record.Node == null) continue;
                 if (y > rect.Height) break;
-                if (y + cardHeight >= 0) DrawNodeCard(g, record, i, y, rect.Width - 8, cardHeight);
+                if (y + cardHeight >= 0) DrawNodeCard(g, record, i, listX, y, listWidth, cardHeight);
                 y += cardHeight;
                 if (record == expandedNodeRecord)
                 {
-                    if (y + expandedHeight >= 0) DrawExpandedNode(g, record, 4, y, rect.Width - 8, expandedHeight);
+                    if (y + expandedHeight >= 0) DrawExpandedNode(g, record, listX, y, listWidth, expandedHeight);
                     y += expandedHeight;
                 }
-                y += 6;
+                y += NodeCardGap;
             }
 
             if (nodes.Items.Count == 0)
@@ -1023,7 +1093,7 @@ namespace MeshPDACE
             int contentHeight = GetNodeListContentHeight();
             if (contentHeight <= rect.Height) return;
             int barX = rect.Width - 8;
-            int trackTop = 28;
+            int trackTop = NodeListTop;
             int trackHeight = rect.Height - trackTop - 4;
             if (trackHeight < 20) return;
             g.DrawRectangle(new Pen(uiBorder), barX, trackTop, 5, trackHeight);
@@ -1038,12 +1108,12 @@ namespace MeshPDACE
 
         private int GetNodeListContentHeight()
         {
-            int y = 28;
+            int y = NodeListTop;
             int i;
             for (i = 0; i < nodes.Items.Count; i++)
             {
                 NodeRecord record = nodes.Items[i].Tag as NodeRecord;
-                y += 84 + (record == expandedNodeRecord ? 150 : 0) + 6;
+                y += NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0) + NodeCardGap;
             }
             return y + 4;
         }
@@ -1063,87 +1133,188 @@ namespace MeshPDACE
             nodesCanvas.Invalidate();
         }
 
-        private void DrawNodeCard(Graphics g, NodeRecord record, int index, int y, int width, int height)
+        private int GetNodeDrawWidth(Rectangle rect)
+        {
+            int width = rect.Width - 14;
+            if (width > 520) width = 520;
+            if (width < 210) width = rect.Width - 10;
+            return width;
+        }
+
+        private int GetNodeDrawLeft(Rectangle rect)
+        {
+            int width = GetNodeDrawWidth(rect);
+            int left = (rect.Width - width) / 2;
+            if (left < 4) left = 4;
+            return left;
+        }
+
+        private void DrawNodeCard(Graphics g, NodeRecord record, int index, int x, int y, int width, int height)
         {
             NodeInfo node = record.Node;
             bool selected = selectedNodeRecord == record;
-            int x = 4;
+            bool expanded = expandedNodeRecord == record;
             Rectangle card = new Rectangle(x, y, width, height);
-            Color selectedBg = IsLightTheme() ? Color.FromArgb(204, 225, 248) : Color.FromArgb(18, 39, 62);
-            Brush bg = new SolidBrush(selected ? selectedBg : uiPanel);
-            Pen border = new Pen(selected ? uiBlue : uiBorder);
+            Color cardBg = IsLightTheme() ? Color.White : uiPanel;
+            Color selectedBg = IsLightTheme() ? Color.FromArgb(244, 249, 255) : Color.FromArgb(18, 39, 62);
+            Brush bg = new SolidBrush(selected || expanded ? selectedBg : cardBg);
+            Pen border = new Pen(expanded ? uiBlue : (selected ? uiBlue : uiBorder));
             g.FillRectangle(bg, card);
             g.DrawRectangle(border, card);
 
             Brush stateBrush = new SolidBrush(uiGreen);
-            g.FillEllipse(stateBrush, x + 10, y + 14, 10, 10);
-            g.DrawString(Shorten(node.DisplayName, 15), uiFontBold, new SolidBrush(uiText), x + 26, y + 8);
-            g.DrawString(Shorten(node.NumberText, 10) + "  " + node.LastHeardText + "  GPS " + (node.HasPosition ? "OK" : "-"), uiFont, new SolidBrush(uiMuted), x + 26, y + 27);
+            g.FillEllipse(stateBrush, x + 10, y + 16, 12, 12);
+            g.DrawEllipse(new Pen(Color.White), x + 10, y + 16, 12, 12);
+            bool compact = width < 330;
+            int nameMax = compact ? 10 : 18;
+            int heardX = compact ? x + Math.Max(108, width - 165) : x + Math.Max(190, width - 230);
+            int metricsX = compact ? x + Math.Max(84, width - 150) : x + Math.Max(250, width - 220);
+            g.DrawString(Shorten(node.DisplayName, nameMax), uiLargeFont, new SolidBrush(uiText), x + 30, y + 7);
+            g.DrawString(Shorten(node.NumberText, 10), uiFont, new SolidBrush(uiMuted), x + 31, y + 33);
+            string heard = node.LastHeardText.Length > 0 ? node.LastHeardText + " ago" : "-";
+            g.DrawString(heard + " - GPS " + (node.HasPosition ? "OK" : "-"), uiFontBold, new SolidBrush(node.HasPosition ? uiGreen : uiMuted), heardX, y + 14);
 
             string rssi = record.HasBestRssi ? record.BestRssi.ToString() + " dBm" : "-";
-            DrawNodeMetric(g, x + 10, y + 50, 66, "RSSI", rssi, record.HasBestRssi ? SignalColor(record.BestRssi) : uiMuted);
-            DrawNodeMetric(g, x + 82, y + 50, 58, "SNR", node.SignalText, node.HasSnr ? uiGreen : uiMuted);
-            DrawNodeMetric(g, x + 146, y + 50, 56, "BAT", GetBatteryText(node), BatteryColor(node));
-            string arrow = expandedNodeRecord == record ? "^" : "v";
-            g.DrawString(arrow, uiFontBold, new SolidBrush(selected ? uiBlue : uiMuted), x + width - 24, y + 10);
+            int metricY = y + 36;
+            DrawNodeMetricCompact(g, metricsX, metricY, "RSSI", rssi, record.HasBestRssi ? SignalColor(record.BestRssi) : uiMuted);
+            DrawNodeMetricCompact(g, metricsX + (compact ? 54 : 74), metricY, "SNR", node.SignalText, node.HasSnr ? SnrColor(node.Snr) : uiMuted);
+            DrawNodeMetricCompact(g, metricsX + (compact ? 104 : 148), metricY, "BAT", GetBatteryText(node), BatteryColor(node));
+            DrawChevron(g, x + width - 22, y + 18, expanded, expanded ? uiBlue : uiText);
         }
 
         private void DrawExpandedNode(Graphics g, NodeRecord record, int x, int y, int width, int height)
         {
             NodeInfo node = record.Node;
             Rectangle box = new Rectangle(x, y, width, height);
-            Color detailBg = IsLightTheme() ? uiInputBg : Color.FromArgb(10, 21, 32);
+            Color detailBg = IsLightTheme() ? Color.White : Color.FromArgb(10, 21, 32);
             g.FillRectangle(new SolidBrush(detailBg), box);
             g.DrawRectangle(new Pen(uiBlue), box);
 
-            DrawInlineTab(g, x + 8, y + 6, 60, "Info", nodeDetailMode == "Info");
-            DrawInlineTab(g, x + 74, y + 6, 60, "Msg", nodeDetailMode == "Msg");
-            DrawInlineTab(g, x + 140, y + 6, 60, "Ping", nodeDetailMode == "Ping");
-            g.DrawLine(new Pen(uiBorder), x + 6, y + 31, x + width - 8, y + 31);
+            int tabW = (width - 12) / 3;
+            DrawInlineTab(g, x + 6, y + 6, tabW, "Info", nodeDetailMode == "Info");
+            DrawInlineTab(g, x + 6 + tabW, y + 6, tabW, "Msg", nodeDetailMode == "Msg");
+            DrawInlineTab(g, x + 6 + tabW * 2, y + 6, width - 12 - tabW * 2, "Ping", nodeDetailMode == "Ping");
+            g.DrawLine(new Pen(uiBorder), x + 6, y + 34, x + width - 8, y + 34);
 
             if (nodeDetailMode == "Msg")
             {
-                g.DrawString("Direct message -> opens CHAT", uiFontBold, new SolidBrush(uiText), x + 10, y + 42);
-                g.DrawString("Tap here or press OK.", uiFont, new SolidBrush(uiMuted), x + 10, y + 60);
-                DrawActionButton(g, x + 10, y + 86, 70, "Open");
-                DrawActionButton(g, x + 86, y + 86, 70, "Test");
+                g.DrawString("Direct message -> " + Shorten(node.DisplayName, 18), uiFontBold, new SolidBrush(uiText), x + 10, y + 48);
+                g.DrawString("Open creates/activates private chat room.", uiFont, new SolidBrush(uiMuted), x + 10, y + 68);
+                DrawActionButton(g, x + 10, y + 98, 78, "Open");
+                DrawActionButton(g, x + 96, y + 98, 78, "Test");
                 return;
             }
             if (nodeDetailMode == "Ping")
             {
-                DrawActionButton(g, x + 10, y + 42, 80, "Ping");
-                DrawActionButton(g, x + 98, y + 42, 96, "Traceroute");
-                DrawActionButton(g, x + 10, y + 82, 80, "Test msg");
-                g.DrawString(Shorten(nodePingResult.Text, 26), uiFont, new SolidBrush(uiMuted), x + 10, y + 120);
+                DrawActionButton(g, x + 10, y + 48, 80, "Ping");
+                DrawActionButton(g, x + 98, y + 48, 96, "Traceroute");
+                DrawActionButton(g, x + 10, y + 88, 80, "Test msg");
+                g.DrawString(Shorten(nodePingResult.Text, 32), uiFont, new SolidBrush(uiMuted), x + 10, y + 128);
                 return;
             }
 
-            string text = "";
-            text += DetailRow("Node ID", node.NumberText);
-            text += DetailRow("Name", node.DisplayName);
-            text += DetailRow("Last", node.LastHeardText);
-            text += DetailRow("Hops", node.HopsText);
-            if (record.HasBestRssi) text += DetailRow("RSSI", record.BestRssi.ToString() + " dBm");
-            text += DetailRow("SNR", node.SignalText);
-            text += DetailRow("Battery", GetBatteryText(node) + " " + node.VoltageText);
-            text += DetailRow("GPS", node.PositionText);
-            if (record.HasBestDistance) text += DetailRow("Distance", FormatDistance(record.BestDistanceMeters));
-            g.DrawString(text, uiFont, new SolidBrush(uiText), x + 10, y + 38);
+            int rowY = y + 42;
+            DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Node ID", node.NumberText, uiBlue); rowY += 20;
+            DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Name", node.DisplayName, uiText); rowY += 20;
+            DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Role", NodeRoleText(node), uiText); rowY += 20;
+            DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Hops", node.HopsText, uiText); rowY += 20;
+            if (record.HasBestRssi) { DrawNodeDetailRow(g, x + 10, rowY, width - 20, "RSSI", record.BestRssi.ToString() + " dBm", SignalColor(record.BestRssi)); rowY += 20; }
+            DrawNodeDetailRow(g, x + 10, rowY, width - 20, "SNR", node.SignalText, node.HasSnr ? SnrColor(node.Snr) : uiMuted); rowY += 20;
+            DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Battery", GetBatteryText(node) + " " + node.VoltageText, BatteryColor(node)); rowY += 20;
+            DrawNodeDetailRow(g, x + 10, rowY, width - 20, "GPS", node.PositionText, node.HasPosition ? uiGreen : uiMuted); rowY += 20;
+            if (record.HasBestDistance) { DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Distance", FormatDistance(record.BestDistanceMeters), uiText); rowY += 20; }
+            DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Telemetry", TelemetrySummary(record), uiText);
         }
 
         private void DrawInlineTab(Graphics g, int x, int y, int w, string text, bool active)
         {
-            Color inactive = IsLightTheme() ? uiInputBg : uiPanel;
-            g.FillRectangle(new SolidBrush(active ? uiBlue : inactive), x, y, w, 22);
-            g.DrawRectangle(new Pen(uiBorder), x, y, w, 22);
-            g.DrawString(text, uiFontBold, new SolidBrush(active ? Color.White : uiText), x + 8, y + 4);
+            Color inactive = IsLightTheme() ? Color.White : uiPanel;
+            Color activeBg = IsLightTheme() ? Color.White : uiBlue;
+            g.FillRectangle(new SolidBrush(active ? activeBg : inactive), x, y, w, 26);
+            g.DrawRectangle(new Pen(uiBorder), x, y, w, 26);
+            if (active) g.FillRectangle(new SolidBrush(uiBlue), x + 4, y + 22, w - 8, 3);
+            Color textColor = active ? uiBlue : uiText;
+            g.DrawString(text, uiFontBold, new SolidBrush(textColor), x + Math.Max(6, (w - MeasureTextWidth(g, text, uiFontBold)) / 2), y + 5);
         }
 
         private void DrawActionButton(Graphics g, int x, int y, int w, string text)
         {
-            g.FillRectangle(new SolidBrush(IsLightTheme() ? uiInputBg : uiPanel), x, y, w, 28);
+            Color bg = IsLightTheme() ? Color.White : uiPanel;
+            g.FillRectangle(new SolidBrush(bg), x, y, w, 28);
             g.DrawRectangle(new Pen(uiBlue), x, y, w, 28);
             g.DrawString(text, uiFontBold, new SolidBrush(uiText), x + 8, y + 7);
+        }
+
+        private void DrawNodeMetricCompact(Graphics g, int x, int y, string label, string value, Color color)
+        {
+            g.DrawLine(new Pen(uiBorder), x - 5, y - 3, x - 5, y + 17);
+            g.DrawString(label + " ", uiFont, new SolidBrush(uiText), x, y);
+            g.DrawString(Shorten(value, 9), uiFontBold, new SolidBrush(color), x + 30, y);
+        }
+
+        private void DrawChevron(Graphics g, int x, int y, bool up, Color color)
+        {
+            Pen pen = new Pen(color);
+            if (up)
+            {
+                g.DrawLine(pen, x, y + 8, x + 7, y);
+                g.DrawLine(pen, x + 7, y, x + 14, y + 8);
+            }
+            else
+            {
+                g.DrawLine(pen, x, y, x + 7, y + 8);
+                g.DrawLine(pen, x + 7, y + 8, x + 14, y);
+            }
+        }
+
+        private void DrawNodeDetailRow(Graphics g, int x, int y, int w, string label, string value, Color valueColor)
+        {
+            g.DrawLine(new Pen(uiBorder), x, y + 17, x + w, y + 17);
+            g.DrawString(label, uiFontBold, new SolidBrush(uiText), x, y);
+            string safe = value == null || value.Length == 0 ? "-" : value;
+            int valueWidth = MeasureTextWidth(g, safe, uiFontBold);
+            int valueX = x + w - valueWidth;
+            if (valueX < x + 82) valueX = x + 82;
+            g.DrawString(safe, uiFontBold, new SolidBrush(valueColor), valueX, y);
+        }
+
+        private string NodeRoleText(NodeInfo node)
+        {
+            return "Node/Client";
+        }
+
+        private string TelemetrySummary(NodeRecord record)
+        {
+            if (record == null || record.Telemetry == null || !record.Telemetry.HasAny) return "-";
+            string text = "";
+            AppendTelemetryPart(record, "Temp", ref text);
+            AppendTelemetryPart(record, "Humidity", ref text);
+            AppendTelemetryPart(record, "Pressure", ref text);
+            AppendTelemetryPart(record, "Lux", ref text);
+            AppendTelemetryPart(record, "Radiation", ref text);
+            if (text.Length == 0)
+            {
+                foreach (DictionaryEntry entry in record.Telemetry.Values)
+                {
+                    text = entry.Key.ToString() + " " + entry.Value.ToString();
+                    break;
+                }
+            }
+            return Shorten(text, 36);
+        }
+
+        private void AppendTelemetryPart(NodeRecord record, string key, ref string text)
+        {
+            if (!record.Telemetry.Values.ContainsKey(key)) return;
+            if (text.Length > 0) text += ", ";
+            text += key + " " + record.Telemetry.Values[key].ToString();
+        }
+
+        private Color SnrColor(float snr)
+        {
+            if (snr >= 3.0f) return uiGreen;
+            if (snr >= 0.0f) return uiYellow;
+            return uiRed;
         }
 
         private void DrawNodeMetric(Graphics g, int x, int y, int w, string label, string value, Color color)
@@ -1151,6 +1322,17 @@ namespace MeshPDACE
             g.DrawLine(new Pen(uiBorder), x - 4, y - 2, x - 4, y + 26);
             g.DrawString(label, uiFont, new SolidBrush(uiMuted), x, y);
             g.DrawString(Shorten(value, 9), uiFontBold, new SolidBrush(color), x, y + 14);
+        }
+
+        /*
+         * Legacy helper kept for older layout references.
+         */
+        private void DrawInlineTabLegacy(Graphics g, int x, int y, int w, string text, bool active)
+        {
+            Color inactive = IsLightTheme() ? uiInputBg : uiPanel;
+            g.FillRectangle(new SolidBrush(active ? uiBlue : inactive), x, y, w, 22);
+            g.DrawRectangle(new Pen(uiBorder), x, y, w, 22);
+            g.DrawString(text, uiFontBold, new SolidBrush(active ? Color.White : uiText), x + 8, y + 4);
         }
 
         private Color SignalColor(int rssi)
@@ -1182,14 +1364,17 @@ namespace MeshPDACE
             if (record == null || record.Node == null) return;
             int yInCard = HitTestNodeCardTop(index);
             int absoluteY = e.Y + nodeListScrollOffset;
-            if (record == expandedNodeRecord && absoluteY > yInCard + 84)
+            Rectangle rect = nodesCanvas.ClientRectangle;
+            int listX = GetNodeDrawLeft(rect);
+            int listWidth = GetNodeDrawWidth(rect);
+            if (record == expandedNodeRecord && absoluteY > yInCard + NodeCardHeight)
             {
-                HandleExpandedNodeClick(e.X, absoluteY - yInCard - 84);
+                HandleExpandedNodeClick(e.X - listX, absoluteY - yInCard - NodeCardHeight);
                 return;
             }
             selectedNodeRecord = record;
             SelectNodeIndex(index);
-            if (e.X > nodesCanvas.Width - 44)
+            if (e.X > listX + listWidth - 44)
             {
                 if (expandedNodeRecord == record) expandedNodeRecord = null;
                 else { expandedNodeRecord = record; nodeDetailMode = "Info"; }
@@ -1200,18 +1385,18 @@ namespace MeshPDACE
         private NodeRecord HitTestNodeCard(int y, out int index)
         {
             int absoluteY = y + nodeListScrollOffset;
-            int current = 28;
+            int current = NodeListTop;
             int i;
             for (i = 0; i < nodes.Items.Count; i++)
             {
                 NodeRecord record = nodes.Items[i].Tag as NodeRecord;
-                int h = 84 + (record == expandedNodeRecord ? 150 : 0);
+                int h = NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0);
                 if (absoluteY >= current && absoluteY < current + h)
                 {
                     index = i;
                     return record;
                 }
-                current += h + 6;
+                current += h + NodeCardGap;
             }
             index = -1;
             return null;
@@ -1219,22 +1404,23 @@ namespace MeshPDACE
 
         private int HitTestNodeCardTop(int index)
         {
-            int current = 28;
+            int current = NodeListTop;
             int i;
             for (i = 0; i < index && i < nodes.Items.Count; i++)
             {
                 NodeRecord record = nodes.Items[i].Tag as NodeRecord;
-                current += 84 + (record == expandedNodeRecord ? 150 : 0) + 6;
+                current += NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0) + NodeCardGap;
             }
             return current;
         }
 
         private void HandleExpandedNodeClick(int x, int y)
         {
-            if (y >= 6 && y <= 30)
+            if (y >= 6 && y <= 34)
             {
-                if (x < 70) nodeDetailMode = "Info";
-                else if (x < 136) nodeDetailMode = "Msg";
+                int tabW = Math.Max(1, (nodesCanvas.Width - 20) / 3);
+                if (x < 10 + tabW) nodeDetailMode = "Info";
+                else if (x < 10 + tabW * 2) nodeDetailMode = "Msg";
                 else nodeDetailMode = "Ping";
                 nodesCanvas.Invalidate();
                 return;
@@ -1500,7 +1686,7 @@ namespace MeshPDACE
             settingsPanel.Controls.Add(insertLabel);
             y += 22;
 
-            mapPath.Left = 8; mapPath.Top = y; mapPath.Width = 108; mapPath.Text = "\\Storage Card\\MeshPDA-CE\\maps";
+            mapPath.Left = 8; mapPath.Top = y; mapPath.Width = 108; mapPath.Text = GetDefaultMapRoot();
             settingsPanel.Controls.Add(mapPath);
             Button browseMap = new Button();
             browseMap.Left = 122; browseMap.Top = y; browseMap.Width = 42; browseMap.Height = 26; browseMap.Text = "...";
@@ -1765,7 +1951,7 @@ namespace MeshPDACE
             screenDisplayModeBox.Left = 118; screenDisplayModeBox.Top = y; screenDisplayModeBox.Width = 100; screenDisplayModeBox.DropDownStyle = ComboBoxStyle.DropDownList;
             AddOption(screenDisplayModeBox, "Native", 0);
             AddOption(screenDisplayModeBox, "QVGA", 1);
-            AddOption(screenDisplayModeBox, "hx4700", 2);
+            AddOption(screenDisplayModeBox, "VGA 480x640", 2);
             AddOption(screenDisplayModeBox, "PC test", 3);
             SelectOption(screenDisplayModeBox, 0);
             screenDisplayModeBox.SelectedIndexChanged += new EventHandler(ScreenSettingChanged);
@@ -1799,7 +1985,7 @@ namespace MeshPDACE
 
             Label screenHint = new Label();
             screenHint.Left = 8; screenHint.Top = y; screenHint.Width = 210; screenHint.Height = 72;
-            screenHint.Text = "Native keeps PDA size. PC test/hx4700 can force window size for layout checks. Scale changes fonts only.";
+            screenHint.Text = "Native keeps PDA size. VGA/PC test can force window size for layout checks. Scale changes fonts only.";
             settingsPanel.Controls.Add(screenHint);
             y += 82;
 
@@ -2311,14 +2497,21 @@ namespace MeshPDACE
             devTelemetry.ForeColor = uiMuted;
             status.ForeColor = uiText;
             localNode.ForeColor = uiBlue;
-            overviewPanel.BackColor = uiPanel;
-            overviewStatusDot.BackColor = uiInputBg;
-            overviewStatus.BackColor = uiInputBg;
-            overviewNodes.BackColor = uiInputBg;
-            overviewBattery.BackColor = uiInputBg;
-            overviewBatteryIcon.BackColor = uiInputBg;
-            overviewPdaBattery.BackColor = uiInputBg;
-            overviewClock.BackColor = uiInputBg;
+            Color overviewBack = IsLightTheme() ? Color.White : uiPanel;
+            overviewPanel.BackColor = overviewBack;
+            overviewStatusDot.BackColor = overviewBack;
+            overviewStatus.BackColor = overviewBack;
+            overviewNodes.BackColor = overviewBack;
+            overviewBattery.BackColor = overviewBack;
+            overviewBatteryIcon.BackColor = overviewBack;
+            overviewPdaBattery.BackColor = overviewBack;
+            overviewClock.BackColor = overviewBack;
+            TrySetFont(overviewStatus, uiFontBold);
+            TrySetFont(overviewNodes, uiFontBold);
+            TrySetFont(overviewBattery, uiFontBold);
+            TrySetFont(overviewPdaBattery, uiFontBold);
+            TrySetFont(overviewClock, uiFontBold);
+            LayoutOverviewPanel();
             easterEggPanel.BackColor = Color.Black;
             mapPanel.BackColor = uiBg;
             chatCanvas.Invalidate();
@@ -2343,6 +2536,8 @@ namespace MeshPDACE
             {
                 uiFont = new Font("Tahoma", size, FontStyle.Regular);
                 uiFontBold = new Font("Tahoma", size, FontStyle.Bold);
+                uiMapFont = new Font("Tahoma", size + 1, FontStyle.Bold);
+                uiLargeFont = new Font("Tahoma", size + 4, FontStyle.Bold);
                 terminalFont = new Font("Courier New", size, FontStyle.Bold);
             }
             catch
@@ -2351,6 +2546,8 @@ namespace MeshPDACE
                 {
                     uiFont = new Font("Tahoma", 8, FontStyle.Regular);
                     uiFontBold = new Font("Tahoma", 8, FontStyle.Bold);
+                    uiMapFont = new Font("Tahoma", 9, FontStyle.Bold);
+                    uiLargeFont = new Font("Tahoma", 12, FontStyle.Bold);
                     terminalFont = new Font("Courier New", 8, FontStyle.Bold);
                 }
                 catch { }
@@ -2389,24 +2586,37 @@ namespace MeshPDACE
         {
             Graphics g = e.Graphics;
             Rectangle rect = overviewPanel.ClientRectangle;
-            g.Clear(uiPanel);
-            DrawPill(g, 4, 4, rect.Width - 8, 28);
+            g.Clear(IsLightTheme() ? Color.White : uiPanel);
+            if (!IsLightTheme()) DrawPill(g, 4, 4, rect.Width - 8, 28);
+            if (IsLightTheme())
+            {
+                int[] separators = new int[] { overviewNodes.Left - 8, overviewBattery.Left - 8, overviewPdaBattery.Left - 8, overviewClock.Left - 8 };
+                int i;
+                Pen sepPen = new Pen(uiBorder);
+                for (i = 0; i < separators.Length; i++)
+                {
+                    if (separators[i] > 42 && separators[i] < rect.Width - 20)
+                        g.DrawLine(sepPen, separators[i], 7, separators[i], rect.Height - 8);
+                }
+            }
             g.DrawLine(new Pen(uiBorder), 0, rect.Height - 1, rect.Width, rect.Height - 1);
         }
 
         private void OverviewStatusDotPaint(object sender, PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            g.Clear(uiInputBg);
+            g.Clear(overviewStatusDot.Parent == null ? uiPanel : overviewStatusDot.Parent.BackColor);
             Brush brush = new SolidBrush(overviewStatus.ForeColor);
-            g.FillEllipse(brush, 2, 2, 12, 12);
-            g.DrawEllipse(new Pen(uiBorder), 2, 2, 12, 12);
+            int size = Math.Min(overviewStatusDot.Width, overviewStatusDot.Height) - 3;
+            if (size < 10) size = 10;
+            g.FillEllipse(brush, 1, 1, size, size);
+            g.DrawEllipse(new Pen(uiBorder), 1, 1, size, size);
         }
 
         private void OverviewBatteryIconPaint(object sender, PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            g.Clear(uiInputBg);
+            g.Clear(overviewBatteryIcon.Parent == null ? uiPanel : overviewBatteryIcon.Parent.BackColor);
             DrawBatteryIcon(g, 1, 4, 28, 13, overviewBatteryPercent, overviewBatteryPowered);
         }
 
@@ -2944,6 +3154,12 @@ namespace MeshPDACE
         private void DrawMap(Graphics graphics, Rectangle rect)
         {
             graphics.Clear(uiBg);
+            if (!MapRootHasTilesCached(mapPath.Text))
+            {
+                DrawNoMapData(graphics, rect);
+                return;
+            }
+
             double centerX = LonToPixelX(mapCenterLon, mapZoom);
             double centerY = LatToPixelY(mapCenterLat, mapZoom);
             double topLeftX = centerX - rect.Width / 2.0;
@@ -2974,8 +3190,34 @@ namespace MeshPDACE
             DrawScaleBar(graphics, rect);
 
             string info = "Z" + mapZoom.ToString() + " " + mapCenterLat.ToString("0.000") + "," + mapCenterLon.ToString("0.000");
-            graphics.FillRectangle(new SolidBrush(uiPanel), 4, rect.Height - 42, rect.Width - 8, 18);
-            graphics.DrawString(info, uiFont, new SolidBrush(uiBlue), 8, rect.Height - 40);
+            int infoWidth = MeasureTextWidth(graphics, info, uiMapFont) + 10;
+            if (infoWidth > rect.Width - 8) infoWidth = rect.Width - 8;
+            Rectangle infoBox = new Rectangle(4, rect.Height - 54, infoWidth, 22);
+            DrawMapOverlayBox(graphics, infoBox);
+            DrawMapOverlayText(graphics, info, uiMapFont, uiBlue, 9, rect.Height - 51);
+        }
+
+        private bool MapRootHasTilesCached(string path)
+        {
+            string root = path == null ? "" : path.Trim();
+            if (string.Compare(root, lastMapTileCheckPath, true) == 0) return lastMapTileCheckResult;
+            lastMapTileCheckPath = root;
+            lastMapTileCheckResult = FindAnyTile(FindBestTileRoot(root)).Length > 0;
+            return lastMapTileCheckResult;
+        }
+
+        private void DrawNoMapData(Graphics graphics, Rectangle rect)
+        {
+            Color back = IsLightTheme() ? Color.FromArgb(235, 239, 244) : Color.FromArgb(7, 18, 30);
+            graphics.Clear(back);
+            string title = "No map data";
+            string hint = "Put OSM tiles into maps\\z\\x\\y.jpg";
+            int titleWidth = MeasureTextWidth(graphics, title, uiLargeFont);
+            int hintWidth = MeasureTextWidth(graphics, hint, uiFontBold);
+            int x = Math.Max(8, (rect.Width - Math.Max(titleWidth, hintWidth)) / 2);
+            int y = Math.Max(48, rect.Height / 2 - 24);
+            graphics.DrawString(title, uiLargeFont, new SolidBrush(uiText), x, y);
+            graphics.DrawString(hint, uiFontBold, new SolidBrush(uiMuted), x, y + 24);
         }
 
         private void DrawScaleBar(Graphics graphics, Rectangle rect)
@@ -2990,13 +3232,41 @@ namespace MeshPDACE
             int x = 8;
             int y = rect.Height - 18;
             Pen line = new Pen(uiText);
-            Brush panel = new SolidBrush(uiPanel);
             Brush textBrush = new SolidBrush(uiText);
-            graphics.FillRectangle(panel, x - 3, y - 14, pixels + 46, 18);
+            string scaleText = FormatScale(scaleMeters);
+            Rectangle scaleBox = new Rectangle(x - 3, y - 18, pixels + MeasureTextWidth(graphics, scaleText, uiMapFont) + 14, 22);
+            DrawMapOverlayBox(graphics, scaleBox);
             graphics.DrawLine(line, x, y, x + pixels, y);
             graphics.DrawLine(line, x, y - 4, x, y + 4);
             graphics.DrawLine(line, x + pixels, y - 4, x + pixels, y + 4);
-            graphics.DrawString(FormatScale(scaleMeters), uiFont, textBrush, x + pixels + 6, y - 10);
+            graphics.DrawString(scaleText, uiMapFont, textBrush, x + pixels + 6, y - 13);
+        }
+
+        private void DrawMapOverlayBox(Graphics graphics, Rectangle box)
+        {
+            Color stripe = IsLightTheme() ? Color.FromArgb(226, 231, 238) : Color.FromArgb(8, 12, 18);
+            Color edge = IsLightTheme() ? Color.FromArgb(170, 180, 192) : Color.FromArgb(34, 48, 64);
+            Pen stripePen = new Pen(stripe);
+            Pen edgePen = new Pen(edge);
+            int y;
+            for (y = box.Top; y < box.Bottom; y += 2)
+            {
+                graphics.DrawLine(stripePen, box.Left, y, box.Right, y);
+            }
+            graphics.DrawRectangle(edgePen, box);
+        }
+
+        private void DrawMapOverlayText(Graphics graphics, string text, Font font, Color color, int x, int y)
+        {
+            Color shadow = IsLightTheme() ? Color.White : Color.Black;
+            graphics.DrawString(text, font, new SolidBrush(shadow), x + 1, y + 1);
+            graphics.DrawString(text, font, new SolidBrush(color), x, y);
+        }
+
+        private static int MeasureTextWidth(Graphics graphics, string text, Font font)
+        {
+            try { return (int)Math.Ceiling(graphics.MeasureString(text, font).Width); }
+            catch { return text == null ? 0 : text.Length * 8; }
         }
 
         private static double NiceScaleMeters(double maxMeters)
@@ -3585,9 +3855,18 @@ namespace MeshPDACE
             chatPrivateTab.ForeColor = tab == 1 ? Color.White : uiMuted;
             chatAdminTab.ForeColor = tab == 2 ? Color.White : uiMuted;
 
-            if (tab == 0) chatTarget.Text = "Channel: " + chatMainTab.Text;
-            else if (tab == 1) chatTarget.Text = directChatNode == 0 ? "Private: select node in NODE" : "Private: " + GetPrivateRoomName(directChatNode);
-            else chatTarget.Text = "Channel: " + chatAdminTab.Text;
+            if (tab == 1)
+            {
+                chatTarget.Visible = true;
+                chatTarget.Height = 24;
+                chatTarget.Text = directChatNode == 0 ? "Private: select node in NODE" : "Private: " + GetPrivateRoomName(directChatNode);
+            }
+            else
+            {
+                chatTarget.Text = "";
+                chatTarget.Height = 0;
+                chatTarget.Visible = false;
+            }
             UpdatePrivateTabText();
             UpdateChatChannelInfo();
             chatCanvas.Invalidate();
@@ -4651,6 +4930,7 @@ namespace MeshPDACE
             string selected = ShowFolderPicker("MAP FOLDER", mapPath.Text, true);
             if (selected.Length == 0) return;
             mapPath.Text = FindBestTileRoot(NormalizeTileRoot(selected));
+            ResetMapTileCheck();
             RefreshMapDatasetList();
             MessageBox.Show("Map source set:\r\n" + mapPath.Text + "\r\n" + TestMapFolderText(mapPath.Text), "MeshPDA-CE");
             mapPanel.Invalidate();
@@ -4661,6 +4941,7 @@ namespace MeshPDACE
             string folder = Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().GetName().CodeBase), "maps");
             if (StartsWithIgnoreCase(folder, "file:\\")) folder = folder.Substring(6);
             mapPath.Text = FindBestTileRoot(folder);
+            ResetMapTileCheck();
             RefreshMapDatasetList();
             MessageBox.Show("Map source set: " + mapPath.Text + "\r\n" + TestMapFolderText(mapPath.Text), "MeshPDA-CE");
             mapPanel.Invalidate();
@@ -4704,7 +4985,27 @@ namespace MeshPDACE
             MapDatasetItem item = mapDatasetBox.SelectedItem as MapDatasetItem;
             if (item == null || item.Path == null || item.Path.Length == 0) return;
             mapPath.Text = item.Path;
+            ResetMapTileCheck();
             mapPanel.Invalidate();
+        }
+
+        private string GetDefaultMapRoot()
+        {
+            string exeMaps = Path.Combine(GetAppFolder(), "maps");
+            string bestExe = FindBestTileRoot(exeMaps);
+            if (FindAnyTile(bestExe).Length > 0) return bestExe;
+
+            string storage = "\\Storage Card\\MeshPDA-CE\\maps";
+            string bestStorage = FindBestTileRoot(storage);
+            if (FindAnyTile(bestStorage).Length > 0) return bestStorage;
+
+            return storage;
+        }
+
+        private void ResetMapTileCheck()
+        {
+            lastMapTileCheckPath = "";
+            lastMapTileCheckResult = false;
         }
 
         private void RefreshMapDatasetList()
@@ -5826,12 +6127,12 @@ namespace MeshPDACE
         {
             if (index < 0 || index >= nodes.Items.Count) return;
             int top = HitTestNodeCardTop(index);
-            int height = 84;
+            int height = NodeCardHeight;
             NodeRecord record = nodes.Items[index].Tag as NodeRecord;
-            if (record == expandedNodeRecord) height += 150;
-            int viewTop = nodeListScrollOffset + 28;
+            if (record == expandedNodeRecord) height += NodeExpandedHeight;
+            int viewTop = nodeListScrollOffset + NodeListTop;
             int viewBottom = nodeListScrollOffset + nodesCanvas.Height - 4;
-            if (top < viewTop) nodeListScrollOffset = top - 28;
+            if (top < viewTop) nodeListScrollOffset = top - NodeListTop;
             else if (top + height > viewBottom) nodeListScrollOffset = top + height - nodesCanvas.Height + 12;
             int max = GetNodeMaxScroll();
             if (nodeListScrollOffset < 0) nodeListScrollOffset = 0;
