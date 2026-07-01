@@ -52,6 +52,15 @@
     <Content Include="Assets\MeshPDACE_icon_simple_48.png" />
     <Content Include="Assets\MeshPDACE_icon_simple_64.png" />
     <Content Include="Assets\MeshPDACE_icon_simple_mesh.svg" />
+    <Content Include="Assets\MeshPDACE_choice_guide_170.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets\MeshPDACE_choice_guide_220.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets\MeshPDACE_choice_guide_360.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="Assets\MeshPDACE_version.rc" />
     <None Include="Assets\MeshPDACE_version.res" />
   </ItemGroup>

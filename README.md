@@ -30,6 +30,28 @@ Current target:
 - Offline raster map tiles from SD card.
 - Chat, node list, telemetry, map view, device/status/settings screens.
 
+## Protocol chooser
+
+Ver. 03 preview builds can show a startup chooser:
+
+- `Meshtastic` - current live/working path.
+- `MeshCore` - UI preview / placeholder path for the future adapter.
+
+MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers, but live MeshCore transport is intentionally disabled until the adapter and bridge protocol are implemented. `Ver. 03-A01` is therefore the first MeshCore-capable UI line, not a finished MeshCore backend.
+
+The startup chooser can use a small AI-generated original "mesh guide" artwork. The visible hands/pills are used as lightweight hit zones for protocol selection so the screen stays simple and touch-friendly on old PDA hardware.
+
+## Map marker legend
+
+The MAP screen uses a compact legend:
+
+- green - normal node/contact,
+- blue - local device,
+- yellow - repeater/router placeholder or weak signal,
+- purple - room server placeholder,
+- gray - old/uncertain contact,
+- red/orange - bad signal or stale position.
+
 ## Build and compatibility target
 
 MeshPDA-CE is now developed and built against the **Windows Mobile 6 Professional SDK** with **.NET Compact Framework 3.5**.

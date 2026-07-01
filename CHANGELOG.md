@@ -1,5 +1,39 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A01 - MeshCorePreview
+
+Date: 2026-07-01
+
+- Opened the Ver. 03 development line for MeshCore-capable UI work.
+- Added startup protocol chooser with two lightweight buttons: Meshtastic and MeshCore.
+- Added AI-generated startup guide artwork and made the two hands/pills act as protocol selection hit zones.
+- Made the startup chooser cover the full app including the bottom navigation bar until a protocol is selected.
+- Removed debug-style colored hit boxes/text from the image chooser; labels are provided by the artwork itself.
+- Fixed the top status bar layout so battery/PDA/time remain visible in narrower PC/VGA test windows.
+- Fixed NODE card metric overlap by drawing RSSI/SNR/BAT in bounded slots on narrower layouts.
+- Meshtastic remains the live/working protocol path.
+- MeshCore is selectable as a UI preview/placeholder, but live connection is blocked until the MeshCore adapter exists.
+- Added protocol-aware CHAT labels: Meshtastic uses channel/admin naming, MeshCore prepares channel/contacts/rooms wording.
+- Added MAP `LEG` button with a compact marker legend.
+- Updated MAP marker colors: green normal node/contact, blue local device, yellow weak/repeater/router placeholder, purple room server placeholder, gray old/uncertain, red bad signal/stale position.
+- Improved CHAT input layout: compact LCD keeps the small row, while VGA/hx4700 layouts use a taller multiline input with a matching-height Send button.
+
+## MeshPDA-CE Ver. 02-B31 - ProtocolChooser
+
+Date: 2026-07-01
+
+- Superseded by `Ver. 03-A01 - MeshCorePreview` because MeshCore support starts a new major development line.
+- Kept only as a local transitional preview/package name if needed for comparison.
+
+## MeshPDA-CE Ver. 02-B30 - VGA layout fix
+
+Date: 2026-06-30
+
+- Fixed CHAT tabs so `LongFast` stays on one line on wider/VGA layouts.
+- Made CHAT input resize with the LCD/window width and kept `Send` anchored on the right.
+- Centered and widened SET section rows on VGA/PC layout checks instead of keeping the QVGA column pinned to the left.
+- Kept the QVGA-friendly compact layout for narrow PDA screens.
+
 ## MeshPDA-CE Ver. 02-B29 - LightCardUI
 
 Date: 2026-06-30
@@ -16,7 +50,7 @@ Date: 2026-06-30
 - Adjusted NODE card text/metric positioning to reduce overlap in VGA/QVGA layouts.
 - Fixed Matrix easter egg typo.
 - Switched project build baseline to Windows Mobile 6 Professional SDK while keeping WM5+ compatibility as the runtime goal.
-- Kept this as a local preview change; not published until visual approval.
+- Published as the first LightCardUI preview build for visual testing.
 
 ## MeshPDA-CE Ver. 02-B28 - BridgeInfo
 

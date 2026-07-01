@@ -7,7 +7,13 @@ Each current ZIP can include the portable `.exe`; selected stable builds can als
 
 Current package:
 
-- `MeshPDA-CE-Ver-02-B29-LightCardUI-Portable.zip` - preview/test build, portable `.exe` only.
+- `MeshPDA-CE-Ver-03-A01-MeshCorePreview-ChatInputFix-Portable.zip` - latest preview/test build, portable `.exe` only.
+- `MeshPDA-CE-Ver-03-A01-MeshCorePreview-NodeMetricFix-Portable.zip` - preview/test build, portable `.exe` only.
+- `MeshPDA-CE-Ver-03-A01-MeshCorePreview-NoOverlay-Portable.zip` - preview/test build, portable `.exe` only.
+- `MeshPDA-CE-Ver-03-A01-MeshCorePreview-TopBarFix-Portable.zip` - preview/test build, portable `.exe` only.
+- `MeshPDA-CE-Ver-02-B31-ProtocolChooser-Portable.zip` - preview/test build, portable `.exe` only.
+- `MeshPDA-CE-Ver-02-B30-VgaLayoutFix-Portable.zip` - preview/test build, portable `.exe` only.
+- `MeshPDA-CE-Ver-02-B29-LightCardUI-Portable.zip`
 - `MeshPDA-CE-Ver-02-B28-Portable.zip`
 - `MeshPDA-CE-Ver-02-B27-Portable.zip`
 - `MeshPDA-CE-Ver-02-B26-Portable.zip`

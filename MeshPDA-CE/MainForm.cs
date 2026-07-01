@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 02-B29";
-        private const string AppChangeTitle = "LightCardUI preview";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A01";
+        private const string AppChangeTitle = "MeshCore preview";
         private const string AppBuildDate = "2026-06-30";
         private const string AppLicense = "Open source";
         private readonly RadioClient radio = new RadioClient();
@@ -26,6 +26,7 @@ namespace MeshPDACE
         private readonly Panel mapPanel = new Panel();
         private readonly Panel settingsPanel = new Panel();
         private readonly Panel overviewPanel = new Panel();
+        private readonly Panel protocolChooserPanel = new Panel();
         private readonly Panel easterEggPanel = new Panel();
         private readonly Panel overviewStatusDot = new Panel();
         private readonly Label overviewStatus = new Label();
@@ -129,8 +130,12 @@ namespace MeshPDACE
         private readonly Button chatRoomClose = new Button();
         private readonly Label chatChannelInfo = new Label();
         private readonly Panel chatCanvas = new Panel();
+        private readonly Panel chatInputPanel = new Panel();
         private readonly TextBox chatInput = new TextBox();
+        private readonly Button chatSendButton = new Button();
         private readonly Label chatTarget = new Label();
+        private readonly Button protocolMeshtasticButton = new Button();
+        private readonly Button protocolMeshCoreButton = new Button();
         private readonly Panel softKeyboardPanel = new Panel();
         private TextBox activeTextBox;
         private bool softKeyboardCaps;
@@ -163,12 +168,23 @@ namespace MeshPDACE
         private string expandedSettingsSection = "INFO";
         private readonly ArrayList settingsSectionLabels = new ArrayList();
         private readonly Hashtable settingsOriginalTop = new Hashtable();
+        private readonly Hashtable settingsOriginalLeft = new Hashtable();
+        private readonly Hashtable settingsOriginalWidth = new Hashtable();
         private bool shuttingDown;
         private bool demoMode;
         private bool updatingMapDatasets;
         private bool reconnectNoticeDismissed;
         private bool expectingRadioRestart;
         private bool screenFullScreenApplied;
+        private int activeProtocol;
+        private bool mapLegendVisible;
+        private Image protocolGuideImage;
+        private string protocolGuideImagePath = "";
+        private Rectangle protocolGuideDrawRect = Rectangle.Empty;
+        private Rectangle protocolMeshCoreHitRect = Rectangle.Empty;
+        private Rectangle protocolMeshtasticHitRect = Rectangle.Empty;
+        private const int ProtocolMeshtastic = 0;
+        private const int ProtocolMeshCore = 1;
         private string lastMapTileCheckPath = "";
         private bool lastMapTileCheckResult;
         private int versionTapCount;
@@ -387,11 +403,207 @@ namespace MeshPDACE
             BuildSettingsPanel();
             BuildMapPanel();
             BuildChatPanel();
+            BuildProtocolChooserPanel();
             ApplyTheme();
             RegisterTextBoxes(Controls);
             activeTextBox = chatInput;
-            ShowPanel(connectPanel);
             ApplyDefaultChatTab();
+            ShowProtocolChooser();
+        }
+
+        private void BuildProtocolChooserPanel()
+        {
+            protocolChooserPanel.Left = 0;
+            protocolChooserPanel.Top = 0;
+            protocolChooserPanel.Width = ClientSize.Width;
+            protocolChooserPanel.Height = ClientSize.Height;
+            protocolChooserPanel.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom;
+            protocolChooserPanel.BackColor = uiBg;
+            protocolChooserPanel.Paint += new PaintEventHandler(ProtocolChooserPaint);
+            protocolChooserPanel.Resize += new EventHandler(ProtocolChooserResize);
+            protocolChooserPanel.MouseDown += new MouseEventHandler(ProtocolChooserMouseDown);
+
+            protocolMeshtasticButton.Text = "Meshtastic";
+            protocolMeshtasticButton.Click += new EventHandler(ProtocolMeshtasticClick);
+            TrySetFont(protocolMeshtasticButton, uiFontBold);
+            protocolMeshtasticButton.Visible = false;
+            protocolChooserPanel.Controls.Add(protocolMeshtasticButton);
+
+            protocolMeshCoreButton.Text = "MeshCore";
+            protocolMeshCoreButton.Click += new EventHandler(ProtocolMeshCoreClick);
+            TrySetFont(protocolMeshCoreButton, uiFontBold);
+            protocolMeshCoreButton.Visible = false;
+            protocolChooserPanel.Controls.Add(protocolMeshCoreButton);
+
+            protocolChooserPanel.Visible = false;
+            Controls.Add(protocolChooserPanel);
+            protocolChooserPanel.BringToFront();
+            LayoutProtocolChooser();
+        }
+
+        private void ProtocolChooserResize(object sender, EventArgs e)
+        {
+            LayoutProtocolChooser();
+            protocolChooserPanel.Invalidate();
+        }
+
+        private void LayoutProtocolChooser()
+        {
+            int w = protocolChooserPanel.Width;
+            int h = protocolChooserPanel.Height;
+            if (w <= 0 || h <= 0) return;
+            int gap = 10;
+            int buttonW = Math.Max(82, Math.Min(150, (w - gap * 3) / 2));
+            int buttonH = w <= 260 ? 34 : 42;
+            int startX = Math.Max(6, (w - buttonW * 2 - gap) / 2);
+            int y = Math.Max(118, h / 2 + 28);
+            if (y + buttonH > h - 8) y = Math.Max(8, h - buttonH - 8);
+            protocolMeshtasticButton.Left = startX;
+            protocolMeshtasticButton.Top = y;
+            protocolMeshtasticButton.Width = buttonW;
+            protocolMeshtasticButton.Height = buttonH;
+            protocolMeshCoreButton.Left = startX + buttonW + gap;
+            protocolMeshCoreButton.Top = y;
+            protocolMeshCoreButton.Width = buttonW;
+            protocolMeshCoreButton.Height = buttonH;
+        }
+
+        private void ProtocolChooserMouseDown(object sender, MouseEventArgs e)
+        {
+            if (!protocolMeshCoreHitRect.IsEmpty && protocolMeshCoreHitRect.Contains(e.X, e.Y))
+            {
+                SelectProtocol(ProtocolMeshCore);
+                return;
+            }
+            if (!protocolMeshtasticHitRect.IsEmpty && protocolMeshtasticHitRect.Contains(e.X, e.Y))
+            {
+                SelectProtocol(ProtocolMeshtastic);
+                return;
+            }
+        }
+
+        private void ProtocolChooserPaint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Rectangle rect = protocolChooserPanel.ClientRectangle;
+            g.Clear(uiBg);
+
+            Image guide = LoadProtocolGuideImage(rect.Width);
+            if (guide != null)
+            {
+                Rectangle target = CalculateProtocolGuideRect(rect, guide);
+                protocolGuideDrawRect = target;
+                g.DrawImage(guide, target.Left, target.Top);
+                UpdateProtocolHitRects(target);
+                return;
+            }
+
+            DrawProtocolChooserFallback(g, rect);
+        }
+
+        private Image LoadProtocolGuideImage(int screenWidth)
+        {
+            string appFolder = GetAppFolder();
+            string fileName = screenWidth >= 330 ? "MeshPDACE_choice_guide_360.png" : (screenWidth >= 285 ? "MeshPDACE_choice_guide_220.png" : "MeshPDACE_choice_guide_170.png");
+            string path = Path.Combine(appFolder, fileName);
+            if (!File.Exists(path)) path = Path.Combine(Path.Combine(appFolder, "Assets"), fileName);
+            if (!File.Exists(path)) return null;
+            try
+            {
+                if (protocolGuideImage != null && string.Compare(protocolGuideImagePath, path, true) == 0) return protocolGuideImage;
+                if (protocolGuideImage != null)
+                {
+                    protocolGuideImage.Dispose();
+                    protocolGuideImage = null;
+                }
+                protocolGuideImage = new Bitmap(path);
+                protocolGuideImagePath = path;
+                return protocolGuideImage;
+            }
+            catch
+            {
+                protocolGuideImage = null;
+                protocolGuideImagePath = "";
+                return null;
+            }
+        }
+
+        private Rectangle CalculateProtocolGuideRect(Rectangle rect, Image image)
+        {
+            int w = image.Width;
+            int h = image.Height;
+            int x = rect.Left + (rect.Width - w) / 2;
+            int y = rect.Top + (rect.Height - h) / 2;
+            if (y < rect.Top + 2) y = rect.Top + 2;
+            return new Rectangle(x, y, w, h);
+        }
+
+        private void UpdateProtocolHitRects(Rectangle target)
+        {
+            protocolMeshCoreHitRect = RelativeRect(target, 0.06, 0.60, 0.34, 0.24);
+            protocolMeshtasticHitRect = RelativeRect(target, 0.63, 0.60, 0.34, 0.24);
+        }
+
+        private static Rectangle RelativeRect(Rectangle target, double x, double y, double w, double h)
+        {
+            return new Rectangle(
+                target.Left + (int)Math.Round(target.Width * x),
+                target.Top + (int)Math.Round(target.Height * y),
+                Math.Max(8, (int)Math.Round(target.Width * w)),
+                Math.Max(8, (int)Math.Round(target.Height * h)));
+        }
+
+        private void DrawProtocolHitFrame(Graphics g, Rectangle rect, Color color, string text)
+        {
+            if (rect.IsEmpty) return;
+            Pen pen = new Pen(color);
+            g.DrawRectangle(pen, rect);
+            string label = text;
+            if (protocolChooserPanel.Width < 260 && label.Length > 8) label = label.Substring(0, 8);
+            int labelWidth = MeasureTextWidth(g, label, uiFontBold);
+            int labelX = rect.Left + Math.Max(2, (rect.Width - labelWidth) / 2);
+            int labelY = rect.Top + Math.Max(2, rect.Height - 18);
+            g.DrawString(label, uiFontBold, new SolidBrush(Color.Black), labelX + 1, labelY + 1);
+            g.DrawString(label, uiFontBold, new SolidBrush(color), labelX, labelY);
+        }
+
+        private void DrawProtocolChooserFallback(Graphics g, Rectangle rect)
+        {
+            int w = rect.Width;
+            Brush textBrush = new SolidBrush(uiText);
+            Brush mutedBrush = new SolidBrush(uiMuted);
+            Brush greenBrush = new SolidBrush(uiGreen);
+            Brush purpleBrush = new SolidBrush(Color.FromArgb(160, 90, 220));
+            string title = "Choose your mesh";
+            int titleWidth = MeasureTextWidth(g, title, uiLargeFont);
+            g.DrawString(title, uiLargeFont, textBrush, Math.Max(4, (w - titleWidth) / 2), 18);
+            string hint = "Select protocol for this session";
+            int hintWidth = MeasureTextWidth(g, hint, uiFontBold);
+            g.DrawString(hint, uiFontBold, mutedBrush, Math.Max(4, (w - hintWidth) / 2), 44);
+
+            int iconY = 76;
+            int leftCenter = protocolMeshtasticButton.Left + protocolMeshtasticButton.Width / 2;
+            int rightCenter = protocolMeshCoreButton.Left + protocolMeshCoreButton.Width / 2;
+            DrawProtocolIcon(g, leftCenter, iconY, greenBrush, "MT");
+            DrawProtocolIcon(g, rightCenter, iconY, purpleBrush, "MC");
+
+            protocolMeshtasticHitRect = new Rectangle(protocolMeshtasticButton.Left, protocolMeshtasticButton.Top, protocolMeshtasticButton.Width, protocolMeshtasticButton.Height);
+            protocolMeshCoreHitRect = new Rectangle(protocolMeshCoreButton.Left, protocolMeshCoreButton.Top, protocolMeshCoreButton.Width, protocolMeshCoreButton.Height);
+            DrawProtocolHitFrame(g, protocolMeshtasticHitRect, uiGreen, "MESHTASTIC");
+            DrawProtocolHitFrame(g, protocolMeshCoreHitRect, Color.FromArgb(160, 90, 220), "MESHCORE");
+        }
+
+        private void DrawProtocolIcon(Graphics g, int centerX, int y, Brush brush, string text)
+        {
+            Pen pen = new Pen(uiBorder);
+            g.FillEllipse(brush, centerX - 18, y, 36, 36);
+            g.DrawEllipse(pen, centerX - 18, y, 36, 36);
+            g.DrawLine(new Pen(uiMuted), centerX - 35, y + 18, centerX - 18, y + 18);
+            g.DrawLine(new Pen(uiMuted), centerX + 18, y + 18, centerX + 35, y + 18);
+            g.FillEllipse(new SolidBrush(uiPanel), centerX - 44, y + 13, 10, 10);
+            g.FillEllipse(new SolidBrush(uiPanel), centerX + 34, y + 13, 10, 10);
+            int textWidth = MeasureTextWidth(g, text, uiFontBold);
+            g.DrawString(text, uiFontBold, new SolidBrush(Color.White), centerX - textWidth / 2, y + 10);
         }
 
         private void MenuResize(object sender, EventArgs e)
@@ -483,26 +695,53 @@ namespace MeshPDACE
         private void LayoutOverviewPanel()
         {
             int w = overviewPanel.Width;
-            if (w <= 260)
+            if (w <= 360)
             {
                 overviewStatusDot.Left = 7; overviewStatusDot.Top = 9; overviewStatusDot.Width = 16; overviewStatusDot.Height = 16;
                 overviewStatus.Left = 26; overviewStatus.Top = 10; overviewStatus.Width = 34; overviewStatus.Height = 18;
-                overviewNodes.Left = 62; overviewNodes.Top = 10; overviewNodes.Width = 34; overviewNodes.Height = 18;
-                overviewBattery.Left = 98; overviewBattery.Top = 10; overviewBattery.Width = 58; overviewBattery.Height = 18;
+                overviewNodes.Left = 62; overviewNodes.Top = 10; overviewNodes.Width = 38; overviewNodes.Height = 18;
                 overviewBatteryIcon.Visible = false;
-                overviewPdaBattery.Left = 158; overviewPdaBattery.Top = 10; overviewPdaBattery.Width = 48; overviewPdaBattery.Height = 18;
-                overviewClock.Left = Math.Max(206, w - 34); overviewClock.Top = 10; overviewClock.Width = 34; overviewClock.Height = 18;
+                int clockWidth = 42;
+                int clockLeft = Math.Max(198, w - clockWidth - 4);
+                if (clockLeft + clockWidth > w) clockLeft = Math.Max(0, w - clockWidth - 4);
+                int pdaWidth = w < 250 ? 0 : 52;
+                int pdaLeft = pdaWidth == 0 ? clockLeft : clockLeft - pdaWidth - 4;
+                int batteryLeft = 104;
+                int batteryWidth = Math.Max(36, (pdaWidth == 0 ? clockLeft : pdaLeft) - batteryLeft - 4);
+                overviewBattery.Left = batteryLeft; overviewBattery.Top = 10; overviewBattery.Width = batteryWidth; overviewBattery.Height = 18;
+                overviewPdaBattery.Visible = pdaWidth > 0;
+                overviewPdaBattery.Left = pdaLeft; overviewPdaBattery.Top = 10; overviewPdaBattery.Width = pdaWidth; overviewPdaBattery.Height = 18;
+                overviewClock.Left = clockLeft; overviewClock.Top = 10; overviewClock.Width = clockWidth; overviewClock.Height = 18;
             }
             else
             {
+                overviewPdaBattery.Visible = true;
                 overviewBatteryIcon.Visible = true;
                 overviewStatusDot.Left = 14; overviewStatusDot.Top = 7; overviewStatusDot.Width = 22; overviewStatusDot.Height = 22;
                 overviewStatus.Left = 44; overviewStatus.Top = 8; overviewStatus.Width = 48; overviewStatus.Height = 22;
                 overviewNodes.Left = 110; overviewNodes.Top = 8; overviewNodes.Width = 54; overviewNodes.Height = 22;
-                overviewBattery.Left = 184; overviewBattery.Top = 8; overviewBattery.Width = 82; overviewBattery.Height = 22;
-                overviewPdaBattery.Left = 292; overviewPdaBattery.Top = 8; overviewPdaBattery.Width = 84; overviewPdaBattery.Height = 22;
-                overviewBatteryIcon.Left = Math.Max(380, w - 120); overviewBatteryIcon.Top = 7; overviewBatteryIcon.Width = 38; overviewBatteryIcon.Height = 22;
-                overviewClock.Left = Math.Max(420, w - 60); overviewClock.Top = 8; overviewClock.Width = 58; overviewClock.Height = 22;
+                int clockWidth = 58;
+                int clockLeft = Math.Max(0, w - clockWidth - 8);
+                int iconWidth = 38;
+                int iconLeft = clockLeft - iconWidth - 6;
+                int pdaWidth = 84;
+                int pdaLeft = iconLeft - pdaWidth - 8;
+                int batteryWidth = 82;
+                int batteryLeft = pdaLeft - batteryWidth - 10;
+                if (batteryLeft < 174)
+                {
+                    overviewBatteryIcon.Visible = false;
+                    clockWidth = 52;
+                    clockLeft = Math.Max(0, w - clockWidth - 6);
+                    pdaWidth = 70;
+                    pdaLeft = clockLeft - pdaWidth - 6;
+                    batteryLeft = 174;
+                    batteryWidth = Math.Max(56, pdaLeft - batteryLeft - 6);
+                }
+                overviewBattery.Left = batteryLeft; overviewBattery.Top = 8; overviewBattery.Width = batteryWidth; overviewBattery.Height = 22;
+                overviewPdaBattery.Left = pdaLeft; overviewPdaBattery.Top = 8; overviewPdaBattery.Width = pdaWidth; overviewPdaBattery.Height = 22;
+                overviewBatteryIcon.Left = iconLeft; overviewBatteryIcon.Top = 7; overviewBatteryIcon.Width = iconWidth; overviewBatteryIcon.Height = 22;
+                overviewClock.Left = clockLeft; overviewClock.Top = 8; overviewClock.Width = clockWidth; overviewClock.Height = 22;
             }
             overviewPanel.Invalidate();
         }
@@ -1034,6 +1273,11 @@ namespace MeshPDACE
             locate.Left = 80; locate.Top = 4; locate.Width = 48; locate.Height = 30; locate.Text = "LOC";
             locate.Click += new EventHandler(MapLocateClick);
             mapPanel.Controls.Add(locate);
+
+            Button legend = new Button();
+            legend.Left = 132; legend.Top = 4; legend.Width = 42; legend.Height = 30; legend.Text = "LEG";
+            legend.Click += new EventHandler(MapLegendClick);
+            mapPanel.Controls.Add(legend);
         }
 
         private void AddNodeColumn(string text, int width)
@@ -1168,7 +1412,6 @@ namespace MeshPDACE
             bool compact = width < 330;
             int nameMax = compact ? 10 : 18;
             int heardX = compact ? x + Math.Max(108, width - 165) : x + Math.Max(190, width - 230);
-            int metricsX = compact ? x + Math.Max(84, width - 150) : x + Math.Max(250, width - 220);
             g.DrawString(Shorten(node.DisplayName, nameMax), uiLargeFont, new SolidBrush(uiText), x + 30, y + 7);
             g.DrawString(Shorten(node.NumberText, 10), uiFont, new SolidBrush(uiMuted), x + 31, y + 33);
             string heard = node.LastHeardText.Length > 0 ? node.LastHeardText + " ago" : "-";
@@ -1176,9 +1419,13 @@ namespace MeshPDACE
 
             string rssi = record.HasBestRssi ? record.BestRssi.ToString() + " dBm" : "-";
             int metricY = y + 36;
-            DrawNodeMetricCompact(g, metricsX, metricY, "RSSI", rssi, record.HasBestRssi ? SignalColor(record.BestRssi) : uiMuted);
-            DrawNodeMetricCompact(g, metricsX + (compact ? 54 : 74), metricY, "SNR", node.SignalText, node.HasSnr ? SnrColor(node.Snr) : uiMuted);
-            DrawNodeMetricCompact(g, metricsX + (compact ? 104 : 148), metricY, "BAT", GetBatteryText(node), BatteryColor(node));
+            int metricsLeft = compact ? x + Math.Max(84, width - 210) : x + Math.Max(250, width - 260);
+            int metricsRight = x + width - 28;
+            int metricsWidth = Math.Max(120, metricsRight - metricsLeft);
+            int slot = Math.Max(38, metricsWidth / 3);
+            DrawNodeMetricCompact(g, metricsLeft, metricY, slot, "RSSI", rssi, record.HasBestRssi ? SignalColor(record.BestRssi) : uiMuted);
+            DrawNodeMetricCompact(g, metricsLeft + slot, metricY, slot, "SNR", node.SignalText, node.HasSnr ? SnrColor(node.Snr) : uiMuted);
+            DrawNodeMetricCompact(g, metricsLeft + slot * 2, metricY, metricsWidth - slot * 2, "BAT", GetBatteryText(node), BatteryColor(node));
             DrawChevron(g, x + width - 22, y + 18, expanded, expanded ? uiBlue : uiText);
         }
 
@@ -1245,11 +1492,23 @@ namespace MeshPDACE
             g.DrawString(text, uiFontBold, new SolidBrush(uiText), x + 8, y + 7);
         }
 
-        private void DrawNodeMetricCompact(Graphics g, int x, int y, string label, string value, Color color)
+        private void DrawNodeMetricCompact(Graphics g, int x, int y, int width, string label, string value, Color color)
         {
             g.DrawLine(new Pen(uiBorder), x - 5, y - 3, x - 5, y + 17);
+            int labelWidth = MeasureTextWidth(g, label + " ", uiFont);
+            int valueMaxChars = width < 48 ? 4 : (width < 62 ? 6 : 8);
+            string shortValue = Shorten(value, valueMaxChars);
+            if (width < 50)
+            {
+                g.DrawString(label.Substring(0, 1), uiFont, new SolidBrush(uiText), x, y);
+                g.DrawString(shortValue, uiFontBold, new SolidBrush(color), x + 10, y);
+                return;
+            }
             g.DrawString(label + " ", uiFont, new SolidBrush(uiText), x, y);
-            g.DrawString(Shorten(value, 9), uiFontBold, new SolidBrush(color), x + 30, y);
+            int valueX = x + labelWidth;
+            if (valueX + MeasureTextWidth(g, shortValue, uiFontBold) > x + width)
+                shortValue = Shorten(value, Math.Max(3, valueMaxChars - 2));
+            g.DrawString(shortValue, uiFontBold, new SolidBrush(color), valueX, y);
         }
 
         private void DrawChevron(Graphics g, int x, int y, bool up, Color color)
@@ -1452,6 +1711,7 @@ namespace MeshPDACE
 
             chatTabsPanel.Dock = DockStyle.Top;
             chatTabsPanel.Height = 30;
+            chatTabsPanel.Resize += new EventHandler(ChatTabsPanelResize);
             chatPanel.Controls.Add(chatTabsPanel);
 
             chatMainTab.Left = 0; chatMainTab.Top = 0; chatMainTab.Width = 60; chatMainTab.Height = 28;
@@ -1484,18 +1744,18 @@ namespace MeshPDACE
             chatRoomClose.Click += new EventHandler(ChatRoomCloseClick);
             chatTabsPanel.Controls.Add(chatRoomClose);
 
-            Panel inputPanel = new Panel();
-            inputPanel.Dock = DockStyle.Bottom;
-            inputPanel.Height = 40;
-            chatPanel.Controls.Add(inputPanel);
+            chatInputPanel.Dock = DockStyle.Bottom;
+            chatInputPanel.Height = 40;
+            chatInputPanel.Resize += new EventHandler(ChatInputPanelResize);
+            chatPanel.Controls.Add(chatInputPanel);
 
             chatInput.Left = 4; chatInput.Top = 6; chatInput.Width = 164;
-            inputPanel.Controls.Add(chatInput);
+            chatInput.Multiline = true;
+            chatInputPanel.Controls.Add(chatInput);
 
-            Button send = new Button();
-            send.Left = 174; send.Top = 6; send.Width = 62; send.Height = 28; send.Text = "Send";
-            send.Click += new EventHandler(ChatSendClick);
-            inputPanel.Controls.Add(send);
+            chatSendButton.Left = 174; chatSendButton.Top = 6; chatSendButton.Width = 62; chatSendButton.Height = 28; chatSendButton.Text = "Send";
+            chatSendButton.Click += new EventHandler(ChatSendClick);
+            chatInputPanel.Controls.Add(chatSendButton);
 
             channels.Items.Add("Main");
             channels.Items.Add("Ch2");
@@ -1510,12 +1770,73 @@ namespace MeshPDACE
             chatTabsPanel.BringToFront();
             chatChannelInfo.BringToFront();
             chatTarget.BringToFront();
+            LayoutChatTabs();
+            LayoutChatInput();
+        }
+
+        private void ChatTabsPanelResize(object sender, EventArgs e)
+        {
+            LayoutChatTabs();
+        }
+
+        private void ChatInputPanelResize(object sender, EventArgs e)
+        {
+            LayoutChatInput();
+        }
+
+        private void LayoutChatTabs()
+        {
+            int w = chatTabsPanel.Width;
+            if (w <= 0) return;
+            int x = 2;
+            int closeW = 22;
+            int arrowW = 22;
+            int adminW = 48;
+            int privateW = Math.Max(68, Math.Min(108, w / 4));
+            int longW = Math.Max(74, Math.Min(112, w - privateW - adminW - arrowW * 2 - closeW - 6));
+            if (w < 260)
+            {
+                arrowW = 20;
+                adminW = 48;
+                int room = Math.Max(116, w - 2 - adminW - arrowW * 2 - closeW);
+                privateW = Math.Max(58, room / 2);
+                longW = Math.Max(58, room - privateW);
+            }
+
+            chatMainTab.Left = x; chatMainTab.Top = 1; chatMainTab.Width = longW; chatMainTab.Height = 27; x += longW;
+            chatPrivateTab.Left = x; chatPrivateTab.Top = 1; chatPrivateTab.Width = privateW; chatPrivateTab.Height = 27; x += privateW;
+            chatAdminTab.Left = x; chatAdminTab.Top = 1; chatAdminTab.Width = adminW; chatAdminTab.Height = 27; x += adminW;
+            chatRoomPrev.Left = x; chatRoomPrev.Top = 1; chatRoomPrev.Width = arrowW; chatRoomPrev.Height = 27; x += arrowW;
+            chatRoomNext.Left = x; chatRoomNext.Top = 1; chatRoomNext.Width = arrowW; chatRoomNext.Height = 27; x += arrowW;
+            chatRoomClose.Left = x; chatRoomClose.Top = 1; chatRoomClose.Width = closeW; chatRoomClose.Height = 27;
+        }
+
+        private void LayoutChatInput()
+        {
+            int w = chatInputPanel.Width;
+            if (w <= 0) return;
+            int margin = 4;
+            bool tallInput = w >= 420;
+            int panelH = tallInput ? 84 : 40;
+            int inputH = tallInput ? 72 : 28;
+            int top = 6;
+            int sendW = tallInput ? 58 : (w <= 260 ? 62 : 72);
+            if (chatInputPanel.Height != panelH) chatInputPanel.Height = panelH;
+            chatSendButton.Left = Math.Max(margin, w - sendW - margin);
+            chatSendButton.Top = top;
+            chatSendButton.Width = sendW;
+            chatSendButton.Height = inputH;
+            chatInput.Left = margin;
+            chatInput.Top = top;
+            chatInput.Width = Math.Max(60, chatSendButton.Left - margin * 2);
+            chatInput.Height = inputH;
         }
 
         private void BuildSettingsPanel()
         {
             settingsPanel.AutoScroll = true;
             settingsPanel.Paint += new PaintEventHandler(ContentPanelPaint);
+            settingsPanel.Resize += new EventHandler(SettingsPanelResize);
             int y = 8;
 
             Button topExit = new Button();
@@ -2025,6 +2346,11 @@ namespace MeshPDACE
             RefreshSettingsLayout();
         }
 
+        private void SettingsPanelResize(object sender, EventArgs e)
+        {
+            RefreshSettingsLayout();
+        }
+
         private void BuildInfoSettingsSection(ref int y)
         {
             AddSection("INFO", ref y);
@@ -2085,8 +2411,14 @@ namespace MeshPDACE
         private void CaptureSettingsLayout()
         {
             settingsOriginalTop.Clear();
+            settingsOriginalLeft.Clear();
+            settingsOriginalWidth.Clear();
             foreach (Control control in settingsPanel.Controls)
+            {
                 settingsOriginalTop[control] = control.Top;
+                settingsOriginalLeft[control] = control.Left;
+                settingsOriginalWidth[control] = control.Width;
+            }
         }
 
         private void RefreshSettingsLayout()
@@ -2109,6 +2441,7 @@ namespace MeshPDACE
                 if (sectionTitle == "PINNED")
                 {
                     control.Visible = true;
+                    LayoutSettingsControl(control, true);
                     control.Top = y;
                     y += control.Height + 10;
                     lastRowTop = -1;
@@ -2123,6 +2456,7 @@ namespace MeshPDACE
                     currentSection = sectionTitle;
                     expanded = expandedSettingsSection == currentSection;
                     control.Visible = true;
+                    LayoutSettingsControl(control, true);
                     control.Top = y;
                     control.Text = (expanded ? "v  " : ">  ") + currentSection;
                     y += 30;
@@ -2146,9 +2480,48 @@ namespace MeshPDACE
                     lastRowTop = originalTop;
                 }
                 control.Top = rowY;
+                LayoutSettingsControl(control, false);
                 control.Visible = true;
                 if (control.Height > rowHeight) rowHeight = control.Height;
             }
+        }
+
+        private void LayoutSettingsControl(Control control, bool fullRow)
+        {
+            int baseLeft = GetOriginalLeft(control);
+            int baseWidth = GetOriginalWidth(control);
+            int contentLeft = GetSettingsContentLeft();
+            int contentWidth = GetSettingsContentWidth();
+
+            if (fullRow || baseWidth >= 200)
+            {
+                control.Left = contentLeft;
+                control.Width = contentWidth;
+                return;
+            }
+
+            control.Left = contentLeft + Math.Max(0, baseLeft - 8);
+            control.Width = baseWidth;
+            if (control.Left + control.Width > contentLeft + contentWidth)
+                control.Width = Math.Max(40, contentLeft + contentWidth - control.Left);
+        }
+
+        private int GetSettingsContentWidth()
+        {
+            int panelWidth = settingsPanel.ClientSize.Width;
+            if (panelWidth <= 0) panelWidth = settingsPanel.Width;
+            int contentWidth = panelWidth - 24;
+            if (contentWidth > 360) contentWidth = 360;
+            if (contentWidth < 210) contentWidth = Math.Max(120, panelWidth - 16);
+            return contentWidth;
+        }
+
+        private int GetSettingsContentLeft()
+        {
+            int panelWidth = settingsPanel.ClientSize.Width;
+            if (panelWidth <= 0) panelWidth = settingsPanel.Width;
+            int contentWidth = GetSettingsContentWidth();
+            return Math.Max(4, (panelWidth - contentWidth) / 2);
         }
 
         private ArrayList SortedSettingsControls()
@@ -2178,6 +2551,20 @@ namespace MeshPDACE
             object value = settingsOriginalTop[control];
             if (value is int) return (int)value;
             return control.Top;
+        }
+
+        private int GetOriginalLeft(Control control)
+        {
+            object value = settingsOriginalLeft[control];
+            if (value is int) return (int)value;
+            return control.Left;
+        }
+
+        private int GetOriginalWidth(Control control)
+        {
+            object value = settingsOriginalWidth[control];
+            if (value is int) return (int)value;
+            return control.Width;
         }
 
         private void RefreshInfoClick(object sender, EventArgs e)
@@ -3031,6 +3418,16 @@ namespace MeshPDACE
             bridgeTargetIp.Enabled = bridgeWifi || bridgeBt || bridgeBle;
             bridgeTargetPort.Enabled = bridgeWifi || bridgeBt || bridgeBle;
 
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                if (mode == 0) connectModeTitle.Text = "MeshCore direct link";
+                else if (mode == 1) connectModeTitle.Text = "MeshCore via BridgeAP";
+                else if (mode == 2) connectModeTitle.Text = "MeshCore via BT COM";
+                else connectModeTitle.Text = "MeshCore via BLE bridge";
+                connectModeDetails.Text = "MeshCore protocol mode is selected.\r\nBackend is planned for MeshPDA-Bridge/companion proxy.\r\nUI model: contacts, repeaters, room servers.";
+                return;
+            }
+
             if (mode == 0)
             {
                 connectModeTitle.Text = "Direct TCP -> Heltec";
@@ -3089,10 +3486,81 @@ namespace MeshPDACE
             MessageBox.Show("MeshPDA-Bridge target prepared:\r\n" + bridgeTargetIp.Text + ":" + bridgeTargetPort.Text + "\r\nFirmware command planned: PMB TARGET", "MeshPDA-CE");
         }
 
-        private void MenuClick(object sender, EventArgs e) { ShowPanel((Panel)((Button)sender).Tag); }
+        private void MenuClick(object sender, EventArgs e)
+        {
+            if (protocolChooserPanel.Visible) return;
+            ShowPanel((Panel)((Button)sender).Tag);
+        }
+
+        private void ProtocolMeshtasticClick(object sender, EventArgs e)
+        {
+            SelectProtocol(ProtocolMeshtastic);
+        }
+
+        private void ProtocolMeshCoreClick(object sender, EventArgs e)
+        {
+            SelectProtocol(ProtocolMeshCore);
+        }
+
+        private void ShowProtocolChooser()
+        {
+            protocolChooserPanel.Left = 0;
+            protocolChooserPanel.Top = 0;
+            protocolChooserPanel.Width = ClientSize.Width;
+            protocolChooserPanel.Height = ClientSize.Height;
+            protocolChooserPanel.Visible = true;
+            protocolChooserPanel.BringToFront();
+            LayoutProtocolChooser();
+            protocolChooserPanel.Invalidate();
+        }
+
+        private void SelectProtocol(int protocol)
+        {
+            activeProtocol = protocol;
+            UpdateProtocolUi();
+            ShowPanel(connectPanel);
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                status.Text = "MeshCore selected - adapter planned";
+                localNode.Text = "Local contact: unknown";
+            }
+            else
+            {
+                status.Text = "Meshtastic selected";
+                localNode.Text = localNodeInfo == null ? "Local node: unknown" : "Local node: " + localNodeInfo.NumberText;
+            }
+        }
+
+        private string ActiveProtocolName()
+        {
+            return activeProtocol == ProtocolMeshCore ? "MeshCore" : "Meshtastic";
+        }
+
+        private void UpdateProtocolUi()
+        {
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                chatMainTab.Text = "Channel";
+                chatAdminTab.Text = "Rooms";
+                chatChannelInfo.Text = "MeshCore - adapter planned";
+                connectModeTitle.Text = "MeshCore bridge / companion";
+                connectModeDetails.Text = "MeshCore support is prepared in UI.\r\nFirst backend target: MeshPDA-Bridge proxy.\r\nContacts, repeaters and room servers will share CHAT/MAP/NODE views.";
+            }
+            else
+            {
+                chatMainTab.Text = "LongFast";
+                chatAdminTab.Text = "Admin";
+                UpdateConnectModeUi();
+                UpdateChatChannelInfo();
+            }
+            LayoutChatTabs();
+            chatCanvas.Invalidate();
+            mapPanel.Invalidate();
+        }
 
         private void ShowPanel(Panel panel)
         {
+            protocolChooserPanel.Visible = false;
             foreach (Control control in content.Controls) control.Visible = control == panel;
             foreach (DictionaryEntry entry in menuButtonsByPanel)
             {
@@ -3122,6 +3590,12 @@ namespace MeshPDACE
         {
             if (CenterMapOnLocalNode()) mapPanel.Invalidate();
             else MessageBox.Show("Local node has no GPS position yet.", "MeshPDA-CE");
+        }
+
+        private void MapLegendClick(object sender, EventArgs e)
+        {
+            mapLegendVisible = !mapLegendVisible;
+            mapPanel.Invalidate();
         }
 
         private void MapPanelMouseDown(object sender, MouseEventArgs e)
@@ -3157,6 +3631,7 @@ namespace MeshPDACE
             if (!MapRootHasTilesCached(mapPath.Text))
             {
                 DrawNoMapData(graphics, rect);
+                if (mapLegendVisible) DrawMapLegend(graphics, rect);
                 return;
             }
 
@@ -3195,6 +3670,7 @@ namespace MeshPDACE
             Rectangle infoBox = new Rectangle(4, rect.Height - 54, infoWidth, 22);
             DrawMapOverlayBox(graphics, infoBox);
             DrawMapOverlayText(graphics, info, uiMapFont, uiBlue, 9, rect.Height - 51);
+            if (mapLegendVisible) DrawMapLegend(graphics, rect);
         }
 
         private bool MapRootHasTilesCached(string path)
@@ -3334,7 +3810,8 @@ namespace MeshPDACE
                 int y = (int)Math.Round(LatToPixelY(node.LatitudeI / 10000000.0, mapZoom) - topLeftY);
                 if (x < -40 || y < -20 || x > mapPanel.Width + 40 || y > mapPanel.Height + 20) continue;
 
-                Brush brush = new SolidBrush(uiRed);
+                Color markerColor = GetMapMarkerColor(record);
+                Brush brush = new SolidBrush(markerColor);
                 graphics.FillEllipse(brush, x - 4, y - 4, 8, 8);
                 graphics.DrawEllipse(new Pen(Color.White), x - 4, y - 4, 8, 8);
                 string label = node.ShortName.Length > 0 ? node.ShortName : node.DisplayName;
@@ -3346,6 +3823,47 @@ namespace MeshPDACE
                 graphics.DrawString(label + distance, uiFontBold, new SolidBrush(Color.Black), x + 6, y - 7);
                 graphics.DrawString(label + distance, uiFontBold, new SolidBrush(uiText), x + 5, y - 8);
             }
+        }
+
+        private Color GetMapMarkerColor(NodeRecord record)
+        {
+            if (record == null || record.Node == null) return uiMuted;
+            NodeInfo node = record.Node;
+            if (localNodeInfo != null && node.Number == localNodeInfo.Number) return uiBlue;
+            if (record.LastSeen != DateTime.MinValue && DateTime.Now.Subtract(record.LastSeen).TotalMinutes > 30) return Color.Gray;
+            if (record.HasBestRssi)
+            {
+                if (record.BestRssi <= -115) return uiRed;
+                if (record.BestRssi <= -95) return uiYellow;
+            }
+            if (node.HasSnr && node.Snr < -5.0f) return uiRed;
+            if (node.HasSnr && node.Snr < 0.0f) return uiYellow;
+            return uiGreen;
+        }
+
+        private void DrawMapLegend(Graphics graphics, Rectangle rect)
+        {
+            int width = Math.Min(214, rect.Width - 12);
+            int height = 112;
+            int x = Math.Max(4, rect.Width - width - 6);
+            int y = 40;
+            Rectangle box = new Rectangle(x, y, width, height);
+            DrawMapOverlayBox(graphics, box);
+            graphics.DrawString("Marker legend", uiFontBold, new SolidBrush(uiText), x + 8, y + 5);
+            int rowY = y + 24;
+            DrawMapLegendEntry(graphics, x + 10, rowY, uiGreen, "node/contact"); rowY += 14;
+            DrawMapLegendEntry(graphics, x + 10, rowY, uiBlue, "local device"); rowY += 14;
+            DrawMapLegendEntry(graphics, x + 10, rowY, uiYellow, "repeater/router or weak"); rowY += 14;
+            DrawMapLegendEntry(graphics, x + 10, rowY, Color.FromArgb(160, 90, 220), "room server"); rowY += 14;
+            DrawMapLegendEntry(graphics, x + 10, rowY, Color.Gray, "old/uncertain"); rowY += 14;
+            DrawMapLegendEntry(graphics, x + 10, rowY, uiRed, "bad signal / stale pos");
+        }
+
+        private void DrawMapLegendEntry(Graphics graphics, int x, int y, Color color, string text)
+        {
+            graphics.FillEllipse(new SolidBrush(color), x, y + 2, 8, 8);
+            graphics.DrawEllipse(new Pen(Color.White), x, y + 2, 8, 8);
+            graphics.DrawString(text, uiFont, new SolidBrush(uiText), x + 14, y - 1);
         }
 
         private bool CenterMapOnLocalNode()
@@ -3400,6 +3918,14 @@ namespace MeshPDACE
 
         private void ConnectClick(object sender, EventArgs e)
         {
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                MessageBox.Show("MeshCore backend is not enabled in this preview yet.\r\nUse Meshtastic for live radio connection, or wait for MeshPDA-Bridge/MeshCore adapter.", "MeshPDA-CE");
+                status.Text = "MeshCore adapter planned";
+                ShowPanel(devPanel);
+                return;
+            }
+
             int mode = GetConnectMode();
             if (mode == 1 || mode == 3)
             {
@@ -3979,6 +4505,11 @@ namespace MeshPDACE
 
         private void UpdateChatChannelInfo()
         {
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                chatChannelInfo.Text = "MeshCore - " + GetActiveChatName() + " - adapter planned";
+                return;
+            }
             string state = radio.Status == null ? "Disconnected" : radio.Status;
             string shortState = state.IndexOf("Connected") >= 0 ? "Connected" : (state.IndexOf("Connecting") >= 0 ? "Connecting" : "Disconnected");
             string region = "-";
@@ -3989,6 +4520,7 @@ namespace MeshPDACE
 
         private void ApplyChannelToChatTabs(ChannelInfo channel)
         {
+            if (activeProtocol == ProtocolMeshCore) return;
             if (channel == null || channel.Name == null || channel.Name.Length == 0) return;
             if (channel.Index == 0) chatMainTab.Text = Shorten(channel.Name, 9);
             else if (channel.Index == 2) chatAdminTab.Text = Shorten(channel.Name, 9);
@@ -6060,6 +6592,11 @@ namespace MeshPDACE
         {
             RestoreScreenMode();
             radio.Stop();
+            if (protocolGuideImage != null)
+            {
+                protocolGuideImage.Dispose();
+                protocolGuideImage = null;
+            }
             base.OnClosed(e);
         }
 
