@@ -37,9 +37,40 @@ Ver. 03 preview builds can show a startup chooser:
 - `Meshtastic` - current live/working path.
 - `MeshCore` - UI preview / placeholder path for the future adapter.
 
-MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers, but live MeshCore transport is intentionally disabled until the adapter and bridge protocol are implemented. `Ver. 03-A01` is therefore the first MeshCore-capable UI line, not a finished MeshCore backend.
+MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers, but live MeshCore transport is intentionally disabled until the adapter and bridge protocol are implemented. `Ver. 03-A03` is therefore a MeshCore-capable UI/safety/contact-demo preview, not a finished MeshCore backend.
 
 The startup chooser can use a small AI-generated original "mesh guide" artwork. The visible hands/pills are used as lightweight hit zones for protocol selection so the screen stays simple and touch-friendly on old PDA hardware.
+
+MeshCore UI profile:
+
+- bottom `NODE` view becomes `CONTACTS`/`CONT` depending on available width,
+- CHAT tabs become `Public`, `Contacts`, and `Rooms`,
+- SET hides Meshtastic-only node/position/remote-radio actions and shows MeshCore `CONTACTS` and `ROOMS` planning sections,
+- CON prioritizes MeshCore routes as Wi-Fi TCP if available, MeshPDA-Bridge Wi-Fi, PC/USB proxy, Bridge BT COM, then BLE/future.
+
+The MeshCore backend is intentionally guarded: pressing Connect in MeshCore mode reports the selected planned route instead of using the Meshtastic TCP implementation.
+
+## MeshCore safety policy
+
+MeshCore support must be conservative because public channels and test rooms can be airtime-limited.
+
+Current policy in `Ver. 03-A03`:
+
+- MeshCore `ping/test` auto-reply is disabled in the app.
+- Public room/channel auto-responders are intentionally blocked.
+- Future private-only helper replies must have a long cooldown and must stay opt-in.
+- The first real MeshCore connection step must be read-only inventory sync: device info, contacts, channels, battery and queued messages.
+- DEV/raw logs redact sensitive terms such as channel secrets, PSK and private keys.
+- Sensor polling should be on-demand, cached, and limited by nearest/radius filters to protect airtime.
+- Room servers/BBS views are treated as offline capsules that are reachable only when mesh routing can reach that server.
+- Demo `CONTACTS -> Msg -> Open` creates a contact-style chat room so the future MeshCore direct-message flow can be tested safely without sending packets.
+
+MeshCore notes for future adapter work:
+
+- show My Contact / public identity QR in INFO,
+- support manual contact import first, camera QR scan later,
+- display 1B/2B path hash mode as read-only information before any write support,
+- warn about nRF + LiFePO/LTO firmware/battery caveats before remote reboot or power actions.
 
 ## Map marker legend
 

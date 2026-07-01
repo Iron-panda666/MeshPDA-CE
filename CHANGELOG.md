@@ -1,5 +1,28 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A03 - MeshCoreContactDemoFix
+
+Date: 2026-07-02
+
+- Fixed MeshCore demo direct-message naming: `CONTACTS -> Msg -> Open` now opens a contact-style chat instead of old Meshtastic `Private:` text.
+- MeshCore demo chat target now shows `Contact: <name>`.
+- Demo send lines now use contact names for MeshCore direct messages.
+- Demo replies from contacts stay grouped in the selected contact room.
+- Chat parsing now accepts longer contact labels before the message colon.
+- Retains the MeshCore public auto-reply safety guard from A02.
+
+## MeshPDA-CE Ver. 03-A02 - MeshCoreSafetyPolicy
+
+Date: 2026-07-02
+
+- Added MeshCore safety policy guard: MeshCore `ping/test` auto-reply is disabled in this build.
+- Kept Meshtastic auto-reply available, but clearly labels it as Meshtastic-only in SET/CHAT.
+- Added MeshCore planning notes for contacts, My Contact QR, room servers/BBS capsules and sensor request limits.
+- Updated MeshCore CON text: future live connect must start with read-only inventory sync before any write action.
+- Added DEV/raw log redaction for sensitive strings such as secrets, PSK and private keys.
+- Updated INFO change summary with MeshCore 2B path-hash and LiFePO/LTO warning notes.
+- Bumped executable metadata to version `0.3.2.0`.
+
 ## MeshPDA-CE Ver. 03-A01 - MeshCorePreview
 
 Date: 2026-07-01
@@ -17,6 +40,16 @@ Date: 2026-07-01
 - Added MAP `LEG` button with a compact marker legend.
 - Updated MAP marker colors: green normal node/contact, blue local device, yellow weak/repeater/router placeholder, purple room server placeholder, gray old/uncertain, red bad signal/stale position.
 - Improved CHAT input layout: compact LCD keeps the small row, while VGA/hx4700 layouts use a taller multiline input with a matching-height Send button.
+- Split MAP legends by selected protocol: Meshtastic and MeshCore now show their own marker meanings.
+- Reworked MAP overlay boxes to use a clean light background instead of striped bands for scale/GPS/legend readability.
+- Reduced NODE card name font only on compact/QVGA layouts; VGA/hx4700 keeps the larger node name style.
+- Added Zebra WT41N0 320x240 display preset.
+- Moved DEMO MODE into SET as a pinned full-width button under EXIT APPLICATION.
+- Removed visible low-battery voltage tuning from SET/SYSTEM and moved local node power readout into SET/INFO.
+- Added protocol-profile UI split: MeshCore changes NODE wording to CONTACTS, CHAT to Public/Contacts/Rooms, and the top count from N to C.
+- Added MeshCore-only SET sections for CONTACTS and ROOMS, while hiding Meshtastic-only NODE/POSITION/REMOTE NODE settings in MeshCore mode.
+- Reworked CON MeshCore route priorities: Wi-Fi TCP if available, MeshPDA-Bridge Wi-Fi, PC/USB proxy, Bridge BT COM, then BLE/future.
+- MeshCore Connect now reports the selected planned route instead of attempting the Meshtastic TCP backend.
 
 ## MeshPDA-CE Ver. 02-B31 - ProtocolChooser
 

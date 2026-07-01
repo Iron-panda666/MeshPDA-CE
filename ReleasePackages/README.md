@@ -7,6 +7,10 @@ Each current ZIP can include the portable `.exe`; selected stable builds can als
 
 Current package:
 
+- `MeshPDA-CE-Ver-03-A03-MeshCoreContactDemoFix-Portable.zip` - latest preview/test build, portable `.exe` only.
+- `MeshPDA-CE-Ver-03-A02-MeshCoreSafetyPolicy-Portable.zip` - preview/test build, portable `.exe` only.
+- `MeshPDA-CE-Ver-03-A01-MeshCoreProfileRoutes-Portable.zip` - preview/test build, portable `.exe` only.
+- `MeshPDA-CE-Ver-03-A01-MeshCorePreview-MapLegendQvgaFix-Portable.zip` - preview/test build, portable `.exe` only.
 - `MeshPDA-CE-Ver-03-A01-MeshCorePreview-ChatInputFix-Portable.zip` - latest preview/test build, portable `.exe` only.
 - `MeshPDA-CE-Ver-03-A01-MeshCorePreview-NodeMetricFix-Portable.zip` - preview/test build, portable `.exe` only.
 - `MeshPDA-CE-Ver-03-A01-MeshCorePreview-NoOverlay-Portable.zip` - preview/test build, portable `.exe` only.
