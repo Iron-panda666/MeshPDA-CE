@@ -161,7 +161,8 @@ namespace MeshPDACE.Core
         public static byte[] EncodeTextMessage(uint toNode, uint packetId, string text)
         {
             byte[] payload = Encoding.UTF8.GetBytes(text == null ? "" : text);
-            return EncodeDataPacket(toNode, packetId, 1, payload, false); // PortNum.TEXT_MESSAGE_APP
+            bool direct = toNode != 0 && toNode != 0xffffffff;
+            return EncodeDataPacket(toNode, packetId, 1, payload, direct); // PortNum.TEXT_MESSAGE_APP
         }
 
         public static byte[] EncodePing(uint toNode, uint packetId)
@@ -702,14 +703,14 @@ namespace MeshPDACE.Core
             MemoryStream data = new MemoryStream(160);
             WriteVarintField(data, 1, portNum);
             WriteBytes(data, 2, payload);
-            WriteBool(data, 3, true);
+            if (wantResponse) WriteBool(data, 3, true);
             if (wantResponse) WriteBool(data, 4, true);
 
             MemoryStream packet = new MemoryStream(192);
             if (toNode != 0) WriteFixed32(packet, 2, toNode);
             WriteBytes(packet, 4, data.ToArray());
             WriteFixed32(packet, 6, packetId);
-            WriteBool(packet, 10, true);
+            if (wantResponse) WriteBool(packet, 10, true);
 
             MemoryStream toRadio = new MemoryStream(220);
             WriteBytes(toRadio, 1, packet.ToArray());

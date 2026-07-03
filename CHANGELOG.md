@@ -1,5 +1,106 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A13 - MeshCoreContactDemo
+
+Date: 2026-07-03
+
+- Split Demo content by selected protocol: Meshtastic still shows radio nodes, MeshCore now shows contacts/repeater/room server/sensor-style demo entries.
+- MeshCore detail labels now use `Contact ID` and `Path` instead of Meshtastic `Node ID` and `Hops`.
+- MeshCore demo chat now uses contact/public wording instead of `CH` node wording.
+- Updated selected-item messages and info dialog wording so MeshCore no longer looks like renamed node data.
+
+## MeshPDA-CE Ver. 03-A12 - MeshCoreReadOnlyFoundation
+
+Date: 2026-07-03
+
+- Added first MeshCore read-only foundation controls in SET: contacts sync plan, My Contact planning and Rooms/BBS planning.
+- MeshCore Connect now stages a read-only sync checklist in DEV instead of only showing a placeholder.
+- MeshCore normal UI no longer shows ping/test auto-reply controls; the feature remains blocked for MeshCore unless a future hidden/private-only guarded mode is designed.
+- Kept A11 proxy start UX, selectable PC/USB COM proxy and Meshtastic TX/status fixes.
+
+## Documentation update - Bridge hardware recommendations
+
+Date: 2026-07-02
+
+- Documented M5StickC PLUS2 / M5StickC PLUS as reference hardware for `MeshPDA-Bridge`, not as the only supported device.
+- Added compatibility guidance for ESP32/ESP32-PICO, ESP32-S3/C3/C6, XIAO/nRF52840, RP2040/SAMD21/Pico-class boards.
+- Clarified that old PDA Bluetooth `COM` support requires Bluetooth Classic SPP, while Wi-Fi-only bridge mode can use a wider range of ESP32-class boards.
+
+## MeshPDA-CE Ver. 03-A11 - ProxyStartUX
+
+Date: 2026-07-02
+
+- Added `Start PC/USB proxy` button in CON, so the helper can be started from the app before pressing Connect.
+- Direct TCP to local `127.0.0.1:4403` now also attempts proxy auto-start when no listener is running.
+- DEV/raw log reports when the proxy is already listening.
+- Keeps A10 selectable Serial COM for PC/USB proxy and A09 false `OFF` status fix.
+
+## MeshPDA-CE Ver. 03-A10 - PcUsbComSelect
+
+Date: 2026-07-02
+
+- PC/USB proxy auto-start now uses the selected `Serial COM` value instead of hard-coded `COM3`.
+- CON section wording changed from bridge-only labels to `PROFILE / LINK`, `Link IP`, `Serial COM`, and `Upstream target` so PC/USB proxy is not visually confused with MeshPDA-Bridge.
+- `Serial COM` is enabled for both `Bridge BT COM` and `PC/USB proxy`.
+- Added `tools/start_usb_proxy_choose_com.bat` as a manual fallback when Heltec is not on COM3.
+- Keeps A09 false `OFF` status fix and A08 proxy script search/background start behavior.
+
+## MeshPDA-CE Ver. 03-A09 - StatusOnlineFix
+
+Date: 2026-07-02
+
+- Fixed false `OFF` indicator after successful Meshtastic channel/direct message TX.
+- `Connected, loading configuration`, `Channel message sent`, `Direct message sent`, `Config requested`, and similar successful radio actions are now treated as an online state in the top status bar.
+- Reconnect notice now closes on any online/success radio status, not only exact `Connected`.
+- Keeps A08 proxy script search and background `pythonw.exe` auto-start behavior.
+
+## MeshPDA-CE Ver. 03-A08 - ProxyScriptSearch
+
+Date: 2026-07-02
+
+- Improved PC/USB proxy script lookup. The app now searches beside the EXE, current working directory and parent folders, so portable builds can find the shared `tools` folder more reliably.
+- DEV/raw log now shows the missing proxy path when the script cannot be found.
+- Auto-start prefers `pythonw.exe` when available, so the proxy can run in the background without an extra console window.
+- Added a one-click COM3 helper BAT for manual proxy start when auto-start is blocked by Windows/Python.
+- Keeps A07 automatic local proxy start and A06 channel TX ACK fix.
+
+## MeshPDA-CE Ver. 03-A07 - AutoProxyStart
+
+Date: 2026-07-02
+
+- PC/USB proxy mode now attempts to auto-start `tools/meshtastic_usb_tcp_proxy.py` when connecting to local `127.0.0.1:4403` and no proxy is listening.
+- The proxy is started beside the portable EXE and writes `meshtastic_usb_tcp_proxy.log` next to the EXE.
+- If auto-start fails, the app logs a readable chat/DEV warning and the user can still start the proxy manually.
+- Keeps A06 channel TX ACK fix.
+
+## MeshPDA-CE Ver. 03-A06 - TxAckFix
+
+Date: 2026-07-02
+
+- Fixed Meshtastic channel text TX encoding: broadcast/channel text no longer requests ACK/response.
+- Direct messages and ping still request response/ACK where useful.
+- Added safer chat send error logging into chat and DEV/raw log.
+- Keeps A05 PC/USB proxy default fix.
+
+## MeshPDA-CE Ver. 03-A05 - ProxyDefaultFix
+
+Date: 2026-07-02
+
+- Fixed PC/USB proxy mode default target: when the old bridge default `192.168.77.1` is still present, the app now switches to `127.0.0.1:4403`.
+- Prevents local PC proxy tests from accidentally connecting to the BridgeAP address.
+- Keeps the A04 COM3 -> TCP 4403 proxy helper path.
+
+## MeshPDA-CE Ver. 03-A04 - PcUsbProxy
+
+Date: 2026-07-02
+
+- Added `tools/meshtastic_usb_tcp_proxy.py`, a tiny raw COM/USB to TCP bridge for Meshtastic testing.
+- Enabled Meshtastic `PC/USB proxy` mode in CON as a real TCP path instead of a placeholder.
+- PC/USB proxy mode now copies bridge/proxy IP and port into the main connection fields.
+- Typical PC test path: Heltec V3 on `COM3` -> proxy on `127.0.0.1:4403` -> MeshPDA-CE Direct TCP/PC proxy.
+- Typical PDA path: Heltec V3 on PC USB -> proxy on PC LAN IP:4403 -> PDA connects over Wi-Fi.
+- MeshCore remains guarded/read-only-planned; this proxy is currently for Meshtastic serial API testing.
+
 ## MeshPDA-CE Ver. 03-A03 - MeshCoreContactDemoFix
 
 Date: 2026-07-02

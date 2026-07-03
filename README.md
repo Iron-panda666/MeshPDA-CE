@@ -4,10 +4,12 @@ MeshPDA-CE is a lightweight Windows Mobile 5/6 client prototype for HP iPAQ hx47
 
 ## Project status
 
+For a new Codex/Copilot session on another PC, start with [`CODEX_HANDOFF.md`](CODEX_HANDOFF.md). It summarizes the current toolchain, latest builds, hardware assumptions, known tests, and next steps.
+
 Active work is currently split into two practical parts:
 
 - `MeshPDA-CE/` - the Windows Mobile / Windows CE PDA client application.
-- `MeshPDA-Bridge-FW/` - the planned M5StickC / ESP32-PICO companion bridge firmware.
+- `MeshPDA-Bridge-FW/` - the planned ESP32-class companion bridge firmware, with M5StickC PLUS2 / M5StickC PLUS as the first recommended reference hardware.
 
 The older `MeshPDA-CE-CF-BLE-Serial-Bridge/` hardware concept is **paused** and kept only as archived research notes. It is superseded by `MeshPDA-Bridge-FW` because the CF card direction requires high-risk CompactFlash I/O hardware, Windows Mobile `COMx` enumeration, possible driver/CIS work, and custom PCB validation before the bridge protocol is proven.
 
@@ -16,11 +18,28 @@ Current recommended development path:
 ```text
 PDA -> MeshPDA-CE
     -> direct Wi-Fi TCP, or planned MeshPDA-Bridge
-MeshPDA-Bridge-FW / M5StickC
+MeshPDA-Bridge-FW / ESP32-class bridge
     -> Wi-Fi TCP first
     -> Bluetooth Classic SPP and BLE later
 Heltec V4 / Meshtastic
 ```
+
+PC/USB test path for Meshtastic is also available:
+
+```text
+Heltec V3/V4 -> USB COM port -> PC proxy -> TCP 4403 -> MeshPDA-CE
+```
+
+Run the helper proxy on the PC:
+
+```powershell
+python tools/meshtastic_usb_tcp_proxy.py --serial COM3 --listen 127.0.0.1 --port 4403
+```
+
+In `Ver. 03-A07` and newer, MeshPDA-CE tries to start this helper automatically when `CON -> PC/USB proxy` connects to local `127.0.0.1:4403` and no proxy is already listening.
+In `Ver. 03-A08` and newer, the app searches for the proxy script beside the EXE and in parent folders, so portable builds can find the shared `tools` folder more reliably. Auto-start prefers `pythonw.exe`, so the proxy can run in the background without an extra console window. Manual start remains a fallback; use `tools\start_usb_proxy_com3.bat` for the default COM3 test path.
+
+Then run MeshPDA-CE on the same PC and connect to `127.0.0.1:4403`. For a real PDA, run the proxy with `--listen 0.0.0.0` and connect the PDA to the PC's LAN IP address.
 
 Current target:
 
@@ -48,17 +67,19 @@ MeshCore UI profile:
 - SET hides Meshtastic-only node/position/remote-radio actions and shows MeshCore `CONTACTS` and `ROOMS` planning sections,
 - CON prioritizes MeshCore routes as Wi-Fi TCP if available, MeshPDA-Bridge Wi-Fi, PC/USB proxy, Bridge BT COM, then BLE/future.
 
-The MeshCore backend is intentionally guarded: pressing Connect in MeshCore mode reports the selected planned route instead of using the Meshtastic TCP implementation.
+The MeshCore backend is intentionally guarded. In `Ver. 03-A12`, pressing Connect in MeshCore mode stages a read-only sync checklist in DEV instead of using the Meshtastic TCP implementation.
+
+In `Ver. 03-A13`, Demo mode is also protocol-aware: Meshtastic demo data remains node-based, while MeshCore demo data uses contact/repeater/room-server/sensor wording so CONTACTS does not look like renamed Meshtastic nodes.
 
 ## MeshCore safety policy
 
 MeshCore support must be conservative because public channels and test rooms can be airtime-limited.
 
-Current policy in `Ver. 03-A03`:
+Current policy in `Ver. 03-A12`:
 
-- MeshCore `ping/test` auto-reply is disabled in the app.
+- MeshCore `ping/test` auto-reply is removed from normal MeshCore settings and remains blocked in code.
 - Public room/channel auto-responders are intentionally blocked.
-- Future private-only helper replies must have a long cooldown and must stay opt-in.
+- If a future helper ever returns, it must be hidden/guarded, private-only, opt-in and strongly rate-limited.
 - The first real MeshCore connection step must be read-only inventory sync: device info, contacts, channels, battery and queued messages.
 - DEV/raw logs redact sensitive terms such as channel secrets, PSK and private keys.
 - Sensor polling should be on-demand, cached, and limited by nearest/radius filters to protect airtime.
@@ -115,15 +136,37 @@ In short: the UI and memory budget are optimized with hx4700-class hardware in m
 
 ## MeshPDA-Bridge development
 
-A companion bridge firmware is planned for M5StickC / ESP32-PICO hardware under the working name `MeshPDA-Bridge`.
+A companion bridge firmware is planned under the working name `MeshPDA-Bridge`.
+
+The first recommended reference hardware is **M5StickC PLUS2** or **M5StickC PLUS**, because it already combines:
+
+- original ESP32 / ESP32-PICO-class Wi-Fi,
+- Bluetooth Classic support for the future PDA `COM` / SPP path,
+- built-in LCD,
+- built-in buttons,
+- battery and USB-C power/programming.
+
+This is a reference target, not a hard lock. Other hardware can be used if it matches the required bridge mode:
+
+| Hardware class | Recommended use | Notes |
+| --- | --- | --- |
+| ESP32 / ESP32-PICO board with Wi-Fi + Bluetooth Classic SPP | Full bridge target | Best for old PDA Bluetooth `COM` support plus Wi-Fi bridge mode. Display/buttons are strongly recommended. |
+| M5Stack Core/Core2, M5StickC PLUS/PLUS2, Atom-class ESP32 boards | Good candidates | Core/Core2 are larger but comfortable for development. Atom-class boards need external display/buttons if standalone status UI is wanted. |
+| ESP32-S3/C3/C6, XIAO ESP32-S3/C3 class boards | Wi-Fi/BLE-only candidate | Useful for Wi-Fi AP/TCP and future BLE work, but not suitable for old PDA Bluetooth Classic `COM` unless another BT Classic module is added. |
+| nRF52840 / XIAO nRF52840 | BLE-only candidate | Useful only for BLE experiments; not enough for the planned Wi-Fi TCP bridge by itself. |
+| RP2040 / SAMD21 / Raspberry Pi Pico 2 without extra radio | Not a standalone bridge | Can be a lab UART/USB helper, but lacks the Wi-Fi + Bluetooth combination needed here. |
+
+Compatibility rule of thumb: **for hx4700-era PDA Bluetooth COM, choose hardware with Bluetooth Classic/SPP; for Wi-Fi-only BridgeAP mode, any stable ESP32-class Wi-Fi board may be enough.**
 
 First bridge goal:
 
 - PDA connects to the bridge over Wi-Fi AP (`MeshPDA-Bridge`) or Bluetooth Classic SPP/COM.
 - Bridge connects onward to Heltec V4 / Meshtastic over Wi-Fi TCP first.
 - BLE/MeshCore bridge modes are planned later.
+- PC/USB proxy mode can already be used for Meshtastic serial API testing through `tools/meshtastic_usb_tcp_proxy.py`.
 - First firmware will support one PDA client only; multi-client master/slave mode is intentionally postponed.
 - Bridge AP security target is WPA-PSK for hx4700 compatibility where possible, and WPA2-PSK for Honeywell/newer PDA devices.
+- The bridge should stay hardware-portable: keep board-specific LCD/buttons/power code behind a small hardware abstraction layer once firmware work starts.
 
 Active firmware work lives in [`MeshPDA-Bridge-FW/`](MeshPDA-Bridge-FW/).
 
@@ -132,7 +175,7 @@ The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BL
 ## Repository layout
 
 - `MeshPDA-CE/` - .NET Compact Framework 3.5 application source.
-- `MeshPDA-Bridge-FW/` - PlatformIO firmware skeleton for M5StickC / ESP32-PICO bridge.
+- `MeshPDA-Bridge-FW/` - PlatformIO firmware skeleton for the ESP32-class MeshPDA bridge.
 - `MeshPDA-CE-CF-BLE-Serial-Bridge/` - paused CF/BLE serial bridge research notes, superseded by `MeshPDA-Bridge-FW/`.
 - `docs/screenshots/` - UI screenshots and device-size reference images.
 - `NAVRH.md` / `NAVRH-EN.md` - English project plan.

@@ -12,10 +12,12 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A03";
-        private const string AppChangeTitle = "MeshCore contact demo fix";
-        private const string AppBuildDate = "2026-07-02";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A13";
+        private const string AppChangeTitle = "MeshCore contact demo";
+        private const string AppBuildDate = "2026-07-03";
         private const string AppLicense = "Open source";
+        private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
+        private const string TagMeshCoreOnly = "MESHCORE_ONLY";
         private readonly RadioClient radio = new RadioClient();
         private readonly Panel content = new Panel();
         private readonly Panel devPanel = new Panel();
@@ -949,12 +951,12 @@ namespace MeshPDACE
 
             Label bridgeLabel = new Label();
             bridgeLabel.Left = 8; bridgeLabel.Top = y; bridgeLabel.Width = 222; bridgeLabel.Height = 20;
-            bridgeLabel.Text = "BRIDGE / PROFILE";
+            bridgeLabel.Text = "PROFILE / LINK";
             connectPanel.Controls.Add(bridgeLabel);
             y += 24;
 
             Label bIpLabel = new Label();
-            bIpLabel.Left = 8; bIpLabel.Top = y; bIpLabel.Width = 78; bIpLabel.Text = "Bridge IP:";
+            bIpLabel.Left = 8; bIpLabel.Top = y; bIpLabel.Width = 78; bIpLabel.Text = "Link IP:";
             connectPanel.Controls.Add(bIpLabel);
             bridgeIp.Left = 90; bridgeIp.Top = y - 2; bridgeIp.Width = 84; bridgeIp.Text = "192.168.77.1";
             connectPanel.Controls.Add(bridgeIp);
@@ -963,7 +965,7 @@ namespace MeshPDACE
             y += 32;
 
             Label btLabel = new Label();
-            btLabel.Left = 8; btLabel.Top = y; btLabel.Width = 78; btLabel.Text = "BT COM:";
+            btLabel.Left = 8; btLabel.Top = y; btLabel.Width = 78; btLabel.Text = "Serial COM:";
             connectPanel.Controls.Add(btLabel);
             bridgeComBox.Left = 90; bridgeComBox.Top = y - 2; bridgeComBox.Width = 60; bridgeComBox.DropDownStyle = ComboBoxStyle.DropDownList;
             AddOption(bridgeComBox, "COM1", 1);
@@ -974,7 +976,7 @@ namespace MeshPDACE
             AddOption(bridgeComBox, "COM6", 6);
             AddOption(bridgeComBox, "COM7", 7);
             AddOption(bridgeComBox, "COM8", 8);
-            SelectOption(bridgeComBox, 6);
+            SelectOption(bridgeComBox, 3);
             connectPanel.Controls.Add(bridgeComBox);
             bridgeBaudBox.Left = 156; bridgeBaudBox.Top = y - 2; bridgeBaudBox.Width = 62; bridgeBaudBox.DropDownStyle = ComboBoxStyle.DropDownList;
             AddOption(bridgeBaudBox, "9600", 9600);
@@ -986,7 +988,7 @@ namespace MeshPDACE
 
             Label upstreamLabel = new Label();
             upstreamLabel.Left = 8; upstreamLabel.Top = y; upstreamLabel.Width = 222; upstreamLabel.Height = 20;
-            upstreamLabel.Text = "Bridge target Heltec:";
+            upstreamLabel.Text = "Upstream target:";
             connectPanel.Controls.Add(upstreamLabel);
             y += 22;
 
@@ -1004,6 +1006,12 @@ namespace MeshPDACE
             setTarget.Left = 118; setTarget.Top = y; setTarget.Width = 100; setTarget.Height = 30; setTarget.Text = "Set target";
             setTarget.Click += new EventHandler(BridgeSetTargetClick);
             connectPanel.Controls.Add(setTarget);
+            y += 34;
+
+            Button startProxy = new Button();
+            startProxy.Left = 8; startProxy.Top = y; startProxy.Width = 210; startProxy.Height = 30; startProxy.Text = "Start PC/USB proxy";
+            startProxy.Click += new EventHandler(StartProxyClick);
+            connectPanel.Controls.Add(startProxy);
             y += 40;
 
             Button connect = new Button();
@@ -1153,7 +1161,7 @@ namespace MeshPDACE
 
             Label hint = new Label();
             hint.Left = 4; hint.Top = 0; hint.Width = 220; hint.Height = 18;
-            hint.Text = "Direct message to selected node";
+            hint.Text = "Direct message to selected item";
             nodeMsgPanel.Controls.Add(hint);
 
             nodeMsgInput.Left = 4; nodeMsgInput.Top = 20; nodeMsgInput.Width = 170; nodeMsgInput.Height = 28;
@@ -1419,7 +1427,8 @@ namespace MeshPDACE
             g.DrawString(Shorten(node.DisplayName, nameMax), nodeNameFont, new SolidBrush(uiText), x + 30, compact ? y + 9 : y + 7);
             g.DrawString(Shorten(node.NumberText, 10), uiFont, new SolidBrush(uiMuted), x + 31, y + 33);
             string heard = node.LastHeardText.Length > 0 ? node.LastHeardText + " ago" : "-";
-            g.DrawString(heard + " - GPS " + (node.HasPosition ? "OK" : "-"), uiFontBold, new SolidBrush(node.HasPosition ? uiGreen : uiMuted), heardX, y + 14);
+            string statusText = activeProtocol == ProtocolMeshCore ? GetMeshCoreContactStatusText(node) : "GPS " + (node.HasPosition ? "OK" : "-");
+            g.DrawString(heard + " - " + statusText, uiFontBold, new SolidBrush(node.HasPosition || activeProtocol == ProtocolMeshCore ? uiGreen : uiMuted), heardX, y + 14);
 
             string rssi = record.HasBestRssi ? record.BestRssi.ToString() + " dBm" : "-";
             int metricY = y + 36;
@@ -1449,8 +1458,8 @@ namespace MeshPDACE
 
             if (nodeDetailMode == "Msg")
             {
-                g.DrawString("Direct message -> " + Shorten(node.DisplayName, 18), uiFontBold, new SolidBrush(uiText), x + 10, y + 48);
-                g.DrawString("Open creates/activates private chat room.", uiFont, new SolidBrush(uiMuted), x + 10, y + 68);
+                g.DrawString((activeProtocol == ProtocolMeshCore ? "Contact message -> " : "Direct message -> ") + Shorten(node.DisplayName, 18), uiFontBold, new SolidBrush(uiText), x + 10, y + 48);
+                g.DrawString(activeProtocol == ProtocolMeshCore ? "Open creates/activates contact chat." : "Open creates/activates private chat room.", uiFont, new SolidBrush(uiMuted), x + 10, y + 68);
                 DrawActionButton(g, x + 10, y + 98, 78, "Open");
                 DrawActionButton(g, x + 96, y + 98, 78, "Test");
                 return;
@@ -1465,10 +1474,10 @@ namespace MeshPDACE
             }
 
             int rowY = y + 42;
-            DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Node ID", node.NumberText, uiBlue); rowY += 20;
+            DrawNodeDetailRow(g, x + 10, rowY, width - 20, activeProtocol == ProtocolMeshCore ? "Contact ID" : "Node ID", GetEntityIdText(node), uiBlue); rowY += 20;
             DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Name", node.DisplayName, uiText); rowY += 20;
             DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Role", NodeRoleText(node), uiText); rowY += 20;
-            DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Hops", node.HopsText, uiText); rowY += 20;
+            DrawNodeDetailRow(g, x + 10, rowY, width - 20, activeProtocol == ProtocolMeshCore ? "Path" : "Hops", GetPathText(node), uiText); rowY += 20;
             if (record.HasBestRssi) { DrawNodeDetailRow(g, x + 10, rowY, width - 20, "RSSI", record.BestRssi.ToString() + " dBm", SignalColor(record.BestRssi)); rowY += 20; }
             DrawNodeDetailRow(g, x + 10, rowY, width - 20, "SNR", node.SignalText, node.HasSnr ? SnrColor(node.Snr) : uiMuted); rowY += 20;
             DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Battery", GetBatteryText(node) + " " + node.VoltageText, BatteryColor(node)); rowY += 20;
@@ -1543,7 +1552,51 @@ namespace MeshPDACE
 
         private string NodeRoleText(NodeInfo node)
         {
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                string shortName = node == null || node.ShortName == null ? "" : node.ShortName.ToUpper();
+                if (shortName == "ME") return "Local contact";
+                if (shortName == "REP") return "Repeater";
+                if (shortName == "ROOM") return "Room server";
+                if (shortName == "SENS") return "Sensor";
+                return "Contact";
+            }
             return "Node/Client";
+        }
+
+        private string GetEntityIdText(NodeInfo node)
+        {
+            if (node == null) return "-";
+            if (activeProtocol == ProtocolMeshCore) return "mc:" + node.Number.ToString("x8");
+            return node.NumberText;
+        }
+
+        private string GetPathText(NodeInfo node)
+        {
+            if (node == null) return "-";
+            if (activeProtocol != ProtocolMeshCore) return node.HopsText;
+            string shortName = node.ShortName == null ? "" : node.ShortName.ToUpper();
+            if (shortName == "ME") return "local";
+            if (shortName == "ROOM") return "via server";
+            if (shortName == "REP") return "repeater";
+            if (node.HasHopsAway && node.HopsAway > 0) return "via " + node.HopsAway.ToString();
+            return "direct";
+        }
+
+        private string GetMeshCoreContactStatusText(NodeInfo node)
+        {
+            if (node == null) return "CONTACT";
+            string shortName = node.ShortName == null ? "" : node.ShortName.ToUpper();
+            if (shortName == "ME") return "LOCAL";
+            if (shortName == "ROOM") return "ROOM";
+            if (shortName == "REP") return "REPEATER";
+            if (shortName == "SENS") return "SENSOR";
+            return node.HasPosition ? "LOC OK" : "ADV OK";
+        }
+
+        private string SelectEntityFirstText()
+        {
+            return activeProtocol == ProtocolMeshCore ? "Select a contact first." : "Select a node first.";
         }
 
         private string TelemetrySummary(NodeRecord record)
@@ -1875,7 +1928,7 @@ namespace MeshPDACE
             AddSection("CONTACTS", ref y);
             Label contactsHint = new Label();
             contactsHint.Left = 8; contactsHint.Top = y; contactsHint.Width = 210; contactsHint.Height = 64;
-            contactsHint.Text = "MeshCore contact book: alias, note, last message, trust/mute and local SD storage. Adapter planned.";
+            contactsHint.Text = "MeshCore contact book: alias, note, last message, trust/mute and local SD storage.";
             settingsPanel.Controls.Add(contactsHint);
             y += 74;
 
@@ -1885,10 +1938,21 @@ namespace MeshPDACE
             settingsPanel.Controls.Add(contactQrHint);
             y += 64;
 
+            Button meshCoreSyncPlan = new Button();
+            meshCoreSyncPlan.Left = 8; meshCoreSyncPlan.Top = y; meshCoreSyncPlan.Width = 100; meshCoreSyncPlan.Height = 34; meshCoreSyncPlan.Text = "RO sync";
+            meshCoreSyncPlan.Click += new EventHandler(MeshCoreReadOnlySyncClick);
+            settingsPanel.Controls.Add(meshCoreSyncPlan);
+
+            Button meshCoreMyContact = new Button();
+            meshCoreMyContact.Left = 118; meshCoreMyContact.Top = y; meshCoreMyContact.Width = 100; meshCoreMyContact.Height = 34; meshCoreMyContact.Text = "My contact";
+            meshCoreMyContact.Click += new EventHandler(MeshCoreMyContactClick);
+            settingsPanel.Controls.Add(meshCoreMyContact);
+            y += 42;
+
             AddSection("ROOMS", ref y);
             Label roomsHint = new Label();
             roomsHint.Left = 8; roomsHint.Top = y; roomsHint.Width = 210; roomsHint.Height = 64;
-            roomsHint.Text = "MeshCore room server/BBS view: rooms, stored posts and queued message fetch. Adapter planned.";
+            roomsHint.Text = "MeshCore room server/BBS view: rooms, stored posts and queued message fetch.";
             settingsPanel.Controls.Add(roomsHint);
             y += 74;
 
@@ -1897,6 +1961,12 @@ namespace MeshPDACE
             roomCapsuleHint.Text = "Rooms are offline capsules only when reachable through mesh routing.";
             settingsPanel.Controls.Add(roomCapsuleHint);
             y += 64;
+
+            Button meshCoreRoomsPlan = new Button();
+            meshCoreRoomsPlan.Left = 8; meshCoreRoomsPlan.Top = y; meshCoreRoomsPlan.Width = 210; meshCoreRoomsPlan.Height = 34; meshCoreRoomsPlan.Text = "Rooms/BBS plan";
+            meshCoreRoomsPlan.Click += new EventHandler(MeshCoreRoomsPlanClick);
+            settingsPanel.Controls.Add(meshCoreRoomsPlan);
+            y += 44;
 
             AddSection("NODE", ref y);
             Label nodeNameLabel = new Label();
@@ -2109,6 +2179,7 @@ namespace MeshPDACE
 
             autoReplyEnabled.Left = 8; autoReplyEnabled.Top = y; autoReplyEnabled.Width = 210; autoReplyEnabled.Height = 24;
             autoReplyEnabled.Text = "Auto reply to ping/test";
+            autoReplyEnabled.Tag = TagMeshtasticOnly;
             autoReplyEnabled.Click += new EventHandler(AutoReplyEnabledChanged);
             settingsPanel.Controls.Add(autoReplyEnabled);
             y += 28;
@@ -2116,13 +2187,16 @@ namespace MeshPDACE
             autoReplyPrivateEnabled.Left = 8; autoReplyPrivateEnabled.Top = y; autoReplyPrivateEnabled.Width = 210; autoReplyPrivateEnabled.Height = 24;
             autoReplyPrivateEnabled.Text = "Also private messages";
             autoReplyPrivateEnabled.Checked = true;
+            autoReplyPrivateEnabled.Tag = TagMeshtasticOnly;
             settingsPanel.Controls.Add(autoReplyPrivateEnabled);
             y += 28;
 
             Label autoReplyLabel = new Label();
             autoReplyLabel.Left = 8; autoReplyLabel.Top = y; autoReplyLabel.Width = 100; autoReplyLabel.Text = "Auto off:";
+            autoReplyLabel.Tag = TagMeshtasticOnly;
             settingsPanel.Controls.Add(autoReplyLabel);
             autoReplyMinutesBox.Left = 118; autoReplyMinutesBox.Top = y; autoReplyMinutesBox.Width = 100; autoReplyMinutesBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            autoReplyMinutesBox.Tag = TagMeshtasticOnly;
             AddOption(autoReplyMinutesBox, "10 min", 10);
             AddOption(autoReplyMinutesBox, "20 min", 20);
             AddOption(autoReplyMinutesBox, "30 min", 30);
@@ -2135,8 +2209,10 @@ namespace MeshPDACE
 
             Label cooldownLabel = new Label();
             cooldownLabel.Left = 8; cooldownLabel.Top = y; cooldownLabel.Width = 100; cooldownLabel.Text = "Reply again:";
+            cooldownLabel.Tag = TagMeshtasticOnly;
             settingsPanel.Controls.Add(cooldownLabel);
             autoReplyCooldownBox.Left = 118; autoReplyCooldownBox.Top = y; autoReplyCooldownBox.Width = 100; autoReplyCooldownBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            autoReplyCooldownBox.Tag = TagMeshtasticOnly;
             AddOption(autoReplyCooldownBox, "5 min", 5);
             AddOption(autoReplyCooldownBox, "10 min", 10);
             AddOption(autoReplyCooldownBox, "20 min", 20);
@@ -2148,7 +2224,8 @@ namespace MeshPDACE
 
             Label chatHint = new Label();
             chatHint.Left = 8; chatHint.Top = y; chatHint.Width = 210; chatHint.Height = 42;
-            chatHint.Text = "Meshtastic only. MeshCore public/#test auto-reply is blocked by policy.";
+            chatHint.Text = "Meshtastic only. MeshCore auto-reply is not shown in normal settings.";
+            chatHint.Tag = TagMeshtasticOnly;
             settingsPanel.Controls.Add(chatHint);
             y += 52;
 
@@ -2174,6 +2251,7 @@ namespace MeshPDACE
             Label telemetryMeshCoreHint = new Label();
             telemetryMeshCoreHint.Left = 8; telemetryMeshCoreHint.Top = y; telemetryMeshCoreHint.Width = 210; telemetryMeshCoreHint.Height = 66;
             telemetryMeshCoreHint.Text = "MeshCore plan: request sensors on demand, cache on SD, limit by nearest/radius to protect airtime.";
+            telemetryMeshCoreHint.Tag = TagMeshCoreOnly;
             settingsPanel.Controls.Add(telemetryMeshCoreHint);
             y += 76;
 
@@ -2509,6 +2587,12 @@ namespace MeshPDACE
                     continue;
                 }
 
+                if (!IsSettingsControlProtocolVisible(control))
+                {
+                    control.Visible = false;
+                    continue;
+                }
+
                 int originalTop = GetOriginalTop(control);
                 if (lastRowTop != originalTop)
                 {
@@ -2536,6 +2620,14 @@ namespace MeshPDACE
             }
             if (section == "CONTACTS") return false;
             if (section == "ROOMS") return false;
+            return true;
+        }
+
+        private bool IsSettingsControlProtocolVisible(Control control)
+        {
+            string tag = control == null ? null : control.Tag as string;
+            if (tag == TagMeshtasticOnly) return activeProtocol != ProtocolMeshCore;
+            if (tag == TagMeshCoreOnly) return activeProtocol == ProtocolMeshCore;
             return true;
         }
 
@@ -2633,10 +2725,10 @@ namespace MeshPDACE
                 "Date: " + AppBuildDate;
 
             infoChanges.Text = "Changes:\r\n" +
-                "- MeshCore demo contact chat naming\r\n" +
-                "- Msg/Open uses Contact target text\r\n" +
-                "- Demo replies stay in contact room\r\n" +
-                "- Safety policy from A02 retained";
+                "- MeshCore read-only sync foundation\r\n" +
+                "- Contacts/Rooms planning controls\r\n" +
+                "- MeshCore auto-reply hidden from normal UI\r\n" +
+                "- A11 proxy start UX retained";
 
             infoHardware.Text = "Device:\r\n" +
                 "OS: " + SafeText(GetOsText()) + "\r\n" +
@@ -3486,8 +3578,8 @@ namespace MeshPDACE
 
             bridgeIp.Enabled = bridgeWifi || bridgeBle;
             bridgePort.Enabled = bridgeWifi || bridgeBle;
-            bridgeComBox.Enabled = bridgeBt;
-            bridgeBaudBox.Enabled = bridgeBt;
+            bridgeComBox.Enabled = bridgeBt || pcUsb;
+            bridgeBaudBox.Enabled = bridgeBt || pcUsb;
             bridgeTargetIp.Enabled = bridgeWifi || bridgeBt || bridgeBle || pcUsb;
             bridgeTargetPort.Enabled = bridgeWifi || bridgeBt || bridgeBle || pcUsb;
 
@@ -3496,7 +3588,7 @@ namespace MeshPDACE
                 if (mode == 0)
                 {
                     connectModeTitle.Text = "1) MeshCore Wi-Fi TCP";
-                    connectModeDetails.Text = "Preferred if MeshCore companion exposes TCP.\r\nFirst step will be read-only inventory sync.\r\nBackend adapter is not implemented yet.";
+                    connectModeDetails.Text = "Preferred if MeshCore companion exposes TCP.\r\nFirst step: read-only inventory sync.\r\nWrites stay disabled until adapter is proven.";
                 }
                 else if (mode == 1)
                 {
@@ -3508,7 +3600,8 @@ namespace MeshPDACE
                 else if (mode == 4)
                 {
                     connectModeTitle.Text = "3) PC/USB proxy";
-                    connectModeDetails.Text = "MeshCore device stays on PC/USB.\r\nPC/proxy exposes TCP to PDA.\r\nGood for safe parser/read-only tests.";
+                    ApplyPcUsbProxyDefaults();
+                    connectModeDetails.Text = "Device stays on selected Serial COM.\r\nPC/proxy exposes TCP to PDA.\r\nGood for safe parser/read-only tests.";
                 }
                 else if (mode == 2)
                 {
@@ -3545,7 +3638,8 @@ namespace MeshPDACE
             else if (mode == 4)
             {
                 connectModeTitle.Text = "PC/USB proxy";
-                connectModeDetails.Text = "Diagnostic path: PC talks USB to radio and exposes TCP to PDA.\r\nUseful before PDA transport is finished.\r\nProxy backend is planned.";
+                ApplyPcUsbProxyDefaults();
+                connectModeDetails.Text = "PC talks selected Serial COM to radio and exposes TCP.\r\nAuto-start uses the Serial COM below.\r\nFor local PC test use 127.0.0.1:4403.";
             }
             else
             {
@@ -3556,9 +3650,51 @@ namespace MeshPDACE
             }
         }
 
+        private void ApplyPcUsbProxyDefaults()
+        {
+            string ip = bridgeIp.Text == null ? "" : bridgeIp.Text.Trim();
+            if (ip.Length == 0 || ip == "192.168.77.1") ip = "127.0.0.1";
+            string port = bridgePort.Text == null ? "" : bridgePort.Text.Trim();
+            if (port.Length == 0) port = "4403";
+            bridgeIp.Text = ip;
+            bridgePort.Text = port;
+            host.Text = ip;
+            portBox.Text = port;
+        }
+
         private void OpenDiagnosticsClick(object sender, EventArgs e)
         {
             ShowPanel(devPanel);
+        }
+
+        private void MeshCoreReadOnlySyncClick(object sender, EventArgs e)
+        {
+            AppendMeshCoreReadOnlyPlan("manual RO sync button");
+            status.Text = "MeshCore read-only sync staged";
+            ShowPanel(devPanel);
+        }
+
+        private void MeshCoreMyContactClick(object sender, EventArgs e)
+        {
+            AppendRawLog("MESHCORE My Contact: show/export planned");
+            MessageBox.Show("MeshCore My Contact is planned for the first live adapter.\r\n\r\nRead-only first:\r\n- public identity / contact card\r\n- QR/text export\r\n- manual import before camera scan\r\n\r\nNo private keys or secrets will be shown in DEV logs.", "MeshPDA-CE");
+        }
+
+        private void MeshCoreRoomsPlanClick(object sender, EventArgs e)
+        {
+            AppendRawLog("MESHCORE Rooms/BBS: list/fetch planned");
+            MessageBox.Show("MeshCore Rooms/BBS plan:\r\n\r\n1) read room server identity\r\n2) list rooms / stored posts\r\n3) fetch queued/unread messages\r\n4) cache to SD with limits\r\n\r\nPosting/admin actions stay disabled until read-only sync is proven.", "MeshPDA-CE");
+        }
+
+        private void AppendMeshCoreReadOnlyPlan(string route)
+        {
+            AppendRawLog("MESHCORE RO plan via " + route);
+            AppendRawLog("MESHCORE RO 1 device info");
+            AppendRawLog("MESHCORE RO 2 contacts");
+            AppendRawLog("MESHCORE RO 3 channels/rooms");
+            AppendRawLog("MESHCORE RO 4 battery/storage");
+            AppendRawLog("MESHCORE RO 5 queued messages");
+            AppendRawLog("MESHCORE writes disabled");
         }
 
         private void BridgeStatusClick(object sender, EventArgs e)
@@ -3650,9 +3786,9 @@ namespace MeshPDACE
                 chatMainTab.Text = "Public";
                 chatPrivateTab.Text = "Contacts";
                 chatAdminTab.Text = "Rooms";
-                chatChannelInfo.Text = "MeshCore - adapter planned";
+                chatChannelInfo.Text = "MeshCore - read-only adapter planned";
                 connectModeTitle.Text = "MeshCore bridge / companion";
-                connectModeDetails.Text = "MeshCore support is prepared in UI.\r\nPriority: Wi-Fi TCP, MeshPDA-Bridge, PC/USB proxy.\r\nContacts, repeaters and room servers use CONTACTS/MAP/CHAT.";
+                connectModeDetails.Text = "MeshCore support is prepared in UI.\r\nFirst live step: read-only sync.\r\nContacts, repeaters and room servers use CONTACTS/MAP/CHAT.";
             }
             else
             {
@@ -4083,14 +4219,20 @@ namespace MeshPDACE
                 else if (meshCoreMode == 4) route = "PC/USB proxy path";
                 else if (meshCoreMode == 2) route = "Bridge BT COM path";
                 else route = "Bridge BLE/future path";
-                MessageBox.Show("MeshCore backend is not enabled yet.\r\nSelected route: " + route + "\r\nFirst live step will be read-only sync: device info, contacts, channels, battery and queued messages.\r\nSecrets/keys must be redacted from DEV logs before writes are enabled.", "MeshPDA-CE");
-                status.Text = "MeshCore " + route + " planned";
+                AppendMeshCoreReadOnlyPlan(route);
+                MessageBox.Show("MeshCore backend is not enabled yet.\r\nSelected route: " + route + "\r\n\r\nFirst live step will be read-only sync:\r\n- device info\r\n- contacts\r\n- channels/rooms\r\n- battery/storage\r\n- queued messages\r\n\r\nPublic auto-reply is not available in normal MeshCore UI.", "MeshPDA-CE");
+                status.Text = "MeshCore RO sync staged";
                 ShowPanel(devPanel);
                 return;
             }
 
             int mode = GetConnectMode();
-            if (mode == 1 || mode == 3)
+            if (mode == 4)
+            {
+                ApplyPcUsbProxyDefaults();
+                EnsurePcUsbProxyRunning();
+            }
+            else if (mode == 1 || mode == 3)
             {
                 host.Text = bridgeIp.Text;
                 portBox.Text = bridgePort.Text;
@@ -4109,8 +4251,170 @@ namespace MeshPDACE
                 MessageBox.Show("TCP port must be 1-65535.", "MeshPDA-CE");
                 return;
             }
+            if (mode == 0 && IsLocalProxyTarget(host.Text, port))
+            {
+                EnsurePcUsbProxyRunning();
+            }
             radio.Start(host.Text.Trim(), port);
             ShowPanel(devPanel);
+        }
+
+        private void StartProxyClick(object sender, EventArgs e)
+        {
+            ApplyPcUsbProxyDefaults();
+            EnsurePcUsbProxyRunning();
+            status.Text = "Proxy start requested: " + host.Text.Trim() + ":" + portBox.Text.Trim();
+            ShowPanel(devPanel);
+        }
+
+        private void EnsurePcUsbProxyRunning()
+        {
+            string targetHost = host.Text == null ? "" : host.Text.Trim();
+            int targetPort = 4403;
+            try { targetPort = int.Parse(portBox.Text.Trim()); } catch { targetPort = 4403; }
+            if (!IsLocalProxyTarget(targetHost, targetPort)) return;
+            if (IsTcpOpen(targetHost, targetPort))
+            {
+                AppendRawLog("Proxy already listening " + targetHost + ":" + targetPort.ToString());
+                return;
+            }
+
+            string exeDir = GetExecutableDirectory();
+            string scriptPath = FindProxyScript(exeDir);
+            if (!File.Exists(scriptPath))
+            {
+                AddChatLine("Proxy auto-start failed: script missing.");
+                AppendRawLog("Proxy missing " + ShortPath(scriptPath));
+                return;
+            }
+
+            string python = FindPythonExecutable();
+            if (python.Length == 0)
+            {
+                AddChatLine("Proxy auto-start failed: python.exe not found.");
+                AppendRawLog("Proxy python missing");
+                return;
+            }
+
+            string logPath = Path.Combine(exeDir, "meshtastic_usb_tcp_proxy.log");
+            string serialPort = GetSelectedSerialCom();
+            string args = Quote(scriptPath) + " --serial " + serialPort + " --listen 127.0.0.1 --port " + targetPort.ToString() + " --log-file " + Quote(logPath);
+            try
+            {
+                System.Diagnostics.Process.Start(python, args);
+                AppendRawLog("Proxy auto-start " + serialPort);
+                int i;
+                for (i = 0; i < 12; i++)
+                {
+                    System.Threading.Thread.Sleep(250);
+                    if (IsTcpOpen(targetHost, targetPort))
+                    {
+                        AppendRawLog("Proxy ready");
+                        return;
+                    }
+                }
+                AddChatLine("Proxy auto-start: waiting failed. Start proxy manually if connect fails.");
+            }
+            catch (Exception ex)
+            {
+                AddChatLine("Proxy auto-start failed: " + ex.Message);
+                AppendRawLog("Proxy start failed");
+            }
+        }
+
+        private static bool IsLocalProxyTarget(string targetHost, int targetPort)
+        {
+            if (targetHost == null) return false;
+            string text = targetHost.Trim().ToLower();
+            return targetPort == 4403 && (text == "127.0.0.1" || text == "localhost");
+        }
+
+        private string GetSelectedSerialCom()
+        {
+            OptionItem item = bridgeComBox.SelectedItem as OptionItem;
+            if (item != null && item.Text != null && item.Text.Length > 0) return item.Text;
+            return "COM3";
+        }
+
+        private static bool IsTcpOpen(string targetHost, int targetPort)
+        {
+            TcpClient client = null;
+            try
+            {
+                client = new TcpClient();
+                client.Connect(targetHost, targetPort);
+                return true;
+            }
+            catch { return false; }
+            finally
+            {
+                try { if (client != null) client.Close(); } catch { }
+            }
+        }
+
+        private static string GetExecutableDirectory()
+        {
+            try
+            {
+                string path = System.Reflection.Assembly.GetExecutingAssembly().GetName().CodeBase;
+                if (path != null && path.StartsWith("file:\\"))
+                    path = path.Substring(6);
+                if (path != null && path.StartsWith("file://"))
+                    path = path.Substring(7);
+                if (path != null) path = path.Replace('/', '\\');
+                if (path != null && path.Length > 0) return Path.GetDirectoryName(path);
+            }
+            catch { }
+            return ".";
+        }
+
+        private static string FindProxyScript(string exeDir)
+        {
+            string scriptName = "meshtastic_usb_tcp_proxy.py";
+            string toolsScript = Path.Combine("tools", scriptName);
+            string[] starts = new string[]
+            {
+                exeDir,
+                Directory.GetCurrentDirectory(),
+                Path.GetFullPath(".")
+            };
+
+            int i;
+            for (i = 0; i < starts.Length; i++)
+            {
+                string dir = starts[i];
+                int depth;
+                for (depth = 0; depth < 6 && dir != null && dir.Length > 0; depth++)
+                {
+                    string candidate = Path.Combine(dir, toolsScript);
+                    if (File.Exists(candidate)) return candidate;
+                    DirectoryInfo parent = null;
+                    try { parent = Directory.GetParent(dir); } catch { }
+                    if (parent == null) break;
+                    dir = parent.FullName;
+                }
+            }
+            return Path.Combine(Path.Combine(exeDir == null || exeDir.Length == 0 ? "." : exeDir, "tools"), scriptName);
+        }
+
+        private static string FindPythonExecutable()
+        {
+            string localRoot = "";
+            try { localRoot = Environment.GetEnvironmentVariable("LOCALAPPDATA"); } catch { }
+            if (localRoot != null && localRoot.Length > 0)
+            {
+                string localWindowless = Path.Combine(localRoot, "Python\\pythoncore-3.14-64\\pythonw.exe");
+                if (File.Exists(localWindowless)) return localWindowless;
+                string local = Path.Combine(localRoot, "Python\\pythoncore-3.14-64\\python.exe");
+                if (File.Exists(local)) return local;
+            }
+            return "python.exe";
+        }
+
+        private static string Quote(string text)
+        {
+            if (text == null) text = "";
+            return "\"" + text.Replace("\"", "") + "\"";
         }
 
         private void EditIpPortClick(object sender, EventArgs e)
@@ -4371,16 +4675,38 @@ namespace MeshPDACE
             nodeListScrollOffset = 0;
 
             NodeInfo local = MakeDemoNode(0x12345678, "MeshPDA-CE Praha", "PM", 50.0755, 14.4378, 9.5f, 0, 87, 3.92f);
-            UpsertNode(local);
-            localNodeInfo = local;
-            localNode.Text = "Local node: " + local.NumberText + "  (DEMO)";
+            NodeInfo roofNode;
 
-            NodeInfo baseNode = MakeDemoNode(0xa1b2c3d4, "Praha Base", "BASE", 50.0870, 14.4200, 8.4f, 1, 92, 4.05f);
-            NodeInfo carNode = MakeDemoNode(0xb2c3d4e5, "Mobile Car", "CAR", 50.0610, 14.4650, 5.8f, 2, 63, 3.74f);
-            NodeInfo roofNode = MakeDemoNode(0xc3d4e5f6, "Roof Sensor", "ROOF", 50.1010, 14.3900, 3.2f, 3, 41, 3.51f);
-            UpsertNode(baseNode);
-            UpsertNode(carNode);
-            UpsertNode(roofNode);
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                local.LongName = "My Contact Praha";
+                local.ShortName = "ME";
+                UpsertNode(local);
+                localNodeInfo = local;
+                localNode.Text = "Local contact: " + GetEntityIdText(local) + "  (DEMO)";
+
+                NodeInfo contact = MakeDemoNode(0xa1b2c3d4, "Alice Field", "CNT", 50.0870, 14.4200, 8.4f, 0, 92, 4.05f);
+                NodeInfo repeater = MakeDemoNode(0xb2c3d4e5, "Ridge Repeater", "REP", 50.0610, 14.4650, 5.8f, 1, 63, 3.74f);
+                NodeInfo room = MakeDemoNode(0xd4e5f607, "Village Room", "ROOM", 50.0930, 14.4460, 6.6f, 1, 100, 4.10f);
+                roofNode = MakeDemoNode(0xc3d4e5f6, "WX Sensor", "SENS", 50.1010, 14.3900, 3.2f, 2, 41, 3.51f);
+                UpsertNode(contact);
+                UpsertNode(repeater);
+                UpsertNode(room);
+                UpsertNode(roofNode);
+            }
+            else
+            {
+                UpsertNode(local);
+                localNodeInfo = local;
+                localNode.Text = "Local node: " + local.NumberText + "  (DEMO)";
+
+                NodeInfo baseNode = MakeDemoNode(0xa1b2c3d4, "Praha Base", "BASE", 50.0870, 14.4200, 8.4f, 1, 92, 4.05f);
+                NodeInfo carNode = MakeDemoNode(0xb2c3d4e5, "Mobile Car", "CAR", 50.0610, 14.4650, 5.8f, 2, 63, 3.74f);
+                roofNode = MakeDemoNode(0xc3d4e5f6, "Roof Sensor", "ROOF", 50.1010, 14.3900, 3.2f, 3, 41, 3.51f);
+                UpsertNode(baseNode);
+                UpsertNode(carNode);
+                UpsertNode(roofNode);
+            }
 
             TelemetryInfo telemetry = new TelemetryInfo();
             telemetry.Set("Temp", "24.6C");
@@ -4403,8 +4729,16 @@ namespace MeshPDACE
             UpdateOverviewBattery(local);
             mapCenterLat = 50.0755;
             mapCenterLon = 14.4378;
-            AddChatLine("DEMO: node simulation loaded");
-            AddChatLine("!a1b2c3d4 -> CH: Ahoj, test ping?");
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                AddChatLine("DEMO: MeshCore contact demo loaded");
+                AddChatLine("Alice Field -> Public: Ahoj z MeshCore demo");
+            }
+            else
+            {
+                AddChatLine("DEMO: node simulation loaded");
+                AddChatLine("!a1b2c3d4 -> CH: Ahoj, test ping?");
+            }
             ShowPanel(nodesPanel);
         }
 
@@ -4436,7 +4770,9 @@ namespace MeshPDACE
             demoMode = false;
             savedNodeRowsBeforeDemo.Clear();
             savedNodeItemsBeforeDemo = null;
-            localNode.Text = localNodeInfo == null ? "Local node: unknown" : "Local node: " + localNodeInfo.NumberText;
+            localNode.Text = localNodeInfo == null
+                ? (activeProtocol == ProtocolMeshCore ? "Local contact: unknown" : "Local node: unknown")
+                : (activeProtocol == ProtocolMeshCore ? "Local contact: " + GetEntityIdText(localNodeInfo) : "Local node: " + localNodeInfo.NumberText);
             overviewStatus.Text = "OFF";
             overviewStatus.ForeColor = uiRed;
             overviewStatusDot.Invalidate();
@@ -4481,8 +4817,8 @@ namespace MeshPDACE
             {
                 uint target = directChatNode == 0 ? 0xffffffff : directChatNode;
                 if (directChatNode != 0) EnsurePrivateRoom(directChatNode, GetNodeName(directChatNode));
-                if (!demoMode) radio.SendText(target, text);
                 string prefix = directChatNode == 0 ? "ME -> " + GetActiveChatName() + ": " : "ME -> " + GetDirectChatDisplayName(directChatNode) + ": ";
+                if (!demoMode) radio.SendText(target, text);
                 AddChatLine(prefix + text, directChatNode, directChatNode != 0);
                 if (demoMode && directChatNode != 0) ShowDemoReply(directChatNode, GetPrivateRoomName(directChatNode));
                 else if (demoMode) AddChatLine("DEMO: channel message not sent to radio");
@@ -4490,6 +4826,8 @@ namespace MeshPDACE
             }
             catch (Exception ex)
             {
+                AppendRawLog("TX failed " + ex.Message);
+                AddChatLine("TX failed: " + ex.Message);
                 MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
         }
@@ -4965,8 +5303,8 @@ namespace MeshPDACE
                 autoReplyEnabled.Checked = false;
                 autoReplyUntil = DateTime.MinValue;
                 autoReplyAnswered.Clear();
-                MessageBox.Show("MeshCore auto-reply is disabled in this build.\r\nReason: public/#test bots waste airtime and reduce delivery probability.\r\nUse manual replies until a private-only helper is implemented.", "MeshPDA-CE");
-                AddChatLine("AUTO: blocked for MeshCore policy");
+                MessageBox.Show("MeshCore auto-reply is not available in normal settings.\r\nReason: public/#test bots waste airtime and reduce delivery probability.\r\nIf it ever returns, it must be hidden, private-only and strongly rate-limited.", "MeshPDA-CE");
+                AppendRawLog("MESHCORE auto-reply blocked");
                 return;
             }
 
@@ -5118,7 +5456,7 @@ namespace MeshPDACE
             if (record != null) selectedNodeRecord = record;
             if (selectedNodeRecord == null || selectedNodeRecord.Node == null)
             {
-                MessageBox.Show("Select a node first.", "MeshPDA-CE");
+                MessageBox.Show(SelectEntityFirstText(), "MeshPDA-CE");
                 return;
             }
             string text = nodeMsgInput.Text.Trim();
@@ -5144,7 +5482,7 @@ namespace MeshPDACE
             if (record != null) selectedNodeRecord = record;
             if (selectedNodeRecord == null || selectedNodeRecord.Node == null)
             {
-                MessageBox.Show("Select a node first.", "MeshPDA-CE");
+                MessageBox.Show(SelectEntityFirstText(), "MeshPDA-CE");
                 return;
             }
             try
@@ -5167,7 +5505,7 @@ namespace MeshPDACE
             if (record != null) selectedNodeRecord = record;
             if (selectedNodeRecord == null || selectedNodeRecord.Node == null)
             {
-                MessageBox.Show("Select a node first.", "MeshPDA-CE");
+                MessageBox.Show(SelectEntityFirstText(), "MeshPDA-CE");
                 return;
             }
             try
@@ -5195,11 +5533,11 @@ namespace MeshPDACE
             NodeRecord record = GetSelectedNodeRecord();
             if (record == null || record.Node == null)
             {
-                MessageBox.Show("Select a node first.", "MeshPDA-CE");
+                MessageBox.Show(SelectEntityFirstText(), "MeshPDA-CE");
                 return;
             }
             ShowNodeDetails(record.Node);
-            MessageBox.Show(record.Node.NumberText + "\r\n" + record.Node.DisplayName + "\r\nGPS: " + record.Node.PositionText + "\r\nSNR: " + record.Node.SignalText, "Node info");
+            MessageBox.Show(GetEntityIdText(record.Node) + "\r\n" + record.Node.DisplayName + "\r\nRole: " + NodeRoleText(record.Node) + "\r\nGPS: " + record.Node.PositionText + "\r\nSNR: " + record.Node.SignalText, activeProtocol == ProtocolMeshCore ? "Contact info" : "Node info");
         }
 
         private void NodeMessageClick(object sender, EventArgs e)
@@ -5207,7 +5545,7 @@ namespace MeshPDACE
             NodeRecord record = GetSelectedNodeRecord();
             if (record == null || record.Node == null)
             {
-                MessageBox.Show("Select a node first.", "MeshPDA-CE");
+                MessageBox.Show(SelectEntityFirstText(), "MeshPDA-CE");
                 return;
             }
             directChatNode = record.Node.Number;
@@ -5223,7 +5561,7 @@ namespace MeshPDACE
             NodeRecord record = GetSelectedNodeRecord();
             if (record == null || record.Node == null)
             {
-                MessageBox.Show("Select a node first.", "MeshPDA-CE");
+                MessageBox.Show(SelectEntityFirstText(), "MeshPDA-CE");
                 return;
             }
             try
@@ -5245,7 +5583,7 @@ namespace MeshPDACE
             NodeRecord record = GetSelectedNodeRecord();
             if (record == null || record.Node == null)
             {
-                MessageBox.Show("Select a node first.", "MeshPDA-CE");
+                MessageBox.Show(SelectEntityFirstText(), "MeshPDA-CE");
                 return;
             }
             try
@@ -6417,27 +6755,51 @@ namespace MeshPDACE
         private void UpdateOverviewStatus(string value)
         {
             if (value == null) value = "";
-            if (value == "Connected")
+            if (IsRadioOfflineStatus(value))
             {
-                overviewStatus.Text = "ON";
-                overviewStatus.BackColor = uiInputBg;
-                overviewStatus.ForeColor = uiGreen;
-                overviewStatusDot.Invalidate();
+                SetOverviewState("OFF", uiRed);
             }
-            else if (value.IndexOf("Connecting") >= 0 || value.IndexOf("loading") >= 0)
+            else if (IsRadioConnectingStatus(value))
             {
-                overviewStatus.Text = "RCN";
-                overviewStatus.BackColor = uiInputBg;
-                overviewStatus.ForeColor = uiYellow;
-                overviewStatusDot.Invalidate();
+                SetOverviewState("RCN", uiYellow);
             }
-            else
+            else if (IsRadioOnlineStatus(value))
             {
-                overviewStatus.Text = "OFF";
-                overviewStatus.BackColor = uiInputBg;
-                overviewStatus.ForeColor = uiRed;
-                overviewStatusDot.Invalidate();
+                SetOverviewState("ON", uiGreen);
             }
+        }
+
+        private static bool IsRadioOfflineStatus(string value)
+        {
+            if (value == null) return true;
+            string text = value.ToLower();
+            return text.IndexOf("connection failed") >= 0 || text.IndexOf("disconnected") >= 0;
+        }
+
+        private static bool IsRadioConnectingStatus(string value)
+        {
+            if (value == null) return false;
+            string text = value.ToLower();
+            return text.IndexOf("connecting") >= 0;
+        }
+
+        private static bool IsRadioOnlineStatus(string value)
+        {
+            if (value == null) return false;
+            string text = value.ToLower();
+            if (text.IndexOf("connected") >= 0) return true;
+            if (text.IndexOf("loading") >= 0) return true;
+            if (text.IndexOf("sent") >= 0) return true;
+            if (text.IndexOf("requested") >= 0) return true;
+            return false;
+        }
+
+        private void SetOverviewState(string text, Color color)
+        {
+            overviewStatus.Text = text;
+            overviewStatus.BackColor = uiInputBg;
+            overviewStatus.ForeColor = color;
+            overviewStatusDot.Invalidate();
         }
 
         private void CloseReconnectClick(object sender, EventArgs e)
@@ -6457,7 +6819,7 @@ namespace MeshPDACE
         private void UpdateReconnectNotice(string value)
         {
             if (value == null) return;
-            if (value == "Connected")
+            if (IsRadioOnlineStatus(value))
             {
                 HideReconnectNotice();
                 return;
@@ -6688,10 +7050,11 @@ namespace MeshPDACE
             if (record != null) selectedNodeRecord = record;
 
             string text = (activeProtocol == ProtocolMeshCore ? "CONTACT DETAIL" : "NODE DETAIL") + "\r\n";
-            text += DetailRow("Node ID", node.NumberText);
+            text += DetailRow(activeProtocol == ProtocolMeshCore ? "Contact ID" : "Node ID", GetEntityIdText(node));
             text += DetailRow("Name", node.DisplayName);
+            text += DetailRow("Role", NodeRoleText(node));
             text += DetailRow("Last", node.LastHeardText);
-            text += DetailRow("Hops", node.HopsText);
+            text += DetailRow(activeProtocol == ProtocolMeshCore ? "Path" : "Hops", GetPathText(node));
             if (record != null && record.HasBestRssi) text += DetailRow("RSSI", record.BestRssi.ToString() + " dBm");
             text += DetailRow("SNR", node.SignalText);
             text += DetailRow("Battery", GetBatteryBarsText(node) + " " + GetBatteryText(node) + " " + node.VoltageText);

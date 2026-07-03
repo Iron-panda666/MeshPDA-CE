@@ -1,0 +1,358 @@
+# Codex handoff for MeshPDA-CE
+
+This file is the first document a new Codex session should read after cloning or opening this repository.
+It summarizes the project intent, current state, toolchain, hardware assumptions, and near-term work so a new AI session can quickly get aligned without the original chat history.
+
+## One sentence summary
+
+MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardware, currently focused on Meshtastic over TCP/PC-USB proxy, with a future MeshCore adapter and a companion bridge firmware for Wi-Fi/Bluetooth transport.
+
+## Current repository layout
+
+- `MeshPDA-CE/` - main Windows Mobile / .NET Compact Framework client application.
+- `MeshPDA-CE/Core/` - Meshtastic TCP framing, minimal protobuf codec, TCP transport and radio client.
+- `MeshPDA-Bridge-FW/` - planned ESP32-class bridge firmware skeleton; M5StickC PLUS2 / PLUS is the first reference target, not the only possible board.
+- `MeshPDA-CE-CF-BLE-Serial-Bridge/` - paused CompactFlash/BLE serial bridge research; keep as archived notes.
+- `tools/` - PC helper scripts, currently including Meshtastic USB/serial to TCP proxy.
+- `ReleasePackages/` - portable ZIP packages for PDA transfer/testing.
+- `CHANGELOG.md` - development history.
+- `README.md` - public-facing project summary.
+- `NAVRH*.md` - project planning documents.
+- `maps/` - local map data area; large map files are not intended for Git.
+
+## Current latest local build
+
+Latest build at the time this handoff was written:
+
+```text
+MeshPDA-CE Ver. 03-A13 - MeshCoreContactDemo
+Executable metadata version: 0.3.13.0
+```
+
+Important package:
+
+```text
+ReleasePackages/MeshPDA-CE-Ver-03-A13-MeshCoreContactDemo-Portable.zip
+```
+
+Important folder:
+
+```text
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A13 - MeshCoreContactDemo/
+```
+
+If this repository was opened on another PC, verify whether A11 was committed/pushed. If not, check local untracked/modified files before assuming GitHub is current.
+
+## Build environment
+
+Primary build target:
+
+```text
+Windows Mobile 6 Professional SDK
+.NET Compact Framework 3.5
+Visual Studio 2008 / MSBuild 3.5
+```
+
+Known working command on the current development PC:
+
+```powershell
+& 'C:\Program Files\Microsoft SDKs\Windows\v6.0A\Bin\RC.Exe' /fo 'MeshPDA-CE\Assets\MeshPDACE_version.res' 'MeshPDA-CE\Assets\MeshPDACE_version.rc'
+& 'C:\Windows\Microsoft.NET\Framework\v3.5\MSBuild.exe' 'MeshPDA-CE\MeshPDACE.csproj' /t:Clean`;Build /p:Configuration=Release /v:minimal
+```
+
+Notes:
+
+- The project is a .NET Compact Framework 3.5 Windows Mobile/PocketPC project.
+- Do not casually replace the UI stack with HTML/CSS, WPF, WinForms desktop-only APIs, or modern .NET.
+- Use low-RAM, old-device-friendly code. Avoid heavy libraries and large allocations.
+- Some Windows Mobile devices have fragile or missing API support. Add fallbacks and keep code conservative.
+- Git may not be available in PowerShell `PATH` on every machine; GitHub Desktop may still work.
+
+## Runtime hardware targets
+
+Primary optimization target:
+
+```text
+HP iPAQ hx4700
+Windows Mobile 5/6 class
+64 MB RAM class device
+VGA 640x480 reference screen
+```
+
+Practical test target:
+
+```text
+Honeywell Dolphin 6110
+Windows Mobile 6 class
+QVGA/smaller screen behavior matters
+```
+
+Important Wi-Fi note:
+
+- hx4700 legacy Wi-Fi is not reliable for modern WPA2.
+- Honeywell-class devices are more practical for WPA2 testing.
+- For hx4700, expect to need open/legacy test Wi-Fi, compatible CF Wi-Fi hardware, Bluetooth COM, serial, or a bridge.
+
+## Current Meshtastic status
+
+Working path:
+
+```text
+Heltec V3/V4 or similar Meshtastic radio
+-> USB COM on PC
+-> tools/meshtastic_usb_tcp_proxy.py
+-> TCP 127.0.0.1:4403
+-> MeshPDA-CE
+```
+
+The PC/USB proxy is intentionally simple. It forwards Meshtastic API frames between serial and TCP.
+
+Useful commands:
+
+```powershell
+python tools\meshtastic_usb_tcp_proxy.py --serial COM3 --listen 127.0.0.1 --port 4403
+python tools\meshtastic_usb_tcp_proxy.py --serial COM3 --listen 0.0.0.0 --port 4403
+```
+
+Helper BAT files:
+
+```text
+tools/start_usb_proxy_com3.bat
+tools/start_usb_proxy_choose_com.bat
+```
+
+Current app behavior:
+
+- `CON -> PC/USB proxy` supports selecting `Serial COM`.
+- `Start PC/USB proxy` button was added in A11.
+- Direct TCP to local `127.0.0.1:4403` also attempts proxy auto-start.
+- If auto-start fails, manual BAT start remains the reliable fallback.
+
+Observed real test:
+
+- Heltec V3 with Meshtastic on `COM3` connected successfully through the proxy.
+- MeshPDA-CE received MyInfo, config, channel data and telemetry.
+- Text TX to `MediumFast` channel worked.
+- False `OFF` status after TX was fixed in A09.
+- The local test radio had only one node in NodeDB, so NODE showed only the local node. This was confirmed with:
+
+```powershell
+$env:PYTHONIOENCODING='utf-8'
+meshtastic --port COM3 --nodes
+```
+
+## Meshtastic node parsing follow-up
+
+The app currently logs `RX Node ...` when it receives `FromRadio.node_info`.
+
+Potential next improvement:
+
+- Ignore node ID `!00000000`.
+- Add NodeDB diagnostics:
+  - radio-reported node count,
+  - parsed node count,
+  - ignored zero/invalid nodes,
+  - last `RX Node` timestamp.
+
+This will help distinguish "radio hears nobody" from "parser is dropping data".
+
+## MeshCore direction
+
+MeshCore is not a direct Android APK fork.
+
+Known direction:
+
+- Treat the official MeshCore Android app as behavior/reference material.
+- Reimplement the needed behavior in MeshPDA-CE using shared UI and protocol adapters.
+- MeshCore live backend is intentionally guarded/disabled until a safe adapter exists.
+- A12 adds a read-only sync foundation in the UI/DEV log: device info, contacts, channels/rooms, battery/storage and queued messages.
+- A13 makes Demo protocol-aware: Meshtastic demo remains node-based, MeshCore demo uses contacts/repeater/room server/sensor wording.
+- First real MeshCore step must be read-only inventory sync:
+  - device info,
+  - contacts,
+  - channels/rooms,
+  - battery,
+  - queued messages,
+  - no writes until secrets/log redaction and protocol safety are clear.
+
+MeshCore safety:
+
+- Public `ping/test` auto-reply must stay unavailable in normal MeshCore UI.
+- Any future helper reply should be hidden/guarded, private-only, opt-in, and cooldown-limited.
+- Sensor polling should be on-demand, cached, and rate-limited.
+
+Likely test hardware:
+
+- SenseCAP T1000E #1 can remain on Meshtastic as a known working/reference Meshtastic device.
+- SenseCAP T1000E #2 can be flashed to MeshCore for real MeshCore experiments.
+- SenseCAP T1000E may be accessible from PC via pogo pins; first verify whether Windows exposes a COM port.
+
+## Bridge direction
+
+Preferred first bridge hardware:
+
+```text
+M5StickC PLUS2 or M5StickC PLUS
+```
+
+Reason:
+
+- Uses original ESP32/ESP32-PICO class hardware.
+- Supports Wi-Fi and Bluetooth Classic/SPP, which matters for old PDA Bluetooth COM.
+- Includes LCD/buttons/power hardware, so the first prototype can show status without extra wiring.
+
+Do not present M5StickC as the only supported hardware. It is the reference target. Other ESP32-class boards are acceptable if they match the desired transport:
+
+- Full bridge including PDA Bluetooth COM: ESP32 / ESP32-PICO board with Wi-Fi and Bluetooth Classic SPP.
+- Wi-Fi-only BridgeAP prototype: ESP32-S3/C3/C6 or similar Wi-Fi-capable boards can be considered, but Bluetooth COM will not work without a Classic BT module.
+- BLE experiments: nRF52840 / XIAO nRF52840 can be useful later, but not as the full Wi-Fi TCP bridge.
+- RP2040/SAMD21/Pico 2 without extra radio are lab helpers only, not standalone bridge targets.
+
+Avoid for the first PDA Bluetooth COM bridge:
+
+- ESP32-S3/C3 boards as the main bridge if Bluetooth Classic/SPP is required.
+- Raspberry Pi Pico 2 as the first bridge path.
+
+First bridge modes:
+
+1. PDA -> Wi-Fi BridgeAP -> Bridge -> Heltec/MeshCore over Wi-Fi TCP.
+2. PDA -> Bluetooth Classic COM/SPP -> Bridge -> Heltec/MeshCore over Wi-Fi TCP.
+3. BLE side later, only after Wi-Fi/SPP basics work.
+
+Bridge firmware lives in:
+
+```text
+MeshPDA-Bridge-FW/
+```
+
+The old CF card bridge concept is paused:
+
+```text
+MeshPDA-CE-CF-BLE-Serial-Bridge/
+```
+
+Reason: CompactFlash I/O requires high-risk CF/PCMCIA-side logic, 16550-compatible UART behavior, possible driver/CIS work, and Windows Mobile `COMx` enumeration validation.
+
+## UI direction and constraints
+
+Preferred UI direction:
+
+- light, readable, custom-drawn .NET Compact Framework UI,
+- low RAM,
+- no heavy graphics stack,
+- owner-drawn controls are acceptable when they improve readability,
+- keep QVGA/Honeywell and VGA/hx4700 layouts both usable.
+
+Important existing UI elements:
+
+- top status bar with colored dot, `ON/OFF/RCN`, node count, node battery, PDA battery, time,
+- bottom tabs: `MAP`, `CHAT`, `NODE`, `CON`, `SET`,
+- `NODE` cards with expandable detail and visible scrolling,
+- `CHAT` with channel/private rooms,
+- `CON` for connection routes,
+- `SET` with collapsible sections.
+
+Known layout follow-ups:
+
+- QVGA node name font may need fixed smaller sizing.
+- Map overlay/legend backgrounds should stay readable but not block map too much.
+- Display/orientation work should stay under `SET -> SCREEN`.
+- PC test window size should mimic PDA size rather than producing misleading stretched layouts.
+
+## Maps
+
+Maps use offline raster tiles from local storage/SD card.
+
+Do not put large map packs in Git.
+
+Expected pattern:
+
+```text
+maps/<dataset>/<z>/<x>/<y>.jpg
+maps/<dataset>/<z>/<x>/<y>.png
+```
+
+Future improvements:
+
+- dataset dropdown for multiple map sets,
+- clearer missing-map message,
+- better map diagnostics,
+- transparent/clean overlay for scale/GPS/legend.
+
+## Release/package rules
+
+Portable EXE builds are kept in:
+
+```text
+MeshPDA-CE/bin/
+ReleasePackages/
+```
+
+Working convention:
+
+- keep the latest 3 active development folders,
+- keep the final milestone build from the previous major development level,
+- when moving from Ver. 03 to Ver. 04, preserve the last important Ver. 03 build as milestone.
+
+Do not delete user-created or historical folders without checking current disk state first.
+
+## Coding rules for future Codex sessions
+
+- Use `rg` for searching.
+- Use `apply_patch` for source edits.
+- Preserve user changes and dirty worktree state.
+- Do not use destructive Git commands.
+- Do not push to GitHub unless explicitly asked.
+- When implementing, build and package a new version folder/ZIP.
+- Bump:
+  - `AppDisplayName` / `AppChangeTitle` in `MainForm.cs`,
+  - `AssemblyInfo.cs`,
+  - `Assets/MeshPDACE_version.rc`,
+  - `CHANGELOG.md`,
+  - `ReleasePackages/README.md`.
+- Re-run `RC.Exe` before building if `.rc` changed.
+
+## Good first steps for a new Codex session
+
+1. Read this file.
+2. Read `README.md`.
+3. Read latest top entries in `CHANGELOG.md`.
+4. Inspect `MeshPDA-CE/MainForm.cs`, `MeshPDA-CE/Core/RadioClient.cs`, `MeshPDA-CE/Core/MeshtasticCodec.cs`.
+5. Check local build folders and packages.
+6. Ask the user what hardware is currently connected before doing live COM/USB tests.
+
+## Current near-term backlog
+
+High priority:
+
+- Add NodeDB diagnostics and ignore `!00000000` node entries.
+- Improve PC/USB proxy auto-start diagnostics if it still requires manual BAT.
+- Confirm SenseCAP T1000E pogo-pin COM behavior.
+- Prepare MeshCore read-only discovery path once MeshCore hardware is available.
+
+Medium priority:
+
+- Build first `MeshPDA-Bridge-FW` firmware for M5StickC PLUS/PLUS2.
+- Add bridge status protocol.
+- Improve QVGA NODE font/layout.
+- Add clearer map dataset selection and missing-map diagnostics.
+
+Lower priority:
+
+- CAB installer.
+- Traceroute support if the protocol path is confirmed.
+- QR/contact import for MeshCore.
+- Sensor polling filters by nearest/radius.
+
+## Human context
+
+The user prefers practical, concise Czech collaboration, but this handoff file is intentionally written in English so another Codex/Copilot session can understand it quickly.
+
+When unsure, favor:
+
+- safe read-only tests first,
+- low-RAM implementation,
+- visible diagnostics,
+- no accidental RF spam,
+- no secrets in logs,
+- small versioned forks/packages rather than large risky rewrites.

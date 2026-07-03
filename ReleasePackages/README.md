@@ -5,23 +5,13 @@ This folder contains downloadable MeshPDA-CE ZIP packages for convenient PDA tra
 The ZIP packages are intentionally separate from normal source/build output folders.
 Each current ZIP can include the portable `.exe`; selected stable builds can also include a Windows Mobile `.cab` installer.
 
-Current package:
+Current packages:
 
-- `MeshPDA-CE-Ver-03-A03-MeshCoreContactDemoFix-Portable.zip` - latest preview/test build, portable `.exe` only.
-- `MeshPDA-CE-Ver-03-A02-MeshCoreSafetyPolicy-Portable.zip` - preview/test build, portable `.exe` only.
-- `MeshPDA-CE-Ver-03-A01-MeshCoreProfileRoutes-Portable.zip` - preview/test build, portable `.exe` only.
-- `MeshPDA-CE-Ver-03-A01-MeshCorePreview-MapLegendQvgaFix-Portable.zip` - preview/test build, portable `.exe` only.
-- `MeshPDA-CE-Ver-03-A01-MeshCorePreview-ChatInputFix-Portable.zip` - latest preview/test build, portable `.exe` only.
-- `MeshPDA-CE-Ver-03-A01-MeshCorePreview-NodeMetricFix-Portable.zip` - preview/test build, portable `.exe` only.
-- `MeshPDA-CE-Ver-03-A01-MeshCorePreview-NoOverlay-Portable.zip` - preview/test build, portable `.exe` only.
-- `MeshPDA-CE-Ver-03-A01-MeshCorePreview-TopBarFix-Portable.zip` - preview/test build, portable `.exe` only.
-- `MeshPDA-CE-Ver-02-B31-ProtocolChooser-Portable.zip` - preview/test build, portable `.exe` only.
-- `MeshPDA-CE-Ver-02-B30-VgaLayoutFix-Portable.zip` - preview/test build, portable `.exe` only.
-- `MeshPDA-CE-Ver-02-B29-LightCardUI-Portable.zip`
-- `MeshPDA-CE-Ver-02-B28-Portable.zip`
-- `MeshPDA-CE-Ver-02-B27-Portable.zip`
-- `MeshPDA-CE-Ver-02-B26-Portable.zip`
-- `MeshPDA-CE-Ver-02-B25-FolderRename.zip`
+Only the latest three ZIP packages are kept in this folder.
+
+- `MeshPDA-CE-Ver-03-A13-MeshCoreContactDemo-Portable.zip` - latest preview/test build, separates MeshCore demo contacts from Meshtastic demo nodes.
+- `MeshPDA-CE-Ver-03-A12-MeshCoreReadOnlyFoundation-Portable.zip` - latest preview/test build, adds MeshCore read-only sync foundation and hides MeshCore auto-reply from normal UI.
+- `MeshPDA-CE-Ver-03-A11-ProxyStartUX-Portable.zip` - latest preview/test build, adds Start PC/USB proxy button and local Direct TCP auto-start.
 
 Contents:
 
