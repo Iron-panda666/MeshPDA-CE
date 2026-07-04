@@ -169,10 +169,13 @@ namespace MeshPDACE
         private NodeRecord expandedNodeRecord;
         private string nodeDetailMode = "Info";
         private int nodeListScrollOffset;
-        private const int NodeListTop = 22;
+        private const int NodeToolbarHeight = 48;
+        private const int NodeListTop = 52;
         private const int NodeCardHeight = 58;
         private const int NodeExpandedHeight = 232;
         private const int NodeCardGap = 6;
+        private int nodeSortMode;
+        private int nodeFilterMode;
         private string expandedSettingsSection = "INFO";
         private readonly ArrayList settingsSectionLabels = new ArrayList();
         private readonly Hashtable settingsOriginalTop = new Hashtable();
@@ -1325,9 +1328,10 @@ namespace MeshPDACE
             Brush titleBrush = new SolidBrush(uiText);
             Brush mutedBrush = new SolidBrush(uiMuted);
             Brush blueBrush = new SolidBrush(uiBlue);
+            ArrayList viewRows = GetNodeViewRecords();
             string listTitle = activeProtocol == ProtocolMeshCore ? "CONTACTS (" : "NODES (";
-            g.DrawString(listTitle + nodes.Items.Count.ToString() + ")", uiFontBold, titleBrush, 8, 6);
-            g.DrawString("Online: " + nodes.Items.Count.ToString(), uiFont, new SolidBrush(uiGreen), rect.Width - 80, 8);
+            g.DrawString(listTitle + viewRows.Count.ToString() + "/" + nodes.Items.Count.ToString() + ")", uiFontBold, titleBrush, 8, 6);
+            DrawNodeToolbar(g, rect);
 
             int listWidth = GetNodeDrawWidth(rect);
             int listX = GetNodeDrawLeft(rect);
@@ -1335,10 +1339,9 @@ namespace MeshPDACE
             int cardHeight = NodeCardHeight;
             int expandedHeight = NodeExpandedHeight;
             int i;
-            for (i = 0; i < nodes.Items.Count; i++)
+            for (i = 0; i < viewRows.Count; i++)
             {
-                ListViewItem item = nodes.Items[i];
-                NodeRecord record = item.Tag as NodeRecord;
+                NodeRecord record = viewRows[i] as NodeRecord;
                 if (record == null || record.Node == null) continue;
                 if (y > rect.Height) break;
                 if (y + cardHeight >= 0) DrawNodeCard(g, record, i, listX, y, listWidth, cardHeight);
@@ -1351,14 +1354,125 @@ namespace MeshPDACE
                 y += NodeCardGap;
             }
 
-            if (nodes.Items.Count == 0)
+            if (viewRows.Count == 0)
             {
                 g.DrawRectangle(new Pen(uiBorder), 8, 32, rect.Width - 16, 58);
-                g.DrawString(activeProtocol == ProtocolMeshCore ? "No contacts yet." : "No nodes yet.", uiFontBold, mutedBrush, 18, 44);
-                g.DrawString(activeProtocol == ProtocolMeshCore ? "Use Demo or MeshCore adapter." : "Use Demo or connect radio.", uiFont, blueBrush, 18, 62);
+                g.DrawString(activeProtocol == ProtocolMeshCore ? "No contacts match filter." : "No nodes match filter.", uiFontBold, mutedBrush, 18, NodeListTop + 12);
+                g.DrawString(activeProtocol == ProtocolMeshCore ? "Use Refresh/Demo/import." : "Use Demo or connect radio.", uiFont, blueBrush, 18, NodeListTop + 30);
             }
 
             DrawNodeScrollBar(g, rect);
+        }
+
+        private void DrawNodeToolbar(Graphics g, Rectangle rect)
+        {
+            int y = 24;
+            DrawSmallToolbarButton(g, 8, y, 54, "Refresh");
+            DrawSmallToolbarButton(g, 66, y, 66, "Sort " + GetNodeSortText());
+            DrawSmallToolbarButton(g, 136, y, 82, "Filter " + GetNodeFilterText());
+        }
+
+        private void DrawSmallToolbarButton(Graphics g, int x, int y, int w, string text)
+        {
+            Color bg = IsLightTheme() ? Color.White : uiPanel;
+            g.FillRectangle(new SolidBrush(bg), x, y, w, 22);
+            g.DrawRectangle(new Pen(uiBorder), x, y, w, 22);
+            g.DrawString(Shorten(text, w < 60 ? 7 : 11), uiFont, new SolidBrush(uiText), x + 5, y + 5);
+        }
+
+        private string GetNodeSortText()
+        {
+            if (nodeSortMode == 1) return "Seen";
+            if (nodeSortMode == 2) return "Msg";
+            return "A-Z";
+        }
+
+        private string GetNodeFilterText()
+        {
+            if (nodeFilterMode == 1) return "Fav";
+            if (nodeFilterMode == 2) return "User";
+            if (nodeFilterMode == 3) return "Rep";
+            if (nodeFilterMode == 4) return "Room";
+            if (nodeFilterMode == 5) return "Sens";
+            return "All";
+        }
+
+        private ArrayList GetNodeViewRecords()
+        {
+            ArrayList result = new ArrayList();
+            int i;
+            for (i = 0; i < nodes.Items.Count; i++)
+            {
+                NodeRecord record = nodes.Items[i].Tag as NodeRecord;
+                if (record == null || record.Node == null) continue;
+                if (!ShouldShowNodeRecord(record)) continue;
+                result.Add(record);
+            }
+            SortNodeViewRecords(result);
+            return result;
+        }
+
+        private bool ShouldShowNodeRecord(NodeRecord record)
+        {
+            if (record == null) return false;
+            if (nodeFilterMode == 0) return true;
+            if (nodeFilterMode == 1) return record.Favorite;
+            string kind = GetNodeEntityKind(record);
+            if (nodeFilterMode == 2) return kind == "User";
+            if (nodeFilterMode == 3) return kind == "Repeater";
+            if (nodeFilterMode == 4) return kind == "Room server";
+            if (nodeFilterMode == 5) return kind == "Sensor";
+            return true;
+        }
+
+        private void SortNodeViewRecords(ArrayList records)
+        {
+            int i;
+            int j;
+            for (i = 0; i < records.Count; i++)
+            {
+                for (j = i + 1; j < records.Count; j++)
+                {
+                    NodeRecord left = records[i] as NodeRecord;
+                    NodeRecord right = records[j] as NodeRecord;
+                    if (CompareNodeRecords(left, right) > 0)
+                    {
+                        object temp = records[i];
+                        records[i] = records[j];
+                        records[j] = temp;
+                    }
+                }
+            }
+        }
+
+        private int CompareNodeRecords(NodeRecord left, NodeRecord right)
+        {
+            if (left == null || left.Node == null) return 1;
+            if (right == null || right.Node == null) return -1;
+            if (left.Favorite != right.Favorite) return left.Favorite ? -1 : 1;
+            if (nodeSortMode == 1)
+            {
+                int cmpSeen = CompareDateDesc(left.LastSeen, right.LastSeen);
+                if (cmpSeen != 0) return cmpSeen;
+            }
+            else if (nodeSortMode == 2)
+            {
+                int cmpMsg = CompareDateDesc(left.LastMessageAt, right.LastMessageAt);
+                if (cmpMsg != 0) return cmpMsg;
+                int cmpSeen2 = CompareDateDesc(left.LastSeen, right.LastSeen);
+                if (cmpSeen2 != 0) return cmpSeen2;
+            }
+            string a = left.Node.DisplayName == null ? "" : left.Node.DisplayName;
+            string b = right.Node.DisplayName == null ? "" : right.Node.DisplayName;
+            return string.Compare(a, b, true);
+        }
+
+        private static int CompareDateDesc(DateTime left, DateTime right)
+        {
+            if (left == right) return 0;
+            if (left == DateTime.MinValue) return 1;
+            if (right == DateTime.MinValue) return -1;
+            return left > right ? -1 : 1;
         }
 
         private void DrawNodeScrollBar(Graphics g, Rectangle rect)
@@ -1382,10 +1496,11 @@ namespace MeshPDACE
         private int GetNodeListContentHeight()
         {
             int y = NodeListTop;
+            ArrayList viewRows = GetNodeViewRecords();
             int i;
-            for (i = 0; i < nodes.Items.Count; i++)
+            for (i = 0; i < viewRows.Count; i++)
             {
-                NodeRecord record = nodes.Items[i].Tag as NodeRecord;
+                NodeRecord record = viewRows[i] as NodeRecord;
                 y += NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0) + NodeCardGap;
             }
             return y + 4;
@@ -1435,16 +1550,14 @@ namespace MeshPDACE
             g.FillRectangle(bg, card);
             g.DrawRectangle(border, card);
 
-            Brush stateBrush = new SolidBrush(uiGreen);
-            g.FillEllipse(stateBrush, x + 10, y + 16, 12, 12);
-            g.DrawEllipse(new Pen(Color.White), x + 10, y + 16, 12, 12);
+            DrawNodeKindBadge(g, record, x + 8, y + 11);
             bool compact = width < 330;
             int nameMax = compact ? 14 : 18;
             Font nodeNameFont = compact ? uiFontBold : uiLargeFont;
             int heardX = compact ? x + Math.Max(108, width - 165) : x + Math.Max(190, width - 230);
-            g.DrawString(Shorten(node.DisplayName, nameMax), nodeNameFont, new SolidBrush(uiText), x + 30, compact ? y + 9 : y + 7);
-            g.DrawString(Shorten(node.NumberText, 10), uiFont, new SolidBrush(uiMuted), x + 31, y + 33);
-            string heard = node.LastHeardText.Length > 0 ? node.LastHeardText + " ago" : "-";
+            g.DrawString(Shorten(node.DisplayName, nameMax), nodeNameFont, new SolidBrush(uiText), x + 34, compact ? y + 9 : y + 7);
+            g.DrawString(Shorten(node.NumberText, 10), uiFont, new SolidBrush(uiMuted), x + 35, y + 33);
+            string heard = FormatRecordAge(record);
             string statusText = activeProtocol == ProtocolMeshCore ? GetMeshCoreContactStatusText(node) : "GPS " + (node.HasPosition ? "OK" : "-");
             g.DrawString(heard + " - " + statusText, uiFontBold, new SolidBrush(node.HasPosition || activeProtocol == ProtocolMeshCore ? uiGreen : uiMuted), heardX, y + 14);
 
@@ -1458,6 +1571,39 @@ namespace MeshPDACE
             DrawNodeMetricCompact(g, metricsLeft + slot, metricY, slot, "SNR", node.SignalText, node.HasSnr ? SnrColor(node.Snr) : uiMuted);
             DrawNodeMetricCompact(g, metricsLeft + slot * 2, metricY, metricsWidth - slot * 2, "BAT", GetBatteryText(node), BatteryColor(node));
             DrawChevron(g, x + width - 22, y + 18, expanded, expanded ? uiBlue : uiText);
+        }
+
+        private void DrawNodeKindBadge(Graphics g, NodeRecord record, int x, int y)
+        {
+            string kind = GetNodeEntityKind(record);
+            string text = "U";
+            Color color = Color.FromArgb(104, 132, 146);
+            if (kind == "Repeater") { text = "R"; color = Color.FromArgb(80, 145, 220); }
+            else if (kind == "Room server") { text = "RM"; color = Color.FromArgb(120, 100, 190); }
+            else if (kind == "Sensor") { text = "S"; color = Color.FromArgb(70, 160, 120); }
+            g.FillEllipse(new SolidBrush(color), x, y, 22, 22);
+            g.DrawEllipse(new Pen(IsLightTheme() ? uiBorder : Color.White), x, y, 22, 22);
+            g.DrawString(text, uiFontBold, new SolidBrush(Color.White), x + (text.Length > 1 ? 3 : 7), y + 5);
+            if (record != null && record.Favorite)
+                g.DrawString("*", uiFontBold, new SolidBrush(uiYellow), x + 14, y - 5);
+        }
+
+        private string FormatRecordAge(NodeRecord record)
+        {
+            if (record == null) return "-";
+            DateTime when = record.LastSeen;
+            if (nodeSortMode == 2 && record.LastMessageAt != DateTime.MinValue) when = record.LastMessageAt;
+            return FormatRelativeTime(when);
+        }
+
+        private static string FormatRelativeTime(DateTime when)
+        {
+            if (when == DateTime.MinValue) return "-";
+            TimeSpan age = DateTime.Now.Subtract(when);
+            if (age.TotalSeconds < 90) return "now";
+            if (age.TotalMinutes < 60) return ((int)age.TotalMinutes).ToString() + "m ago";
+            if (age.TotalHours < 24) return ((int)age.TotalHours).ToString() + "h ago";
+            return when.ToString("MM-dd HH:mm");
         }
 
         private void DrawExpandedNode(Graphics g, NodeRecord record, int x, int y, int width, int height)
@@ -1570,6 +1716,8 @@ namespace MeshPDACE
 
         private string NodeRoleText(NodeInfo node)
         {
+            NodeRecord record = FindNodeRecord(node);
+            if (record != null) return GetNodeEntityKind(record);
             if (activeProtocol == ProtocolMeshCore)
             {
                 string shortName = node == null || node.ShortName == null ? "" : node.ShortName.ToUpper();
@@ -1579,6 +1727,35 @@ namespace MeshPDACE
                 if (shortName == "SENS") return "Sensor";
                 return "Contact";
             }
+            return "Node/Client";
+        }
+
+        private NodeRecord FindNodeRecord(NodeInfo node)
+        {
+            if (node == null) return null;
+            ListViewItem row = nodeItemsByNumber[node.Number] as ListViewItem;
+            return row == null ? null : row.Tag as NodeRecord;
+        }
+
+        private string GetNodeEntityKind(NodeRecord record)
+        {
+            if (record == null || record.Node == null) return activeProtocol == ProtocolMeshCore ? "User" : "Node/Client";
+            if (record.EntityKind != null && record.EntityKind.Length > 0) return record.EntityKind;
+            NodeInfo node = record.Node;
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                string shortName = node.ShortName == null ? "" : node.ShortName.ToUpper();
+                if (shortName == "ME") return "User";
+                if (shortName == "REP") return "Repeater";
+                if (shortName == "ROOM") return "Room server";
+                if (shortName == "SENS") return "Sensor";
+                string name = node.DisplayName == null ? "" : node.DisplayName.ToLower();
+                if (name.IndexOf("repeater") >= 0) return "Repeater";
+                if (name.IndexOf("room") >= 0 || name.IndexOf("bbs") >= 0 || name.IndexOf("server") >= 0) return "Room server";
+                if (name.IndexOf("sensor") >= 0 || name.IndexOf("meteo") >= 0 || name.IndexOf("observer") >= 0) return "Sensor";
+                return "User";
+            }
+            if (node.HasPosition || node.HasBatteryLevel || node.HasVoltage) return "Node/Client";
             return "Node/Client";
         }
 
@@ -1704,6 +1881,11 @@ namespace MeshPDACE
 
         private void NodesCanvasMouseDown(object sender, MouseEventArgs e)
         {
+            if (e.Y < NodeListTop)
+            {
+                HandleNodeToolbarClick(e.X, e.Y);
+                return;
+            }
             if (e.X > nodesCanvas.Width - 18)
             {
                 if (e.Y < nodesCanvas.Height / 2) ScrollNodesBy(-88);
@@ -1725,7 +1907,14 @@ namespace MeshPDACE
                 return;
             }
             selectedNodeRecord = record;
-            SelectNodeIndex(index);
+            SelectNodeRecord(record);
+            if (e.X >= listX && e.X <= listX + 28)
+            {
+                record.Favorite = !record.Favorite;
+                AppendRawLog((activeProtocol == ProtocolMeshCore ? "CONTACT " : "NODE ") + (record.Favorite ? "favorite " : "unfavorite ") + Shorten(record.Node.DisplayName, 16));
+                nodesCanvas.Invalidate();
+                return;
+            }
             if (e.X > listX + listWidth - 44)
             {
                 if (expandedNodeRecord == record) expandedNodeRecord = null;
@@ -1738,10 +1927,11 @@ namespace MeshPDACE
         {
             int absoluteY = y + nodeListScrollOffset;
             int current = NodeListTop;
+            ArrayList viewRows = GetNodeViewRecords();
             int i;
-            for (i = 0; i < nodes.Items.Count; i++)
+            for (i = 0; i < viewRows.Count; i++)
             {
-                NodeRecord record = nodes.Items[i].Tag as NodeRecord;
+                NodeRecord record = viewRows[i] as NodeRecord;
                 int h = NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0);
                 if (absoluteY >= current && absoluteY < current + h)
                 {
@@ -1757,10 +1947,11 @@ namespace MeshPDACE
         private int HitTestNodeCardTop(int index)
         {
             int current = NodeListTop;
+            ArrayList viewRows = GetNodeViewRecords();
             int i;
-            for (i = 0; i < index && i < nodes.Items.Count; i++)
+            for (i = 0; i < index && i < viewRows.Count; i++)
             {
-                NodeRecord record = nodes.Items[i].Tag as NodeRecord;
+                NodeRecord record = viewRows[i] as NodeRecord;
                 current += NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0) + NodeCardGap;
             }
             return current;
@@ -6002,6 +6193,12 @@ namespace MeshPDACE
                 message.Text = message.Text.Substring(colon + 2);
             }
             chatHistory.Add(message);
+            if (hasPeerNode)
+            {
+                ListViewItem row = nodeItemsByNumber[peerNode] as ListViewItem;
+                NodeRecord record = row == null ? null : row.Tag as NodeRecord;
+                if (record != null) record.LastMessageAt = message.Time;
+            }
             TrimChatHistory();
             AppendChatLog(rawText);
             AppendRawLog((message.Outgoing ? "TX " : "RX ") + Shorten(rawText, 35));
@@ -6193,6 +6390,7 @@ namespace MeshPDACE
             {
                 record.MeshCoreContact = contact;
                 record.LastSeen = contact.ImportedAt;
+                record.EntityKind = InferMeshCoreEntityKind(contact.DisplayName, contact.RawPayload, node.ShortName);
             }
             EnsurePrivateRoom(node.Number, contact.DisplayName);
             if (fromImport) AddChatLine("SYSTEM -> Contacts: imported " + contact.DisplayName);
@@ -6210,16 +6408,68 @@ namespace MeshPDACE
             nodesCanvas.Invalidate();
         }
 
+        private void HandleNodeToolbarClick(int x, int y)
+        {
+            if (y < 22) return;
+            if (x >= 8 && x < 62)
+            {
+                RefreshNodeView();
+                return;
+            }
+            if (x >= 66 && x < 132)
+            {
+                nodeSortMode++;
+                if (nodeSortMode > 2) nodeSortMode = 0;
+                RefreshNodeView();
+                return;
+            }
+            if (x >= 136 && x < 218)
+            {
+                nodeFilterMode++;
+                if (nodeFilterMode > 5) nodeFilterMode = 0;
+                RefreshNodeView();
+            }
+        }
+
+        private void RefreshNodeView()
+        {
+            nodeListScrollOffset = 0;
+            AppendRawLog("VIEW sort " + GetNodeSortText() + " filter " + GetNodeFilterText());
+            nodesCanvas.Invalidate();
+        }
+
         private static NodeInfo MeshCoreContactToNode(MeshCoreContactInfo contact)
         {
             NodeInfo node = new NodeInfo();
             node.Number = StableHash(contact.ContactId);
             node.Id = contact.ContactId;
             node.LongName = contact.DisplayName;
-            node.ShortName = "CNT";
+            node.ShortName = InferMeshCoreEntityShortName(contact.DisplayName, contact.RawPayload);
             node.HasHopsAway = false;
             node.LastHeard = 0;
             return node;
+        }
+
+        private static string InferMeshCoreEntityShortName(string name, string payload)
+        {
+            string kind = InferMeshCoreEntityKind(name, payload, "");
+            if (kind == "Repeater") return "REP";
+            if (kind == "Room server") return "ROOM";
+            if (kind == "Sensor") return "SENS";
+            return "CNT";
+        }
+
+        private static string InferMeshCoreEntityKind(string name, string payload, string shortName)
+        {
+            string shortText = shortName == null ? "" : shortName.ToUpper();
+            if (shortText == "REP") return "Repeater";
+            if (shortText == "ROOM") return "Room server";
+            if (shortText == "SENS") return "Sensor";
+            string text = ((name == null ? "" : name) + " " + (payload == null ? "" : payload)).ToLower();
+            if (text.IndexOf("repeater") >= 0 || text.IndexOf("router") >= 0) return "Repeater";
+            if (text.IndexOf("room") >= 0 || text.IndexOf("bbs") >= 0 || text.IndexOf("server") >= 0) return "Room server";
+            if (text.IndexOf("sensor") >= 0 || text.IndexOf("meteo") >= 0 || text.IndexOf("observer") >= 0) return "Sensor";
+            return "User";
         }
 
         private void SaveMeshCoreContacts()
@@ -6250,6 +6500,24 @@ namespace MeshPDACE
             catch (Exception ex)
             {
                 UpdateMemoryStatus("Contact save failed: " + ex.Message);
+            }
+        }
+
+        private void SelectNodeRecord(NodeRecord record)
+        {
+            if (record == null) return;
+            selectedNodeRecord = record;
+            int i;
+            for (i = 0; i < nodes.Items.Count; i++)
+            {
+                ListViewItem item = nodes.Items[i];
+                bool selected = item.Tag == record;
+                try
+                {
+                    item.Selected = selected;
+                    item.Focused = selected;
+                }
+                catch { }
             }
         }
 
@@ -7603,8 +7871,10 @@ namespace MeshPDACE
             string text = (activeProtocol == ProtocolMeshCore ? "CONTACT DETAIL" : "NODE DETAIL") + "\r\n";
             text += DetailRow(activeProtocol == ProtocolMeshCore ? "Contact ID" : "Node ID", GetEntityIdText(node));
             text += DetailRow("Name", node.DisplayName);
-            text += DetailRow("Role", NodeRoleText(node));
-            text += DetailRow("Last", node.LastHeardText);
+            text += DetailRow("Type", record == null ? NodeRoleText(node) : GetNodeEntityKind(record));
+            text += DetailRow("Favorite", record != null && record.Favorite ? "YES" : "no");
+            text += DetailRow("Seen", record == null ? node.LastHeardText : FormatRecordAge(record));
+            if (record != null && record.LastMessageAt != DateTime.MinValue) text += DetailRow("Last msg", FormatRelativeTime(record.LastMessageAt));
             text += DetailRow(activeProtocol == ProtocolMeshCore ? "Path" : "Hops", GetPathText(node));
             if (record != null && record.HasBestRssi) text += DetailRow("RSSI", record.BestRssi.ToString() + " dBm");
             text += DetailRow("SNR", node.SignalText);
@@ -7778,24 +8048,35 @@ namespace MeshPDACE
 
         private void MoveNodeSelection(int delta)
         {
-            if (nodes.Items.Count == 0) return;
-            int index = GetSelectedNodeIndex();
+            ArrayList viewRows = GetNodeViewRecords();
+            if (viewRows.Count == 0) return;
+            int index = GetSelectedNodeViewIndex(viewRows);
             if (index < 0) index = 0;
             else index += delta;
             if (index < 0) index = 0;
-            if (index >= nodes.Items.Count) index = nodes.Items.Count - 1;
-            SelectNodeIndex(index);
-            selectedNodeRecord = nodes.Items[index].Tag as NodeRecord;
+            if (index >= viewRows.Count) index = viewRows.Count - 1;
+            selectedNodeRecord = viewRows[index] as NodeRecord;
+            SelectNodeRecord(selectedNodeRecord);
             EnsureNodeVisible(index);
             nodesCanvas.Invalidate();
         }
 
+        private int GetSelectedNodeViewIndex(ArrayList viewRows)
+        {
+            if (viewRows == null) return -1;
+            int i;
+            for (i = 0; i < viewRows.Count; i++)
+                if (viewRows[i] == selectedNodeRecord) return i;
+            return -1;
+        }
+
         private void EnsureNodeVisible(int index)
         {
-            if (index < 0 || index >= nodes.Items.Count) return;
+            ArrayList viewRows = GetNodeViewRecords();
+            if (index < 0 || index >= viewRows.Count) return;
             int top = HitTestNodeCardTop(index);
             int height = NodeCardHeight;
-            NodeRecord record = nodes.Items[index].Tag as NodeRecord;
+            NodeRecord record = viewRows[index] as NodeRecord;
             if (record == expandedNodeRecord) height += NodeExpandedHeight;
             int viewTop = nodeListScrollOffset + NodeListTop;
             int viewBottom = nodeListScrollOffset + nodesCanvas.Height - 4;
@@ -7812,7 +8093,7 @@ namespace MeshPDACE
             if (record == null) return;
             if (expandedNodeRecord == record) expandedNodeRecord = null;
             else { expandedNodeRecord = record; nodeDetailMode = "Info"; }
-            EnsureNodeVisible(GetSelectedNodeIndex());
+            EnsureNodeVisible(GetSelectedNodeViewIndex(GetNodeViewRecords()));
             nodesCanvas.Invalidate();
         }
 

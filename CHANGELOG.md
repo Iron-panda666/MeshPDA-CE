@@ -6,6 +6,7 @@ Date: 2026-07-04
 
 - Generated `MeshPDA-CE-Ver-03-A15-MeshCoreContactCache-Portable.zip` and matching SD-card-ready folder under `MeshPDA-CE/bin/`.
 - Added persistent read-only MeshCore PC/USB proxy session so `Connect` keeps TCP open instead of doing only a reachability probe.
+- Added contact/node view refresh, sort/filter modes, favorites, relative contact age, entity type badges and richer contact details.
 - Added shared `tools/meshpda_usb_tcp_proxy.py` plus `tools/start_proxy_gui.bat` for a small PC GUI launcher.
 - Added `tools/build_proxy_gui_exe.bat` for packaging the PC proxy GUI as `MeshPDA-Proxy-GUI.exe`.
 - Kept the older Meshtastic and MeshCore proxy script names as compatibility wrappers.

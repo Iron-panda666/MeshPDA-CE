@@ -212,6 +212,9 @@ namespace MeshPDACE
         public double BestDistanceMeters;
         public bool HasBestDistance;
         public MeshCoreContactInfo MeshCoreContact;
+        public bool Favorite;
+        public string EntityKind = "";
+        public DateTime LastMessageAt = DateTime.MinValue;
 
         public void Update(NodeInfo node, NodeInfo localNode)
         {
