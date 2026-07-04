@@ -2,8 +2,10 @@
 """Small Windows GUI launcher for the MeshPDA-CE USB proxy."""
 
 import os
+import queue
 import subprocess
 import sys
+import threading
 import tkinter as tk
 from tkinter import messagebox
 from tkinter import ttk
@@ -26,12 +28,17 @@ class ProxyGui(tk.Tk):
         self.title("MeshPDA-CE USB Proxy")
         self.resizable(False, False)
         self.process = None
+        self.output_queue = queue.Queue()
+        self.reader_threads = []
 
         self.profile = tk.StringVar(value="meshtastic")
         self.serial = tk.StringVar(value="COM3")
         self.listen = tk.StringVar(value="127.0.0.1")
         self.port = tk.StringVar(value="4403")
         self.baud = tk.StringVar(value="115200")
+        self.com_state = tk.StringVar(value="COM: idle")
+        self.tcp_state = tk.StringVar(value="TCP: idle")
+        self.pda_state = tk.StringVar(value="PDA: not connected")
         self.detected_ports = []
 
         self._build()
@@ -68,8 +75,12 @@ class ProxyGui(tk.Tk):
         self.status = tk.StringVar(value="Ready")
         ttk.Label(self, textvariable=self.status, width=42).grid(row=6, column=0, columnspan=3, sticky="w", **pad)
 
+        ttk.Label(self, textvariable=self.com_state, width=18).grid(row=7, column=0, sticky="w", **pad)
+        ttk.Label(self, textvariable=self.tcp_state, width=18).grid(row=7, column=1, sticky="w", **pad)
+        ttk.Label(self, textvariable=self.pda_state, width=22).grid(row=7, column=2, sticky="w", **pad)
+
         self.log_text = tk.Text(self, width=54, height=8, state="disabled")
-        self.log_text.grid(row=7, column=0, columnspan=3, sticky="we", padx=8, pady=(2, 8))
+        self.log_text.grid(row=8, column=0, columnspan=3, sticky="we", padx=8, pady=(2, 8))
 
     def _refresh_ports(self):
         ports = []
@@ -124,17 +135,23 @@ class ProxyGui(tk.Tk):
         except Exception as exc:
             messagebox.showerror("MeshPDA-CE USB Proxy", str(exc))
             return
+        self._reset_runtime_state()
         self.status.set("Starting: " + selected + " -> " + self.listen.get() + ":" + self.port.get())
         self._log("Starting " + self.profile.get() + " proxy on " + selected)
         self.start_button.configure(state="disabled")
         self.stop_button.configure(state="normal")
+        self._start_output_readers()
         self.after(500, self._poll_process)
+        self.after(150, self._poll_output_queue)
 
     def _stop(self):
         if self.process and self.process.poll() is None:
             self.process.terminate()
             self._log("Stop requested")
         self.status.set("Stopped")
+        self.com_state.set("COM: idle")
+        self.tcp_state.set("TCP: idle")
+        self.pda_state.set("PDA: not connected")
         self.start_button.configure(state="normal")
         self.stop_button.configure(state="disabled")
 
@@ -162,10 +179,9 @@ class ProxyGui(tk.Tk):
             return
         code = self.process.poll()
         if code is None:
-            self.status.set("Running: " + self.serial.get() + " -> " + self.listen.get() + ":" + self.port.get())
             self.after(1000, self._poll_process)
             return
-        self._drain_process_output()
+        self._poll_output_queue()
         self.status.set("Stopped")
         self.start_button.configure(state="normal")
         self.stop_button.configure(state="disabled")
@@ -175,18 +191,64 @@ class ProxyGui(tk.Tk):
         else:
             self._log("Proxy stopped")
 
-    def _drain_process_output(self):
+    def _reset_runtime_state(self):
+        self.com_state.set("COM: opening")
+        self.tcp_state.set("TCP: waiting")
+        self.pda_state.set("PDA: not connected")
+        self.reader_threads = []
+
+    def _start_output_readers(self):
         if not self.process:
             return
-        try:
-            out, err = self.process.communicate(timeout=1)
-        except Exception:
-            out, err = "", ""
-        for text in (out, err):
-            if not text:
+        for stream in (self.process.stdout, self.process.stderr):
+            if stream is None:
                 continue
-            for line in text.splitlines():
-                self._log(line)
+            thread = threading.Thread(target=self._read_stream, args=(stream,))
+            thread.daemon = True
+            thread.start()
+            self.reader_threads.append(thread)
+
+    def _read_stream(self, stream):
+        try:
+            for line in iter(stream.readline, ""):
+                if not line:
+                    break
+                self.output_queue.put(line.rstrip())
+        except Exception as exc:
+            self.output_queue.put("log reader stopped: " + str(exc))
+
+    def _poll_output_queue(self):
+        had_line = False
+        while True:
+            try:
+                line = self.output_queue.get_nowait()
+            except queue.Empty:
+                break
+            had_line = True
+            self._process_proxy_line(line)
+        if self.process and self.process.poll() is None:
+            self.after(150, self._poll_output_queue)
+        elif had_line:
+            self.after(150, self._poll_output_queue)
+
+    def _process_proxy_line(self, line):
+        self._log(line)
+        lower = line.lower()
+        if "serial open" in lower:
+            self.com_state.set("COM: open")
+            self.status.set("COM open: " + self.serial.get())
+        elif "listening on" in lower:
+            self.tcp_state.set("TCP: listening")
+            self.status.set("Proxy ready: " + self.listen.get() + ":" + self.port.get())
+        elif "client connected" in lower:
+            self.pda_state.set("PDA: connected")
+            self.status.set("Connect success: PDA connected")
+        elif "client disconnected" in lower:
+            self.pda_state.set("PDA: disconnected")
+            self.status.set("PDA disconnected; proxy still running")
+        elif lower.startswith("error:") or "not available" in lower:
+            self.com_state.set("COM: error")
+            self.status.set("COM error")
 
     def _log(self, text):
         self.log_text.configure(state="normal")

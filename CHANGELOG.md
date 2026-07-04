@@ -8,6 +8,7 @@ Date: 2026-07-04
 - Added `tools/build_proxy_gui_exe.bat` for packaging the PC proxy GUI as `MeshPDA-Proxy-GUI.exe`.
 - Kept the older Meshtastic and MeshCore proxy script names as compatibility wrappers.
 - Added COM port discovery/error handling so missing USB serial devices show a readable setup message instead of a traceback.
+- Added live proxy GUI status for `COM open`, `TCP listening` and `Connect success: PDA connected`.
 - Fixed chat bubble layout so timestamps and last message rows stay above the text input panel.
 - Added first local PDA-side MeshCore contact cache model with contact ID, alias, raw QR/text payload, route status and hardware sync status.
 - Added manual `SET -> CONTACTS -> Import contact` workflow for pasted QR/contact text.
