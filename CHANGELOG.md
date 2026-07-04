@@ -5,6 +5,7 @@
 Date: 2026-07-04
 
 - Added shared `tools/meshpda_usb_tcp_proxy.py` plus `tools/start_proxy_gui.bat` for a small PC GUI launcher.
+- Added `tools/build_proxy_gui_exe.bat` for packaging the PC proxy GUI as `MeshPDA-Proxy-GUI.exe`.
 - Kept the older Meshtastic and MeshCore proxy script names as compatibility wrappers.
 - Added first local PDA-side MeshCore contact cache model with contact ID, alias, raw QR/text payload, route status and hardware sync status.
 - Added manual `SET -> CONTACTS -> Import contact` workflow for pasted QR/contact text.

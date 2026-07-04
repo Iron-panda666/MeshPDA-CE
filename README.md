@@ -51,6 +51,14 @@ In MeshPDA-CE select `MeshCore`, `CON -> PC/USB proxy`, `COM4`, then connect to 
 
 `tools/meshpda_usb_tcp_proxy.py` is the shared proxy for both profiles. The older `meshtastic_usb_tcp_proxy.py` and `meshcore_usb_tcp_proxy.py` names remain as compatibility wrappers. On Windows, `tools/start_proxy_gui.bat` opens a small PC launcher GUI for choosing profile, COM port, listen address and TCP port.
 
+The GUI can also be packaged as a standalone Windows executable with PyInstaller:
+
+```powershell
+tools\build_proxy_gui_exe.bat
+```
+
+The generated file is `MeshPDA-CE\bin\Release\MeshPDA-Proxy-GUI.exe`.
+
 Current target:
 
 - Meshtastic first, MeshCore later.

@@ -8,6 +8,8 @@ import tkinter as tk
 from tkinter import messagebox
 from tkinter import ttk
 
+from meshpda_usb_tcp_proxy import main as proxy_main
+
 try:
     from serial.tools import list_ports
 except Exception:
@@ -86,9 +88,7 @@ class ProxyGui(tk.Tk):
     def _start(self):
         if self.process and self.process.poll() is None:
             return
-        args = [
-            sys.executable,
-            PROXY,
+        proxy_args = [
             "--profile", self.profile.get(),
             "--serial", self.serial.get(),
             "--baud", self.baud.get(),
@@ -96,6 +96,10 @@ class ProxyGui(tk.Tk):
             "--port", self.port.get(),
             "--verbose",
         ]
+        if getattr(sys, "frozen", False):
+            args = [sys.executable, "--proxy-child"] + proxy_args
+        else:
+            args = [sys.executable, PROXY] + proxy_args
         try:
             self.process = subprocess.Popen(args, cwd=os.path.dirname(ROOT))
         except Exception as exc:
@@ -118,4 +122,7 @@ class ProxyGui(tk.Tk):
 
 
 if __name__ == "__main__":
-    ProxyGui().mainloop()
+    if len(sys.argv) > 1 and sys.argv[1] == "--proxy-child":
+        proxy_main(sys.argv[2:])
+    else:
+        ProxyGui().mainloop()
