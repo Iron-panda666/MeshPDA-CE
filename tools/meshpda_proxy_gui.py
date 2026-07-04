@@ -32,6 +32,7 @@ class ProxyGui(tk.Tk):
         self.listen = tk.StringVar(value="127.0.0.1")
         self.port = tk.StringVar(value="4403")
         self.baud = tk.StringVar(value="115200")
+        self.detected_ports = []
 
         self._build()
         self._refresh_ports()
@@ -67,51 +68,72 @@ class ProxyGui(tk.Tk):
         self.status = tk.StringVar(value="Ready")
         ttk.Label(self, textvariable=self.status, width=42).grid(row=6, column=0, columnspan=3, sticky="w", **pad)
 
+        self.log_text = tk.Text(self, width=54, height=8, state="disabled")
+        self.log_text.grid(row=7, column=0, columnspan=3, sticky="we", padx=8, pady=(2, 8))
+
     def _refresh_ports(self):
         ports = []
         if list_ports:
             ports = [port.device for port in list_ports.comports()]
-        if not ports:
-            ports = ["COM3", "COM4"]
+        self.detected_ports = ports
         self.serial_box["values"] = ports
-        if self.serial.get() not in ports:
+        if ports and self.serial.get() not in ports:
             self.serial.set(ports[0])
+        if ports:
+            self._log("Detected COM ports: " + ", ".join(ports))
+            self.status.set("Ready: " + str(len(ports)) + " COM port(s) detected")
+        else:
+            self._log("No COM ports detected. Connect USB device and press Refresh.")
+            self.status.set("No COM ports detected")
 
     def _profile_changed(self):
         if self.profile.get() == "meshcore":
-            self.serial.set("COM4")
+            self._set_preferred_port("COM4")
             self.port.set("4404")
         else:
-            self.serial.set("COM3")
+            self._set_preferred_port("COM3")
             self.port.set("4403")
 
     def _start(self):
         if self.process and self.process.poll() is None:
             return
+        self._refresh_ports()
+        selected = self.serial.get().strip()
+        if not selected:
+            self._show_port_error("No COM port selected.")
+            return
+        if self.detected_ports and selected not in self.detected_ports:
+            self._show_port_error("Selected COM port is not detected: " + selected)
+            return
+        if not self.detected_ports:
+            self._show_port_error("No COM ports were detected.")
+            return
         proxy_args = [
             "--profile", self.profile.get(),
-            "--serial", self.serial.get(),
+            "--serial", selected,
             "--baud", self.baud.get(),
             "--listen", self.listen.get(),
             "--port", self.port.get(),
-            "--verbose",
         ]
         if getattr(sys, "frozen", False):
             args = [sys.executable, "--proxy-child"] + proxy_args
         else:
             args = [sys.executable, PROXY] + proxy_args
         try:
-            self.process = subprocess.Popen(args, cwd=os.path.dirname(ROOT))
+            self.process = subprocess.Popen(args, cwd=os.path.dirname(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         except Exception as exc:
             messagebox.showerror("MeshPDA-CE USB Proxy", str(exc))
             return
-        self.status.set("Running: " + self.serial.get() + " -> " + self.listen.get() + ":" + self.port.get())
+        self.status.set("Starting: " + selected + " -> " + self.listen.get() + ":" + self.port.get())
+        self._log("Starting " + self.profile.get() + " proxy on " + selected)
         self.start_button.configure(state="disabled")
         self.stop_button.configure(state="normal")
+        self.after(500, self._poll_process)
 
     def _stop(self):
         if self.process and self.process.poll() is None:
             self.process.terminate()
+            self._log("Stop requested")
         self.status.set("Stopped")
         self.start_button.configure(state="normal")
         self.stop_button.configure(state="disabled")
@@ -119,6 +141,58 @@ class ProxyGui(tk.Tk):
     def _close(self):
         self._stop()
         self.destroy()
+
+    def _set_preferred_port(self, preferred):
+        if self.detected_ports:
+            self.serial.set(preferred if preferred in self.detected_ports else self.detected_ports[0])
+        else:
+            self.serial.set(preferred)
+
+    def _show_port_error(self, message):
+        details = message + "\n\nConnect the USB device, wait for Windows to create a COM port, then press Refresh."
+        if self.detected_ports:
+            details += "\n\nDetected COM ports: " + ", ".join(self.detected_ports)
+        else:
+            details += "\n\nDetected COM ports: none"
+        self._log(message)
+        messagebox.showerror("MeshPDA-CE USB Proxy", details)
+
+    def _poll_process(self):
+        if not self.process:
+            return
+        code = self.process.poll()
+        if code is None:
+            self.status.set("Running: " + self.serial.get() + " -> " + self.listen.get() + ":" + self.port.get())
+            self.after(1000, self._poll_process)
+            return
+        self._drain_process_output()
+        self.status.set("Stopped")
+        self.start_button.configure(state="normal")
+        self.stop_button.configure(state="disabled")
+        if code != 0:
+            self._log("Proxy stopped with error code " + str(code))
+            messagebox.showerror("MeshPDA-CE USB Proxy", "Proxy failed to start or stopped with an error.\n\nSee the log box for details.")
+        else:
+            self._log("Proxy stopped")
+
+    def _drain_process_output(self):
+        if not self.process:
+            return
+        try:
+            out, err = self.process.communicate(timeout=1)
+        except Exception:
+            out, err = "", ""
+        for text in (out, err):
+            if not text:
+                continue
+            for line in text.splitlines():
+                self._log(line)
+
+    def _log(self, text):
+        self.log_text.configure(state="normal")
+        self.log_text.insert("end", text + "\n")
+        self.log_text.see("end")
+        self.log_text.configure(state="disabled")
 
 
 if __name__ == "__main__":

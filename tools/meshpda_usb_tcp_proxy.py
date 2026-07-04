@@ -19,6 +19,12 @@ import time
 import traceback
 
 import serial
+from serial import SerialException
+
+try:
+    from serial.tools import list_ports
+except Exception:
+    list_ports = None
 
 LOG_FILE = None
 
@@ -36,6 +42,10 @@ PROFILES = {
 }
 
 
+class ProxyConfigError(Exception):
+    pass
+
+
 def log(message):
     line = time.strftime("%H:%M:%S") + " " + message
     if LOG_FILE:
@@ -43,6 +53,30 @@ def log(message):
             handle.write(line + "\n")
     else:
         print(line, flush=True)
+
+
+def get_available_ports():
+    if not list_ports:
+        return []
+    ports = []
+    for port in list_ports.comports():
+        text = port.device
+        description = getattr(port, "description", "")
+        if description and description != "n/a":
+            text += " - " + description
+        ports.append(text)
+    return ports
+
+
+def format_available_ports():
+    ports = get_available_ports()
+    if not ports:
+        return "No COM ports detected."
+    return "Available COM ports:\n" + "\n".join("  " + port for port in ports)
+
+
+def print_available_ports():
+    print(format_available_ports())
 
 
 def pump(src, dst, label, stop_event, verbose):
@@ -69,14 +103,22 @@ def pump(src, dst, label, stop_event, verbose):
 
 def run(args):
     profile = PROFILES.get(args.profile, PROFILES["meshtastic"])
-    ser = serial.Serial(
-        port=args.serial,
-        baudrate=args.baud,
-        timeout=0.05,
-        write_timeout=1,
-        rtscts=False,
-        dsrdtr=False,
-    )
+    try:
+        ser = serial.Serial(
+            port=args.serial,
+            baudrate=args.baud,
+            timeout=0.05,
+            write_timeout=1,
+            rtscts=False,
+            dsrdtr=False,
+        )
+    except SerialException as exc:
+        raise ProxyConfigError(
+            "COM port is not available: " + args.serial + "\n\n" +
+            str(exc) + "\n\n" +
+            format_available_ports() + "\n\n" +
+            "Connect the USB device, press Refresh in the GUI, then select the detected COM port."
+        )
     try:
         ser.dtr = False
         ser.rts = False
@@ -125,12 +167,16 @@ def build_parser():
     parser.add_argument("--port", type=int, default=0, help="TCP listen port")
     parser.add_argument("--log-file", default="", help="Optional log file for background use")
     parser.add_argument("--verbose", action="store_true", help="Log byte counts for each forwarded block")
+    parser.add_argument("--list-ports", action="store_true", help="List available serial COM ports and exit")
     return parser
 
 
 def main(argv):
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.list_ports:
+        print_available_ports()
+        return
     profile = PROFILES.get(args.profile, PROFILES["meshtastic"])
     if not args.serial:
         args.serial = profile["serial"]
@@ -144,6 +190,14 @@ def main(argv):
 if __name__ == "__main__":
     try:
         main(sys.argv[1:])
+    except ProxyConfigError as exc:
+        message = "ERROR: " + str(exc)
+        if LOG_FILE:
+            with open(LOG_FILE, "a", encoding="utf-8") as handle:
+                handle.write(message + "\n")
+        else:
+            print(message, file=sys.stderr)
+        sys.exit(2)
     except Exception:
         if LOG_FILE:
             with open(LOG_FILE, "a", encoding="utf-8") as handle:

@@ -59,6 +59,14 @@ tools\build_proxy_gui_exe.bat
 
 The generated file is `MeshPDA-CE\bin\Release\MeshPDA-Proxy-GUI.exe`.
 
+For manual troubleshooting, list detected COM ports with:
+
+```powershell
+python tools\meshpda_usb_tcp_proxy.py --list-ports
+```
+
+If the selected COM port is missing, the proxy reports a short setup error instead of a Python traceback.
+
 Current target:
 
 - Meshtastic first, MeshCore later.
