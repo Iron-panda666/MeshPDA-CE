@@ -150,6 +150,10 @@ namespace MeshPDACE
         private readonly ArrayList privateChatNodes = new ArrayList();
         private readonly Hashtable meshCoreContactsById = new Hashtable();
         private readonly ArrayList meshCoreContactIds = new ArrayList();
+        private TcpClient meshCoreRawClient;
+        private NetworkStream meshCoreRawStream;
+        private System.Threading.Thread meshCoreRawThread;
+        private volatile bool meshCoreRawStop;
         private readonly ArrayList devRawLines = new ArrayList();
         private readonly ArrayList savedNodeRowsBeforeDemo = new ArrayList();
         private Hashtable savedNodeItemsBeforeDemo;
@@ -4380,12 +4384,13 @@ namespace MeshPDACE
                 {
                     ApplyPcUsbProxyDefaults();
                     EnsurePcUsbProxyRunning();
-                    if (IsTcpOpen(host.Text.Trim(), ParsePortOrDefault(portBox.Text, 4404)))
+                    if (StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, 4404)))
                     {
                         AppendMeshCoreReadOnlyPlan("PC/USB proxy " + GetSelectedSerialCom() + " -> " + host.Text.Trim() + ":" + portBox.Text.Trim());
-                        AppendRawLog("MESHCORE USB proxy connected");
+                        AppendRawLog("MESHCORE USB proxy session connected");
                         status.Text = "MeshCore USB proxy connected";
-                        MessageBox.Show("MeshCore USB proxy is reachable.\r\n\r\nPath:\r\n" + GetSelectedSerialCom() + " -> " + host.Text.Trim() + ":" + portBox.Text.Trim() + "\r\n\r\nProtocol parser is still read-only/planned, so no MeshCore commands were sent.", "MeshPDA-CE");
+                        UpdateOverviewStatus(status.Text);
+                        MessageBox.Show("MeshCore USB proxy connected.\r\n\r\nPath:\r\n" + GetSelectedSerialCom() + " -> " + host.Text.Trim() + ":" + portBox.Text.Trim() + "\r\n\r\nRaw read-only session is held open. No MeshCore commands were sent.", "MeshPDA-CE");
                     }
                     else
                     {
@@ -4557,6 +4562,89 @@ namespace MeshPDACE
             {
                 try { if (client != null) client.Close(); } catch { }
             }
+        }
+
+        private bool StartMeshCoreRawSession(string targetHost, int targetPort)
+        {
+            StopMeshCoreRawSession(false);
+            try
+            {
+                meshCoreRawStop = false;
+                meshCoreRawClient = new TcpClient();
+                meshCoreRawClient.Connect(targetHost, targetPort);
+                meshCoreRawStream = meshCoreRawClient.GetStream();
+                meshCoreRawThread = new System.Threading.Thread(new System.Threading.ThreadStart(MeshCoreRawReadLoop));
+                meshCoreRawThread.IsBackground = true;
+                meshCoreRawThread.Start();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppendRawLog("MESHCORE raw connect failed " + ex.Message);
+                StopMeshCoreRawSession(false);
+                return false;
+            }
+        }
+
+        private void StopMeshCoreRawSession(bool updateUi)
+        {
+            meshCoreRawStop = true;
+            try { if (meshCoreRawStream != null) meshCoreRawStream.Close(); } catch { }
+            try { if (meshCoreRawClient != null) meshCoreRawClient.Close(); } catch { }
+            meshCoreRawStream = null;
+            meshCoreRawClient = null;
+            meshCoreRawThread = null;
+            if (updateUi)
+            {
+                status.Text = "MeshCore USB proxy disconnected";
+                AppendRawLog("MESHCORE USB proxy disconnected");
+                UpdateOverviewStatus("Disconnected");
+                UpdateChatChannelInfo();
+            }
+        }
+
+        private void MeshCoreRawReadLoop()
+        {
+            byte[] buffer = new byte[256];
+            try
+            {
+                while (!meshCoreRawStop && meshCoreRawStream != null)
+                {
+                    int read = meshCoreRawStream.Read(buffer, 0, buffer.Length);
+                    if (read <= 0) break;
+                    BeginInvoke(new EventHandler(MeshCoreRawBytesReceived), new object[] { "MESHCORE raw rx " + read.ToString() + " bytes", EventArgs.Empty });
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!meshCoreRawStop)
+                    try { BeginInvoke(new EventHandler(MeshCoreRawBytesReceived), new object[] { "MESHCORE raw session stopped " + ex.Message, EventArgs.Empty }); } catch { }
+            }
+            finally
+            {
+                try
+                {
+                    if (!meshCoreRawStop)
+                        BeginInvoke(new EventHandler(MeshCoreRawDisconnected), new object[] { null, EventArgs.Empty });
+                }
+                catch { }
+            }
+        }
+
+        private void MeshCoreRawBytesReceived(object sender, EventArgs e)
+        {
+            string text = sender as string;
+            if (text == null) text = "MESHCORE raw rx";
+            AppendRawLog(text);
+        }
+
+        private void MeshCoreRawDisconnected(object sender, EventArgs e)
+        {
+            StopMeshCoreRawSession(false);
+            status.Text = "MeshCore USB proxy disconnected";
+            AppendRawLog("MESHCORE raw session disconnected");
+            UpdateOverviewStatus("Disconnected");
+            UpdateChatChannelInfo();
         }
 
         private static string GetExecutableDirectory()
@@ -4876,7 +4964,15 @@ namespace MeshPDACE
             return value.ToString();
         }
 
-        private void DisconnectClick(object sender, EventArgs e) { radio.Stop(); }
+        private void DisconnectClick(object sender, EventArgs e)
+        {
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                StopMeshCoreRawSession(true);
+                return;
+            }
+            radio.Stop();
+        }
 
         private void DemoClick(object sender, EventArgs e)
         {
@@ -7191,6 +7287,7 @@ namespace MeshPDACE
             if (result != DialogResult.Yes) return;
 
             shuttingDown = true;
+            StopMeshCoreRawSession(false);
             radio.Stop();
             Application.Exit();
             Close();
