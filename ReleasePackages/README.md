@@ -28,3 +28,7 @@ Installer use: copy the `.cab` to the PDA and run it from File Explorer.
 
 Maps should normally stay on SD/CF storage. Do not put large map datasets into internal PDA memory.
 
+Current source note:
+
+- `Ver. 03-A15 - MeshCore contact cache` is present in source, but no A15 release ZIP has been generated yet.
+

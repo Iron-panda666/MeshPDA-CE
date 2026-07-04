@@ -12,9 +12,9 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A13";
-        private const string AppChangeTitle = "MeshCore contact demo";
-        private const string AppBuildDate = "2026-07-03";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A15";
+        private const string AppChangeTitle = "MeshCore contact cache";
+        private const string AppBuildDate = "2026-07-04";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -148,6 +148,8 @@ namespace MeshPDACE
         private readonly ArrayList chatHistory = new ArrayList();
         private readonly Hashtable privateChatNames = new Hashtable();
         private readonly ArrayList privateChatNodes = new ArrayList();
+        private readonly Hashtable meshCoreContactsById = new Hashtable();
+        private readonly ArrayList meshCoreContactIds = new ArrayList();
         private readonly ArrayList devRawLines = new ArrayList();
         private readonly ArrayList savedNodeRowsBeforeDemo = new ArrayList();
         private Hashtable savedNodeItemsBeforeDemo;
@@ -355,6 +357,7 @@ namespace MeshPDACE
             overviewTimer.Interval = 30000;
             overviewTimer.Tick += new EventHandler(OverviewTimerTick);
             overviewTimer.Enabled = true;
+            LoadMeshCoreContacts();
         }
 
         private void BuildUi()
@@ -1586,6 +1589,8 @@ namespace MeshPDACE
         {
             if (node == null) return "-";
             if (activeProtocol != ProtocolMeshCore) return node.HopsText;
+            MeshCoreContactInfo contact = GetMeshCoreContactForNode(node);
+            if (contact != null && contact.PathSummary != null && contact.PathSummary.Length > 0) return contact.PathSummary;
             string shortName = node.ShortName == null ? "" : node.ShortName.ToUpper();
             if (shortName == "ME") return "local";
             if (shortName == "ROOM") return "via server";
@@ -1597,12 +1602,28 @@ namespace MeshPDACE
         private string GetMeshCoreContactStatusText(NodeInfo node)
         {
             if (node == null) return "CONTACT";
+            MeshCoreContactInfo contact = GetMeshCoreContactForNode(node);
+            if (contact != null)
+            {
+                string route = contact.RouteStatus == null || contact.RouteStatus.Length == 0 ? "unknown" : contact.RouteStatus;
+                string hw = contact.HardwareStatus == null || contact.HardwareStatus.Length == 0 ? "pending" : contact.HardwareStatus;
+                return route.ToUpper() + " / HW " + hw.ToUpper();
+            }
             string shortName = node.ShortName == null ? "" : node.ShortName.ToUpper();
             if (shortName == "ME") return "LOCAL";
             if (shortName == "ROOM") return "ROOM";
             if (shortName == "REP") return "REPEATER";
             if (shortName == "SENS") return "SENSOR";
             return node.HasPosition ? "LOC OK" : "ADV OK";
+        }
+
+        private MeshCoreContactInfo GetMeshCoreContactForNode(NodeInfo node)
+        {
+            if (node == null) return null;
+            ListViewItem row = nodeItemsByNumber[node.Number] as ListViewItem;
+            if (row == null) return null;
+            NodeRecord record = row.Tag as NodeRecord;
+            return record == null ? null : record.MeshCoreContact;
         }
 
         private string SelectEntityFirstText()
@@ -1958,6 +1979,12 @@ namespace MeshPDACE
             meshCoreMyContact.Left = 118; meshCoreMyContact.Top = y; meshCoreMyContact.Width = 100; meshCoreMyContact.Height = 34; meshCoreMyContact.Text = "My contact";
             meshCoreMyContact.Click += new EventHandler(MeshCoreMyContactClick);
             settingsPanel.Controls.Add(meshCoreMyContact);
+            y += 42;
+
+            Button meshCoreImport = new Button();
+            meshCoreImport.Left = 8; meshCoreImport.Top = y; meshCoreImport.Width = 210; meshCoreImport.Height = 34; meshCoreImport.Text = "Import contact";
+            meshCoreImport.Click += new EventHandler(MeshCoreImportContactClick);
+            settingsPanel.Controls.Add(meshCoreImport);
             y += 42;
 
             AddSection("ROOMS", ref y);
@@ -2736,10 +2763,10 @@ namespace MeshPDACE
                 "Date: " + AppBuildDate;
 
             infoChanges.Text = "Changes:\r\n" +
-                "- MeshCore read-only sync foundation\r\n" +
-                "- Contacts/Rooms planning controls\r\n" +
-                "- MeshCore auto-reply hidden from normal UI\r\n" +
-                "- Map tile LRU cache retained";
+                "- Local MeshCore contact cache\r\n" +
+                "- Manual QR/text contact import\r\n" +
+                "- Route/HW sync status fields\r\n" +
+                "- A14 USB proxy retained";
 
             infoHardware.Text = "Device:\r\n" +
                 "OS: " + SafeText(GetOsText()) + "\r\n" +
@@ -3611,8 +3638,9 @@ namespace MeshPDACE
                 else if (mode == 4)
                 {
                     connectModeTitle.Text = "3) PC/USB proxy";
+                    if (GetSelectedSerialCom() == "COM3") SelectOption(bridgeComBox, 4);
                     ApplyPcUsbProxyDefaults();
-                    connectModeDetails.Text = "Device stays on selected Serial COM.\r\nPC/proxy exposes TCP to PDA.\r\nGood for safe parser/read-only tests.";
+                    connectModeDetails.Text = "MeshCore USB client stays on Serial COM.\r\nPC proxy exposes TCP :4404.\r\nFirst step is connection/protocol discovery.";
                 }
                 else if (mode == 2)
                 {
@@ -3666,7 +3694,8 @@ namespace MeshPDACE
             string ip = bridgeIp.Text == null ? "" : bridgeIp.Text.Trim();
             if (ip.Length == 0 || ip == "192.168.77.1") ip = "127.0.0.1";
             string port = bridgePort.Text == null ? "" : bridgePort.Text.Trim();
-            if (port.Length == 0) port = "4403";
+            if (port.Length == 0 || (activeProtocol == ProtocolMeshCore && port == "4403"))
+                port = activeProtocol == ProtocolMeshCore ? "4404" : "4403";
             bridgeIp.Text = ip;
             bridgePort.Text = port;
             host.Text = ip;
@@ -3689,6 +3718,57 @@ namespace MeshPDACE
         {
             AppendRawLog("MESHCORE My Contact: show/export planned");
             MessageBox.Show("MeshCore My Contact is planned for the first live adapter.\r\n\r\nRead-only first:\r\n- public identity / contact card\r\n- QR/text export\r\n- manual import before camera scan\r\n\r\nNo private keys or secrets will be shown in DEV logs.", "MeshPDA-CE");
+        }
+
+        private void MeshCoreImportContactClick(object sender, EventArgs e)
+        {
+            Form form = new Form();
+            form.Text = "Import MeshCore contact";
+            form.Width = 238;
+            form.Height = 276;
+            Label label = new Label();
+            label.Left = 8; label.Top = 8; label.Width = 210; label.Height = 34;
+            label.Text = "Paste QR/contact text:";
+            form.Controls.Add(label);
+            TextBox payload = new TextBox();
+            payload.Left = 8; payload.Top = 44; payload.Width = 210; payload.Height = 120;
+            payload.Multiline = true;
+            form.Controls.Add(payload);
+            TextBox alias = new TextBox();
+            alias.Left = 8; alias.Top = 172; alias.Width = 210;
+            alias.Text = "";
+            form.Controls.Add(alias);
+            Label aliasLabel = new Label();
+            aliasLabel.Left = 8; aliasLabel.Top = 152; aliasLabel.Width = 210; aliasLabel.Text = "Alias (optional):";
+            form.Controls.Add(aliasLabel);
+            Button ok = new Button();
+            ok.Left = 8; ok.Top = 204; ok.Width = 92; ok.Height = 30; ok.Text = "Import";
+            ok.DialogResult = DialogResult.OK;
+            form.Controls.Add(ok);
+            Button cancel = new Button();
+            cancel.Left = 126; cancel.Top = 204; cancel.Width = 92; cancel.Height = 30; cancel.Text = "Cancel";
+            cancel.DialogResult = DialogResult.Cancel;
+            form.Controls.Add(cancel);
+            DialogResult result = form.ShowDialog();
+            try
+            {
+                if (result != DialogResult.OK) return;
+                MeshCoreContactInfo contact = ParseMeshCoreContact(payload.Text, alias.Text);
+                UpsertMeshCoreContact(contact, true);
+                SaveMeshCoreContacts();
+                AppendRawLog("MESHCORE contact imported " + Shorten(contact.ContactId, 12));
+                MessageBox.Show("Contact imported locally:\r\n" + contact.DisplayName + "\r\n\r\nRoute: unknown\r\nHW sync: pending", "MeshPDA-CE");
+                SelectProtocol(ProtocolMeshCore);
+                ShowPanel(nodesPanel);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Contact import failed:\r\n" + ex.Message, "MeshPDA-CE");
+            }
+            finally
+            {
+                form.Dispose();
+            }
         }
 
         private void MeshCoreRoomsPlanClick(object sender, EventArgs e)
@@ -3770,6 +3850,7 @@ namespace MeshPDACE
             ShowPanel(connectPanel);
             if (activeProtocol == ProtocolMeshCore)
             {
+                RefreshMeshCoreContactRows();
                 status.Text = "MeshCore selected - adapter planned";
                 localNode.Text = "Local contact: unknown";
             }
@@ -4295,6 +4376,26 @@ namespace MeshPDACE
             if (activeProtocol == ProtocolMeshCore)
             {
                 int meshCoreMode = GetConnectMode();
+                if (meshCoreMode == 4)
+                {
+                    ApplyPcUsbProxyDefaults();
+                    EnsurePcUsbProxyRunning();
+                    if (IsTcpOpen(host.Text.Trim(), ParsePortOrDefault(portBox.Text, 4404)))
+                    {
+                        AppendMeshCoreReadOnlyPlan("PC/USB proxy " + GetSelectedSerialCom() + " -> " + host.Text.Trim() + ":" + portBox.Text.Trim());
+                        AppendRawLog("MESHCORE USB proxy connected");
+                        status.Text = "MeshCore USB proxy connected";
+                        MessageBox.Show("MeshCore USB proxy is reachable.\r\n\r\nPath:\r\n" + GetSelectedSerialCom() + " -> " + host.Text.Trim() + ":" + portBox.Text.Trim() + "\r\n\r\nProtocol parser is still read-only/planned, so no MeshCore commands were sent.", "MeshPDA-CE");
+                    }
+                    else
+                    {
+                        AppendRawLog("MESHCORE USB proxy not reachable");
+                        status.Text = "MeshCore USB proxy not reachable";
+                        MessageBox.Show("MeshCore USB proxy is not reachable yet.\r\nCheck COM port, Python/pyserial and the proxy log.", "MeshPDA-CE");
+                    }
+                    ShowPanel(devPanel);
+                    return;
+                }
                 string route;
                 if (meshCoreMode == 0) route = "Wi-Fi TCP companion path";
                 else if (meshCoreMode == 1) route = "MeshPDA-Bridge Wi-Fi path";
@@ -4341,6 +4442,17 @@ namespace MeshPDACE
             ShowPanel(devPanel);
         }
 
+        private static int ParsePortOrDefault(string text, int fallback)
+        {
+            try
+            {
+                int value = int.Parse((text == null ? "" : text.Trim()));
+                if (value > 0 && value <= 65535) return value;
+            }
+            catch { }
+            return fallback;
+        }
+
         private void StartProxyClick(object sender, EventArgs e)
         {
             ApplyPcUsbProxyDefaults();
@@ -4362,29 +4474,35 @@ namespace MeshPDACE
             }
 
             string exeDir = GetExecutableDirectory();
-            string scriptPath = FindProxyScript(exeDir);
-            if (!File.Exists(scriptPath))
-            {
-                AddChatLine("Proxy auto-start failed: script missing.");
-                AppendRawLog("Proxy missing " + ShortPath(scriptPath));
-                return;
-            }
-
-            string python = FindPythonExecutable();
-            if (python.Length == 0)
-            {
-                AddChatLine("Proxy auto-start failed: python.exe not found.");
-                AppendRawLog("Proxy python missing");
-                return;
-            }
-
-            string logPath = Path.Combine(exeDir, "meshtastic_usb_tcp_proxy.log");
+            string logPath = Path.Combine(exeDir, activeProtocol == ProtocolMeshCore ? "meshcore_usb_tcp_proxy.log" : "meshtastic_usb_tcp_proxy.log");
             string serialPort = GetSelectedSerialCom();
-            string args = Quote(scriptPath) + " --serial " + serialPort + " --listen 127.0.0.1 --port " + targetPort.ToString() + " --log-file " + Quote(logPath);
+            string launcher = "";
+            string args = "";
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                string psScript = FindToolScript(exeDir, "meshcore_usb_tcp_proxy.ps1");
+                if (File.Exists(psScript))
+                {
+                    launcher = FindPowerShellExecutable();
+                    args = "-ExecutionPolicy Bypass -File " + Quote(psScript) + " -Serial " + serialPort + " -Baud " + GetSelectedSerialBaud().ToString() + " -Listen 127.0.0.1 -Port " + targetPort.ToString() + " -LogFile " + Quote(logPath);
+                }
+            }
+            if (launcher.Length == 0)
+            {
+                string scriptPath = FindProxyScript(exeDir);
+                if (!File.Exists(scriptPath))
+                {
+                    AddChatLine("Proxy auto-start failed: script missing.");
+                    AppendRawLog("Proxy missing " + ShortPath(scriptPath));
+                    return;
+                }
+                launcher = FindPythonExecutable();
+                args = Quote(scriptPath) + " --serial " + serialPort + " --baud " + GetSelectedSerialBaud().ToString() + " --listen 127.0.0.1 --port " + targetPort.ToString() + " --log-file " + Quote(logPath);
+            }
             try
             {
-                System.Diagnostics.Process.Start(python, args);
-                AppendRawLog("Proxy auto-start " + serialPort);
+                System.Diagnostics.Process.Start(launcher, args);
+                AppendRawLog((activeProtocol == ProtocolMeshCore ? "MeshCore proxy auto-start " : "Proxy auto-start ") + serialPort);
                 int i;
                 for (i = 0; i < 12; i++)
                 {
@@ -4408,7 +4526,7 @@ namespace MeshPDACE
         {
             if (targetHost == null) return false;
             string text = targetHost.Trim().ToLower();
-            return targetPort == 4403 && (text == "127.0.0.1" || text == "localhost");
+            return (targetPort == 4403 || targetPort == 4404) && (text == "127.0.0.1" || text == "localhost");
         }
 
         private string GetSelectedSerialCom()
@@ -4416,6 +4534,13 @@ namespace MeshPDACE
             OptionItem item = bridgeComBox.SelectedItem as OptionItem;
             if (item != null && item.Text != null && item.Text.Length > 0) return item.Text;
             return "COM3";
+        }
+
+        private int GetSelectedSerialBaud()
+        {
+            OptionItem item = bridgeBaudBox.SelectedItem as OptionItem;
+            if (item != null && item.Value > 0) return item.Value;
+            return 115200;
         }
 
         private static bool IsTcpOpen(string targetHost, int targetPort)
@@ -4450,9 +4575,14 @@ namespace MeshPDACE
             return ".";
         }
 
-        private static string FindProxyScript(string exeDir)
+        private string FindProxyScript(string exeDir)
         {
-            string scriptName = "meshtastic_usb_tcp_proxy.py";
+            string scriptName = activeProtocol == ProtocolMeshCore ? "meshcore_usb_tcp_proxy.py" : "meshtastic_usb_tcp_proxy.py";
+            return FindToolScript(exeDir, scriptName);
+        }
+
+        private static string FindToolScript(string exeDir, string scriptName)
+        {
             string toolsScript = Path.Combine("tools", scriptName);
             string[] starts = new string[]
             {
@@ -4477,6 +4607,18 @@ namespace MeshPDACE
                 }
             }
             return Path.Combine(Path.Combine(exeDir == null || exeDir.Length == 0 ? "." : exeDir, "tools"), scriptName);
+        }
+
+        private static string FindPowerShellExecutable()
+        {
+            string systemRoot = "";
+            try { systemRoot = Environment.GetEnvironmentVariable("WINDIR"); } catch { }
+            if (systemRoot != null && systemRoot.Length > 0)
+            {
+                string full = Path.Combine(systemRoot, "System32\\WindowsPowerShell\\v1.0\\powershell.exe");
+                if (File.Exists(full)) return full;
+            }
+            return "powershell.exe";
         }
 
         private static string FindPythonExecutable()
@@ -5857,6 +5999,210 @@ namespace MeshPDACE
             if (folder.Length == 0) folder = "\\Storage Card\\MeshPDA-CE\\data";
             Directory.CreateDirectory(folder);
             return folder;
+        }
+
+        private MeshCoreContactInfo ParseMeshCoreContact(string payload, string alias)
+        {
+            payload = payload == null ? "" : payload.Trim();
+            alias = alias == null ? "" : alias.Trim();
+            if (payload.Length == 0) throw new InvalidOperationException("Contact text is empty.");
+
+            MeshCoreContactInfo contact = new MeshCoreContactInfo();
+            contact.RawPayload = payload;
+            contact.ContactId = ExtractMeshCoreContactId(payload);
+            if (contact.ContactId.Length == 0)
+                contact.ContactId = "mc-local-" + StableHash(payload).ToString("x8");
+            contact.Alias = alias.Length > 0 ? alias : ExtractMeshCoreAlias(payload, contact.ContactId);
+            contact.RouteStatus = "unknown";
+            contact.PathSummary = "route unknown";
+            contact.HardwareStatus = "pending";
+            contact.ImportedAt = DateTime.Now;
+            return contact;
+        }
+
+        private static string ExtractMeshCoreContactId(string payload)
+        {
+            string[] lines = payload.Replace("\r", "\n").Split(new char[] { '\n' });
+            int i;
+            for (i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i] == null ? "" : lines[i].Trim();
+                if (line.Length == 0) continue;
+                string lower = line.ToLower();
+                if (lower.StartsWith("meshcore:") || lower.StartsWith("mc:")) return line;
+                if (lower.StartsWith("contact:") || lower.StartsWith("id:"))
+                {
+                    int colon = line.IndexOf(':');
+                    if (colon >= 0 && colon + 1 < line.Length) return line.Substring(colon + 1).Trim();
+                }
+            }
+            return "";
+        }
+
+        private static string ExtractMeshCoreAlias(string payload, string fallback)
+        {
+            string[] lines = payload.Replace("\r", "\n").Split(new char[] { '\n' });
+            int i;
+            for (i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i] == null ? "" : lines[i].Trim();
+                if (line.Length == 0) continue;
+                string lower = line.ToLower();
+                if (lower.StartsWith("name:") || lower.StartsWith("alias:"))
+                {
+                    int colon = line.IndexOf(':');
+                    if (colon >= 0 && colon + 1 < line.Length) return line.Substring(colon + 1).Trim();
+                }
+                if (line.Length <= 28 && lower.IndexOf("meshcore:") < 0 && lower.IndexOf("mc:") < 0)
+                    return line;
+            }
+            if (fallback == null || fallback.Length == 0) return "MeshCore contact";
+            return ShortContactId(fallback);
+        }
+
+        private static string ShortContactId(string contactId)
+        {
+            if (contactId == null) return "";
+            if (contactId.Length <= 18) return contactId;
+            return contactId.Substring(0, 18);
+        }
+
+        private static uint StableHash(string text)
+        {
+            if (text == null) text = "";
+            uint hash = 2166136261u;
+            int i;
+            for (i = 0; i < text.Length; i++)
+            {
+                hash ^= (byte)text[i];
+                hash *= 16777619u;
+            }
+            if (hash == 0) hash = 1;
+            return hash;
+        }
+
+        private void UpsertMeshCoreContact(MeshCoreContactInfo contact, bool fromImport)
+        {
+            if (contact == null || contact.ContactId == null || contact.ContactId.Length == 0) return;
+            MeshCoreContactInfo existing = meshCoreContactsById[contact.ContactId] as MeshCoreContactInfo;
+            if (existing != null && contact.ImportedAt == DateTime.MinValue) contact.ImportedAt = existing.ImportedAt;
+            if (contact.ImportedAt == DateTime.MinValue) contact.ImportedAt = DateTime.Now;
+            meshCoreContactsById[contact.ContactId] = contact;
+            if (!meshCoreContactIds.Contains(contact.ContactId)) meshCoreContactIds.Add(contact.ContactId);
+
+            NodeInfo node = MeshCoreContactToNode(contact);
+            UpsertNode(node);
+            NodeRecord record = ((ListViewItem)nodeItemsByNumber[node.Number]).Tag as NodeRecord;
+            if (record != null)
+            {
+                record.MeshCoreContact = contact;
+                record.LastSeen = contact.ImportedAt;
+            }
+            EnsurePrivateRoom(node.Number, contact.DisplayName);
+            if (fromImport) AddChatLine("SYSTEM -> Contacts: imported " + contact.DisplayName);
+        }
+
+        private void RefreshMeshCoreContactRows()
+        {
+            int i;
+            for (i = 0; i < meshCoreContactIds.Count; i++)
+            {
+                MeshCoreContactInfo contact = meshCoreContactsById[meshCoreContactIds[i]] as MeshCoreContactInfo;
+                if (contact != null) UpsertMeshCoreContact(contact, false);
+            }
+            overviewNodes.Text = GetOverviewCountText();
+            nodesCanvas.Invalidate();
+        }
+
+        private static NodeInfo MeshCoreContactToNode(MeshCoreContactInfo contact)
+        {
+            NodeInfo node = new NodeInfo();
+            node.Number = StableHash(contact.ContactId);
+            node.Id = contact.ContactId;
+            node.LongName = contact.DisplayName;
+            node.ShortName = "CNT";
+            node.HasHopsAway = false;
+            node.LastHeard = 0;
+            return node;
+        }
+
+        private void SaveMeshCoreContacts()
+        {
+            try
+            {
+                string file = Path.Combine(GetDataFolder(), "meshcore-contacts.tsv");
+                StreamWriter writer = new StreamWriter(file, false, System.Text.Encoding.UTF8);
+                try
+                {
+                    writer.WriteLine("ContactId\tAlias\tRouteStatus\tPathSummary\tHardwareStatus\tImportedAt\tRawPayload");
+                    int i;
+                    for (i = 0; i < meshCoreContactIds.Count; i++)
+                    {
+                        MeshCoreContactInfo contact = meshCoreContactsById[meshCoreContactIds[i]] as MeshCoreContactInfo;
+                        if (contact == null) continue;
+                        writer.WriteLine(EncodeStore(contact.ContactId) + "\t" +
+                            EncodeStore(contact.Alias) + "\t" +
+                            EncodeStore(contact.RouteStatus) + "\t" +
+                            EncodeStore(contact.PathSummary) + "\t" +
+                            EncodeStore(contact.HardwareStatus) + "\t" +
+                            EncodeStore(contact.ImportedAt == DateTime.MinValue ? "" : contact.ImportedAt.ToString("s")) + "\t" +
+                            EncodeStore(contact.RawPayload));
+                    }
+                }
+                finally { writer.Close(); }
+            }
+            catch (Exception ex)
+            {
+                UpdateMemoryStatus("Contact save failed: " + ex.Message);
+            }
+        }
+
+        private void LoadMeshCoreContacts()
+        {
+            try
+            {
+                string file = Path.Combine(GetDataFolder(), "meshcore-contacts.tsv");
+                if (!File.Exists(file)) return;
+                StreamReader reader = new StreamReader(file, System.Text.Encoding.UTF8);
+                try
+                {
+                    string header = reader.ReadLine();
+                    string line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        string[] parts = line.Split(new char[] { '\t' });
+                        if (parts.Length < 7) continue;
+                        MeshCoreContactInfo contact = new MeshCoreContactInfo();
+                        contact.ContactId = DecodeStore(parts[0]);
+                        contact.Alias = DecodeStore(parts[1]);
+                        contact.RouteStatus = DecodeStore(parts[2]);
+                        contact.PathSummary = DecodeStore(parts[3]);
+                        contact.HardwareStatus = DecodeStore(parts[4]);
+                        try { contact.ImportedAt = DateTime.Parse(DecodeStore(parts[5])); } catch { contact.ImportedAt = DateTime.Now; }
+                        contact.RawPayload = DecodeStore(parts[6]);
+                        UpsertMeshCoreContact(contact, false);
+                    }
+                }
+                finally { reader.Close(); }
+            }
+            catch { }
+        }
+
+        private static string EncodeStore(string value)
+        {
+            if (value == null) value = "";
+            return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(value));
+        }
+
+        private static string DecodeStore(string value)
+        {
+            if (value == null || value.Length == 0) return "";
+            try
+            {
+                byte[] bytes = Convert.FromBase64String(value);
+                return System.Text.Encoding.UTF8.GetString(bytes, 0, bytes.Length);
+            }
+            catch { return ""; }
         }
 
         private void UseExeDataClick(object sender, EventArgs e)

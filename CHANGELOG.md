@@ -1,5 +1,23 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A15 - MeshCoreContactCache
+
+Date: 2026-07-04
+
+- Added first local PDA-side MeshCore contact cache model with contact ID, alias, raw QR/text payload, route status and hardware sync status.
+- Added manual `SET -> CONTACTS -> Import contact` workflow for pasted QR/contact text.
+- Imported contacts are shown in CONTACTS with `route unknown` and `HW pending`, while MeshCore hardware remains the future authority for real routing and sending.
+- Stored imported contacts in `meshcore-contacts.tsv` under the configured data folder.
+
+## MeshPDA-CE Ver. 03-A14 - MeshCoreUsbProxy
+
+Date: 2026-07-04
+
+- Added `tools/meshcore_usb_tcp_proxy.py`, a raw MeshCore USB/serial to TCP bridge for first protocol-discovery tests.
+- Added `tools/start_meshcore_usb_proxy_com4.bat` for the currently detected MeshCore USB serial device on `COM4`.
+- MeshCore `CON -> PC/USB proxy` now defaults to `127.0.0.1:4404` and `COM4`, starts the MeshCore proxy helper, and performs a read-only TCP reachability probe.
+- MeshCore write commands remain disabled; this build only proves the USB/proxy path before a real parser/adapter is added.
+
 ## MeshPDA-CE Ver. 03-A13 - MeshCoreContactDemo
 
 Date: 2026-07-03

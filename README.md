@@ -41,6 +41,14 @@ In `Ver. 03-A08` and newer, the app searches for the proxy script beside the EXE
 
 Then run MeshPDA-CE on the same PC and connect to `127.0.0.1:4403`. For a real PDA, run the proxy with `--listen 0.0.0.0` and connect the PDA to the PC's LAN IP address.
 
+MeshCore USB discovery uses the same shape, but on a separate local port so it does not collide with Meshtastic:
+
+```powershell
+python tools/meshcore_usb_tcp_proxy.py --serial COM4 --listen 127.0.0.1 --port 4404
+```
+
+In MeshPDA-CE select `MeshCore`, `CON -> PC/USB proxy`, `COM4`, then connect to `127.0.0.1:4404`. This path is for connection/protocol discovery first; MeshCore write commands remain disabled until a parser/adapter is proven.
+
 Current target:
 
 - Meshtastic first, MeshCore later.
@@ -90,6 +98,7 @@ MeshCore notes for future adapter work:
 
 - show My Contact / public identity QR in INFO,
 - support manual contact import first, camera QR scan later,
+- optionally use Honeywell Dolphin scanner SDK for MeshCore contact QR import, while keeping a non-Honeywell fallback,
 - display 1B/2B path hash mode as read-only information before any write support,
 - warn about nRF + LiFePO/LTO firmware/battery caveats before remote reboot or power actions.
 

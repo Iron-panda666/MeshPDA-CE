@@ -35,6 +35,8 @@ Important package:
 ReleasePackages/MeshPDA-CE-Ver-03-A13-MeshCoreContactDemo-Portable.zip
 ```
 
+Current source may be newer than the latest package. `Ver. 03-A15 - MeshCore contact cache` adds local PDA-side contact import/cache on top of the A14 raw MeshCore USB/serial to TCP helper path on `COM4 -> 127.0.0.1:4404`; no A15 package was generated yet.
+
 Important folder:
 
 ```text
@@ -114,6 +116,13 @@ python tools\meshtastic_usb_tcp_proxy.py --serial COM3 --listen 127.0.0.1 --port
 python tools\meshtastic_usb_tcp_proxy.py --serial COM3 --listen 0.0.0.0 --port 4403
 ```
 
+MeshCore USB discovery helper:
+
+```powershell
+python tools\meshcore_usb_tcp_proxy.py --serial COM4 --listen 127.0.0.1 --port 4404
+python tools\meshcore_usb_tcp_proxy.py --serial COM4 --listen 0.0.0.0 --port 4404
+```
+
 Helper BAT files:
 
 ```text
@@ -165,6 +174,8 @@ Known direction:
 - Treat the official MeshCore Android app as behavior/reference material.
 - Reimplement the needed behavior in MeshPDA-CE using shared UI and protocol adapters.
 - MeshCore live backend is intentionally guarded/disabled until a safe adapter exists.
+- MeshCore contact import should later support QR text from a Honeywell Dolphin scanner via an optional SDK adapter; keep manual text/file import as fallback so the main app does not require Honeywell libraries.
+- PDA-side contact cache is a UI/history/import cache only. MeshCore hardware/client remains the future protocol authority for real sending, ACKs and learned routes.
 - A12 adds a read-only sync foundation in the UI/DEV log: device info, contacts, channels/rooms, battery/storage and queued messages.
 - A13 makes Demo protocol-aware: Meshtastic demo remains node-based, MeshCore demo uses contacts/repeater/room server/sensor wording.
 - First real MeshCore step must be read-only inventory sync:
@@ -336,6 +347,7 @@ Medium priority:
 - Add bridge status protocol.
 - Improve QVGA NODE font/layout.
 - Add clearer map dataset selection and missing-map diagnostics.
+- Plan optional Honeywell scanner SDK integration for MeshCore QR contact import when the contact QR format is known.
 
 Lower priority:
 

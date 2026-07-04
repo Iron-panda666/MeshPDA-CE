@@ -3,6 +3,30 @@ using System.Collections;
 
 namespace MeshPDACE
 {
+    public sealed class MeshCoreContactInfo
+    {
+        public string ContactId = "";
+        public string Alias = "";
+        public string Note = "";
+        public string RawPayload = "";
+        public string RouteStatus = "unknown";
+        public string PathSummary = "";
+        public string HardwareStatus = "pending";
+        public DateTime ImportedAt = DateTime.MinValue;
+        public DateTime LastAck = DateTime.MinValue;
+        public DateTime LastFailure = DateTime.MinValue;
+
+        public string DisplayName
+        {
+            get
+            {
+                if (Alias != null && Alias.Length > 0) return Alias;
+                if (ContactId != null && ContactId.Length > 0) return ContactId;
+                return "MeshCore contact";
+            }
+        }
+    }
+
     public sealed class NodeInfo
     {
         public uint Number;
@@ -187,6 +211,7 @@ namespace MeshPDACE
         public bool HasBestSnr;
         public double BestDistanceMeters;
         public bool HasBestDistance;
+        public MeshCoreContactInfo MeshCoreContact;
 
         public void Update(NodeInfo node, NodeInfo localNode)
         {
