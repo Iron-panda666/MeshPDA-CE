@@ -25,22 +25,22 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A13 - MeshCoreContactDemo
-Executable metadata version: 0.3.13.0
+MeshPDA-CE Ver. 03-A15 - MeshCoreContactCache
+Executable metadata version: 0.3.15.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A13-MeshCoreContactDemo-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A15-MeshCoreContactCache-Portable.zip
 ```
 
-Current source may be newer than the latest package. `Ver. 03-A15 - MeshCore contact cache` adds local PDA-side contact import/cache on top of the A14 raw MeshCore USB/serial to TCP helper path on `COM4 -> 127.0.0.1:4404`; no A15 package was generated yet.
+The A15 portable package includes `MeshPDACE.exe`, `MeshPDA-Proxy-GUI.exe`, `tools/`, assets, README/CHANGELOG and `SD_CARD_README.txt`. The PC proxy GUI is a Windows helper for USB/COM-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A13 - MeshCoreContactDemo/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A15 - MeshCoreContactCache/
 ```
 
 If this repository was opened on another PC, verify whether A11 was committed/pushed. If not, check local untracked/modified files before assuming GitHub is current.
@@ -312,6 +312,7 @@ ReleasePackages/
 Working convention:
 
 - keep the latest 3 active development folders,
+- keep the latest 3 active portable ZIP packages in `ReleasePackages/`,
 - keep the final milestone build from the previous major development level,
 - when moving from Ver. 03 to Ver. 04, preserve the last important Ver. 03 build as milestone.
 
