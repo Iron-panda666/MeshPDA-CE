@@ -6216,10 +6216,28 @@ namespace MeshPDACE
 
         private void ChatCanvasMouseDown(object sender, MouseEventArgs e)
         {
-            if (e.Y < chatCanvas.Height / 2) chatScrollOffset += 40;
+            int visibleHeight = GetChatCanvasVisibleHeight();
+            if (visibleHeight <= 0) visibleHeight = chatCanvas.Height;
+            if (e.Y < visibleHeight / 2) chatScrollOffset += 40;
             else chatScrollOffset -= 40;
             if (chatScrollOffset < 0) chatScrollOffset = 0;
             chatCanvas.Invalidate();
+        }
+
+        private int GetChatCanvasVisibleHeight()
+        {
+            int visibleHeight = chatCanvas.ClientRectangle.Height;
+            try
+            {
+                if (chatInputPanel.Visible && chatInputPanel.Parent == chatCanvas.Parent)
+                {
+                    int inputTopInCanvas = chatInputPanel.Top - chatCanvas.Top;
+                    if (inputTopInCanvas > 0 && inputTopInCanvas < visibleHeight)
+                        visibleHeight = inputTopInCanvas;
+                }
+            }
+            catch { }
+            return visibleHeight;
         }
 
         private void ChatCanvasPaint(object sender, PaintEventArgs e)
@@ -6227,7 +6245,9 @@ namespace MeshPDACE
             Graphics g = e.Graphics;
             Rectangle rect = chatCanvas.ClientRectangle;
             g.Clear(uiBg);
-            int y = rect.Height - 6 + chatScrollOffset;
+            int visibleHeight = GetChatCanvasVisibleHeight();
+            if (visibleHeight <= 0) visibleHeight = rect.Height;
+            int y = visibleHeight - 10 + chatScrollOffset;
             int i;
             for (i = chatHistory.Count - 1; i >= 0; i--)
             {
@@ -6246,7 +6266,7 @@ namespace MeshPDACE
 
                 int bubbleH = lines.Count * 14 + 20;
                 y -= bubbleH + 14;
-                if (y > rect.Height) continue;
+                if (y > visibleHeight) continue;
                 if (y + bubbleH < 0) break;
 
                 int x = msg.Outgoing ? rect.Width - bubbleW - 8 : 8;
