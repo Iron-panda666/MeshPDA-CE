@@ -49,6 +49,8 @@ python tools/meshcore_usb_tcp_proxy.py --serial COM4 --listen 127.0.0.1 --port 4
 
 In MeshPDA-CE select `MeshCore`, `CON -> PC/USB proxy`, `COM4`, then connect to `127.0.0.1:4404`. This path is for connection/protocol discovery first; MeshCore write commands remain disabled until a parser/adapter is proven.
 
+`tools/meshpda_usb_tcp_proxy.py` is the shared proxy for both profiles. The older `meshtastic_usb_tcp_proxy.py` and `meshcore_usb_tcp_proxy.py` names remain as compatibility wrappers. On Windows, `tools/start_proxy_gui.bat` opens a small PC launcher GUI for choosing profile, COM port, listen address and TCP port.
+
 Current target:
 
 - Meshtastic first, MeshCore later.

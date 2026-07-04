@@ -123,6 +123,16 @@ python tools\meshcore_usb_tcp_proxy.py --serial COM4 --listen 127.0.0.1 --port 4
 python tools\meshcore_usb_tcp_proxy.py --serial COM4 --listen 0.0.0.0 --port 4404
 ```
 
+Shared PC helper:
+
+```powershell
+python tools\meshpda_usb_tcp_proxy.py --profile meshtastic --serial COM3
+python tools\meshpda_usb_tcp_proxy.py --profile meshcore --serial COM4
+tools\start_proxy_gui.bat
+```
+
+The protocol-specific Python filenames are compatibility wrappers around the shared helper.
+
 Helper BAT files:
 
 ```text
