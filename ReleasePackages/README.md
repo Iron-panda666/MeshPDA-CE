@@ -9,9 +9,9 @@ Current packages:
 
 Only the latest three ZIP packages are kept in this folder.
 
-- `MeshPDA-CE-Ver-03-A15-MeshCoreContactCache-Portable.zip` - latest preview/test build, adds MeshCore contact cache, unified USB proxy tools, PC proxy GUI and chat layout fixes.
-- `MeshPDA-CE-Ver-03-A13-MeshCoreContactDemo-Portable.zip` - preview/test build, separates MeshCore demo contacts from Meshtastic demo nodes.
-- `MeshPDA-CE-Ver-03-A12-MeshCoreReadOnlyFoundation-Portable.zip` - latest preview/test build, adds MeshCore read-only sync foundation and hides MeshCore auto-reply from normal UI.
+- `MeshPDA-CE-Ver-03-A18-MeshCoreHashtagChannels-Portable.zip` - latest preview/test build, adds a dedicated KAN tab for MeshCore Public hashtag channels.
+- `MeshPDA-CE-Ver-03-A17-MeshCoreMsgRoute-Portable.zip` - preview/test build, adds guarded MeshCore direct/public message TX path and route planning UI.
+- `MeshPDA-CE-Ver-03-A16-NT-BLE-LiveSync-Portable.zip` - preview/test build, adds NT/BLE live read-only sync and the LinkTool helper.
 
 Contents:
 

@@ -126,6 +126,16 @@ Pictogram assets:
 - The app uses them through a local pictogram map and falls back to simple built-in GDI drawings if an asset is missing.
 - Supported text aliases include `:star:`, `:user:`, `:radio:`, `:room:` and `:sensor:` for basic inline chat rendering.
 
+MeshCore hashtag channels:
+
+- `Ver. 03-A18` adds a dedicated `KAN` bottom tab for local Public hashtag channel management.
+- In MeshCore mode, add channels as text hashtags such as `#praha` or `#abc`; they are shown as tiles.
+- The fixed `Public` tile shows only Public messages without a leading hashtag.
+- Tapping a `#channel` tile opens `MSG/Public` filtered to that hashtag and clears the tile unread count.
+- Incoming Public messages with a leading hashtag increase only the matching `#channel` tile unread count until the channel is opened.
+- If the outgoing Public message already starts with `#`, MeshPDA-CE keeps that manual hashtag unchanged.
+- This is currently a UI/message-prefix layer only; it does not write MeshCore hardware channel settings yet.
+
 ## Map marker legend
 
 The MAP screen uses a compact legend:

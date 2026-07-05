@@ -13,6 +13,14 @@ namespace MeshPDACE
         public string PathSummary = "";
         public string HardwareStatus = "pending";
         public DateTime ImportedAt = DateTime.MinValue;
+        public uint LastAdvert;
+        public uint LastModified;
+        public int LatitudeI;
+        public int LongitudeI;
+        public bool HasPosition;
+        public int AdvertType;
+        public int PathLength = -1;
+        public bool Favorite;
         public DateTime LastAck = DateTime.MinValue;
         public DateTime LastFailure = DateTime.MinValue;
 

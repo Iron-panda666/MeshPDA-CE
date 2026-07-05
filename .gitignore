@@ -23,6 +23,10 @@ maps/
 # Local release/package scratch folders
 ReleasePackages/*/
 _obsolete_builds/
+build/
+__pycache__/
+**/__pycache__/
+*.pyc
 
 # Local temporary and Codex workspace state
 tmp/
