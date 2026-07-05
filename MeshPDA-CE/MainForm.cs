@@ -1576,16 +1576,55 @@ namespace MeshPDACE
         private void DrawNodeKindBadge(Graphics g, NodeRecord record, int x, int y)
         {
             string kind = GetNodeEntityKind(record);
-            string text = "U";
             Color color = Color.FromArgb(104, 132, 146);
-            if (kind == "Repeater") { text = "R"; color = Color.FromArgb(80, 145, 220); }
-            else if (kind == "Room server") { text = "RM"; color = Color.FromArgb(120, 100, 190); }
-            else if (kind == "Sensor") { text = "S"; color = Color.FromArgb(70, 160, 120); }
+            if (kind == "Repeater") color = Color.FromArgb(80, 145, 220);
+            else if (kind == "Room server") color = Color.FromArgb(120, 100, 190);
+            else if (kind == "Sensor") color = Color.FromArgb(70, 160, 120);
             g.FillEllipse(new SolidBrush(color), x, y, 22, 22);
             g.DrawEllipse(new Pen(IsLightTheme() ? uiBorder : Color.White), x, y, 22, 22);
-            g.DrawString(text, uiFontBold, new SolidBrush(Color.White), x + (text.Length > 1 ? 3 : 7), y + 5);
+            DrawNodeKindGlyph(g, kind, x, y, Color.White);
             if (record != null && record.Favorite)
-                g.DrawString("*", uiFontBold, new SolidBrush(uiYellow), x + 14, y - 5);
+                DrawFavoriteStar(g, x + 14, y - 4);
+        }
+
+        private void DrawNodeKindGlyph(Graphics g, string kind, int x, int y, Color color)
+        {
+            Pen pen = new Pen(color);
+            Brush brush = new SolidBrush(color);
+            if (kind == "Repeater")
+            {
+                g.FillEllipse(brush, x + 9, y + 9, 4, 4);
+                g.DrawLine(pen, x + 7, y + 8, x + 5, y + 5);
+                g.DrawLine(pen, x + 15, y + 8, x + 17, y + 5);
+                g.DrawLine(pen, x + 5, y + 14, x + 2, y + 17);
+                g.DrawLine(pen, x + 17, y + 14, x + 20, y + 17);
+                return;
+            }
+            if (kind == "Room server")
+            {
+                g.DrawRectangle(pen, x + 5, y + 5, 12, 9);
+                g.DrawLine(pen, x + 8, y + 17, x + 14, y + 17);
+                g.DrawLine(pen, x + 11, y + 14, x + 11, y + 17);
+                return;
+            }
+            if (kind == "Sensor")
+            {
+                g.DrawLine(pen, x + 11, y + 5, x + 11, y + 14);
+                g.FillEllipse(brush, x + 8, y + 13, 7, 7);
+                g.DrawEllipse(pen, x + 8, y + 4, 6, 12);
+                return;
+            }
+            g.FillEllipse(brush, x + 8, y + 5, 7, 7);
+            g.FillEllipse(brush, x + 5, y + 13, 13, 6);
+        }
+
+        private void DrawFavoriteStar(Graphics g, int x, int y)
+        {
+            Pen pen = new Pen(uiYellow);
+            g.DrawLine(pen, x + 4, y, x + 5, y + 8);
+            g.DrawLine(pen, x, y + 3, x + 9, y + 3);
+            g.DrawLine(pen, x + 1, y + 8, x + 8, y + 1);
+            g.DrawLine(pen, x + 1, y + 1, x + 8, y + 8);
         }
 
         private string FormatRecordAge(NodeRecord record)
@@ -2090,6 +2129,7 @@ namespace MeshPDACE
             chatMainTab.Left = x; chatMainTab.Top = 1; chatMainTab.Width = longW; chatMainTab.Height = 27; x += longW;
             chatPrivateTab.Left = x; chatPrivateTab.Top = 1; chatPrivateTab.Width = privateW; chatPrivateTab.Height = 27; x += privateW;
             chatAdminTab.Left = x; chatAdminTab.Top = 1; chatAdminTab.Width = adminW; chatAdminTab.Height = 27; x += adminW;
+            if (activeProtocol == ProtocolMeshCore) chatAdminTab.Text = chatAdminTab.Width < 58 ? "Room" : "Rooms";
             chatRoomPrev.Left = x; chatRoomPrev.Top = 1; chatRoomPrev.Width = arrowW; chatRoomPrev.Height = 27; x += arrowW;
             chatRoomNext.Left = x; chatRoomNext.Top = 1; chatRoomNext.Width = arrowW; chatRoomNext.Height = 27; x += arrowW;
             chatRoomClose.Left = x; chatRoomClose.Top = 1; chatRoomClose.Width = closeW; chatRoomClose.Height = 27;
@@ -3385,11 +3425,17 @@ namespace MeshPDACE
         {
             Graphics g = e.Graphics;
             g.Clear(overviewStatusDot.Parent == null ? uiPanel : overviewStatusDot.Parent.BackColor);
-            Brush brush = new SolidBrush(overviewStatus.ForeColor);
+            Color dotColor = overviewStatus.ForeColor;
+            string state = overviewStatus.Text == null ? "" : overviewStatus.Text.ToUpper();
+            if (state == "ON" || state == "DEMO") dotColor = uiGreen;
+            else if (state == "RCN") dotColor = uiYellow;
+            else if (state == "OFF") dotColor = uiRed;
+            Brush brush = new SolidBrush(dotColor);
             int size = Math.Min(overviewStatusDot.Width, overviewStatusDot.Height) - 3;
             if (size < 10) size = 10;
             g.FillEllipse(brush, 1, 1, size, size);
-            g.DrawEllipse(new Pen(uiBorder), 1, 1, size, size);
+            g.DrawEllipse(new Pen(IsLightTheme() ? uiBorder : Color.Black), 1, 1, size, size);
+            g.FillEllipse(new SolidBrush(Color.FromArgb(235, 245, 255)), 4, 4, Math.Max(3, size / 4), Math.Max(3, size / 4));
         }
 
         private void OverviewBatteryIconPaint(object sender, PaintEventArgs e)
@@ -4072,7 +4118,7 @@ namespace MeshPDACE
             {
                 chatMainTab.Text = "Public";
                 chatPrivateTab.Text = "Contacts";
-                chatAdminTab.Text = "Rooms";
+                chatAdminTab.Text = chatAdminTab.Width < 58 ? "Room" : "Rooms";
                 chatChannelInfo.Text = "MeshCore - read-only adapter planned";
                 connectModeTitle.Text = "MeshCore bridge / companion";
                 connectModeDetails.Text = "MeshCore support is prepared in UI.\r\nFirst live step: read-only sync.\r\nContacts, repeaters and room servers use CONTACTS/MAP/CHAT.";
@@ -4803,7 +4849,7 @@ namespace MeshPDACE
                 {
                     int read = meshCoreRawStream.Read(buffer, 0, buffer.Length);
                     if (read <= 0) break;
-                    BeginInvoke(new EventHandler(MeshCoreRawBytesReceived), new object[] { "MESHCORE raw rx " + read.ToString() + " bytes", EventArgs.Empty });
+                    BeginInvoke(new EventHandler(MeshCoreRawBytesReceived), new object[] { "MESHCORE raw rx " + read.ToString() + " bytes " + FormatHexPreview(buffer, read), EventArgs.Empty });
                 }
             }
             catch (Exception ex)
@@ -4827,6 +4873,21 @@ namespace MeshPDACE
             string text = sender as string;
             if (text == null) text = "MESHCORE raw rx";
             AppendRawLog(text);
+        }
+
+        private static string FormatHexPreview(byte[] buffer, int count)
+        {
+            if (buffer == null || count <= 0) return "";
+            int limit = count < 8 ? count : 8;
+            string text = "[";
+            int i;
+            for (i = 0; i < limit; i++)
+            {
+                if (i > 0) text += " ";
+                text += buffer[i].ToString("X2");
+            }
+            if (count > limit) text += " ...";
+            return text + "]";
         }
 
         private void MeshCoreRawDisconnected(object sender, EventArgs e)
@@ -7876,6 +7937,12 @@ namespace MeshPDACE
             text += DetailRow("Seen", record == null ? node.LastHeardText : FormatRecordAge(record));
             if (record != null && record.LastMessageAt != DateTime.MinValue) text += DetailRow("Last msg", FormatRelativeTime(record.LastMessageAt));
             text += DetailRow(activeProtocol == ProtocolMeshCore ? "Path" : "Hops", GetPathText(node));
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                string route = GetPathText(node);
+                text += DetailRow("Route", route);
+                text += DetailRow("Reverse", ReverseRouteText(route));
+            }
             if (record != null && record.HasBestRssi) text += DetailRow("RSSI", record.BestRssi.ToString() + " dBm");
             text += DetailRow("SNR", node.SignalText);
             text += DetailRow("Battery", GetBatteryBarsText(node) + " " + GetBatteryText(node) + " " + node.VoltageText);
@@ -8059,6 +8126,23 @@ namespace MeshPDACE
             SelectNodeRecord(selectedNodeRecord);
             EnsureNodeVisible(index);
             nodesCanvas.Invalidate();
+        }
+
+        private static string ReverseRouteText(string route)
+        {
+            if (route == null || route.Length == 0) return "-";
+            if (route.IndexOf("->") < 0) return route;
+            string[] parts = route.Split(new string[] { "->" }, StringSplitOptions.None);
+            string text = "";
+            int i;
+            for (i = parts.Length - 1; i >= 0; i--)
+            {
+                string part = parts[i] == null ? "" : parts[i].Trim();
+                if (part.Length == 0) continue;
+                if (text.Length > 0) text += " -> ";
+                text += part;
+            }
+            return text.Length == 0 ? route : text;
         }
 
         private int GetSelectedNodeViewIndex(ArrayList viewRows)
