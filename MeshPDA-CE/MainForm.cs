@@ -150,6 +150,7 @@ namespace MeshPDACE
         private readonly ArrayList privateChatNodes = new ArrayList();
         private readonly Hashtable meshCoreContactsById = new Hashtable();
         private readonly ArrayList meshCoreContactIds = new ArrayList();
+        private readonly Hashtable pictogramImages = new Hashtable();
         private TcpClient meshCoreRawClient;
         private NetworkStream meshCoreRawStream;
         private System.Threading.Thread meshCoreRawThread;
@@ -349,6 +350,7 @@ namespace MeshPDACE
             AutoScroll = false;
             KeyPreview = true;
             TryLoadAppIcon();
+            LoadPictogramImages();
             BuildUi();
             radio.StatusChanged += new EventHandler(RadioStatusChanged);
             radio.ItemReceived += new EventHandler(RadioItemReceived);
@@ -1580,11 +1582,26 @@ namespace MeshPDACE
             if (kind == "Repeater") color = Color.FromArgb(80, 145, 220);
             else if (kind == "Room server") color = Color.FromArgb(120, 100, 190);
             else if (kind == "Sensor") color = Color.FromArgb(70, 160, 120);
+            string iconKey = GetPictogramKeyForKind(kind);
+            Image icon = GetPictogram(iconKey);
+            if (icon != null)
+                g.DrawImage(icon, new Rectangle(x, y, 22, 22), new Rectangle(0, 0, icon.Width, icon.Height), GraphicsUnit.Pixel);
+            else
+            {
             g.FillEllipse(new SolidBrush(color), x, y, 22, 22);
             g.DrawEllipse(new Pen(IsLightTheme() ? uiBorder : Color.White), x, y, 22, 22);
             DrawNodeKindGlyph(g, kind, x, y, Color.White);
+            }
             if (record != null && record.Favorite)
-                DrawFavoriteStar(g, x + 14, y - 4);
+                DrawFavoriteMarker(g, x + 14, y - 4);
+        }
+
+        private static string GetPictogramKeyForKind(string kind)
+        {
+            if (kind == "Repeater") return "repeater";
+            if (kind == "Room server") return "room";
+            if (kind == "Sensor") return "sensor";
+            return "user";
         }
 
         private void DrawNodeKindGlyph(Graphics g, string kind, int x, int y, Color color)
@@ -1625,6 +1642,17 @@ namespace MeshPDACE
             g.DrawLine(pen, x, y + 3, x + 9, y + 3);
             g.DrawLine(pen, x + 1, y + 8, x + 8, y + 1);
             g.DrawLine(pen, x + 1, y + 1, x + 8, y + 8);
+        }
+
+        private void DrawFavoriteMarker(Graphics g, int x, int y)
+        {
+            Image star = GetPictogram("star");
+            if (star != null)
+            {
+                g.DrawImage(star, new Rectangle(x, y, 12, 12), new Rectangle(0, 0, star.Width, star.Height), GraphicsUnit.Pixel);
+                return;
+            }
+            DrawFavoriteStar(g, x, y);
         }
 
         private string FormatRecordAge(NodeRecord record)
@@ -3427,12 +3455,19 @@ namespace MeshPDACE
             g.Clear(overviewStatusDot.Parent == null ? uiPanel : overviewStatusDot.Parent.BackColor);
             Color dotColor = overviewStatus.ForeColor;
             string state = overviewStatus.Text == null ? "" : overviewStatus.Text.ToUpper();
-            if (state == "ON" || state == "DEMO") dotColor = uiGreen;
-            else if (state == "RCN") dotColor = uiYellow;
-            else if (state == "OFF") dotColor = uiRed;
+            string iconKey = "offline";
+            if (state == "ON" || state == "DEMO") { dotColor = uiGreen; iconKey = "online"; }
+            else if (state == "RCN") { dotColor = uiYellow; iconKey = "stale"; }
+            else if (state == "OFF") { dotColor = uiRed; iconKey = "offline"; }
+            Image icon = GetPictogram(iconKey);
             Brush brush = new SolidBrush(dotColor);
             int size = Math.Min(overviewStatusDot.Width, overviewStatusDot.Height) - 3;
             if (size < 10) size = 10;
+            if (icon != null)
+            {
+                g.DrawImage(icon, new Rectangle(1, 1, size, size), new Rectangle(0, 0, icon.Width, icon.Height), GraphicsUnit.Pixel);
+                return;
+            }
             g.FillEllipse(brush, 1, 1, size, size);
             g.DrawEllipse(new Pen(IsLightTheme() ? uiBorder : Color.Black), 1, 1, size, size);
             g.FillEllipse(new SolidBrush(Color.FromArgb(235, 245, 255)), 4, 4, Math.Max(3, size / 4), Math.Max(3, size / 4));
@@ -6613,6 +6648,42 @@ namespace MeshPDACE
             catch { }
         }
 
+        private void LoadPictogramImages()
+        {
+            string[] names = new string[] { "star", "user", "repeater", "room", "sensor", "online", "stale", "offline" };
+            int i;
+            for (i = 0; i < names.Length; i++)
+            {
+                try
+                {
+                    string file = FindPictogramFile(names[i] + ".png");
+                    if (file.Length == 0) continue;
+                    pictogramImages[names[i]] = new Bitmap(file);
+                }
+                catch { }
+            }
+        }
+
+        private string FindPictogramFile(string fileName)
+        {
+            try
+            {
+                string appFolder = GetAppFolder();
+                string file = Path.Combine(Path.Combine(Path.Combine(appFolder, "Assets"), "Pictograms"), fileName);
+                if (File.Exists(file)) return file;
+                file = Path.Combine(Path.Combine(appFolder, "Pictograms"), fileName);
+                if (File.Exists(file)) return file;
+            }
+            catch { }
+            return "";
+        }
+
+        private Image GetPictogram(string key)
+        {
+            if (key == null) return null;
+            return pictogramImages[key] as Image;
+        }
+
         private static string EncodeStore(string value)
         {
             if (value == null) value = "";
@@ -6704,7 +6775,7 @@ namespace MeshPDACE
                 int textY = y + 16;
                 for (li = 0; li < lines.Count; li++)
                 {
-                    g.DrawString((string)lines[li], uiFont, new SolidBrush(GetChatTextColor(msg.Outgoing)), x + 6, textY);
+                    DrawPictogramTextLine(g, (string)lines[li], x + 6, textY, GetChatTextColor(msg.Outgoing));
                     textY += 14;
                 }
 
@@ -6728,6 +6799,77 @@ namespace MeshPDACE
         {
             if (IsLightTheme()) return uiText;
             return Color.White;
+        }
+
+        private void DrawPictogramTextLine(Graphics g, string text, int x, int y, Color textColor)
+        {
+            if (text == null) text = "";
+            int currentX = x;
+            int index = 0;
+            while (index < text.Length)
+            {
+                string key;
+                int tokenLength;
+                if (TryMatchPictogramToken(text, index, out key, out tokenLength))
+                {
+                    Image image = GetPictogram(key);
+                    if (image != null)
+                    {
+                        g.DrawImage(image, new Rectangle(currentX, y - 1, 14, 14), new Rectangle(0, 0, image.Width, image.Height), GraphicsUnit.Pixel);
+                        currentX += 16;
+                    }
+                    index += tokenLength;
+                    continue;
+                }
+
+                int next = index + 1;
+                while (next < text.Length)
+                {
+                    string ignoredKey;
+                    int ignoredLength;
+                    if (TryMatchPictogramToken(text, next, out ignoredKey, out ignoredLength)) break;
+                    next++;
+                }
+                string segment = text.Substring(index, next - index);
+                g.DrawString(segment, uiFont, new SolidBrush(textColor), currentX, y);
+                currentX += MeasureTextWidth(g, segment, uiFont);
+                index = next;
+            }
+        }
+
+        private static bool TryMatchPictogramToken(string text, int index, out string key, out int length)
+        {
+            key = "";
+            length = 0;
+            if (text == null || index < 0 || index >= text.Length) return false;
+            if (MatchToken(text, index, ":star:", "star", out key, out length)) return true;
+            if (MatchToken(text, index, "[fav]", "star", out key, out length)) return true;
+            if (MatchToken(text, index, ":user:", "user", out key, out length)) return true;
+            if (MatchToken(text, index, "[user]", "user", out key, out length)) return true;
+            if (MatchToken(text, index, ":radio:", "repeater", out key, out length)) return true;
+            if (MatchToken(text, index, ":repeater:", "repeater", out key, out length)) return true;
+            if (MatchToken(text, index, "[rep]", "repeater", out key, out length)) return true;
+            if (MatchToken(text, index, ":room:", "room", out key, out length)) return true;
+            if (MatchToken(text, index, "[room]", "room", out key, out length)) return true;
+            if (MatchToken(text, index, ":sensor:", "sensor", out key, out length)) return true;
+            if (MatchToken(text, index, "[sensor]", "sensor", out key, out length)) return true;
+            if (MatchToken(text, index, "\u2B50", "star", out key, out length)) return true;
+            if (MatchToken(text, index, "\uD83D\uDC64", "user", out key, out length)) return true;
+            if (MatchToken(text, index, "\uD83D\uDCE1", "repeater", out key, out length)) return true;
+            if (MatchToken(text, index, "\uD83D\uDDA5", "room", out key, out length)) return true;
+            if (MatchToken(text, index, "\uD83C\uDF21", "sensor", out key, out length)) return true;
+            return false;
+        }
+
+        private static bool MatchToken(string text, int index, string token, string tokenKey, out string key, out int length)
+        {
+            key = "";
+            length = 0;
+            if (index + token.Length > text.Length) return false;
+            if (string.Compare(text, index, token, 0, token.Length, true) != 0) return false;
+            key = tokenKey;
+            length = token.Length;
+            return true;
         }
 
         private void DrawSoftBubble(Graphics g, int x, int y, int w, int h, Color color)

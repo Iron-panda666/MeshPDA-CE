@@ -18,6 +18,7 @@ Contents:
 - `MeshPDACE.exe`
 - optional `MeshPDA-Proxy-GUI.exe` PC helper
 - `MeshPDACE_icon_simple_32.ico`
+- optional `Assets/Pictograms/` local emoji/pictogram PNG assets
 - optional `tools/` PC helper scripts
 - optional matching `.ARM.CAB`
 - optional `README.md`

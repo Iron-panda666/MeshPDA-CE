@@ -120,6 +120,12 @@ MeshCore notes for future adapter work:
 - display 1B/2B path hash mode as read-only information before any write support,
 - warn about nRF + LiFePO/LTO firmware/battery caveats before remote reboot or power actions.
 
+Pictogram assets:
+
+- Small contact/status pictograms under `MeshPDA-CE/Assets/Pictograms/` are sourced from the Google Noto Emoji project: https://github.com/googlefonts/noto-emoji
+- The app uses them through a local pictogram map and falls back to simple built-in GDI drawings if an asset is missing.
+- Supported text aliases include `:star:`, `:user:`, `:radio:`, `:room:` and `:sensor:` for basic inline chat rendering.
+
 ## Map marker legend
 
 The MAP screen uses a compact legend:

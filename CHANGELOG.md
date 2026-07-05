@@ -8,6 +8,7 @@ Date: 2026-07-04
 - Added persistent read-only MeshCore PC/USB proxy session so `Connect` keeps TCP open instead of doing only a reachability probe.
 - Added contact/node view refresh, sort/filter modes, favorites, relative contact age, entity type badges and richer contact details.
 - Replaced text contact badges with drawn pictograms, fixed the online status dot contrast, shortened narrow Rooms tab text, and added route/reverse-route detail plus MeshCore raw hex preview logging.
+- Added bundled Noto Emoji-derived pictogram PNG assets and a local alias/emoji-to-pictogram renderer for contact badges, status dots and basic chat inline icons.
 - Added shared `tools/meshpda_usb_tcp_proxy.py` plus `tools/start_proxy_gui.bat` for a small PC GUI launcher.
 - Added `tools/build_proxy_gui_exe.bat` for packaging the PC proxy GUI as `MeshPDA-Proxy-GUI.exe`.
 - Kept the older Meshtastic and MeshCore proxy script names as compatibility wrappers.
