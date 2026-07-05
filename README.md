@@ -24,42 +24,53 @@ MeshPDA-Bridge-FW / ESP32-class bridge
 Heltec V4 / Meshtastic
 ```
 
-PC/USB test path for Meshtastic is also available:
+## PC helper tools
+
+For PC-assisted testing, the recommended helper is now `MeshPDA-LinkTool.exe`.
+It is the universal PC-side "link tool" for the current portable builds.
+
+Use it when the PDA app connects to a local TCP endpoint on the notebook/PC:
 
 ```text
-Heltec V3/V4 -> USB COM port -> PC proxy -> TCP 4403 -> MeshPDA-CE
+MeshCore BLE companion -> MeshPDA-LinkTool -> TCP 127.0.0.1:4404 -> MeshPDA-CE
+MeshCore USB COM       -> MeshPDA-LinkTool -> TCP 127.0.0.1:4404 -> MeshPDA-CE
+Meshtastic USB COM     -> MeshPDA-LinkTool -> TCP 127.0.0.1:4403 -> MeshPDA-CE
 ```
 
-Run the helper proxy on the PC:
+Typical MeshCore BLE setup:
+
+1. Pair/connect the MeshCore device in Windows Bluetooth settings.
+2. Keep the MeshCore device awake and in mobile/BLE companion mode.
+3. Run `MeshPDA-LinkTool.exe` from the portable release folder.
+4. Select `Auto` or `MeshCore BLE`, then press `Start`.
+5. In MeshPDA-CE select `MeshCore -> CON -> NT/BLE proxy -> 127.0.0.1:4404 -> Connect`.
+
+Typical USB setup:
+
+1. Connect the Meshtastic or MeshCore device over USB.
+2. Run `MeshPDA-LinkTool.exe`.
+3. Press `Scan` to list COM ports and BLE candidates.
+4. Select `Meshtastic USB` for TCP `4403` or `MeshCore USB` for TCP `4404`.
+5. In MeshPDA-CE connect to the matching proxy mode and port.
+
+Notes:
+
+- `MeshPDA-LinkTool.exe` is bundled in current portable ZIP packages and beside `MeshPDACE.exe` in current release folders.
+- The `tools/` folder remains included for diagnostics, fallback launches and rebuilding the helper.
+- `tools/start_meshpda_linktool.bat` starts the Python/Tk version when Python dependencies are installed.
+- `tools/build_linktool_exe.bat` rebuilds `MeshPDA-LinkTool.exe` with PyInstaller.
+- The older individual proxy scripts are still useful for troubleshooting and compatibility, but they are no longer the recommended first path.
+- "BLE companion" describes the transport/profile; it does not mean the hardware vendor must be Nordic.
+
+Manual fallback commands:
 
 ```powershell
-python tools/meshtastic_usb_tcp_proxy.py --serial COM3 --listen 127.0.0.1 --port 4403
+python tools\meshpda_usb_tcp_proxy.py --profile meshtastic --serial COM3 --listen 127.0.0.1 --port 4403
+python tools\meshcore_ble_tcp_proxy.py --listen 127.0.0.1 --port 4404
+python tools\meshcore_readonly_probe.py --serial COM4
 ```
 
-In `Ver. 03-A07` and newer, MeshPDA-CE tries to start this helper automatically when `CON -> PC/USB proxy` connects to local `127.0.0.1:4403` and no proxy is already listening.
-In `Ver. 03-A08` and newer, the app searches for the proxy script beside the EXE and in parent folders, so portable builds can find the shared `tools` folder more reliably. Auto-start prefers `pythonw.exe`, so the proxy can run in the background without an extra console window. Manual start remains a fallback; use `tools\start_usb_proxy_com3.bat` for the default COM3 test path.
-
-Then run MeshPDA-CE on the same PC and connect to `127.0.0.1:4403`. For a real PDA, run the proxy with `--listen 0.0.0.0` and connect the PDA to the PC's LAN IP address.
-
-MeshCore USB discovery uses the same shape, but on a separate local port so it does not collide with Meshtastic:
-
-```powershell
-python tools/meshcore_usb_tcp_proxy.py --serial COM4 --listen 127.0.0.1 --port 4404
-```
-
-In MeshPDA-CE select `MeshCore`, `CON -> PC/USB proxy`, `COM4`, then connect to `127.0.0.1:4404`. This path is for connection/protocol discovery first; MeshCore write commands remain disabled until a parser/adapter is proven.
-
-`tools/meshpda_usb_tcp_proxy.py` is the shared proxy for both profiles. The older `meshtastic_usb_tcp_proxy.py` and `meshcore_usb_tcp_proxy.py` names remain as compatibility wrappers. On Windows, `tools/start_proxy_gui.bat` opens a small PC launcher GUI for choosing profile, COM port, listen address and TCP port.
-
-The GUI can also be packaged as a standalone Windows executable with PyInstaller:
-
-```powershell
-tools\build_proxy_gui_exe.bat
-```
-
-The generated file is `MeshPDA-CE\bin\Release\MeshPDA-Proxy-GUI.exe`.
-
-For manual troubleshooting, list detected COM ports with:
+For manual USB troubleshooting, list detected COM ports with:
 
 ```powershell
 python tools\meshpda_usb_tcp_proxy.py --list-ports

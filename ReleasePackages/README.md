@@ -16,10 +16,9 @@ Only the latest three ZIP packages are kept in this folder.
 Contents:
 
 - `MeshPDACE.exe`
-- optional `MeshPDA-Proxy-GUI.exe` PC helper
-- `MeshPDACE_icon_simple_32.ico`
+- optional `MeshPDA-LinkTool.exe` universal PC helper
 - optional `Assets/Pictograms/` local emoji/pictogram PNG assets
-- optional `tools/` PC helper scripts
+- optional `tools/` PC helper scripts, fallback proxies and LinkTool source/builder
 - optional matching `.ARM.CAB`
 - optional `README.md`
 - optional `CHANGELOG.md`
@@ -27,6 +26,8 @@ Contents:
 - optional `maps/README.txt`
 
 Portable use: copy the extracted folder to the PDA or SD/CF card and run `MeshPDACE.exe`. This is the recommended/live mode and does not require installation.
+
+PC helper use: run `MeshPDA-LinkTool.exe` on the notebook/PC to bridge MeshCore BLE, MeshCore USB or Meshtastic USB to the TCP port selected in MeshPDA-CE.
 
 Installer use: copy the `.cab` to the PDA and run it from File Explorer.
 
