@@ -13,12 +13,19 @@ import sys
 import time
 
 try:
+    sys.stdout.reconfigure(line_buffering=True)
+except Exception:
+    pass
+
+try:
     import serial
 except Exception:
     serial = None
 
 
 CMD_APP_START = 1
+CMD_SEND_TXT_MSG = 2
+CMD_SEND_CHANNEL_TXT_MSG = 3
 CMD_GET_CONTACTS = 4
 CMD_GET_DEVICE_TIME = 5
 CMD_SYNC_NEXT_MESSAGE = 10
@@ -49,7 +56,19 @@ PUSH_ADVERT = 0x80
 PUSH_PATH_UPDATED = 0x81
 PUSH_SEND_CONFIRMED = 0x82
 PUSH_MSG_WAITING = 0x83
+PUSH_RAW_DATA = 0x84
+PUSH_LOGIN_SUCCESS = 0x85
+PUSH_LOGIN_FAIL = 0x86
+PUSH_STATUS_RESPONSE = 0x87
+PUSH_LOG_DATA = 0x88
+PUSH_TRACE_DATA = 0x89
 PUSH_NEW_ADVERT = 0x8A
+PUSH_TELEMETRY_RESPONSE = 0x8B
+PUSH_BINARY_RESPONSE = 0x8C
+PUSH_PATH_DISCOVERY_RESPONSE = 0x8D
+PUSH_CONTROL_DATA = 0x8E
+PUSH_CONTACT_DELETED = 0x8F
+PUSH_CONTACTS_FULL = 0x90
 
 
 def hexdump(data):
@@ -245,6 +264,9 @@ def describe_frame(prefix, data):
     if not data:
         print("RX", prefix.decode("ascii"), "empty")
         return
+    if prefix == b"<":
+        describe_command(data)
+        return
     code = data[0]
     print("RX", prefix.decode("ascii"), "code", code, "len", len(data), hexdump(data[:48]) + ("..." if len(data) > 48 else ""))
     try:
@@ -287,10 +309,47 @@ def describe_frame(prefix, data):
             print("  NO_MORE_MESSAGES")
         elif code == RESP_STATS:
             describe_stats(data)
-        elif code in (PUSH_ADVERT, PUSH_PATH_UPDATED, PUSH_MSG_WAITING, PUSH_NEW_ADVERT):
+        elif code == PUSH_LOG_DATA:
+            print("  PUSH LOG_DATA ignored len=" + str(len(data) - 1))
+        elif code in (PUSH_ADVERT, PUSH_PATH_UPDATED, PUSH_SEND_CONFIRMED, PUSH_MSG_WAITING, PUSH_RAW_DATA,
+                      PUSH_LOGIN_SUCCESS, PUSH_LOGIN_FAIL, PUSH_STATUS_RESPONSE, PUSH_TRACE_DATA, PUSH_NEW_ADVERT,
+                      PUSH_TELEMETRY_RESPONSE, PUSH_BINARY_RESPONSE, PUSH_PATH_DISCOVERY_RESPONSE, PUSH_CONTROL_DATA,
+                      PUSH_CONTACT_DELETED, PUSH_CONTACTS_FULL):
             print("  PUSH " + push_name(code))
     except Exception as exc:
         print("  DECODE_ERROR", exc)
+
+
+def describe_command(data):
+    code = data[0] if data else -1
+    print("TX < cmd", code, "len", len(data), hexdump(data[:48]) + ("..." if len(data) > 48 else ""))
+    try:
+        if code == CMD_SEND_CHANNEL_TXT_MSG:
+            channel = data[2] if len(data) > 2 else -1
+            stamp = u32(data, 3)
+            text = data[7:].decode("utf-8", "replace") if len(data) > 7 else ""
+            print("  CMD SEND_CHANNEL_TEXT ch=" + str(channel) +
+                  " time=" + str(stamp) +
+                  " text=" + printable(text))
+        elif code == CMD_SEND_TXT_MSG:
+            prefix = hexdump(data[7:13]) if len(data) >= 13 else ""
+            stamp = u32(data, 3)
+            text = data[13:].decode("utf-8", "replace") if len(data) > 13 else ""
+            print("  CMD SEND_DIRECT_TEXT prefix=" + prefix +
+                  " time=" + str(stamp) +
+                  " text=" + printable(text))
+        elif code == CMD_SYNC_NEXT_MESSAGE:
+            print("  CMD SYNC_NEXT_MESSAGE")
+        elif code == CMD_GET_CONTACTS:
+            print("  CMD GET_CONTACTS")
+        elif code == CMD_DEVICE_QUERY:
+            print("  CMD DEVICE_QUERY")
+        elif code == CMD_GET_BATT_AND_STORAGE:
+            print("  CMD GET_BATT_AND_STORAGE")
+        elif code == CMD_GET_STATS:
+            print("  CMD GET_STATS type=" + str(data[1] if len(data) > 1 else "?"))
+    except Exception as exc:
+        print("  COMMAND_DECODE_ERROR", exc)
 
 
 def describe_contact(data):
@@ -393,7 +452,19 @@ def push_name(code):
         PUSH_PATH_UPDATED: "PATH_UPDATED",
         PUSH_SEND_CONFIRMED: "SEND_CONFIRMED",
         PUSH_MSG_WAITING: "MSG_WAITING",
+        PUSH_RAW_DATA: "RAW_DATA",
+        PUSH_LOGIN_SUCCESS: "LOGIN_SUCCESS",
+        PUSH_LOGIN_FAIL: "LOGIN_FAIL",
+        PUSH_STATUS_RESPONSE: "STATUS_RESPONSE",
+        PUSH_LOG_DATA: "LOG_DATA",
+        PUSH_TRACE_DATA: "TRACE_DATA",
         PUSH_NEW_ADVERT: "NEW_ADVERT",
+        PUSH_TELEMETRY_RESPONSE: "TELEMETRY_RESPONSE",
+        PUSH_BINARY_RESPONSE: "BINARY_RESPONSE",
+        PUSH_PATH_DISCOVERY_RESPONSE: "PATH_DISCOVERY_RESPONSE",
+        PUSH_CONTROL_DATA: "CONTROL_DATA",
+        PUSH_CONTACT_DELETED: "CONTACT_DELETED",
+        PUSH_CONTACTS_FULL: "CONTACTS_FULL",
     }
     return names.get(code, hex(code))
 
@@ -432,7 +503,7 @@ def main(argv):
         while time.time() < passive_until:
             frame = link.read_frame()
             if frame is None:
-                break
+                continue
             describe_frame(frame[0], frame[1])
         if args.passive_only:
             return

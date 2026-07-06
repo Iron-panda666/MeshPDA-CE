@@ -1,5 +1,17 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A19 - MeshCoreChannelTxLinkFix
+
+Date: 2026-07-06
+
+- Generated `MeshPDA-CE-Ver-03-A19-MeshCoreChannelTxLinkFix-Portable.zip` and matching SD-card-ready folder under `MeshPDA-CE/bin/`.
+- Made `#test` the first add/use hint in `KAN`, while keeping the default hashtag catalog including `#meshcore`, `#praha`, `#brno`, `#ostrava`, `#test`, `#info`, `#sos`, `#cz`, `#sk` and `#bbs`.
+- Clarified KAN details: selecting a tile opens `MSG/Public`; with `#test` active, typed Public text is sent as `#test <message>`.
+- Kept Public without a leading hashtag separate from hashtag channel messages.
+- Fixed MeshCore BLE TX through `MeshPDA-LinkTool` by using GATT write-without-response by default and retrying with the opposite write mode on failure.
+- Updated `MeshPDA-LinkTool.exe` plus bundled `tools/` so monitor clients can still read copies of MeshCore traffic while the PDA/app owns the main TCP link.
+- Documented the current A19 state: MeshCore RX sync and guarded Public/direct text TX are live, while trace/path discovery, room login/posting and hardware channel setting writes remain guarded/planned.
+
 ## MeshPDA-CE Ver. 03-A15 - MeshCoreContactCache
 
 Date: 2026-07-04

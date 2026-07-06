@@ -13,7 +13,7 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 - `MeshPDA-CE/Core/` - Meshtastic TCP framing, minimal protobuf codec, TCP transport and radio client.
 - `MeshPDA-Bridge-FW/` - planned ESP32-class bridge firmware skeleton; M5StickC PLUS2 / PLUS is the first reference target, not the only possible board.
 - `MeshPDA-CE-CF-BLE-Serial-Bridge/` - paused CompactFlash/BLE serial bridge research; keep as archived notes.
-- `tools/` - PC helper scripts, currently including Meshtastic USB/serial to TCP proxy.
+- `tools/` - PC helper scripts, LinkTool source/builder, MeshCore BLE/USB proxy, monitor and Meshtastic USB/serial to TCP proxy.
 - `ReleasePackages/` - portable ZIP packages for PDA transfer/testing.
 - `CHANGELOG.md` - development history.
 - `README.md` - public-facing project summary.
@@ -25,25 +25,25 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A15 - MeshCoreContactCache
-Executable metadata version: 0.3.15.0
+MeshPDA-CE Ver. 03-A19 - MeshCoreChannelTxLinkFix
+Executable metadata version: 0.3.19.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A15-MeshCoreContactCache-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A19-MeshCoreChannelTxLinkFix-Portable.zip
 ```
 
-The A15 portable package includes `MeshPDACE.exe`, `MeshPDA-Proxy-GUI.exe`, `tools/`, assets, README/CHANGELOG and `SD_CARD_README.txt`. The PC proxy GUI is a Windows helper for USB/COM-to-TCP and is not a PDA executable.
+The A19 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, `tools/`, pictogram assets, README/CHANGELOG and `SD_CARD_README.txt`. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A15 - MeshCoreContactCache/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A19 - MeshCoreChannelTxLinkFix/
 ```
 
-If this repository was opened on another PC, verify whether A11 was committed/pushed. If not, check local untracked/modified files before assuming GitHub is current.
+If this repository was opened on another PC, check local untracked/modified files before assuming GitHub is current.
 
 ## Build environment
 

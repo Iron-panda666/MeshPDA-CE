@@ -15,6 +15,7 @@ import argparse
 import asyncio
 import socket
 import struct
+import sys
 import time
 
 from bleak import BleakClient, BleakScanner
@@ -31,19 +32,29 @@ def log(message):
 
 async def find_device(args):
     if args.address:
+        log("using BLE address " + args.address)
         return args.address
     log("scanning for MeshCore BLE UART")
     devices = await BleakScanner.discover(timeout=args.scan_timeout, return_adv=True)
+    visible = []
     for address, (device, adv) in devices.items():
         name = device.name or adv.local_name or ""
         uuids = [u.lower() for u in (adv.service_uuids or [])]
+        if name or uuids:
+            visible.append(address + " " + (name or "(no name)") + " rssi=" + str(getattr(adv, "rssi", "?")))
         if args.name.lower() in name.lower() or UART_SERVICE in uuids:
             log("found " + address + " " + name)
             return address
+    if visible:
+        log("BLE visible devices: " + " ; ".join(visible[:8]))
+        if len(visible) > 8:
+            log("BLE visible devices truncated; total=" + str(len(visible)))
+    else:
+        log("BLE visible devices: none")
     if args.fallback_address:
         log("scan did not find MeshCore; trying paired/fallback address " + args.fallback_address)
         return args.fallback_address
-    raise RuntimeError("MeshCore BLE UART device not found")
+    raise RuntimeError("MeshCore BLE UART device not found. Wake the MeshCore device, select BLE/mobile companion mode, disconnect the phone/other proxy, then run Detect again.")
 
 
 async def read_tcp_frame(reader):
@@ -56,8 +67,8 @@ async def read_tcp_frame(reader):
     return await reader.readexactly(size)
 
 
-def tcp_frame(payload):
-    return b">" + struct.pack("<H", len(payload)) + payload
+def tcp_frame(payload, prefix=b">"):
+    return prefix + struct.pack("<H", len(payload)) + payload
 
 
 class Proxy:
@@ -65,14 +76,45 @@ class Proxy:
         self.args = args
         self.client = client
         self.writer = None
+        self.monitor_writers = []
+
+    async def _send_to_writer(self, writer, frame):
+        try:
+            writer.write(frame)
+            await writer.drain()
+            return True
+        except Exception:
+            return False
+
+    async def _broadcast_monitor_frame(self, frame):
+        if not self.monitor_writers:
+            return
+        live = []
+        for writer in self.monitor_writers:
+            if await self._send_to_writer(writer, frame):
+                live.append(writer)
+        self.monitor_writers = live
+
+    async def write_uart(self, payload):
+        if not self.client.is_connected:
+            raise RuntimeError("BLE GATT is not connected")
+        try:
+            await self.client.write_gatt_char(UART_RX, payload, response=self.args.write_with_response)
+            return
+        except Exception as first:
+            fallback_response = not self.args.write_with_response
+            log("BLE write failed (" + str(first) + "); retrying response=" + str(fallback_response))
+            await self.client.write_gatt_char(UART_RX, payload, response=fallback_response)
 
     async def notify(self, _sender, data):
-        if self.writer is None:
-            return
-        self.writer.write(tcp_frame(bytes(data)))
-        await self.writer.drain()
+        frame = tcp_frame(bytes(data))
+        if self.writer is not None:
+            ok = await self._send_to_writer(self.writer, frame)
+            if not ok:
+                self.writer = None
+        await self._broadcast_monitor_frame(frame)
         if self.args.verbose:
-            log("ble->tcp " + str(len(data)) + " bytes")
+            log("ble->tcp " + str(len(data)) + " bytes monitors=" + str(len(self.monitor_writers)))
 
     async def handle_client(self, reader, writer):
         peer = writer.get_extra_info("peername")
@@ -81,7 +123,8 @@ class Proxy:
         try:
             while True:
                 payload = await read_tcp_frame(reader)
-                await self.client.write_gatt_char(UART_RX, payload, response=True)
+                await self._broadcast_monitor_frame(tcp_frame(payload, b"<"))
+                await self.write_uart(payload)
                 if self.args.verbose:
                     log("tcp->ble " + str(len(payload)) + " bytes")
         except asyncio.IncompleteReadError:
@@ -97,6 +140,28 @@ class Proxy:
             except Exception:
                 pass
             log("client disconnected")
+
+    async def handle_monitor_client(self, reader, writer):
+        peer = writer.get_extra_info("peername")
+        log("monitor connected " + str(peer))
+        self.monitor_writers.append(writer)
+        try:
+            while True:
+                data = await reader.read(256)
+                if not data:
+                    break
+                log("monitor write ignored " + str(len(data)) + " bytes")
+        except Exception as exc:
+            log("monitor stopped " + str(exc))
+        finally:
+            if writer in self.monitor_writers:
+                self.monitor_writers.remove(writer)
+            writer.close()
+            try:
+                await writer.wait_closed()
+            except Exception:
+                pass
+            log("monitor disconnected")
 
 
 async def run(args):
@@ -124,8 +189,16 @@ async def run(args):
         await client.start_notify(UART_TX, proxy.notify)
         server = await asyncio.start_server(proxy.handle_client, args.listen, args.port)
         log("listening on " + args.listen + ":" + str(args.port))
+        monitor_server = None
+        if args.monitor_port:
+            monitor_server = await asyncio.start_server(proxy.handle_monitor_client, args.listen, args.monitor_port)
+            log("monitor listening on " + args.listen + ":" + str(args.monitor_port))
         async with server:
-            await server.serve_forever()
+            if monitor_server is not None:
+                async with monitor_server:
+                    await asyncio.gather(server.serve_forever(), monitor_server.serve_forever())
+            else:
+                await server.serve_forever()
     finally:
         try:
             if client is not None and client.is_connected:
@@ -137,17 +210,23 @@ async def run(args):
 def main():
     parser = argparse.ArgumentParser(description="MeshCore BLE UART to TCP companion proxy")
     parser.add_argument("--address", default="", help="BLE address, for example FC:A0:10:13:36:88")
-    parser.add_argument("--fallback-address", default="FC:A0:10:13:36:88", help="Known paired MeshCore BLE address to try when scan is quiet")
+    parser.add_argument("--fallback-address", default="", help="Known paired MeshCore BLE address to try when scan is quiet")
     parser.add_argument("--name", default="MeshCore", help="Name fragment for scan fallback")
     parser.add_argument("--listen", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=4404)
+    parser.add_argument("--monitor-port", type=int, default=0, help="Optional read-only TCP monitor port")
     parser.add_argument("--scan-timeout", type=float, default=8)
     parser.add_argument("--timeout", type=float, default=15)
     parser.add_argument("--retries", type=int, default=3)
     parser.add_argument("--retry-delay", type=float, default=3)
+    parser.add_argument("--write-with-response", action="store_true", help="Use BLE writes with response first")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
-    asyncio.run(run(args))
+    try:
+        asyncio.run(run(args))
+    except Exception as exc:
+        log("ERROR: " + str(exc))
+        sys.exit(1)
 
 
 if __name__ == "__main__":

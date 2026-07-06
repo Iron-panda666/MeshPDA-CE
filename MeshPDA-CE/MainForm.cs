@@ -12,9 +12,9 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A18";
-        private const string AppChangeTitle = "MeshCore hashtag channels";
-        private const string AppBuildDate = "2026-07-05";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A19";
+        private const string AppChangeTitle = "MeshCore channel TX link fix";
+        private const string AppBuildDate = "2026-07-06";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -171,6 +171,8 @@ namespace MeshPDACE
         private readonly ArrayList meshCoreRxBytes = new ArrayList();
         private int meshCoreExpectedContacts;
         private int meshCoreSyncedContacts;
+        private int meshCoreMaxChannels = 8;
+        private bool meshCoreRequestedChannels;
         private readonly ArrayList devRawLines = new ArrayList();
         private readonly ArrayList savedNodeRowsBeforeDemo = new ArrayList();
         private Hashtable savedNodeItemsBeforeDemo;
@@ -213,6 +215,7 @@ namespace MeshPDACE
         private Rectangle protocolMeshtasticHitRect = Rectangle.Empty;
         private const int ProtocolMeshtastic = 0;
         private const int ProtocolMeshCore = 1;
+        private const int MeshCoreChannelReadLimit = MeshCoreProtocol.ChannelReadLimit;
         private string lastMapTileCheckPath = "";
         private bool lastMapTileCheckResult;
         private int versionTapCount;
@@ -1317,7 +1320,7 @@ namespace MeshPDACE
             meshCoreChannelsPanel.Controls.Add(title);
 
             meshCoreChannelInput.Left = 8; meshCoreChannelInput.Top = 36; meshCoreChannelInput.Width = 136;
-            meshCoreChannelInput.Text = "#meshcore";
+            meshCoreChannelInput.Text = "#test";
             meshCoreChannelsPanel.Controls.Add(meshCoreChannelInput);
 
             meshCoreChannelAdd.Left = 150; meshCoreChannelAdd.Top = 34; meshCoreChannelAdd.Width = 76; meshCoreChannelAdd.Height = 28;
@@ -3149,10 +3152,10 @@ namespace MeshPDACE
                 "Date: " + AppBuildDate;
 
             infoChanges.Text = "Changes:\r\n" +
-                "- MeshCore KAN hashtag manager\r\n" +
-                "- Public MSG #channel prefix\r\n" +
-                "- A17 direct/public TX retained\r\n" +
-                "- LinkTool/tools bundled";
+                "- #test and KAN channels send as Public prefixes\r\n" +
+                "- Public without # stays separate\r\n" +
+                "- MeshCore BLE write mode fixed in LinkTool\r\n" +
+                "- RX sync + guarded public/direct TX";
 
             infoHardware.Text = "Device:\r\n" +
                 "OS: " + SafeText(GetOsText()) + "\r\n" +
@@ -4046,7 +4049,7 @@ namespace MeshPDACE
                 {
                     connectModeTitle.Text = "3b) NT/BLE proxy";
                     ApplyPcUsbProxyDefaults();
-                    connectModeDetails.Text = "Notebook talks MeshCore over BLE Nordic UART.\r\nPC proxy exposes TCP 127.0.0.1:4404.\r\nNo COM port is needed.";
+                    connectModeDetails.Text = "Notebook talks MeshCore over BLE companion.\r\nPC proxy exposes TCP 127.0.0.1:4404.\r\nNo COM port is needed.";
                 }
                 else if (mode == 2)
                 {
@@ -4290,9 +4293,9 @@ namespace MeshPDACE
                 chatMainTab.Text = "Public";
                 chatPrivateTab.Text = "Contacts";
                 chatAdminTab.Text = chatAdminTab.Width < 58 ? "Room" : "Rooms";
-                chatChannelInfo.Text = "MeshCore - read-only adapter planned";
+                chatChannelInfo.Text = "MeshCore - live adapter";
                 connectModeTitle.Text = "MeshCore bridge / companion";
-                connectModeDetails.Text = "MeshCore support is prepared in UI.\r\nFirst live step: read-only sync.\r\nContacts, repeaters and room servers use CONTACTS/MAP/CHAT.";
+                connectModeDetails.Text = "MeshCore live preview over LinkTool.\r\nRX sync and guarded public/direct TX are enabled.\r\nTrace, rooms and channel writes stay guarded.";
             }
             else
             {
@@ -5068,18 +5071,19 @@ namespace MeshPDACE
             meshCoreRxBytes.Clear();
             meshCoreExpectedContacts = 0;
             meshCoreSyncedContacts = 0;
+            meshCoreRequestedChannels = false;
             AppendRawLog("MESHCORE RO sync start");
             try
             {
-                SendMeshCoreFrame(new byte[] { 0x01, 0x03, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, (byte)'M', (byte)'e', (byte)'s', (byte)'h', (byte)'P', (byte)'D', (byte)'A' });
-                SendMeshCoreFrame(new byte[] { 0x16, 0x03 });
-                SendMeshCoreFrame(new byte[] { 0x05 });
-                SendMeshCoreFrame(new byte[] { 0x14 });
-                SendMeshCoreFrame(new byte[] { 0x38, 0x00 });
-                SendMeshCoreFrame(new byte[] { 0x38, 0x01 });
-                SendMeshCoreFrame(new byte[] { 0x38, 0x02 });
-                SendMeshCoreFrame(new byte[] { 0x04 });
-                SendMeshCoreFrame(new byte[] { 0x0A });
+                SendMeshCoreFrame(MeshCoreProtocol.CreateAppStart("MeshPDA"));
+                SendMeshCoreFrame(MeshCoreProtocol.CreateDeviceQuery());
+                SendMeshCoreFrame(new byte[] { MeshCoreProtocol.CommandGetDeviceTime });
+                SendMeshCoreFrame(MeshCoreProtocol.CreateBatteryAndStorageQuery());
+                SendMeshCoreFrame(MeshCoreProtocol.CreateStatsQuery(MeshCoreProtocol.StatsCore));
+                SendMeshCoreFrame(MeshCoreProtocol.CreateStatsQuery(MeshCoreProtocol.StatsRadio));
+                SendMeshCoreFrame(MeshCoreProtocol.CreateStatsQuery(MeshCoreProtocol.StatsPackets));
+                SendMeshCoreFrame(MeshCoreProtocol.CreateContactsQuery());
+                SendMeshCoreFrame(MeshCoreProtocol.CreateSyncNextMessage());
             }
             catch (Exception ex)
             {
@@ -5090,11 +5094,7 @@ namespace MeshPDACE
         private void SendMeshCoreFrame(byte[] payload)
         {
             if (meshCoreRawStream == null || payload == null) return;
-            byte[] frame = new byte[payload.Length + 3];
-            frame[0] = (byte)'<';
-            frame[1] = (byte)(payload.Length & 0xFF);
-            frame[2] = (byte)((payload.Length >> 8) & 0xFF);
-            Array.Copy(payload, 0, frame, 3, payload.Length);
+            byte[] frame = MeshCoreProtocol.BuildFrame(payload);
             meshCoreRawStream.Write(frame, 0, frame.Length);
             meshCoreRawStream.Flush();
             AppendRawLog("MESHCORE tx cmd " + payload[0].ToString("X2"));
@@ -5102,11 +5102,7 @@ namespace MeshPDACE
 
         private static void WriteUInt32(byte[] data, int offset, uint value)
         {
-            if (data == null || offset + 4 > data.Length) return;
-            data[offset] = (byte)(value & 0xFF);
-            data[offset + 1] = (byte)((value >> 8) & 0xFF);
-            data[offset + 2] = (byte)((value >> 16) & 0xFF);
-            data[offset + 3] = (byte)((value >> 24) & 0xFF);
+            MeshCoreProtocol.WriteUInt32(data, offset, value);
         }
 
         private static uint CurrentUnixTime()
@@ -5117,19 +5113,7 @@ namespace MeshPDACE
 
         private static byte[] MeshCoreContactPrefix(MeshCoreContactInfo contact)
         {
-            if (contact == null || contact.ContactId == null) return null;
-            string id = contact.ContactId;
-            if (id.StartsWith("mc:")) id = id.Substring(3);
-            if (id.Length < 12) return null;
-            byte[] result = new byte[6];
-            int i;
-            try
-            {
-                for (i = 0; i < 6; i++)
-                    result[i] = byte.Parse(id.Substring(i * 2, 2), System.Globalization.NumberStyles.HexNumber);
-                return result;
-            }
-            catch { return null; }
+            return contact == null ? null : MeshCoreProtocol.ContactPrefix(contact.ContactId);
         }
 
         private void AppendMeshCoreRxBytes(byte[] bytes)
@@ -5137,49 +5121,32 @@ namespace MeshPDACE
             int i;
             for (i = 0; i < bytes.Length; i++) meshCoreRxBytes.Add(bytes[i]);
 
-            while (meshCoreRxBytes.Count >= 3)
-            {
-                byte prefix = (byte)meshCoreRxBytes[0];
-                if (prefix != (byte)'<' && prefix != (byte)'>')
-                {
-                    meshCoreRxBytes.RemoveAt(0);
-                    continue;
-                }
-                int size = ((byte)meshCoreRxBytes[1]) | (((byte)meshCoreRxBytes[2]) << 8);
-                if (size < 0 || size > 4096)
-                {
-                    meshCoreRxBytes.RemoveAt(0);
-                    continue;
-                }
-                if (meshCoreRxBytes.Count < size + 3) return;
-                byte[] payload = new byte[size];
-                for (i = 0; i < size; i++) payload[i] = (byte)meshCoreRxBytes[i + 3];
-                meshCoreRxBytes.RemoveRange(0, size + 3);
+            byte[] payload;
+            while (MeshCoreProtocol.TryReadFrame(meshCoreRxBytes, out payload))
                 ParseMeshCorePayload(payload);
-            }
         }
 
         private void ParseMeshCorePayload(byte[] payload)
         {
             if (payload == null || payload.Length == 0) return;
             int code = payload[0];
-            if (code == 0x00)
+            if (code == MeshCoreProtocol.ResponseOk)
             {
                 AppendRawLog("MESHCORE OK");
             }
-            else if (code == 0x01)
+            else if (code == MeshCoreProtocol.ResponseError)
             {
                 string err = payload.Length > 1 ? payload[1].ToString() : "?";
                 AppendRawLog("MESHCORE ERR " + err);
                 AddChatLine("SYSTEM -> MeshCore: TX error " + err);
             }
-            else if (code == 0x02 && payload.Length >= 5)
+            else if (code == MeshCoreProtocol.ResponseContactsStart && payload.Length >= 5)
             {
                 meshCoreExpectedContacts = ReadUInt32(payload, 1) > 1000 ? 0 : (int)ReadUInt32(payload, 1);
                 meshCoreSyncedContacts = 0;
                 AppendRawLog("MESHCORE contacts start " + meshCoreExpectedContacts.ToString());
             }
-            else if (code == 0x03)
+            else if (code == MeshCoreProtocol.ResponseContact)
             {
                 MeshCoreContactInfo contact = ParseMeshCoreContactPayload(payload);
                 if (contact != null)
@@ -5189,7 +5156,7 @@ namespace MeshPDACE
                     AppendRawLog("MESHCORE contact " + Shorten(contact.DisplayName, 18));
                 }
             }
-            else if (code == 0x04)
+            else if (code == MeshCoreProtocol.ResponseEndOfContacts)
             {
                 SaveMeshCoreContacts();
                 RefreshMeshCoreContactRows();
@@ -5197,40 +5164,98 @@ namespace MeshPDACE
                 UpdateOverviewStatus(status.Text);
                 AppendRawLog("MESHCORE contacts done " + meshCoreSyncedContacts.ToString() + "/" + meshCoreExpectedContacts.ToString());
             }
-            else if (code == 0x05)
+            else if (code == MeshCoreProtocol.ResponseSelfInfo)
             {
                 ParseMeshCoreSelfInfo(payload);
             }
-            else if (code == 0x09 && payload.Length >= 5)
+            else if (code == MeshCoreProtocol.ResponseCurrentTime && payload.Length >= 5)
             {
                 AppendRawLog("MESHCORE time " + ReadUInt32(payload, 1).ToString());
             }
-            else if (code == 0x0A)
+            else if (code == MeshCoreProtocol.ResponseNoMoreMessages)
             {
                 AddChatLine("SYSTEM -> MeshCore: no queued messages");
             }
-            else if (code == 0x0C && payload.Length >= 11)
+            else if (code == MeshCoreProtocol.ResponseBatteryAndStorage && payload.Length >= 11)
             {
                 int millivolts = ReadUInt16(payload, 1);
                 UpdateMeshCoreBattery(millivolts);
                 AppendRawLog("MESHCORE batt " + millivolts.ToString() + "mV");
             }
-            else if (code == 0x0D)
+            else if (code == MeshCoreProtocol.ResponseDeviceInfo)
             {
                 ParseMeshCoreDeviceInfo(payload);
             }
-            else if (code == 0x06)
+            else if (code == MeshCoreProtocol.ResponseChannelInfo)
+            {
+                ParseMeshCoreChannelInfo(payload);
+            }
+            else if (code == MeshCoreProtocol.ResponseSent)
             {
                 AppendRawLog("MESHCORE sent");
                 AddChatLine("SYSTEM -> MeshCore: sent/queued OK");
             }
-            else if (code == 0x18)
+            else if (code == MeshCoreProtocol.PushSendConfirmed)
+            {
+                AppendRawLog("MESHCORE ack confirmed");
+                AddChatLine("SYSTEM -> MeshCore: delivery ACK");
+            }
+            else if (code == MeshCoreProtocol.ResponseStats)
             {
                 ParseMeshCoreStats(payload);
             }
-            else if (code == 0x07 || code == 0x08 || code == 0x10 || code == 0x11)
+            else if (code == MeshCoreProtocol.ResponseContactMessage ||
+                code == MeshCoreProtocol.ResponseChannelMessage ||
+                code == MeshCoreProtocol.ResponseContactMessageV3 ||
+                code == MeshCoreProtocol.ResponseChannelMessageV3)
             {
                 ParseMeshCoreMessage(payload);
+            }
+            else if (code == MeshCoreProtocol.PushPathUpdated)
+            {
+                ParseMeshCorePathUpdated(payload);
+            }
+            else if (code == MeshCoreProtocol.PushMessageWaiting)
+            {
+                AppendRawLog("MESHCORE msg waiting");
+                SendMeshCoreFrame(MeshCoreProtocol.CreateSyncNextMessage());
+            }
+            else if (code == MeshCoreProtocol.PushLogData)
+            {
+                AppendRawLog("MESHCORE rf log " + (payload.Length - 1).ToString() + " bytes");
+            }
+            else if (code == MeshCoreProtocol.PushRawData || code == MeshCoreProtocol.PushStatusResponse ||
+                code == MeshCoreProtocol.PushTelemetryResponse || code == MeshCoreProtocol.PushBinaryResponse ||
+                code == MeshCoreProtocol.PushControlData)
+            {
+                AppendRawLog("MESHCORE push " + code.ToString("X2") + " " + payload.Length.ToString() + " bytes");
+            }
+            else if (code == MeshCoreProtocol.PushLoginSuccess || code == MeshCoreProtocol.PushLoginFail)
+            {
+                ParseMeshCoreLoginPush(payload);
+            }
+            else if (code == MeshCoreProtocol.PushTraceData)
+            {
+                ParseMeshCoreTraceData(payload);
+            }
+            else if (code == MeshCoreProtocol.PushNewAdvert)
+            {
+                MeshCoreContactInfo contact = ParseMeshCoreContactPayload(payload);
+                if (contact != null)
+                {
+                    UpsertMeshCoreContact(contact, false);
+                    SaveMeshCoreContacts();
+                    AppendRawLog("MESHCORE new advert " + Shorten(contact.DisplayName, 16));
+                }
+            }
+            else if (code == MeshCoreProtocol.PushPathDiscoveryResponse)
+            {
+                ParseMeshCorePathDiscovery(payload);
+            }
+            else if (code == MeshCoreProtocol.PushContactDeleted || code == MeshCoreProtocol.PushContactsFull)
+            {
+                AppendRawLog(code == MeshCoreProtocol.PushContactDeleted ? "MESHCORE contact deleted" : "MESHCORE contacts full");
+                RefreshMeshCoreContactRows();
             }
             else
             {
@@ -5240,30 +5265,26 @@ namespace MeshPDACE
 
         private MeshCoreContactInfo ParseMeshCoreContactPayload(byte[] data)
         {
-            if (data.Length < 36) return null;
+            MeshCoreContactFrame frame = MeshCoreProtocol.ParseContact(data);
+            if (frame == null) return null;
             MeshCoreContactInfo contact = new MeshCoreContactInfo();
-            contact.ContactId = "mc:" + Hex(data, 1, Math.Min(32, data.Length - 1));
-            contact.AdvertType = data.Length > 33 ? data[33] : 0;
-            contact.PathLength = data.Length > 35 ? SignedByte(data[35]) : -1;
-            contact.Alias = data.Length >= 132 ? CleanMeshCoreText(ReadUtf8Z(data, 100, 32)) : ShortContactId(contact.ContactId);
-            contact.RouteStatus = contact.PathLength < 0 ? "Flood" : (contact.PathLength == 0 ? "Direct" : "Route " + contact.PathLength.ToString());
-            contact.PathSummary = contact.RouteStatus;
+            contact.ContactId = frame.ContactId;
+            contact.AdvertType = frame.AdvertType;
+            contact.PathLength = frame.PathLength;
+            contact.Alias = frame.Alias.Length > 0 ? CleanMeshCoreText(frame.Alias) : ShortContactId(contact.ContactId);
+            contact.RouteStatus = MeshCoreProtocol.ContactRouteStatus(contact.PathLength);
+            contact.PathSummary = frame.PathSummary;
             contact.HardwareStatus = "synced";
-            contact.LastAdvert = data.Length >= 136 ? ReadUInt32(data, 132) : 0;
-            contact.LastModified = data.Length >= 148 ? ReadUInt32(data, 144) : 0;
-            if (data.Length >= 144)
+            contact.LastAdvert = frame.LastAdvert;
+            contact.LastModified = frame.LastModified;
+            if (frame.HasPosition)
             {
-                int lat = ReadInt32(data, 136);
-                int lon = ReadInt32(data, 140);
-                if (lat != 0 || lon != 0)
-                {
-                    contact.LatitudeI = lat * 10;
-                    contact.LongitudeI = lon * 10;
-                    contact.HasPosition = true;
-                }
+                contact.LatitudeI = frame.LatitudeI * 10;
+                contact.LongitudeI = frame.LongitudeI * 10;
+                contact.HasPosition = true;
             }
             contact.ImportedAt = EpochToLocal(contact.LastAdvert != 0 ? contact.LastAdvert : contact.LastModified);
-            contact.RawPayload = "type=" + MeshCoreAdvertTypeName(contact.AdvertType) + "; route=" + contact.RouteStatus + "; key=" + contact.ContactId;
+            contact.RawPayload = "type=" + MeshCoreProtocol.AdvertTypeName(contact.AdvertType) + "; route=" + contact.RouteStatus + "; path=" + contact.PathSummary + "; key=" + contact.ContactId;
             return contact;
         }
 
@@ -5292,33 +5313,180 @@ namespace MeshPDACE
 
         private void ParseMeshCoreDeviceInfo(byte[] data)
         {
-            string build = data.Length > 8 ? CleanMeshCoreText(ReadUtf8Z(data, 8, Math.Min(12, data.Length - 8))) : "";
-            string model = data.Length > 20 ? CleanMeshCoreText(ReadUtf8Z(data, 20, Math.Min(40, data.Length - 20))) : "";
-            string version = data.Length > 60 ? CleanMeshCoreText(ReadUtf8Z(data, 60, Math.Min(20, data.Length - 60))) : "";
+            MeshCoreDeviceInfo info = MeshCoreProtocol.ParseDeviceInfo(data);
+            if (info == null) return;
+            meshCoreMaxChannels = info.MaxChannels > 0 ? info.MaxChannels : meshCoreMaxChannels;
+            string build = CleanMeshCoreText(info.Build);
+            string model = CleanMeshCoreText(info.Model);
+            string version = CleanMeshCoreText(info.Version);
             AppendRawLog("MESHCORE device " + Shorten(model, 18) + " " + Shorten(version, 12));
-            devTelemetry.Text = "MESHCORE DEVICE\r\n" + model + "\r\n" + version + "\r\nBuild " + build;
+            devTelemetry.Text = "MESHCORE DEVICE\r\n" + model + "\r\n" + version + "\r\nBuild " + build +
+                "\r\nFW " + info.FirmwareCode.ToString() + " contacts " + info.ContactSlots.ToString() +
+                "\r\nChannels " + meshCoreMaxChannels.ToString() +
+                (info.ClientRepeat >= 0 ? "\r\nRepeat " + info.ClientRepeat.ToString() + " path " + info.PathHashMode.ToString() : "");
+            RequestMeshCoreChannels();
         }
 
         private void ParseMeshCoreStats(byte[] data)
         {
-            if (data.Length < 2) return;
-            int subtype = data[1];
-            if (subtype == 0 && data.Length >= 11)
+            MeshCoreStatsFrame stats = MeshCoreProtocol.ParseStats(data);
+            if (stats == null) return;
+            if (stats.Subtype == MeshCoreProtocol.StatsCore)
             {
-                AppendRawLog("MESHCORE stats uptime " + ReadUInt32(data, 4).ToString() + "s q" + data[10].ToString());
+                int millivolts = stats.BatteryMillivolts;
+                UpdateMeshCoreBattery(millivolts);
+                AppendRawLog("MESHCORE stats uptime " + stats.UptimeSeconds.ToString() + "s q" + stats.QueueLength.ToString() + " " + millivolts.ToString() + "mV");
             }
-            else if (subtype == 1 && data.Length >= 14)
+            else if (stats.Subtype == MeshCoreProtocol.StatsRadio)
             {
-                AppendRawLog("MESHCORE radio rssi " + SignedByte(data[4]).ToString() + " snr " + (SignedByte(data[5]) / 4.0).ToString("0.0"));
+                AppendRawLog("MESHCORE radio rssi " + stats.LastRssi.ToString() + " snr " + stats.LastSnr.ToString("0.0"));
             }
+        }
+
+        private void RequestMeshCoreChannels()
+        {
+            if (meshCoreRequestedChannels) return;
+            meshCoreRequestedChannels = true;
+            int count = meshCoreMaxChannels;
+            if (count <= 0) count = MeshCoreChannelReadLimit;
+            if (count > MeshCoreChannelReadLimit) count = MeshCoreChannelReadLimit;
+            int i;
+            for (i = 0; i < count; i++)
+                SendMeshCoreFrame(MeshCoreProtocol.CreateGetChannel(i));
+            AppendRawLog("MESHCORE channel scan " + count.ToString() + "/" + meshCoreMaxChannels.ToString());
+        }
+
+        private void ParseMeshCoreChannelInfo(byte[] data)
+        {
+            MeshCoreChannelDetails details = MeshCoreProtocol.ParseChannelInfo(data);
+            if (details == null) return;
+            ChannelInfo channel = new ChannelInfo();
+            channel.Index = details.Index;
+            channel.Name = CleanMeshCoreText(details.Name);
+            channel.HasPskLength = true;
+            channel.PskLength = details.SecretLength;
+            channel.Role = channel.Name.Length == 0 && channel.PskLength == 0 ? 0 : (channel.Index == 0 ? 1 : 2);
+            UpsertChannel(channel);
+            AppendRawLog("MESHCORE channel " + channel.Index.ToString() + " " + Shorten(channel.Name, 16) + " " + channel.KeyText);
         }
 
         private void ParseMeshCoreMessage(byte[] data)
         {
-            string text = "";
-            if (data.Length > 12) text = CleanMeshCoreText(System.Text.Encoding.UTF8.GetString(data, 12, data.Length - 12));
-            if (text.Length == 0) text = "message payload " + data.Length.ToString() + " bytes";
-            AddChatLine("MeshCore -> " + (data[0] == 0x08 || data[0] == 0x11 ? "Public" : "Contact") + ": " + text);
+            MeshCoreMessageFrame msg = MeshCoreProtocol.ParseMessage(data);
+            if (msg == null) return;
+            if (msg.IsChannel)
+            {
+                string text = CleanMeshCoreText(msg.Text);
+                if (text.Length == 0) text = "message payload " + data.Length.ToString() + " bytes";
+                AddChatLine("MeshCore -> Public: " + text);
+                AppendRawLog("MESHCORE public msg ch" + msg.ChannelIndex.ToString() + " " + MeshCoreProtocol.MessageRouteStatus(msg.PathLength));
+                return;
+            }
+
+            string prefix = msg.PublicKeyPrefix;
+            string directText = CleanMeshCoreText(msg.Text);
+            if (directText.Length == 0) directText = "message payload " + data.Length.ToString() + " bytes";
+
+            MeshCoreContactInfo contact = FindMeshCoreContactByPrefix(prefix);
+            if (contact != null)
+            {
+                uint node = StableHash(contact.ContactId);
+                EnsurePrivateRoom(node, contact.DisplayName);
+                AddChatLine(contact.DisplayName + " -> DM: " + directText, node, true);
+                ListViewItem row = nodeItemsByNumber[node] as ListViewItem;
+                NodeRecord record = row == null ? null : row.Tag as NodeRecord;
+                if (record != null && msg.Timestamp != 0) record.LastMessageAt = EpochToLocal(msg.Timestamp);
+            }
+            else
+            {
+                AddChatLine("MeshCore " + prefix + " -> DM: " + directText);
+            }
+            AppendRawLog("MESHCORE direct msg " + prefix + " " + MeshCoreProtocol.MessageRouteStatus(msg.PathLength));
+        }
+
+        private void ParseMeshCorePathUpdated(byte[] data)
+        {
+            if (data == null || data.Length < 7) return;
+            string prefix = Hex(data, 1, Math.Min(32, data.Length - 1));
+            MeshCoreContactInfo contact = FindMeshCoreContactByPrefix(prefix);
+            if (contact != null)
+            {
+                contact.HardwareStatus = "path updated";
+                contact.ImportedAt = DateTime.Now;
+                UpsertMeshCoreContact(contact, false);
+                SaveMeshCoreContacts();
+                AppendRawLog("MESHCORE path updated " + Shorten(contact.DisplayName, 16));
+            }
+            else
+            {
+                AppendRawLog("MESHCORE path updated " + Shorten(prefix, 12));
+            }
+        }
+
+        private void ParseMeshCorePathDiscovery(byte[] data)
+        {
+            MeshCorePathDiscoveryInfo path = MeshCoreProtocol.ParsePathDiscovery(data);
+            if (path == null) return;
+            string prefix = path.PublicKeyPrefix;
+            string summary = path.Summary;
+
+            MeshCoreContactInfo contact = FindMeshCoreContactByPrefix(prefix);
+            if (contact != null)
+            {
+                contact.PathLength = path.OutPathLength;
+                contact.RouteStatus = MeshCoreProtocol.ContactRouteStatus(path.OutPathLength);
+                contact.PathSummary = summary;
+                contact.ImportedAt = DateTime.Now;
+                contact.RawPayload = "type=" + MeshCoreProtocol.AdvertTypeName(contact.AdvertType) + "; route=" + contact.RouteStatus + "; path=" + contact.PathSummary + "; key=" + contact.ContactId;
+                UpsertMeshCoreContact(contact, false);
+                SaveMeshCoreContacts();
+                AddChatLine("SYSTEM -> MeshCore: path " + contact.DisplayName + " " + summary);
+            }
+            AppendRawLog("MESHCORE path discovery " + Shorten(prefix, 12) + " " + summary);
+        }
+
+        private void ParseMeshCoreTraceData(byte[] data)
+        {
+            MeshCoreTraceInfo trace = MeshCoreProtocol.ParseTraceData(data);
+            if (trace == null) return;
+            string text = trace.Summary;
+            AddChatLine("SYSTEM -> MeshCore: " + text);
+            AppendRawLog("MESHCORE trace " + Shorten(text, 30));
+        }
+
+        private void ParseMeshCoreLoginPush(byte[] data)
+        {
+            if (data == null || data.Length < 8) return;
+            string prefix = Hex(data, 2, 6);
+            MeshCoreContactInfo contact = FindMeshCoreContactByPrefix(prefix);
+            string name = contact == null ? prefix : contact.DisplayName;
+            if (data[0] == MeshCoreProtocol.PushLoginSuccess)
+            {
+                string permissions = data.Length > 8 ? " perm " + data[1].ToString() : "";
+                AddChatLine("SYSTEM -> MeshCore: room login OK " + Shorten(name, 18) + permissions);
+                AppendRawLog("MESHCORE login OK " + Shorten(name, 18));
+            }
+            else
+            {
+                AddChatLine("SYSTEM -> MeshCore: room login failed " + Shorten(name, 18));
+                AppendRawLog("MESHCORE login fail " + Shorten(name, 18));
+            }
+        }
+
+        private MeshCoreContactInfo FindMeshCoreContactByPrefix(string prefixHex)
+        {
+            if (prefixHex == null) return null;
+            prefixHex = prefixHex.ToLower();
+            int i;
+            for (i = 0; i < meshCoreContactIds.Count; i++)
+            {
+                MeshCoreContactInfo contact = meshCoreContactsById[meshCoreContactIds[i]] as MeshCoreContactInfo;
+                if (contact == null || contact.ContactId == null) continue;
+                string id = contact.ContactId.ToLower();
+                if (id.StartsWith("mc:")) id = id.Substring(3);
+                if (id.StartsWith(prefixHex)) return contact;
+            }
+            return null;
         }
 
         private void UpdateMeshCoreBattery(int millivolts)
@@ -5353,45 +5521,32 @@ namespace MeshPDACE
 
         private static int SignedByte(byte value)
         {
-            return value > 127 ? value - 256 : value;
+            return MeshCoreProtocol.SignedByte(value);
         }
 
         private static ushort ReadUInt16(byte[] data, int offset)
         {
-            if (data == null || offset + 2 > data.Length) return 0;
-            return (ushort)(data[offset] | (data[offset + 1] << 8));
+            return MeshCoreProtocol.ReadUInt16(data, offset);
         }
 
         private static uint ReadUInt32(byte[] data, int offset)
         {
-            if (data == null || offset + 4 > data.Length) return 0;
-            return ((uint)data[offset]) | (((uint)data[offset + 1]) << 8) | (((uint)data[offset + 2]) << 16) | (((uint)data[offset + 3]) << 24);
+            return MeshCoreProtocol.ReadUInt32(data, offset);
         }
 
         private static int ReadInt32(byte[] data, int offset)
         {
-            return unchecked((int)ReadUInt32(data, offset));
+            return MeshCoreProtocol.ReadInt32(data, offset);
         }
 
         private static string Hex(byte[] data, int offset, int count)
         {
-            if (data == null || offset < 0 || count <= 0 || offset >= data.Length) return "";
-            if (offset + count > data.Length) count = data.Length - offset;
-            string text = "";
-            int i;
-            for (i = 0; i < count; i++) text += data[offset + i].ToString("x2");
-            return text;
+            return MeshCoreProtocol.Hex(data, offset, count);
         }
 
         private static string ReadUtf8Z(byte[] data, int offset, int count)
         {
-            if (data == null || offset < 0 || count <= 0 || offset >= data.Length) return "";
-            if (offset + count > data.Length) count = data.Length - offset;
-            int end = offset;
-            while (end < offset + count && data[end] != 0) end++;
-            if (end <= offset) return "";
-            try { return System.Text.Encoding.UTF8.GetString(data, offset, end - offset); }
-            catch { return ""; }
+            return MeshCoreProtocol.ReadUtf8Z(data, offset, count);
         }
 
         private static string CleanMeshCoreText(string text)
@@ -5445,15 +5600,6 @@ namespace MeshPDACE
             if (seconds == 0) return DateTime.Now;
             try { return new DateTime(1970, 1, 1).AddSeconds(seconds).ToLocalTime(); }
             catch { return DateTime.Now; }
-        }
-
-        private static string MeshCoreAdvertTypeName(int type)
-        {
-            if (type == 2) return "repeater";
-            if (type == 3) return "room-server";
-            if (type == 4) return "sensor";
-            if (type == 1) return "flood";
-            return "user";
         }
 
         private void MeshCoreRawDisconnected(object sender, EventArgs e)
@@ -6318,11 +6464,11 @@ namespace MeshPDACE
             string selected = SelectedMeshCoreHashtag();
             if (selected.Length == 0)
             {
-                meshCoreChannelDetails.Text = "Public  ACTIVE\r\n\r\nMSG shows Public messages without #.\r\nHashtag messages are shown only in their #channel tile.";
+                meshCoreChannelDetails.Text = "Public  ACTIVE\r\n\r\nMSG shows Public messages without #.\r\nOpen #test or another tile to send #channel text.";
                 return;
             }
             string active = String.Compare(selected, meshCorePublicHashtag, true) == 0 ? "ACTIVE" : "tap Use to activate";
-            meshCoreChannelDetails.Text = selected + "  " + active + "\r\n\r\nPublic MSG will send:\r\n" + selected + " <text>\r\n\r\nManual #tag at message start is kept unchanged.";
+            meshCoreChannelDetails.Text = selected + "  " + active + "\r\n\r\nMSG/Public will send:\r\n" + selected + " <text>\r\n\r\nManual #tag at message start is kept.";
             meshCoreChannelsPanel.Invalidate();
         }
 
@@ -7056,12 +7202,7 @@ namespace MeshPDACE
         private void SendMeshCorePublicText(string text)
         {
             byte[] message = System.Text.Encoding.UTF8.GetBytes(text);
-            byte[] payload = new byte[1 + 1 + 1 + 4 + message.Length];
-            payload[0] = 0x03;
-            payload[1] = 0x00; // public channel index
-            payload[2] = 0x00; // text type
-            WriteUInt32(payload, 3, CurrentUnixTime());
-            Array.Copy(message, 0, payload, 7, message.Length);
+            byte[] payload = MeshCoreProtocol.CreatePublicText(text, MeshCoreProtocol.PublicChannelIndex, CurrentUnixTime());
             SendMeshCoreFrame(payload);
             AppendRawLog("MESHCORE public tx " + message.Length.ToString() + " bytes");
         }
@@ -7071,13 +7212,7 @@ namespace MeshPDACE
             byte[] prefix = MeshCoreContactPrefix(contact);
             if (prefix == null) throw new InvalidOperationException("Contact key prefix is missing.");
             byte[] message = System.Text.Encoding.UTF8.GetBytes(text);
-            byte[] payload = new byte[1 + 1 + 1 + 4 + 6 + message.Length];
-            payload[0] = 0x02;
-            payload[1] = 0x00; // text type
-            payload[2] = 0x00; // attempt/default path
-            WriteUInt32(payload, 3, CurrentUnixTime());
-            Array.Copy(prefix, 0, payload, 7, 6);
-            Array.Copy(message, 0, payload, 13, message.Length);
+            byte[] payload = MeshCoreProtocol.CreateDirectText(prefix, text, CurrentUnixTime());
             SendMeshCoreFrame(payload);
             AppendRawLog("MESHCORE direct tx " + Shorten(contact.DisplayName, 16));
         }

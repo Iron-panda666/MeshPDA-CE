@@ -27,6 +27,8 @@ except Exception:
     list_ports = None
 
 LOG_FILE = None
+MONITOR_CLIENTS = []
+MONITOR_LOCK = threading.Lock()
 
 PROFILES = {
     "meshtastic": {
@@ -93,12 +95,66 @@ def pump(src, dst, label, stop_event, verbose):
             else:
                 dst.write(data)
                 dst.flush()
+            broadcast_monitors(data)
             if verbose:
                 log(label + " " + str(len(data)) + " bytes")
     except Exception as exc:
         log(label + " stopped: " + str(exc))
     finally:
         stop_event.set()
+
+
+def monitor_accept_loop(server):
+    while True:
+        try:
+            client, addr = server.accept()
+        except Exception:
+            break
+        with MONITOR_LOCK:
+            MONITOR_CLIENTS.append(client)
+        log("monitor connected " + addr[0] + ":" + str(addr[1]))
+        thread = threading.Thread(target=monitor_read_loop, args=(client,))
+        thread.daemon = True
+        thread.start()
+
+
+def monitor_read_loop(client):
+    try:
+        while True:
+            data = client.recv(256)
+            if not data:
+                break
+            log("monitor write ignored " + str(len(data)) + " bytes")
+    except Exception:
+        pass
+    finally:
+        remove_monitor(client)
+        log("monitor disconnected")
+
+
+def remove_monitor(client):
+    with MONITOR_LOCK:
+        if client in MONITOR_CLIENTS:
+            MONITOR_CLIENTS.remove(client)
+    try:
+        client.close()
+    except Exception:
+        pass
+
+
+def broadcast_monitors(data):
+    if not data:
+        return
+    dead = []
+    with MONITOR_LOCK:
+        clients = list(MONITOR_CLIENTS)
+    for client in clients:
+        try:
+            client.sendall(data)
+        except Exception:
+            dead.append(client)
+    for client in dead:
+        remove_monitor(client)
 
 
 def run(args):
@@ -133,6 +189,17 @@ def run(args):
     server.listen(1)
     log("listening on " + args.listen + ":" + str(args.port))
 
+    monitor_server = None
+    if args.monitor_port:
+        monitor_server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        monitor_server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        monitor_server.bind((args.listen, args.monitor_port))
+        monitor_server.listen(5)
+        monitor_thread = threading.Thread(target=monitor_accept_loop, args=(monitor_server,))
+        monitor_thread.daemon = True
+        monitor_thread.start()
+        log("monitor listening on " + args.listen + ":" + str(args.monitor_port))
+
     try:
         while True:
             client, addr = server.accept()
@@ -155,6 +222,11 @@ def run(args):
         try:
             server.close()
         finally:
+            if monitor_server is not None:
+                try:
+                    monitor_server.close()
+                except Exception:
+                    pass
             ser.close()
 
 
@@ -165,6 +237,7 @@ def build_parser():
     parser.add_argument("--baud", type=int, default=115200, help="Serial baud rate")
     parser.add_argument("--listen", default="127.0.0.1", help="TCP bind address")
     parser.add_argument("--port", type=int, default=0, help="TCP listen port")
+    parser.add_argument("--monitor-port", type=int, default=0, help="Optional read-only TCP monitor port")
     parser.add_argument("--log-file", default="", help="Optional log file for background use")
     parser.add_argument("--verbose", action="store_true", help="Log byte counts for each forwarded block")
     parser.add_argument("--list-ports", action="store_true", help="List available serial COM ports and exit")

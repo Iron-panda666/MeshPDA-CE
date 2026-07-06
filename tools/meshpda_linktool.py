@@ -45,11 +45,13 @@ class LinkTool(tk.Tk):
         self.ble_address = tk.StringVar(value="")
         self.listen = tk.StringVar(value="127.0.0.1")
         self.port = tk.StringVar(value="4404")
+        self.monitor_port = tk.StringVar(value="4414")
         self.baud = tk.StringVar(value="115200")
         self.status = tk.StringVar(value="Ready")
         self.transport_state = tk.StringVar(value="Transport: idle")
         self.tcp_state = tk.StringVar(value="TCP: idle")
         self.pda_state = tk.StringVar(value="PDA: not connected")
+        self.monitor_state = tk.StringVar(value="MON: idle")
 
         self._build()
         self._detect()
@@ -78,31 +80,37 @@ class LinkTool(tk.Tk):
 
         ttk.Label(self, text="Baud").grid(row=3, column=0, sticky="w", **pad)
         ttk.Entry(self, textvariable=self.baud, width=20).grid(row=3, column=1, sticky="we", **pad)
-        ttk.Button(self, text="Detect", command=self._detect).grid(row=3, column=2, sticky="we", **pad)
+        ttk.Label(self, text="Monitor").grid(row=3, column=2, sticky="w", **pad)
+        ttk.Entry(self, textvariable=self.monitor_port, width=20).grid(row=3, column=3, sticky="we", **pad)
+
+        ttk.Button(self, text="Detect", command=self._detect).grid(row=4, column=2, sticky="we", **pad)
         self.start_button = ttk.Button(self, text="Start", command=self._start)
-        self.start_button.grid(row=3, column=3, sticky="we", **pad)
+        self.start_button.grid(row=4, column=3, sticky="we", **pad)
 
         self.stop_button = ttk.Button(self, text="Stop", command=self._stop, state="disabled")
-        self.stop_button.grid(row=4, column=3, sticky="we", **pad)
-        ttk.Label(self, textvariable=self.status, width=76).grid(row=4, column=0, columnspan=3, sticky="w", **pad)
+        self.stop_button.grid(row=5, column=3, sticky="we", **pad)
+        ttk.Label(self, textvariable=self.status, width=76).grid(row=5, column=0, columnspan=3, sticky="w", **pad)
 
-        ttk.Label(self, textvariable=self.transport_state, width=24).grid(row=5, column=0, sticky="w", **pad)
-        ttk.Label(self, textvariable=self.tcp_state, width=24).grid(row=5, column=1, sticky="w", **pad)
-        ttk.Label(self, textvariable=self.pda_state, width=24).grid(row=5, column=2, sticky="w", **pad)
+        ttk.Label(self, textvariable=self.transport_state, width=24).grid(row=6, column=0, sticky="w", **pad)
+        ttk.Label(self, textvariable=self.tcp_state, width=24).grid(row=6, column=1, sticky="w", **pad)
+        ttk.Label(self, textvariable=self.pda_state, width=24).grid(row=6, column=2, sticky="w", **pad)
+        ttk.Label(self, textvariable=self.monitor_state, width=18).grid(row=6, column=3, sticky="w", **pad)
 
         self.log_text = tk.Text(self, width=86, height=14, state="disabled")
-        self.log_text.grid(row=6, column=0, columnspan=4, sticky="we", padx=8, pady=(2, 8))
+        self.log_text.grid(row=7, column=0, columnspan=4, sticky="we", padx=8, pady=(2, 8))
 
     def _mode_changed(self):
         mode = self.mode.get()
         if mode == "Meshtastic USB":
             self.profile.set("Meshtastic")
             self.port.set("4403")
+            self.monitor_port.set("4413")
             if not self.serial.get():
                 self.serial.set("COM3")
         else:
             self.profile.set("MeshCore")
             self.port.set("4404")
+            self.monitor_port.set("4414")
             if mode == "MeshCore USB" and not self.serial.get():
                 self.serial.set("COM4")
 
@@ -233,16 +241,16 @@ class LinkTool(tk.Tk):
             base = [sys.executable, os.path.abspath(__file__)]
         if mode == "MeshCore BLE":
             address = self.ble_address.get().strip()
-            args = base + ["--ble-child", "--name", "MeshCore", "--listen", self.listen.get(), "--port", self.port.get(), "--verbose"]
+            args = base + ["--ble-child", "--name", "MeshCore", "--listen", self.listen.get(), "--port", self.port.get(), "--monitor-port", self.monitor_port.get(), "--verbose"]
             if address:
-                args += ["--fallback-address", address]
+                args += ["--address", address]
             return args
         if mode == "MeshCore USB":
             serial = self.serial.get().strip() or "COM4"
-            return base + ["--usb-child", "--profile", "meshcore", "--serial", serial, "--baud", self.baud.get(), "--listen", self.listen.get(), "--port", "4404"]
+            return base + ["--usb-child", "--profile", "meshcore", "--serial", serial, "--baud", self.baud.get(), "--listen", self.listen.get(), "--port", "4404", "--monitor-port", self.monitor_port.get()]
         if mode == "Meshtastic USB":
             serial = self.serial.get().strip() or "COM3"
-            return base + ["--usb-child", "--profile", "meshtastic", "--serial", serial, "--baud", self.baud.get(), "--listen", self.listen.get(), "--port", "4403"]
+            return base + ["--usb-child", "--profile", "meshtastic", "--serial", serial, "--baud", self.baud.get(), "--listen", self.listen.get(), "--port", "4403", "--monitor-port", self.monitor_port.get()]
         messagebox.showerror("MeshPDA LinkTool", "Unknown mode: " + mode)
         return None
 
@@ -254,6 +262,7 @@ class LinkTool(tk.Tk):
         self.transport_state.set("Transport: idle")
         self.tcp_state.set("TCP: idle")
         self.pda_state.set("PDA: not connected")
+        self.monitor_state.set("MON: idle")
         self.start_button.configure(state="normal")
         self.stop_button.configure(state="disabled")
 
@@ -265,6 +274,7 @@ class LinkTool(tk.Tk):
         self.transport_state.set("Transport: starting " + mode)
         self.tcp_state.set("TCP: waiting")
         self.pda_state.set("PDA: not connected")
+        self.monitor_state.set("MON: waiting")
         self.status.set("Starting " + mode + " -> " + self.listen.get() + ":" + self.port.get())
         self._log("Starting " + mode)
 
@@ -308,6 +318,8 @@ class LinkTool(tk.Tk):
             self.transport_state.set("Transport: BLE connected")
         elif "serial open" in lower:
             self.transport_state.set("Transport: COM open")
+        elif "monitor listening on" in lower:
+            self.monitor_state.set("MON: listening")
         elif "listening on" in lower:
             self.tcp_state.set("TCP: listening")
             self.status.set("Proxy ready: " + self.listen.get() + ":" + self.port.get())
@@ -317,7 +329,11 @@ class LinkTool(tk.Tk):
         elif "client disconnected" in lower:
             self.pda_state.set("PDA: disconnected")
             self.status.set("PDA disconnected; proxy still running")
-        elif "failed" in lower or "not reachable" in lower or "not found" in lower:
+        elif "monitor connected" in lower:
+            self.monitor_state.set("MON: connected")
+        elif "monitor disconnected" in lower:
+            self.monitor_state.set("MON: listening")
+        elif "failed" in lower or "not reachable" in lower or "not found" in lower or lower.startswith("error:"):
             self.transport_state.set("Transport: error")
             self.status.set("Transport error")
 
