@@ -12,9 +12,9 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A19";
-        private const string AppChangeTitle = "MeshCore channel TX link fix";
-        private const string AppBuildDate = "2026-07-06";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A20";
+        private const string AppChangeTitle = "MeshCore channel chat polish";
+        private const string AppBuildDate = "2026-07-08";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -2291,7 +2291,7 @@ namespace MeshPDACE
             int inputH = tallInput ? 72 : 28;
             int top = 6;
             int sendW = tallInput ? 58 : (w <= 260 ? 62 : 72);
-            bool showHash = activeProtocol == ProtocolMeshCore && activeChatTab == 0;
+            bool showHash = false;
             int hashW = showHash ? (w <= 260 ? 48 : 58) : 0;
             if (chatInputPanel.Height != panelH) chatInputPanel.Height = panelH;
             chatSendButton.Left = Math.Max(margin, w - sendW - margin);
@@ -3152,10 +3152,10 @@ namespace MeshPDACE
                 "Date: " + AppBuildDate;
 
             infoChanges.Text = "Changes:\r\n" +
-                "- #test and KAN channels send as Public prefixes\r\n" +
-                "- Public without # stays separate\r\n" +
-                "- MeshCore BLE write mode fixed in LinkTool\r\n" +
-                "- RX sync + guarded public/direct TX";
+                "- #channel chat displays normal message text\r\n" +
+                "- Header shows MeshCore - #test when active\r\n" +
+                "- Internal Public prefix kept for MeshCore TX\r\n" +
+                "- KAN remains the channel picker";
 
             infoHardware.Text = "Device:\r\n" +
                 "OS: " + SafeText(GetOsText()) + "\r\n" +
@@ -6322,8 +6322,15 @@ namespace MeshPDACE
         {
             if (activeProtocol == ProtocolMeshCore)
             {
-                string extra = activeChatTab == 0 ? " - " + meshCorePublicHashtag : "";
-                chatChannelInfo.Text = "MeshCore - " + GetActiveChatName() + extra;
+                if (activeChatTab == 0)
+                {
+                    string tag = NormalizeMeshCoreHashtag(meshCorePublicHashtag);
+                    chatChannelInfo.Text = tag.Length == 0 ? "MeshCore - Public" : "MeshCore - " + tag;
+                }
+                else
+                {
+                    chatChannelInfo.Text = "MeshCore - " + GetActiveChatName();
+                }
                 return;
             }
             string state = radio.Status == null ? "Disconnected" : radio.Status;
@@ -7416,6 +7423,11 @@ namespace MeshPDACE
             {
                 if (message.ChannelTag.Length > 0) AddMeshCoreHashtagValue(message.ChannelTag);
                 if (!message.Outgoing) IncrementMeshCoreChannelUnread(message.ChannelTag);
+                if (message.ChannelTag.Length > 0)
+                {
+                    string displayText = RemoveLeadingHashtagForDisplay(message.Text, message.ChannelTag);
+                    if (displayText.Length > 0) message.Text = displayText;
+                }
                 RefreshMeshCoreChannelList();
             }
             chatHistory.Add(message);
@@ -7786,6 +7798,19 @@ namespace MeshPDACE
             }
             if (end <= 1) return "";
             return NormalizeMeshCoreHashtag(text.Substring(0, end));
+        }
+
+        private string RemoveLeadingHashtagForDisplay(string text, string tag)
+        {
+            if (text == null) return "";
+            if (tag == null || tag.Length == 0) return text;
+            string normalized = NormalizeMeshCoreHashtag(tag);
+            string trimmed = text.Trim();
+            if (trimmed.Length <= normalized.Length) return "";
+            if (string.Compare(trimmed, 0, normalized, 0, normalized.Length, true) != 0) return text;
+            char next = trimmed[normalized.Length];
+            if (next != ' ' && next != '\t' && next != ':' && next != '-') return text;
+            return trimmed.Substring(normalized.Length).TrimStart(new char[] { ' ', '\t', ':', '-' });
         }
 
         private void RefreshNodeView()

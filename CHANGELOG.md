@@ -1,5 +1,16 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A20 - MeshCoreChannelChatPolish
+
+Date: 2026-07-08
+
+- Generated `MeshPDA-CE-Ver-03-A20-MeshCoreChannelChatPolish-Portable.zip` and matching SD-card-ready folder under `MeshPDA-CE/bin/`.
+- Polished MeshCore hashtag channel chat UX: opening `#test` or another `KAN` tile now presents it as a normal chat channel.
+- `MSG/Public` header now shows `MeshCore - #test` when a hashtag channel is active, instead of `MeshCore - Public - #test`.
+- Chat input no longer shows the small active-hashtag button; channel selection belongs to `KAN`, while typing stays plain.
+- Outgoing and incoming hashtag channel bubbles now display normal message text, while the internal MeshCore Public TX still carries the required `#channel text` prefix.
+- Kept raw/debug logs and documentation explicit about the Public-prefix transport so protocol troubleshooting remains possible.
+
 ## MeshPDA-CE Ver. 03-A19 - MeshCoreChannelTxLinkFix
 
 Date: 2026-07-06

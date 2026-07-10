@@ -9,9 +9,9 @@ Current packages:
 
 Only the latest three ZIP packages are kept in this folder.
 
-- `MeshPDA-CE-Ver-03-A19-MeshCoreChannelTxLinkFix-Portable.zip` - latest preview/test build, enables `#test`/KAN Public-prefix TX and fixes MeshCore BLE write mode in LinkTool.
+- `MeshPDA-CE-Ver-03-A20-MeshCoreChannelChatPolish-Portable.zip` - latest preview/test build, makes `#test`/KAN chats look like normal channels while keeping the internal Public-prefix TX.
+- `MeshPDA-CE-Ver-03-A19-MeshCoreChannelTxLinkFix-Portable.zip` - preview/test build, enables `#test`/KAN Public-prefix TX and fixes MeshCore BLE write mode in LinkTool.
 - `MeshPDA-CE-Ver-03-A18-MeshCoreHashtagChannels-Portable.zip` - preview/test build, adds a dedicated KAN tab for MeshCore Public hashtag channels.
-- `MeshPDA-CE-Ver-03-A17-MeshCoreMsgRoute-Portable.zip` - preview/test build, adds guarded MeshCore direct/public message TX path and route planning UI.
 
 Contents:
 

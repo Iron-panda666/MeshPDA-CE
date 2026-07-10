@@ -61,7 +61,7 @@ Notes:
 - `tools/build_linktool_exe.bat` rebuilds `MeshPDA-LinkTool.exe` with PyInstaller.
 - The older individual proxy scripts are still useful for troubleshooting and compatibility, but they are no longer the recommended first path.
 - "BLE companion" describes the transport/profile; it does not mean the hardware vendor must be Nordic.
-- `Ver. 03-A19` changes MeshCore BLE writes to "write without response" by default, with a fallback retry, because that is the mode the tested MeshCore companion link accepts on Windows.
+- Since `Ver. 03-A19`, MeshCore BLE writes use "write without response" by default, with a fallback retry, because that is the mode the tested MeshCore companion link accepts on Windows.
 
 Manual fallback commands:
 
@@ -92,9 +92,9 @@ Current target:
 Ver. 03 preview builds can show a startup chooser:
 
 - `Meshtastic` - current live/working path.
-- `MeshCore` - UI preview / placeholder path for the future adapter.
+- `MeshCore` - guarded live preview path through `MeshPDA-LinkTool`, with read-only sync and guarded Public/direct TX.
 
-MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers. Early `Ver. 03-A03` builds were UI-only; current `Ver. 03-A19` builds have a live MeshCore TCP adapter path through `MeshPDA-LinkTool`.
+MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers. Early `Ver. 03-A03` builds were UI-only; current `Ver. 03-A20` builds have a live MeshCore TCP adapter path through `MeshPDA-LinkTool`.
 
 The startup chooser can use a small AI-generated original "mesh guide" artwork. The visible hands/pills are used as lightweight hit zones for protocol selection so the screen stays simple and touch-friendly on old PDA hardware.
 
@@ -105,12 +105,12 @@ MeshCore UI profile:
 - SET hides Meshtastic-only node/position/remote-radio actions and shows MeshCore `CONTACTS` and `ROOMS` planning sections,
 - CON prioritizes MeshCore routes as Wi-Fi TCP if available, MeshPDA-Bridge Wi-Fi, PC/USB proxy, Bridge BT COM, then BLE/future.
 
-The MeshCore backend remains guarded, but it is no longer only a placeholder. Current status in `Ver. 03-A19`:
+The MeshCore backend remains guarded, but it is no longer only a placeholder. Current status in `Ver. 03-A20`:
 
 - MeshCore BLE/USB can be bridged through `MeshPDA-LinkTool` to TCP `127.0.0.1:4404`.
 - MeshPDA-CE performs read-only device/contact/channel/message sync over that link.
 - Public text TX and direct contact text TX are implemented through the MeshCore app protocol and remain visible in the UI/raw log.
-- `KAN` hashtag channels are a local Public-message prefix/filter layer. Selecting `#test` sends normal Public text as `#test <message>`.
+- `KAN` hashtag channels are a local Public-message prefix/filter layer. Selecting `#test` shows a normal channel chat while MeshPDA-CE internally sends Public text as `#test <message>`.
 - Room login, traceroute/path discovery, hardware channel setting writes and room posting are still prepared/guarded until their payloads and replies are confirmed.
 
 In `Ver. 03-A13`, Demo mode is also protocol-aware: Meshtastic demo data remains node-based, while MeshCore demo data uses contact/repeater/room-server/sensor wording so CONTACTS does not look like renamed Meshtastic nodes.
@@ -124,7 +124,7 @@ Current policy in `Ver. 03-A12`:
 - MeshCore `ping/test` auto-reply is removed from normal MeshCore settings and remains blocked in code.
 - Public room/channel auto-responders are intentionally blocked.
 - If a future helper ever returns, it must be hidden/guarded, private-only, opt-in and strongly rate-limited.
-- The first real MeshCore connection step must be read-only inventory sync: device info, contacts, channels, battery and queued messages.
+- MeshCore live work should continue from the current safe base: read-only sync plus guarded public/direct text TX are working; new writes still need explicit payload confirmation.
 - DEV/raw logs redact sensitive terms such as channel secrets, PSK and private keys.
 - Sensor polling should be on-demand, cached, and limited by nearest/radius filters to protect airtime.
 - Room servers/BBS views are treated as offline capsules that are reachable only when mesh routing can reach that server.
@@ -146,12 +146,12 @@ Pictogram assets:
 
 MeshCore hashtag channels:
 
-- `Ver. 03-A19` includes a dedicated `KAN` bottom tab for local Public hashtag channel management and `#test` is included by default.
+- `Ver. 03-A20` includes a dedicated `KAN` bottom tab for local Public hashtag channel management and `#test` is included by default.
 - In MeshCore mode, add channels as text hashtags such as `#test`, `#praha` or `#abc`; they are shown as tiles.
 - The fixed `Public` tile shows only Public messages without a leading hashtag.
 - Tapping a `#channel` tile opens `MSG/Public` filtered to that hashtag, clears the tile unread count, and makes outgoing Public messages use that prefix.
 - Incoming Public messages with a leading hashtag increase only the matching `#channel` tile unread count until the channel is opened.
-- With `#test` active, typing `ahoj` in MSG/Public sends `#test ahoj` over the MeshCore Public channel.
+- With `#test` active, the chat header shows `MeshCore - #test`, the input/history show normal message text, and MeshPDA-CE internally sends `#test ahoj` over the MeshCore Public channel.
 - If the outgoing Public message already starts with `#`, MeshPDA-CE keeps that manual hashtag unchanged.
 - This is currently a UI/message-prefix layer only; it does not write MeshCore hardware channel settings yet.
 

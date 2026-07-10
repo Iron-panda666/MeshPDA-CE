@@ -25,22 +25,22 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A19 - MeshCoreChannelTxLinkFix
-Executable metadata version: 0.3.19.0
+MeshPDA-CE Ver. 03-A20 - MeshCoreChannelChatPolish
+Executable metadata version: 0.3.20.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A19-MeshCoreChannelTxLinkFix-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A20-MeshCoreChannelChatPolish-Portable.zip
 ```
 
-The A19 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, `tools/`, pictogram assets, README/CHANGELOG and `SD_CARD_README.txt`. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A20 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, `tools/`, pictogram assets, README/CHANGELOG and `SD_CARD_README.txt`. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A19 - MeshCoreChannelTxLinkFix/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A20 - MeshCoreChannelChatPolish/
 ```
 
 If this repository was opened on another PC, check local untracked/modified files before assuming GitHub is current.
@@ -183,18 +183,12 @@ Known direction:
 
 - Treat the official MeshCore Android app as behavior/reference material.
 - Reimplement the needed behavior in MeshPDA-CE using shared UI and protocol adapters.
-- MeshCore live backend is intentionally guarded/disabled until a safe adapter exists.
+- MeshCore live backend is now an intentionally guarded preview through `MeshPDA-LinkTool`; it is not disabled anymore.
 - MeshCore contact import should later support QR text from a Honeywell Dolphin scanner via an optional SDK adapter; keep manual text/file import as fallback so the main app does not require Honeywell libraries.
-- PDA-side contact cache is a UI/history/import cache only. MeshCore hardware/client remains the future protocol authority for real sending, ACKs and learned routes.
-- A12 adds a read-only sync foundation in the UI/DEV log: device info, contacts, channels/rooms, battery/storage and queued messages.
+- PDA-side contact cache is a UI/history/import cache only. MeshCore hardware/client remains the protocol authority for learned routes, ACKs and settings.
+- Current safe MeshCore base in A20: BLE/USB LinkTool -> TCP `127.0.0.1:4404`, read-only device/contact/channel/message sync, guarded Public/direct text TX, and polished `KAN` hashtag channel chat.
 - A13 makes Demo protocol-aware: Meshtastic demo remains node-based, MeshCore demo uses contacts/repeater/room server/sensor wording.
-- First real MeshCore step must be read-only inventory sync:
-  - device info,
-  - contacts,
-  - channels/rooms,
-  - battery,
-  - queued messages,
-  - no writes until secrets/log redaction and protocol safety are clear.
+- Still guarded/not complete: traceroute/path discovery TX, route-mode selection, room login/posting, hardware channel setting writes, sensor polling and automatic helper replies.
 
 MeshCore safety:
 
@@ -279,6 +273,7 @@ Known layout follow-ups:
 - Map overlay/legend backgrounds should stay readable but not block map too much.
 - Display/orientation work should stay under `SET -> SCREEN`.
 - PC test window size should mimic PDA size rather than producing misleading stretched layouts.
+- MeshCore KAN/chat polish was implemented in A20: when the user opens `#test` or another hashtag channel, the UI feels like a real channel. Header shows `MeshCore - #test`, input/history show normal message text, and the internal `#channel text` Public-prefix detail remains only in documentation/debug/details.
 
 ## Maps
 
@@ -350,7 +345,7 @@ High priority:
 - Add NodeDB diagnostics and ignore `!00000000` node entries.
 - Improve PC/USB proxy auto-start diagnostics if it still requires manual BAT.
 - Confirm SenseCAP T1000E pogo-pin COM behavior.
-- Prepare MeshCore read-only discovery path once MeshCore hardware is available.
+- Confirm live MeshCore TX/RX behavior with real hardware after each protocol change.
 
 Medium priority:
 
