@@ -53,42 +53,20 @@
     <Content Include="Assets\MeshPDACE_icon_simple_48.png" />
     <Content Include="Assets\MeshPDACE_icon_simple_64.png" />
     <Content Include="Assets\MeshPDACE_icon_simple_mesh.svg" />
-    <Content Include="Assets\MeshPDACE_choice_guide_170.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Assets\MeshPDACE_choice_guide_220.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Assets\MeshPDACE_choice_guide_360.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Assets\Pictograms\offline.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Assets\Pictograms\online.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    <EmbeddedResource Include="Assets\MeshPDACE_choice_guide_170.png" />
+    <EmbeddedResource Include="Assets\MeshPDACE_choice_guide_220.png" />
+    <EmbeddedResource Include="Assets\MeshPDACE_choice_guide_360.png" />
+    <EmbeddedResource Include="Assets\Pictograms\offline.png" />
+    <EmbeddedResource Include="Assets\Pictograms\online.png" />
     <Content Include="Assets\Pictograms\README.txt">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Assets\Pictograms\repeater.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Assets\Pictograms\room.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Assets\Pictograms\sensor.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Assets\Pictograms\stale.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Assets\Pictograms\star.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Assets\Pictograms\user.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    <EmbeddedResource Include="Assets\Pictograms\repeater.png" />
+    <EmbeddedResource Include="Assets\Pictograms\room.png" />
+    <EmbeddedResource Include="Assets\Pictograms\sensor.png" />
+    <EmbeddedResource Include="Assets\Pictograms\stale.png" />
+    <EmbeddedResource Include="Assets\Pictograms\star.png" />
+    <EmbeddedResource Include="Assets\Pictograms\user.png" />
     <Content Include="Assets\MeshPDACE_version.rc" />
     <None Include="Assets\MeshPDACE_version.res" />
   </ItemGroup>

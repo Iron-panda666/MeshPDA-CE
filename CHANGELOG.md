@@ -1,5 +1,222 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A31 - BridgeDataFlow
+
+Date: 2026-07-17
+
+- Moved `WiFi->Bridge->BLE` BLE Scan to a background worker so old Windows Mobile / CE UI does not freeze while the M5 performs a BLE scan.
+- BLE Scan now shows a `Scanning... please wait` state and the scan button can be used as a soft cancel/ignore request.
+- `Connect` now closes stale MeshCore raw sockets and Meshtastic TCP sessions before opening a new transport, reducing dead-socket states after PDA sleep/wake.
+- Added CONNECT option `Keep PDA awake while connected`; it resets the CE idle timer while a transport is active.
+- Added DEV bridge data-flow diagnostics for MeshCore bridge testing:
+  - PDA->M5 bytes,
+  - M5->PDA bytes,
+  - BLE TX/RX bytes,
+  - MeshCore raw TX/RX bytes,
+  - last bridge command and response.
+- MeshCore `WiFi->Bridge->BLE` queues a guarded data-socket reconnect if the raw session drops unexpectedly after sleep/wake.
+
+## MeshPDA-Bridge-FW 0.2.11-dev - BridgeDataFlowCounters
+
+Date: 2026-07-17
+
+- Added bridge-side data counters to `PMB STATUS`: `pda_tx`, `pda_rx`, `ble_tx`, `ble_rx`, BLE notify count, write-fail count, BLE queue depth and age of last traffic.
+- Added `last_cmd` / `last_rsp` status attributes for PDA diagnostics.
+- MeshCore NUS and Meshtastic BLE writes now choose write-without-response or write-with-response based on characteristic capabilities.
+- BLE subscription setup now accepts notify or indicate characteristics where available.
+
+## MeshPDA-CE Ver. 03-A30 - AutoDisplayProfile
+
+Date: 2026-07-17
+
+- Added automatic QVGA/VGA/PC-like display profile detection from the real Windows Mobile `ClientSize`.
+- The protocol chooser image now auto-fits and stays centered on small LCDs instead of assuming the hx4700/VGA layout.
+- QVGA/small-screen mode uses more compact top status and bottom navigation bars.
+- CONTACTS/NODE toolbar and card text are tightened for Honeywell/Dolphin-class QVGA devices so names, status and metrics collide less.
+- PC test display mode now keeps PDA portrait sizing more predictably for layout checks.
+- SET -> INFO now reports the detected display profile.
+
+## MeshPDA-Bridge-FW 0.2.10-dev - CommandServerOneShot
+
+Date: 2026-07-16
+
+- Hardened the M5 command server used by the PDA app on port `4499`.
+- Each TCP command connection is now closed after a command response, making the protocol one-command-per-session.
+- Empty/stale command connections are dropped after a short timeout so old PDA socket probes cannot block later `BLE Scan` commands.
+
+## MeshPDA-CE Ver. 03-A29 - BridgeCommandRetryFix
+
+Date: 2026-07-16
+
+- Fixed PDA-side `SET -> CONNECTION -> WiFi->Bridge->BLE` command handling for old Windows Mobile networking stacks.
+- Removed the pre-flight `Socket.BeginConnect` port probe from bridge commands; it could report `bridge command port is not reachable` even when the M5 command server was alive.
+- Bridge commands now connect directly to `192.168.77.1:4499` and retry up to three times before reporting the command port unreachable.
+- `WiFi->Bridge->BLE` now reapplies the fixed bridge AP defaults (`192.168.77.1:4403`) before scan/connect so stale proxy/router IP values are not reused.
+- This specifically targets PDA-triggered `BLE Scan`, `BLE Select` and `BLE Conn` through the M5 bridge.
+
+## MeshPDA-Bridge-FW 0.2.9-dev - StrictManualBleScan
+
+Date: 2026-07-16
+
+- Removed the last hidden auto-scan path from `BLECONNECT`.
+- `BLECONNECT` now fails with `ble_target_not_selected` if no target was selected by an earlier scan/list selection.
+- The BLE flow is now fully explicit: select mode, run scan, select target, then connect.
+
+## MeshPDA-Bridge-FW 0.2.8-dev - ManualBleScanOnly
+
+Date: 2026-07-16
+
+- Removed automatic BLE scan when switching bridge mode to `WIFI_BLE`.
+- Removed automatic BLE scan when cycling modes with the M5 button.
+- BLE scan now starts only from an explicit action: M5 scan button, `PMB BLESCAN`, or the PDA app `BLE Scan` button.
+- This matches the intended flow: choose mode first, then scan/select/connect the BLE target.
+
+## MeshPDA-Bridge-FW 0.2.7-dev - BleScanSelectionStatusFix
+
+Date: 2026-07-16
+
+- Fixed stale BLE selection text after switching profiles; a MeshCore scan no longer keeps showing an older saved Meshtastic selection.
+- BLE scan now promotes the best matching candidate for the selected profile into the temporary selected target, while the PDA app can still override it with an explicit list selection.
+- Kept the 0.2.6 status fix: green PDA/NODE indicators mean real data-ready links, not only AP association or scan discovery.
+- Built and uploaded the PLUS2 firmware to `COM12`.
+
+## MeshPDA-Bridge-FW 0.2.6-dev - BleStatusAndMeshtasticNotifyFix
+
+Date: 2026-07-16
+
+- Fixed misleading M5 LCD status colors in BLE bridge modes.
+- `PDA OK` now means the PDA app has an active data TCP connection to the bridge, not only that a PDA is associated with the Wi-Fi AP.
+- `NODE BLE OK` now means the BLE target is connected and GATT is ready; a device found by scan is shown as a waiting/found state instead of full OK.
+- Fixed Meshtastic BLE RX handling: `fromNum` notifications now trigger a read from `fromRadio`, and the real radio payload is forwarded to the PDA TCP stream.
+- Built and uploaded the PLUS2 firmware to `COM12`.
+
+## MeshPDA-CE Ver. 03-A28 - BridgeBleSelectionFix
+
+Date: 2026-07-16
+
+- Fixed `SET -> CONNECTION -> WiFi->Bridge->BLE` target selection behavior for both MeshCore and Meshtastic.
+- `BLE Scan` now prefers the currently selected BLE profile (`MeshCore`, `Meshtastic`, or `Auto`) when choosing the default highlighted item.
+- Changing `BLE profile` clears the old scan list so stale Meshtastic/MeshCore selections are not reused silently.
+- `BLE Conn` / `Connect` now connects the explicit selected scan index instead of relying only on the bridge firmware's saved `LAST` target.
+- If no target is selected in the PDA UI, `Connect` can still try the bridge's saved `LAST` target for compatibility with an already-selected M5 target.
+- Generated `MeshPDA-CE-Ver-03-A28-BridgeBleSelectionFix-Portable.zip` and matching SD-card-ready folder under `MeshPDA-CE/bin/`.
+
+## MeshPDA-CE Ver. 03-A27 - SettingsConnectionBackup
+
+Date: 2026-07-16
+
+- Moved `CON` out of the bottom navigation and into `SET -> CONNECTION` for both Meshtastic and MeshCore.
+- Bottom navigation now keeps the everyday views cleaner while `SET` highlights when the connection screen is open.
+- Compact `SET -> INFO` so version/device/storage information fits better on PDA screens.
+- Improved collapsible SET sections so expanding/collapsing a section keeps that section visible instead of jumping back to the top.
+- Split data and backup storage by protocol under the selected root folders: `meshtastic` and `meshcore`.
+- CSV export now writes protocol-specific filenames such as `meshtastic-nodes-...csv` or `meshcore-contacts-...csv`.
+- Generated `MeshPDA-CE-Ver-03-A27-SettingsConnectionBackup-Portable.zip` and matching SD-card-ready folder under `MeshPDA-CE/bin/`.
+
+## MeshPDA-CE Ver. 03-A26 - SimplifiedBridgeConnect
+
+Date: 2026-07-16
+
+- Simplified the CONNECT screen into normal and Expert modes.
+- Normal mode now shows only the practical routes: `WiFi->Bridge->BLE`, `WiFi->TCP` and guarded `BT->Bridge->BLE`.
+- Manual bridge IP/port, upstream TCP target, Serial COM, PC/USB proxy and NT/BLE proxy controls are hidden behind `Expert mode`.
+- `WiFi->Bridge->BLE` keeps fixed bridge defaults for the normal user path: `192.168.77.1`, data port `4403`, command port `4499`.
+- Generated `MeshPDA-CE-Ver-03-A26-SimplifiedBridgeConnect-Portable.zip` and matching SD-card-ready folder under `MeshPDA-CE/bin/`.
+
+## MeshPDA-Bridge-FW 0.2.4-dev - LcdBatteryIp
+
+Date: 2026-07-16
+
+- Added M5 battery status to the bridge LCD top/status area.
+- Added AP IP visibility directly in the main LCD layout so `192.168.77.1` is no longer hidden at the bottom edge.
+- Bridge `PMB STATUS` now reports `bat`, `chg` and `bat_min` fields.
+- `bat_min` is only a rough estimate based on current battery percentage and discharge current; USB/charging state is preferred when available.
+- Built and uploaded the PLUS2 firmware to `COM12`.
+
+## MeshPDA-CE Ver. 03-A25 - BridgeConnectGuard
+
+Date: 2026-07-16
+
+- Added a guard around `Wi-Fi -> BLE` connect so the PDA UI no longer waits blindly on an unreachable MeshPDA-Bridge command port.
+- MeshPDA-CE now checks bridge command port `192.168.77.1:4499` with a short timeout before sending bridge commands.
+- `BLE Conn` / `Connect` now requires a selected BLE target from `BLE Scan`, instead of silently trying an unknown/old target.
+- `BT COM -> BLE` remains visible as a planned route, but is now blocked with a clear message until the Bluetooth COM backend is implemented.
+- Added safer error handling for `BLE Scan`, `Use` and `BLE Conn` so bridge failures become readable messages instead of UI freezes.
+- Generated `MeshPDA-CE-Ver-03-A25-BridgeConnectGuard-Portable.zip` and matching SD-card-ready folder under `MeshPDA-CE/bin/`.
+
+## MeshPDA-Bridge-FW 0.2.3-dev - CompactLcdStatus
+
+Date: 2026-07-16
+
+- Reworked the M5StickC PLUS2 LCD status screen into a compact status-terminal layout.
+- Main screen now emphasizes `MODE`, `PDA`, `LINK`, `NODE`, AP/client count and compact TX/RX counters.
+- Added clearer color state handling: green OK, yellow waiting/partial, red offline/error.
+- Fixed misleading BLE diagnostics where `wanted=MESHCORE` could still display an older saved Meshtastic target name; the bridge now shows/selects the wanted profile more clearly.
+- Built and uploaded the PLUS2 firmware to `COM12`; build memory remained about 18.7% RAM and 39.4% flash.
+
+## MeshPDA-CE Ver. 03-A24 - EmbeddedAssetsBridgeSplash
+
+Date: 2026-07-16
+
+- Embedded protocol chooser guide images directly into `MeshPDACE.exe`.
+- Embedded map/contact pictograms directly into `MeshPDACE.exe`.
+- Portable ZIP/build folders no longer need separate `Assets/` image folders for normal PDA use.
+- Updated executable metadata to `0.3.24.0`.
+- Generated `MeshPDA-CE-Ver-03-A24-EmbeddedAssetsBridgeSplash-Portable.zip` and matching SD-card-ready folder under `MeshPDA-CE/bin/`.
+
+## MeshPDA-Bridge-FW 0.2.2-dev - BootSplash
+
+Date: 2026-07-16
+
+- Replaced the old red/green/blue LCD test screen with a lightweight drawn boot splash.
+- Boot splash shows `MeshPDA`, `Bridge`, firmware version and a short rotating Matrix-style quote with animated dots.
+- Built and uploaded the PLUS2 firmware to `COM12`; build memory remained modest at about 18.7% RAM and 39.3% flash.
+
+## MeshPDA-CE Ver. 03-A23 - BridgeBleTargetSelect
+
+Date: 2026-07-16
+
+- Added BLE profile selection in CONNECT: `Auto`, `Meshtastic`, `MeshCore`.
+- Added `BLE Scan`, `Use` and `BLE Conn` controls for MeshPDA-Bridge.
+- MeshPDA-CE can now send bridge control commands over `192.168.77.1:4499`: `PMB PROFILE`, `PMB MODE WIFI_BLE`, `PMB BLESCAN`, `PMB BLESELECT`, `PMB BLECONNECT` and `PMB STATUS`.
+- `Wi-Fi -> BLE` now prepares the bridge BLE target before opening the app data port.
+- The two-SenseCAP case is handled by explicit profile + target selection instead of automatically attaching to the first BLE candidate.
+- Generated `MeshPDA-CE-Ver-03-A23-BridgeBleTargetSelect-Portable.zip` and matching SD-card-ready folder under `MeshPDA-CE/bin/`.
+
+## MeshPDA-Bridge-FW 0.2.1-dev - BleProfileTargetSelect
+
+Date: 2026-07-16
+
+- Continued the practical `MeshPDA-Bridge-FW` firmware draft for M5StickC PLUS2 / ESP32-PICO-V3-02, with M5StickC PLUS and older M5StickC build environments kept as secondary targets.
+- Added a graphical LCD dashboard showing PDA side, bridge, upstream mesh/TCP side, selected mode, AP/STA/target info, guarded BT/BLE state and byte counters.
+- Added PDA-facing Wi-Fi AP `MeshPDA-Bridge` at `192.168.77.1`, data port `4403`, and command/status port `4499`.
+- Added the first real transparent bridge path: `PDA -> Wi-Fi -> Bridge -> TCP target`.
+- Added command protocol draft: `PMB STATUS`, `PMB MODE`, `PMB TARGET`, `PMB WIFI`, `PMB RECONNECT`, `PMB SAVE` and `PMB HELP`.
+- Added guarded BT/BLE mode visibility in the firmware UI and command protocol. Bluetooth Classic SPP remains disabled by default on the tested PLUS2 build because `BluetoothSerial.begin()` currently triggers an ESP32 BT/coex boot abort.
+- Added BLE profile/target selection commands: `PMB PROFILE`, `PMB BLELIST` and `PMB BLESELECT`.
+- Built the safe PLUS2 firmware as `0.2.1-dev`. Upload/boot test still requires the M5StickC PLUS2 to appear as a COM port.
+
+## MeshPDA-CE Ver. 03-A22 - ConnectModeHelp
+
+Date: 2026-07-16
+
+- Renamed CON/CONNECT mode entries to clearer transport names: `Wi-Fi -> TCP`, `BT COM -> TCP`, `Wi-Fi -> BLE` and `BT COM -> BLE`.
+- Split the old generic `Bridge BLE` wording into separate Wi-Fi-facing and Bluetooth-COM-facing BLE bridge paths.
+- Added a scrollable `?` help window in CONNECT with short explanations for all connection modes and the planned BLE PIN/password flow.
+- Kept BT COM paths guarded until the M5StickC Bluetooth Classic/SPP backend is stable.
+
+## MeshPDA-CE Ver. 03-A21 - MeshCoreLayoutSendStatus
+
+Date: 2026-07-13
+
+- Generated `MeshPDA-CE-Ver-03-A21-MeshCoreLayoutSendStatus-Portable.zip` and matching SD-card-ready folder under `MeshPDA-CE/bin/`.
+- Kept `MeshPDA-LinkTool.exe` as the bundled PC helper for MeshCore BLE/USB and Meshtastic USB proxy testing.
+- Moved MeshCore UI closer to the Android-style workflow: CONTACTS first, KAN/Channels second, MAP as the third main pillar, with MSG/CON/SET after the everyday views.
+- MeshCore startup now opens the CONTACTS view and shows a clearer MeshCore status/profile marker in the top bar.
+- Verified and preserved automatic private-room creation for incoming private/direct messages; MeshCore direct RX now uses the same private-chat handler as Meshtastic DM, including auto-open/unread behavior.
+- Added outgoing chat status handling: sent bubbles show time plus retry state `1/3`, `2/3`, `3/3`, then `FAIL` on error or tick-style OK/ACK markers when accepted/confirmed.
+- Added guarded retry handling around Meshtastic text TX and MeshCore Public/direct text TX so UI feedback is visible instead of silently failing.
+
 ## MeshPDA-CE Ver. 03-A20 - MeshCoreChannelChatPolish
 
 Date: 2026-07-08

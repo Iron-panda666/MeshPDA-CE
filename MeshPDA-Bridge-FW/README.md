@@ -11,7 +11,7 @@ Reference prototype hardware:
 - built-in LCD
 - two built-in buttons
 - Wi-Fi AP/STA
-- Bluetooth Classic SPP later
+- Bluetooth Classic SPP planned/guarded
 - BLE later
 
 The reference board is not intended to be a hard requirement. The firmware should stay portable across ESP32-class boards by keeping board-specific LCD, button, battery and power code isolated.
@@ -64,25 +64,111 @@ Second planned topology:
 PDA -> Bluetooth Classic SPP/COM -> M5StickC -> Wi-Fi TCP -> Heltec V4
 ```
 
-## First firmware scope
+## Current firmware scope
 
-Version `0.1.0-dev` is a skeleton / bring-up firmware.
+Version `0.2.11-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control and data-flow counters for Wi-Fi -> BLE testing.
 
-Planned first milestones:
+Implemented or drafted in this milestone:
 
-1. Boot screen and LCD status.
+1. Compact graphical M5StickC LCD dashboard plus boot splash.
 2. Wi-Fi AP named `MeshPDA-Bridge`.
-3. TCP command server on `192.168.77.1:4403`.
-4. `PMB STATUS` command.
-5. Single PDA client only.
-6. Target Heltec IP/port configuration command.
-7. Transparent TCP proxy to Heltec.
+3. PDA data TCP server on `192.168.77.1:4403`.
+4. Separate command/status server on `192.168.77.1:4499`.
+5. `STATUS`, `PMB STATUS`, `PMB MODE`, `PMB TARGET`, `PMB WIFI` and `PMB RECONNECT` commands.
+6. Single PDA client model.
+7. Transparent first-pass TCP tunnel:
+
+```text
+PDA -> Wi-Fi AP -> Bridge -> TCP target
+```
+
+8. Bluetooth Classic SPP / BT-to-TCP path is visible in the UI and command protocol, but currently guarded on M5StickC PLUS2 until the Bluetooth stack boot crash is solved:
+
+```text
+PDA -> Bluetooth COM/SPP -> Bridge -> TCP target
+```
+
+9. Drawn boot splash at startup:
+
+```text
+MeshPDA
+Bridge
+0.2.11-dev
+Welcome to the real world Neo...
+```
+
+The quote rotates between several short lines on each boot/restart.
+
+9. BLE scan/GATT client draft for Meshtastic and MeshCore:
+
+```text
+PMB BLESCAN 8
+PMB BLELIST
+PMB PROFILE MESHTASTIC
+PMB PROFILE MESHCORE
+PMB BLESELECT 0
+PMB BLECONNECT MESHTASTIC
+PMB BLECONNECT MESHCORE
+PMB BLEDISCONNECT
+PMB BLE STATUS
+```
+
+10. Bridge data-flow diagnostics in `PMB STATUS`:
+
+```text
+pda_tx=<bytes> pda_rx=<bytes> ble_tx=<bytes> ble_rx=<bytes> ble_notify=<count> ble_fail=<count> ble_q=<queued>
+```
+
+These counters answer the field-test question: did the PDA send bytes to the bridge, did the bridge write them to BLE, did BLE answer, and did the answer reach the PDA data socket?
+
+11. M5 battery and power status in the LCD/header and `PMB STATUS` output:
+
+```text
+bat=87 chg=0 bat_min=42
+```
+
+`bat_min` is only a rough estimate. Treat USB/charging state as more trustworthy than remaining minutes.
+
+12. Experimental Wi-Fi-to-BLE bridge path:
+
+```text
+PDA -> Wi-Fi AP -> M5StickC -> BLE -> Meshtastic/MeshCore target
+```
+
+Meshtastic BLE transport has the first TCP-frame-to-GATT translation draft. `fromNum` notifications are handled by reading `fromRadio` and forwarding the real payload to the PDA TCP stream.
+MeshCore BLE/NUS passthrough is still a protocol-verification draft.
+
+LCD status note:
+
+- `PDA OK` means the PDA app has an active TCP data connection to the bridge data port.
+- A PDA merely associated with the bridge Wi-Fi AP is only a waiting/partial state.
+- `NODE BLE OK` means the BLE target is connected and GATT is ready.
+- A BLE target seen by scan is only a found/waiting state, not a full data link.
+- After a scan, the strongest candidate matching the selected profile is shown as the temporary selected target to avoid stale MeshCore/Meshtastic cross-profile display.
+- Switching to `WIFI_BLE` does not auto-scan.
+- `BLECONNECT` does not auto-scan; it requires a selected target from a previous scan/list selection.
+- Scan starts only after an explicit action: M5 scan button, `PMB BLESCAN`, or the PDA app `BLE Scan` button.
+- Command port `4499` is one-command-per-session. Empty/stale command clients are dropped so old PDA socket probes do not block later commands.
+
+When both a Meshtastic and MeshCore SenseCAP are powered nearby, do not rely on
+automatic first-device selection. Use the profile and target selection flow:
+
+```text
+PMB PROFILE MESHTASTIC
+PMB BLESCAN 8
+PMB BLELIST
+PMB BLESELECT 0
+PMB BLECONNECT LAST
+```
+
+or the same flow with `PMB PROFILE MESHCORE`.
 
 Not in first firmware:
 
 - multi-client master/slave mode
-- BLE Meshtastic transport
-- Bluetooth COM/SPP backend
+- stable BLE Meshtastic/MeshCore transport
+- BLE PIN/passkey handling
+- MeshPDA-CE bridge-status integration
 - image transfer / chunking
 
 ## AP security plan
@@ -105,6 +191,7 @@ Short LCD status examples:
 MeshPDA-Bridge
 PDA X <-> MESH X
 AP: 192.168.77.1
+BAT: 87%
 ```
 
 ```text
@@ -135,15 +222,18 @@ Text commands are used first because they are easy to debug from MeshPDA-CE DEV 
 ```text
 PMB STATUS
 PMB TARGET 192.168.1.50 4403
-PMB MODE AP_TCP
-PMB CONNECT
-PMB DISCONNECT
+PMB MODE WIFI_TCP
+PMB MODE BT_TCP
+PMB MODE WIFI_BLE
+PMB MODE BT_BLE
+PMB WIFI MyRouter MyPassword
+PMB RECONNECT
 ```
 
 Example response:
 
 ```text
-PMB OK fw=0.1.0-dev mode=AP_TCP pda=0 mesh=0 ip=192.168.77.1
+PMB OK fw=0.2.11-dev mode=WIFI_TCP pda=0 mesh=0 ble=0 ap=192.168.77.1 sta=0.0.0.0 target=192.168.77.2:4403 data_port=4403 cmd_port=4499 bat=87 chg=0 bat_min=42 bt=0 pda_tx=0 pda_rx=0 ble_tx=0 ble_rx=0
 ```
 
 ## Build
@@ -151,17 +241,33 @@ PMB OK fw=0.1.0-dev mode=AP_TCP pda=0 mesh=0 ip=192.168.77.1
 Open this folder in PlatformIO and build the current reference environment:
 
 ```text
-pio run -e m5stickc
+pio run -e m5stickc_plus2
 ```
 
 Upload:
 
 ```text
-pio run -e m5stickc -t upload
+pio run -e m5stickc_plus2 -t upload --upload-port COM12
 ```
 
 Monitor:
 
 ```text
-pio device monitor -b 115200
+pio device monitor -p COM12 -b 115200
 ```
+
+The older non-Plus M5StickC environment is still present:
+
+```text
+pio run -e m5stickc
+```
+
+M5StickC PLUS can be built separately:
+
+```text
+pio run -e m5stickc_plus
+```
+
+## Notes
+
+See [`BRIDGE_BACKLOG.md`](BRIDGE_BACKLOG.md) for the current list of missing or guarded features.

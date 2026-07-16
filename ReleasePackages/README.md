@@ -1,4 +1,4 @@
-﻿# Release packages
+# Release packages
 
 This folder contains downloadable MeshPDA-CE ZIP packages for convenient PDA transfer.
 
@@ -9,15 +9,15 @@ Current packages:
 
 Only the latest three ZIP packages are kept in this folder.
 
-- `MeshPDA-CE-Ver-03-A20-MeshCoreChannelChatPolish-Portable.zip` - latest preview/test build, makes `#test`/KAN chats look like normal channels while keeping the internal Public-prefix TX.
-- `MeshPDA-CE-Ver-03-A19-MeshCoreChannelTxLinkFix-Portable.zip` - preview/test build, enables `#test`/KAN Public-prefix TX and fixes MeshCore BLE write mode in LinkTool.
-- `MeshPDA-CE-Ver-03-A18-MeshCoreHashtagChannels-Portable.zip` - preview/test build, adds a dedicated KAN tab for MeshCore Public hashtag channels.
+- `MeshPDA-CE-Ver-03-A31-BridgeDataFlow-Portable.zip` - latest preview/test build, adds bridge data-flow diagnostics, non-blocking BLE Scan and keep-awake handling for Wi-Fi -> BLE tests.
+- `MeshPDA-CE-Ver-03-A30-AutoDisplayProfile-Portable.zip` - preview/test build, adds automatic QVGA/VGA/PC display profile detection and compact small-screen layout.
+- `MeshPDA-CE-Ver-03-A29-BridgeCommandRetryFix-Portable.zip` - preview/test build, avoids false bridge command-port failures on PDA Wi-Fi/BLE scan control.
 
 Contents:
 
 - `MeshPDACE.exe`
 - optional `MeshPDA-LinkTool.exe` universal PC helper
-- optional `Assets/Pictograms/` local emoji/pictogram PNG assets
+- optional embedded or external visual assets; current A24+ builds embed chooser/pictogram PNGs directly into `MeshPDACE.exe`
 - optional `tools/` PC helper scripts, fallback proxies and LinkTool source/builder
 - optional matching `.ARM.CAB`
 - optional `README.md`
@@ -32,4 +32,9 @@ PC helper use: run `MeshPDA-LinkTool.exe` on the notebook/PC to bridge MeshCore 
 Installer use: copy the `.cab` to the PDA and run it from File Explorer.
 
 Maps should normally stay on SD/CF storage. Do not put large map datasets into internal PDA memory.
+
+Since `Ver. 03-A27`, user-selected `data` and `backup` roots are automatically split into protocol folders:
+
+- `meshtastic`
+- `meshcore`
 

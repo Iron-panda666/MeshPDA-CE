@@ -1,4 +1,4 @@
-﻿# MeshPDA-CE
+# MeshPDA-CE
 
 MeshPDA-CE is a lightweight Windows Mobile 5/6 client prototype for HP iPAQ hx4700-class PDA devices.
 
@@ -43,7 +43,7 @@ Typical MeshCore BLE setup:
 2. Keep the MeshCore device awake and in mobile/BLE companion mode.
 3. Run `MeshPDA-LinkTool.exe` from the portable release folder.
 4. Select `Auto` or `MeshCore BLE`, then press `Start`.
-5. In MeshPDA-CE select `MeshCore -> CON -> NT/BLE proxy -> 127.0.0.1:4404 -> Connect`.
+5. In MeshPDA-CE select `MeshCore -> SET -> CONNECTION -> NT/BLE proxy -> 127.0.0.1:4404 -> Connect`.
 
 Typical USB setup:
 
@@ -94,26 +94,39 @@ Ver. 03 preview builds can show a startup chooser:
 - `Meshtastic` - current live/working path.
 - `MeshCore` - guarded live preview path through `MeshPDA-LinkTool`, with read-only sync and guarded Public/direct TX.
 
-MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers. Early `Ver. 03-A03` builds were UI-only; current `Ver. 03-A20` builds have a live MeshCore TCP adapter path through `MeshPDA-LinkTool`.
+MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers. Early `Ver. 03-A03` builds were UI-only; current `Ver. 03-A21` builds have a live MeshCore TCP adapter path through `MeshPDA-LinkTool`.
 
 The startup chooser can use a small AI-generated original "mesh guide" artwork. The visible hands/pills are used as lightweight hit zones for protocol selection so the screen stays simple and touch-friendly on old PDA hardware.
 
 MeshCore UI profile:
 
-- bottom `NODE` view becomes `CONTACTS`/`CONT` depending on available width,
+- bottom navigation is reordered toward the MeshCore mobile-app workflow: `CONTACTS/CONT`, `KAN`, `MAP`, `MSG`, `SET`,
+- `NODE` view becomes `CONTACTS`/`CONT` depending on available width,
 - CHAT tabs become `Public`, `Contacts`, and `Rooms`,
-- SET hides Meshtastic-only node/position/remote-radio actions and shows MeshCore `CONTACTS` and `ROOMS` planning sections,
-- CON prioritizes MeshCore routes as Wi-Fi TCP if available, MeshPDA-Bridge Wi-Fi, PC/USB proxy, Bridge BT COM, then BLE/future.
+- SET hides Meshtastic-only node/position/remote-radio actions, shows MeshCore `CONTACTS` and `ROOMS` planning sections, and opens connection profiles from `SET -> CONNECTION`,
+- CONNECTION prioritizes MeshCore routes as Wi-Fi TCP if available, MeshPDA-Bridge Wi-Fi, PC/USB proxy, Bridge BT COM, then BLE/future.
 
-The MeshCore backend remains guarded, but it is no longer only a placeholder. Current status in `Ver. 03-A20`:
+The MeshCore backend remains guarded, but it is no longer only a placeholder. Current status in `Ver. 03-A21`:
 
 - MeshCore BLE/USB can be bridged through `MeshPDA-LinkTool` to TCP `127.0.0.1:4404`.
 - MeshPDA-CE performs read-only device/contact/channel/message sync over that link.
 - Public text TX and direct contact text TX are implemented through the MeshCore app protocol and remain visible in the UI/raw log.
+- Incoming private/direct messages create or reuse a named private chat room.
+- Outgoing message bubbles show send time and visible TX status: retry count `1/3` to `3/3`, `FAIL` on error, or tick-style OK/ACK markers when accepted/confirmed.
 - `KAN` hashtag channels are a local Public-message prefix/filter layer. Selecting `#test` shows a normal channel chat while MeshPDA-CE internally sends Public text as `#test <message>`.
 - Room login, traceroute/path discovery, hardware channel setting writes and room posting are still prepared/guarded until their payloads and replies are confirmed.
 
 In `Ver. 03-A13`, Demo mode is also protocol-aware: Meshtastic demo data remains node-based, while MeshCore demo data uses contact/repeater/room-server/sensor wording so CONTACTS does not look like renamed Meshtastic nodes.
+
+Since `Ver. 03-A27`, connection setup is no longer a bottom tab. Both Meshtastic and MeshCore open it from `SET -> CONNECTION`, while data and backup roots are automatically split into `meshtastic` and `meshcore` folders.
+
+Since `Ver. 03-A28`, the recommended bridge BLE flow is explicit: choose `WiFi->Bridge->BLE`, choose BLE profile (`Meshtastic` or `MeshCore`), run `BLE Scan`, select the exact target, then press `BLE Conn` or `Connect`. The app no longer relies only on the bridge firmware's saved `LAST` target when a scanned item is selected.
+
+Since `Ver. 03-A29`, bridge commands are sent directly to the M5 command port with retries. The PDA app no longer performs a separate pre-flight TCP probe before `BLE Scan`, because that probe could falsely report `Bridge command port not reachable` on older Windows Mobile / CE Wi-Fi stacks.
+
+Since `Ver. 03-A30`, MeshPDA-CE detects the real display/client area at startup and switches layout behavior automatically for QVGA/small PDA screens, VGA/hx4700-class screens and PC test windows. The protocol chooser image auto-fits the available LCD area, and CONTACTS/NODE/status/navigation drawing is more compact on Honeywell/Dolphin-class QVGA devices.
+
+Since `Ver. 03-A31`, bridge testing focuses on real data flow rather than only connection state. `WiFi->Bridge->BLE` BLE Scan runs outside the PDA UI thread, Connect closes stale sockets first, CONNECT includes `Keep PDA awake while connected`, and DEV shows bridge counters for PDA->M5, M5->PDA, BLE TX/RX and MeshCore raw TX/RX.
 
 ## MeshCore safety policy
 
@@ -147,6 +160,7 @@ Pictogram assets:
 MeshCore hashtag channels:
 
 - `Ver. 03-A20` includes a dedicated `KAN` bottom tab for local Public hashtag channel management and `#test` is included by default.
+- `Ver. 03-A21` keeps the `KAN` channel layer but moves it next to CONTACTS in MeshCore mode, so channels are treated as a main section instead of a hidden chat option.
 - In MeshCore mode, add channels as text hashtags such as `#test`, `#praha` or `#abc`; they are shown as tiles.
 - The fixed `Public` tile shows only Public messages without a leading hashtag.
 - Tapping a `#channel` tile opens `MSG/Public` filtered to that hashtag, clears the tile unread count, and makes outgoing Public messages use that prefix.
@@ -210,6 +224,8 @@ The first recommended reference hardware is **M5StickC PLUS2** or **M5StickC PLU
 - built-in buttons,
 - battery and USB-C power/programming.
 
+Battery note: M5StickC PLUS2 has only a small internal battery, so it is useful as backup/short testing power. Field bridge use should assume USB-C power, a power bank, or an external battery module.
+
 This is a reference target, not a hard lock. Other hardware can be used if it matches the required bridge mode:
 
 | Hardware class | Recommended use | Notes |
@@ -233,6 +249,17 @@ First bridge goal:
 - The bridge should stay hardware-portable: keep board-specific LCD/buttons/power code behind a small hardware abstraction layer once firmware work starts.
 
 Active firmware work lives in [`MeshPDA-Bridge-FW/`](MeshPDA-Bridge-FW/).
+Beginner setup notes are being collected in [`docs/BRIDGE_SETUP_FOR_BEGINNERS.md`](docs/BRIDGE_SETUP_FOR_BEGINNERS.md).
+
+Current bridge bring-up:
+
+- M5StickC PLUS2 / ESP32-PICO-V3-02 on the current development PC appears as `USB-Enhanced-SERIAL CH9102 (COM12)`.
+- Firmware draft `0.2.11-dev` builds for the tested PLUS2 source target, adds a compact LCD status-terminal dashboard, boot splash, PDA-facing Wi-Fi AP/data port, command/status port, one-shot command connections, M5 battery status, clearer AP IP visibility, first-pass TCP tunnel code, experimental BLE profile/target selection and bridge data-flow counters in `PMB STATUS`.
+- MeshPDA-CE `Ver. 03-A31` keeps the A30 display profiling and adds bridge data-flow diagnostics for `Wi-Fi -> BLE` testing. The app sends commands to the M5 command port, requires an explicit BLE target from `BLE Scan`, blocks BT-COM BLE routes with a clear message until that backend is implemented, and shows whether bytes are moving PDA->M5, M5->PDA and BLE TX/RX.
+- First real target mode: `PDA -> Wi-Fi AP MeshPDA-Bridge -> TCP target`.
+- Bluetooth Classic SPP/COM -> TCP target is visible in the bridge UI/command protocol, but guarded on the current PLUS2 firmware until BluetoothSerial startup is stable.
+- BLE modes are experimental. `Wi-Fi -> BLE` can scan/select/connect through the bridge command port, but stable end-to-end MeshCore/Meshtastic data transport still needs device-specific testing.
+- Bridge-specific backlog lives in [`MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md`](MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md).
 
 The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BLE-Serial-Bridge/README.md`](MeshPDA-CE-CF-BLE-Serial-Bridge/README.md).
 

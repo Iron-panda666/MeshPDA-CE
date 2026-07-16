@@ -25,23 +25,54 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A20 - MeshCoreChannelChatPolish
-Executable metadata version: 0.3.20.0
+MeshPDA-CE Ver. 03-A31 - BridgeDataFlow
+Executable metadata version: 0.3.31.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A20-MeshCoreChannelChatPolish-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A31-BridgeDataFlow-Portable.zip
 ```
 
-The A20 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, `tools/`, pictogram assets, README/CHANGELOG and `SD_CARD_README.txt`. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A31 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A31_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A20 - MeshCoreChannelChatPolish/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A31 - BridgeDataFlow/
 ```
+
+Latest app note:
+
+- A31 focuses on real MeshPDA-Bridge data flow. `WiFi->Bridge->BLE` BLE Scan now runs outside the PDA UI thread, Connect closes stale sockets before reopening a transport, CONNECT has `Keep PDA awake while connected`, and DEV shows bridge counters for PDA->M5, M5->PDA, BLE TX/RX and MeshCore raw TX/RX.
+- A30 adds automatic QVGA/VGA/PC-like display profiling from the real Windows Mobile `ClientSize`, auto-fits the protocol chooser image, compacts the top/bottom bars on small LCDs and tightens CONTACTS/NODE text layout for Honeywell/Dolphin-class QVGA devices.
+- A29 fixes PDA-side bridge command handling by removing the pre-flight `Socket.BeginConnect` port probe and retrying direct commands to `192.168.77.1:4499`; this targets false `Bridge command port not reachable` messages during `BLE Scan`.
+- A28 fixes `SET -> CONNECTION -> WiFi->Bridge->BLE` BLE profile/target selection so MeshCore/Meshtastic profile selection influences the highlighted scan result and `Connect` uses the explicit selected scan index.
+- A27 moves `CON` out of the bottom navigation and into `SET -> CONNECTION` for both Meshtastic and MeshCore.
+- A27 compacts `SET -> INFO`, keeps expanded SET sections anchored while opening/closing, and splits data/backups into `meshtastic` and `meshcore` protocol folders.
+- A26 simplifies CONNECT into normal and Expert modes. Normal mode shows only `WiFi->Bridge->BLE`, `WiFi->TCP` and guarded `BT->Bridge->BLE`; manual/proxy/dev options are hidden behind `Expert mode`.
+- A26 keeps A24 embedded protocol chooser/pictogram PNGs and A25 guarded MeshPDA-Bridge `Wi-Fi -> BLE` connection handling.
+- A25 checks bridge command port `192.168.77.1:4499` with a short timeout and requires a selected BLE target from `BLE Scan`, avoiding UI freezes when the bridge is not reachable.
+- A24 embeds protocol chooser/pictogram PNGs into the PDA executable and pairs with MeshPDA-Bridge-FW compact LCD status work.
+- A23 adds CONNECT-side BLE profile and target selection for MeshPDA-Bridge.
+- `Wi-Fi -> BLE` can now run bridge commands for profile, scan, select and connect before the data port is opened.
+- The intended two-device workflow is: choose app/protocol, choose BLE profile, scan, select exact SenseCAP/Heltec, then connect.
+- `BT COM -> BLE` remains visible but guarded until Bluetooth Classic SPP on the M5StickC PLUS2 is stable.
+- BLE PIN/password UI is still planned: the bridge should report a PIN/passkey request, then MeshPDA-CE can ask once and remember it per profile without logging secrets.
+
+Latest bridge note:
+
+- `MeshPDA-Bridge-FW 0.2.11-dev` adds bridge data-flow counters in `PMB STATUS`; compile/upload still needs PlatformIO on a machine where `pio` is available.
+- `MeshPDA-Bridge-FW 0.2.10-dev` was previously built for `m5stickc_plus2` and uploaded to `COM12`.
+- The M5 LCD status now treats green as a real data-ready state: PDA green requires an active PDA app TCP data connection, and NODE green requires a real BLE/GATT connection.
+- A scan-only BLE candidate is no longer reported as NODE OK; it should appear as a found/waiting state.
+- Meshtastic BLE `fromNum` notifications now cause the bridge to read the real `fromRadio` payload before forwarding it to MeshPDA-CE.
+- BLE scan selection text was cleaned up so switching between MeshCore and Meshtastic does not keep showing an older saved target from the other profile.
+- Switching to `WIFI_BLE` no longer auto-starts BLE scan.
+- `BLECONNECT` also no longer auto-scans; it requires a selected BLE target and otherwise returns `ble_target_not_selected`.
+- Scanning is now explicit via M5 scan button, `PMB BLESCAN`, or PDA `BLE Scan`.
+- Command port `4499` is one-command-per-session and drops stale/empty command clients so old PDA probes cannot block later commands.
 
 If this repository was opened on another PC, check local untracked/modified files before assuming GitHub is current.
 
@@ -142,7 +173,7 @@ tools/start_usb_proxy_choose_com.bat
 
 Current app behavior:
 
-- `CON -> PC/USB proxy` supports selecting `Serial COM`.
+- `SET -> CONNECTION -> PC/USB proxy` supports selecting `Serial COM`.
 - `Start PC/USB proxy` button was added in A11.
 - Direct TCP to local `127.0.0.1:4403` also attempts proxy auto-start.
 - If auto-start fails, manual BAT start remains the reliable fallback.
@@ -186,7 +217,7 @@ Known direction:
 - MeshCore live backend is now an intentionally guarded preview through `MeshPDA-LinkTool`; it is not disabled anymore.
 - MeshCore contact import should later support QR text from a Honeywell Dolphin scanner via an optional SDK adapter; keep manual text/file import as fallback so the main app does not require Honeywell libraries.
 - PDA-side contact cache is a UI/history/import cache only. MeshCore hardware/client remains the protocol authority for learned routes, ACKs and settings.
-- Current safe MeshCore base in A20: BLE/USB LinkTool -> TCP `127.0.0.1:4404`, read-only device/contact/channel/message sync, guarded Public/direct text TX, and polished `KAN` hashtag channel chat.
+- Current safe MeshCore base in A21: BLE/USB LinkTool -> TCP `127.0.0.1:4404`, read-only device/contact/channel/message sync, guarded Public/direct text TX, polished `KAN` hashtag channel chat, contact-first bottom navigation, and visible outgoing chat send status/retry feedback.
 - A13 makes Demo protocol-aware: Meshtastic demo remains node-based, MeshCore demo uses contacts/repeater/room server/sensor wording.
 - Still guarded/not complete: traceroute/path discovery TX, route-mode selection, room login/posting, hardware channel setting writes, sensor polling and automatic helper replies.
 
@@ -240,6 +271,22 @@ Bridge firmware lives in:
 MeshPDA-Bridge-FW/
 ```
 
+Current bridge bring-up note:
+
+- M5StickC PLUS2 / ESP32-PICO-V3-02 was detected on the current PC as `USB-Enhanced-SERIAL CH9102 (COM12)`.
+- `MeshPDA-Bridge-FW` source is now at `0.2.11-dev`.
+- The last confirmed PLUS2 upload was the 0.2.10-dev series on COM12; 0.2.11-dev needs PlatformIO build/upload on a machine where `pio` is available.
+- Startup shows a lightweight drawn boot splash with `MeshPDA`, `Bridge`, firmware version and a rotating short quote.
+- The normal LCD status screen is now a compact status-terminal layout: `MODE`, `PDA`, `LINK`, `NODE`, AP/client count, TX/RX counters, M5 battery status and visible AP IP.
+- BLE status no longer displays an old saved Meshtastic target as the active name when the wanted profile is MeshCore; after scan it shows the best matching MeshCore/Meshtastic candidate, and green NODE status is reserved for a real BLE/GATT connection.
+- The first useful bridge mode is:
+  - PDA Wi-Fi -> Bridge AP/data port `192.168.77.1:4403` -> TCP target.
+- Beginner bridge setup notes have started in `docs/BRIDGE_SETUP_FOR_BEGINNERS.md`; expand this into a real user manual with screenshots.
+- PDA Bluetooth Classic SPP/COM -> Bridge -> TCP target is visible in the firmware UI/command protocol, but guarded on the tested PLUS2 build. Starting `BluetoothSerial.begin()` during boot caused an ESP32 BT/coex abort, so `BRIDGE_ENABLE_BT_SPP` remains `0` by default until that is solved.
+- The bridge command/status port is `192.168.77.1:4499`.
+- BLE modes are experimental: scan/select/connect works for the tested path, but Meshtastic/MeshCore payload behavior still needs real-device verification with the 0.2.11-dev data-flow counters.
+- See `MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md` before extending bridge work.
+
 The old CF card bridge concept is paused:
 
 ```text
@@ -261,10 +308,11 @@ Preferred UI direction:
 Important existing UI elements:
 
 - top status bar with colored dot, `ON/OFF/RCN`, node count, node battery, PDA battery, time,
-- bottom tabs: `MAP`, `CHAT`, `NODE`, `CON`, `SET`,
+- Meshtastic bottom tabs: `MAP`, `MSG`, `NODE`, `KAN`, `SET`,
+- MeshCore bottom tabs are intentionally reordered toward the Android companion workflow: `CONTACTS/CONT`, `KAN`, `MAP`, `MSG`, `SET`,
 - `NODE` cards with expandable detail and visible scrolling,
-- `CHAT` with channel/private rooms,
-- `CON` for connection routes,
+- `MSG`/chat with channel/private rooms,
+- connection routes are opened from `SET -> CONNECTION`,
 - `SET` with collapsible sections.
 
 Known layout follow-ups:
@@ -273,7 +321,8 @@ Known layout follow-ups:
 - Map overlay/legend backgrounds should stay readable but not block map too much.
 - Display/orientation work should stay under `SET -> SCREEN`.
 - PC test window size should mimic PDA size rather than producing misleading stretched layouts.
-- MeshCore KAN/chat polish was implemented in A20: when the user opens `#test` or another hashtag channel, the UI feels like a real channel. Header shows `MeshCore - #test`, input/history show normal message text, and the internal `#channel text` Public-prefix detail remains only in documentation/debug/details.
+- MeshCore KAN/chat polish was implemented in A20 and A21: when the user opens `#test` or another hashtag channel, the UI feels like a real channel. Header shows `MeshCore - #test`, input/history show normal message text, and the internal `#channel text` Public-prefix detail remains only in documentation/debug/details.
+- A21 adds outgoing bubble status: retry state `1/3`, `2/3`, `3/3`, `FAIL` on errors, and compact tick-style OK/ACK markers after the protocol accepts/confirms a send.
 
 ## Maps
 
@@ -349,8 +398,9 @@ High priority:
 
 Medium priority:
 
-- Build first `MeshPDA-Bridge-FW` firmware for M5StickC PLUS/PLUS2.
-- Add bridge status protocol.
+- Continue integrating MeshPDA-Bridge status/mode/target UI under `SET -> CONNECTION`.
+- Fix/confirm Bluetooth Classic SPP startup on M5StickC PLUS2.
+- Expand `docs/BRIDGE_SETUP_FOR_BEGINNERS.md` into a complete beginner manual.
 - Improve QVGA NODE font/layout.
 - Add clearer map dataset selection and missing-map diagnostics.
 - Plan optional Honeywell scanner SDK integration for MeshCore QR contact import when the contact QR format is known.
