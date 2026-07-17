@@ -1,5 +1,17 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A37 - MeshCoreRawThreadFix
+
+Date: 2026-07-17
+
+- Fixed MeshCore `WiFi->Bridge->BLE` raw data session failing right after a successful `BLE Conn` on Honeywell / Windows Mobile.
+- Root cause is likely another Compact Framework unsupported API: `Thread.IsBackground` was still used on the MeshCore raw reader thread.
+- Removed `Thread.IsBackground` from the MeshCore raw reader thread creation.
+- MeshCore raw connect failure logging now uses PDA-safe `SafeExceptionText()`.
+- Clarified runtime meaning:
+  - `BLE Conn` means M5 -> BLE target is connected.
+  - Top status turns green only when PDA -> M5 data socket is alive and the raw MeshCore session can run.
+
 ## MeshPDA-CE Ver. 03-A36 - BridgeScanThreadIpFix
 
 Date: 2026-07-17

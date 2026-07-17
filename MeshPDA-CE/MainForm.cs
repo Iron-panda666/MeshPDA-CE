@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A36";
-        private const string AppChangeTitle = "Bridge scan thread IP fix";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A37";
+        private const string AppChangeTitle = "MeshCore raw thread fix";
         private const string AppBuildDate = "2026-07-17";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -6213,14 +6213,13 @@ namespace MeshPDACE
                 BuildBridgeDiagnosticsText();
                 RefreshDevBridgeDiagnostics();
                 meshCoreRawThread = new System.Threading.Thread(new System.Threading.ThreadStart(MeshCoreRawReadLoop));
-                meshCoreRawThread.IsBackground = true;
                 meshCoreRawThread.Start();
                 StartMeshCoreReadOnlySync();
                 return true;
             }
             catch (Exception ex)
             {
-                AppendRawLog("MESHCORE raw connect failed " + ex.Message);
+                AppendRawLog("MESHCORE raw connect failed " + SafeExceptionText(ex));
                 StopMeshCoreRawSession(false);
                 return false;
             }

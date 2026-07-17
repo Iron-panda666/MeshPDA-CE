@@ -9,9 +9,9 @@ Current packages:
 
 Only the latest three ZIP packages are kept in this folder.
 
-- `MeshPDA-CE-Ver-03-A36-BridgeScanThreadIpFix-Portable.zip` - latest preview/test build, fixes immediate Honeywell `NotSupportedException` by preventing the BLE Scan worker from reading UI controls.
+- `MeshPDA-CE-Ver-03-A37-MeshCoreRawThreadFix-Portable.zip` - latest preview/test build, fixes MeshCore raw data-session startup after BLE Conn by removing another Compact Framework-incompatible thread property.
+- `MeshPDA-CE-Ver-03-A36-BridgeScanThreadIpFix-Portable.zip` - preview/test build, fixes immediate Honeywell `NotSupportedException` by preventing the BLE Scan worker from reading UI controls.
 - `MeshPDA-CE-Ver-03-A35-BridgeScanPolling-Portable.zip` - preview/test build, moves Wi-Fi -> Bridge -> BLE discovery to short PDA polling commands while the M5 performs the BLE scan asynchronously.
-- `MeshPDA-CE-Ver-03-A34-BridgeCfSocketFix-Portable.zip` - preview/test build, removes Compact Framework-incompatible bridge command socket reads seen during Honeywell BLE Scan.
 
 Contents:
 
