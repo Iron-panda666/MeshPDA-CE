@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A35";
-        private const string AppChangeTitle = "Bridge scan polling";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A36";
+        private const string AppChangeTitle = "Bridge scan thread IP fix";
         private const string AppBuildDate = "2026-07-17";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -192,6 +192,7 @@ namespace MeshPDACE
         private volatile bool bridgeBleScanCancelRequested;
         private string bridgeBleScanProfile = "AUTO";
         private int bridgeBleScanMode;
+        private string bridgeBleScanCommandIp = "192.168.77.1";
         private long meshCoreRawTxBytes;
         private long meshCoreRawRxBytes;
         private long bridgePdaToM5Bytes;
@@ -4862,8 +4863,14 @@ namespace MeshPDACE
 
         private string SendBridgeCommand(string command, int timeoutMs, bool pumpUi)
         {
+            return SendBridgeCommandTo(BridgeCommandIp(), command, timeoutMs, pumpUi);
+        }
+
+        private string SendBridgeCommandTo(string ip, string command, int timeoutMs, bool pumpUi)
+        {
             TcpClient client = null;
-            string ip = BridgeCommandIp();
+            if (ip == null || ip.Trim().Length == 0) ip = "192.168.77.1";
+            ip = ip.Trim();
             string lastError = "";
             int attempt;
             try
@@ -5089,6 +5096,7 @@ namespace MeshPDACE
                 if (GetConnectMode() == 3) ApplyBridgeApDefaults();
                 bridgeBleScanProfile = GetBridgeBleProfileToken();
                 bridgeBleScanMode = GetConnectMode();
+                bridgeBleScanCommandIp = BridgeCommandIp();
                 bridgeBleScanCancelRequested = false;
                 bridgeBleScanBusy = true;
                 bridgeBleDevices.Items.Clear();
@@ -5122,9 +5130,10 @@ namespace MeshPDACE
             BridgeBleScanResult result = new BridgeBleScanResult();
             try
             {
-                SendBridgeCommand("PMB PROFILE " + bridgeBleScanProfile, 2500, false);
-                if (bridgeBleScanMode == 3) SendBridgeCommand("PMB MODE WIFI_BLE", 2500, false);
-                string startResponse = SendBridgeCommand("PMB BLESCAN START 8", 3500, false);
+                string commandIp = bridgeBleScanCommandIp;
+                SendBridgeCommandTo(commandIp, "PMB PROFILE " + bridgeBleScanProfile, 2500, false);
+                if (bridgeBleScanMode == 3) SendBridgeCommandTo(commandIp, "PMB MODE WIFI_BLE", 2500, false);
+                string startResponse = SendBridgeCommandTo(commandIp, "PMB BLESCAN START 8", 3500, false);
                 if (startResponse.IndexOf("PMB ERR") >= 0 || startResponse.IndexOf("bridge_cmd_unreachable") >= 0)
                 {
                     result.Response = startResponse;
@@ -5139,7 +5148,7 @@ namespace MeshPDACE
                 {
                     if (bridgeBleScanCancelRequested) break;
                     System.Threading.Thread.Sleep(900);
-                    statusResponse = SendBridgeCommand("PMB BLESCAN STATUS", 3500, false);
+                    statusResponse = SendBridgeCommandTo(commandIp, "PMB BLESCAN STATUS", 3500, false);
                     if (statusResponse.IndexOf("status=done") >= 0 ||
                         statusResponse.IndexOf("status=idle") >= 0 ||
                         statusResponse.IndexOf("PMB ERR") >= 0 ||
@@ -5154,7 +5163,7 @@ namespace MeshPDACE
                 }
                 else
                 {
-                    result.Response = SendBridgeCommand("PMB BLELIST", 5000, false);
+                    result.Response = SendBridgeCommandTo(commandIp, "PMB BLELIST", 5000, false);
                     if (result.Response == null || result.Response.Length == 0) result.Response = statusResponse;
                 }
                 result.Cancelled = bridgeBleScanCancelRequested;

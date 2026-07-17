@@ -1,5 +1,17 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A36 - BridgeScanThreadIpFix
+
+Date: 2026-07-17
+
+- Fixed immediate `NotSupportedException` on Honeywell / Windows Mobile when pressing `BLE Scan`.
+- Root cause: the BLE Scan worker thread still resolved the bridge command IP by reading the `bridgeIp` textbox from a background thread.
+- The bridge IP is now captured on the UI thread before the worker starts, then passed to bridge command calls as a plain string.
+- Keeps the A35 M5-side polling scan flow:
+  - `PMB BLESCAN START`
+  - `PMB BLESCAN STATUS`
+  - `PMB BLELIST`
+
 ## MeshPDA-CE Ver. 03-A35 - BridgeScanPolling
 
 Date: 2026-07-17

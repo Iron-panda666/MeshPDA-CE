@@ -1,8 +1,8 @@
 1 ICON "MeshPDACE_icon_simple_32.ico"
 
 1 VERSIONINFO
-FILEVERSION 0,3,35,0
-PRODUCTVERSION 0,3,35,0
+FILEVERSION 0,3,36,0
+PRODUCTVERSION 0,3,36,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x4L
@@ -15,13 +15,13 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "MeshPDA-CE contributors\0"
             VALUE "FileDescription", "MeshPDA-CE portable Windows Mobile client\0"
-            VALUE "FileVersion", "0.3.35.0\0"
+            VALUE "FileVersion", "0.3.36.0\0"
             VALUE "InternalName", "MeshPDACE\0"
             VALUE "LegalCopyright", "Copyright (c) 2026 Jirka and MeshPDA-CE contributors\0"
             VALUE "OriginalFilename", "MeshPDACE.exe\0"
             VALUE "ProductName", "MeshPDA-CE Ver. 03\0"
-            VALUE "ProductVersion", "0.3.35.0\0"
-            VALUE "Comments", "Meshtastic client prototype with MeshCore contact-first layout, BLE/USB LinkTool path, read-only sync, guarded public/direct MeshCore text TX, chat send status/retry UI, simplified normal/Expert connect modes moved under SET/CONNECTION, protocol-split data/backups, bridge BLE scan/control helpers, automatic QVGA/VGA/PC display profiling, Bridge data-flow diagnostics, safe NETCF bridge error text and M5-side BLE Scan START/STATUS/BLELIST polling for Wi-Fi to BLE testing. Created with Codex AI assistance.\0"
+            VALUE "ProductVersion", "0.3.36.0\0"
+            VALUE "Comments", "Meshtastic client prototype with MeshCore contact-first layout, BLE/USB LinkTool path, read-only sync, guarded public/direct MeshCore text TX, chat send status/retry UI, simplified normal/Expert connect modes moved under SET/CONNECTION, protocol-split data/backups, bridge BLE scan/control helpers, automatic QVGA/VGA/PC display profiling, Bridge data-flow diagnostics, safe NETCF bridge error text, M5-side BLE Scan START/STATUS/BLELIST polling and PDA worker-thread IP capture for Wi-Fi to BLE testing. Created with Codex AI assistance.\0"
         END
     END
     BLOCK "VarFileInfo"
