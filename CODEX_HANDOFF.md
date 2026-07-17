@@ -18,7 +18,7 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 - `CHANGELOG.md` - development history.
 - `README.md` - public-facing project summary.
 - `NAVRH*.md` - project planning documents.
-- `maps/` - local map data area; large map files are not intended for Git.
+- `maps/` - local-only map data area. Large map files are intentionally ignored and must not be committed, duplicated into build folders, or bundled into normal ZIP releases.
 
 ## Current latest local build
 
@@ -337,7 +337,13 @@ Known layout follow-ups:
 
 Maps use offline raster tiles from local storage/SD card.
 
-Do not put large map packs in Git.
+Important local-data rule:
+
+- Do **not** put large map packs in Git.
+- Do **not** copy/duplicate map packs into `MeshPDA-CE/bin/` or normal `ReleasePackages/` ZIPs.
+- The local folder `C:\Users\jirka\Documents\6 - HP iPAQ hx4700\maps\` may contain several GB of offline tiles.
+- `.gitignore` is expected to hide `maps/`, nested `**/maps/`, `.mbtiles` and `.pbf` files. If Git ever shows map files as staged/untracked, stop and fix ignore rules before committing.
+- Maps should be transferred manually to PDA storage, usually SD/CF card, or distributed separately through GitHub Releases / external storage / Git LFS only if explicitly requested.
 
 Expected pattern:
 

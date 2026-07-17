@@ -13,6 +13,8 @@ MeshPDA-Bridge-FW/.vscode/
 *.aps
 
 # Large/offline runtime data
+# Offline map packs can be several GB. Keep them local/SD-card only.
+# Do not commit or bundle maps into normal source/release ZIP commits.
 maps/
 **/maps/
 **/backup/
