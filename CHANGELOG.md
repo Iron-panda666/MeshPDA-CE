@@ -1,5 +1,15 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A33 - BridgeBleScanThreadFix
+
+Date: 2026-07-17
+
+- Fixed `BLE Scan failed: NotSupportedException` on Windows Mobile / .NET Compact Framework by preventing the background BLE Scan worker from writing directly to UI/log controls.
+- BLE Scan command results are now applied back on the UI thread after the worker returns.
+- `BLE Conn` is now worded as a diagnostic M5-to-BLE/GATT link check, not as full MeshPDA-CE data/session connection.
+- `BLE Conn` no longer sends `PMB MODE WIFI_BLE`, so pressing the diagnostic button should not close an already-open PDA data socket.
+- Use bottom `Connect` for the real PDA data session and MeshCore/Meshtastic sync.
+
 ## MeshPDA-CE Ver. 03-A32 - BridgeErrorTextFix
 
 Date: 2026-07-17

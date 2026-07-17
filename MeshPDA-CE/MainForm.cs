@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A32";
-        private const string AppChangeTitle = "Bridge error text fix";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A33";
+        private const string AppChangeTitle = "Bridge BLE scan thread fix";
         private const string AppBuildDate = "2026-07-17";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -4914,15 +4914,18 @@ namespace MeshPDACE
 
                         if (response.Length == 0) response = "PMB WARN no_response";
                         bridgeLastResponse = response;
-                        UpdateBridgeDiagnosticsFromResponse(response);
-                        AppendRawLog("BRIDGE CMD " + command);
-                        AppendRawLog(Shorten(response.Replace("\r", " ").Replace("\n", " | "), 120));
+                        if (pumpUi)
+                        {
+                            UpdateBridgeDiagnosticsFromResponse(response);
+                            AppendRawLog("BRIDGE CMD " + command);
+                            AppendRawLog(Shorten(response.Replace("\r", " ").Replace("\n", " | "), 120));
+                        }
                         return response;
                     }
                     catch (Exception attemptEx)
                     {
                         lastError = SafeExceptionText(attemptEx);
-                        AppendRawLog("BRIDGE CMD attempt " + attempt.ToString() + " failed " + command + " " + lastError);
+                        if (pumpUi) AppendRawLog("BRIDGE CMD attempt " + attempt.ToString() + " failed " + command + " " + lastError);
                         try { if (client != null) client.Close(); } catch { }
                         client = null;
                         if (attempt < 3)
@@ -4936,16 +4939,22 @@ namespace MeshPDACE
                     }
                 }
                 bridgeLastResponse = "PMB ERR bridge_cmd_unreachable";
-                UpdateBridgeDiagnosticsFromResponse(bridgeLastResponse);
-                AppendRawLog("BRIDGE CMD failed " + command + " command port unreachable " + ip + ":4499 " + lastError);
+                if (pumpUi)
+                {
+                    UpdateBridgeDiagnosticsFromResponse(bridgeLastResponse);
+                    AppendRawLog("BRIDGE CMD failed " + command + " command port unreachable " + ip + ":4499 " + lastError);
+                }
                 return "PMB ERR bridge_cmd_unreachable " + ip + ":4499 " + lastError;
             }
             catch (Exception ex)
             {
                 string error = "PMB ERR " + SafeExceptionText(ex);
                 bridgeLastResponse = error;
-                UpdateBridgeDiagnosticsFromResponse(error);
-                AppendRawLog("BRIDGE CMD failed " + command + " " + SafeExceptionText(ex));
+                if (pumpUi)
+                {
+                    UpdateBridgeDiagnosticsFromResponse(error);
+                    AppendRawLog("BRIDGE CMD failed " + command + " " + SafeExceptionText(ex));
+                }
                 return error;
             }
             finally
@@ -5149,6 +5158,13 @@ namespace MeshPDACE
                 return;
             }
             string response = result.Response == null ? "" : result.Response;
+            bridgeLastResponse = response;
+            if (response.Length > 0)
+            {
+                UpdateBridgeDiagnosticsFromResponse(response);
+                AppendRawLog("BRIDGE CMD PMB BLESCAN");
+                AppendRawLog(Shorten(response.Replace("\r", " ").Replace("\n", " | "), 120));
+            }
             ParseBridgeBleList(response);
             if (response.IndexOf("bridge_cmd_unreachable") >= 0)
             {
@@ -5183,6 +5199,11 @@ namespace MeshPDACE
 
         private bool PrepareBridgeBleConnection()
         {
+            return PrepareBridgeBleConnection(true);
+        }
+
+        private bool PrepareBridgeBleConnection(bool applyBridgeMode)
+        {
             int mode = GetConnectMode();
             if (mode == 6)
             {
@@ -5201,11 +5222,14 @@ namespace MeshPDACE
                 bridgeBleStatus.Text = "Bridge command port not reachable";
                 return false;
             }
-            string modeResponse = SendBridgeCommand("PMB MODE WIFI_BLE", 2500);
-            if (modeResponse.IndexOf("bridge_cmd_unreachable") >= 0)
+            if (applyBridgeMode)
             {
-                bridgeBleStatus.Text = "Bridge command port not reachable";
-                return false;
+                string modeResponse = SendBridgeCommand("PMB MODE WIFI_BLE", 2500);
+                if (modeResponse.IndexOf("bridge_cmd_unreachable") >= 0)
+                {
+                    bridgeBleStatus.Text = "Bridge command port not reachable";
+                    return false;
+                }
             }
             if (item != null)
             {
@@ -5237,8 +5261,15 @@ namespace MeshPDACE
         {
             try
             {
-                bool ok = PrepareBridgeBleConnection();
-                MessageBox.Show(ok ? "BLE target connected through MeshPDA-Bridge." : BridgeBleNotReadyText(), "MeshPDA-Bridge");
+                bool ok = PrepareBridgeBleConnection(false);
+                if (ok)
+                {
+                    MessageBox.Show("BLE/GATT target link is OK on M5.\r\n\r\nThis is only the bridge-to-node side.\r\nPress bottom Connect to open the PDA data session and start MeshCore sync.", "MeshPDA-Bridge");
+                }
+                else
+                {
+                    MessageBox.Show(BridgeBleNotReadyText(), "MeshPDA-Bridge");
+                }
             }
             catch (Exception ex)
             {

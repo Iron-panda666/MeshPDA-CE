@@ -25,26 +25,27 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A32 - BridgeErrorTextFix
-Executable metadata version: 0.3.32.0
+MeshPDA-CE Ver. 03-A33 - BridgeBleScanThreadFix
+Executable metadata version: 0.3.33.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A32-BridgeErrorTextFix-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A33-BridgeBleScanThreadFix-Portable.zip
 ```
 
-The A32 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A32_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A33 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A33_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A32 - BridgeErrorTextFix/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A33 - BridgeBleScanThreadFix/
 ```
 
 Latest app note:
 
+- A33 fixes `BLE Scan failed: NotSupportedException` by preventing the background scan worker from writing directly to UI/log controls. `BLE Conn` is clarified as an M5-to-BLE/GATT diagnostic and no longer sends `PMB MODE WIFI_BLE`; bottom `Connect` remains the real PDA data/session start.
 - A32 fixes unreadable NETCF exception popups during Bridge BLE Scan/Select/Connect. Bridge errors now show safe PDA-friendly diagnostic text without requiring optional `NETCFv35.Messages.*.cab` files.
 - A31 focuses on real MeshPDA-Bridge data flow. `WiFi->Bridge->BLE` BLE Scan now runs outside the PDA UI thread, Connect closes stale sockets before reopening a transport, CONNECT has `Keep PDA awake while connected`, and DEV shows bridge counters for PDA->M5, M5->PDA, BLE TX/RX and MeshCore raw TX/RX.
 - A30 adds automatic QVGA/VGA/PC-like display profiling from the real Windows Mobile `ClientSize`, auto-fits the protocol chooser image, compacts the top/bottom bars on small LCDs and tightens CONTACTS/NODE text layout for Honeywell/Dolphin-class QVGA devices.
