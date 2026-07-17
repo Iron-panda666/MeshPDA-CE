@@ -167,6 +167,9 @@ public:
         bleGattReady = false;
         bleReady = false;
         bleLastError = "ble_disconnected";
+        tcpFrameState = 0;
+        tcpFrameLength = 0;
+        tcpFrameIndex = 0;
     }
 
     uint32_t onPassKeyRequest()
@@ -1039,6 +1042,9 @@ static void disconnectBle()
     }
     resetBleConnectionState();
     bleReady = false;
+    tcpFrameState = 0;
+    tcpFrameLength = 0;
+    tcpFrameIndex = 0;
 }
 
 static bool subscribeBle(NimBLERemoteCharacteristic *characteristic, const char *label)
@@ -2058,6 +2064,18 @@ static bool sendMeshtasticStreamFrame(Print &dst, const uint8_t *data, size_t le
     return true;
 }
 
+static bool sendMeshCoreTcpFrame(Print &dst, const uint8_t *data, size_t length)
+{
+    if (!data || length == 0 || length > 512) return false;
+    uint8_t header[3];
+    header[0] = '>';
+    header[1] = (uint8_t)(length & 0xFF);
+    header[2] = (uint8_t)((length >> 8) & 0xFF);
+    dst.write(header, sizeof(header));
+    dst.write(data, length);
+    return true;
+}
+
 static void processBleToWifi()
 {
     if (!(pdaWifiClient && pdaWifiClient.connected())) return;
@@ -2074,14 +2092,21 @@ static void processBleToWifi()
         }
         else
         {
-            pdaWifiClient.write(data, length);
-            bytesMeshToPda += (uint32_t)length;
+            sendMeshCoreTcpFrame(pdaWifiClient, data, length);
+            bytesMeshToPda += (uint32_t)(length + 3);
             lastPdaTxAt = millis();
         }
     }
 }
 
 static void resetMeshtasticTcpParser()
+{
+    tcpFrameState = 0;
+    tcpFrameLength = 0;
+    tcpFrameIndex = 0;
+}
+
+static void resetMeshCoreTcpParser()
 {
     tcpFrameState = 0;
     tcpFrameLength = 0;
@@ -2165,19 +2190,63 @@ static void processWifiMeshCoreToBle()
     if (!bleNusRx || !bleConnected || !bleGattReady) return;
     while (pdaWifiClient.available() > 0)
     {
-        int want = pdaWifiClient.available();
-        if (want > (int)BLE_PACKET_MAX) want = BLE_PACKET_MAX;
-        int got = pdaWifiClient.readBytes(bridgeBuffer, want);
-        if (got <= 0) break;
-        bool ok = writeBle(bleNusRx, (const uint8_t *)bridgeBuffer, (size_t)got, "meshcore_nus_rx");
-        if (ok)
+        uint8_t b = (uint8_t)pdaWifiClient.read();
+        switch (tcpFrameState)
         {
-            bytesPdaToMesh += (uint32_t)got;
-            lastPdaRxAt = millis();
-        }
-        else
-        {
-            bleLastError = "meshcore_ble_write_failed";
+        case 0:
+            tcpFrameState = (b == '<') ? 1 : 0;
+            break;
+        case 1:
+            tcpFrameLength = b;
+            tcpFrameState = 2;
+            break;
+        case 2:
+            tcpFrameLength |= ((uint16_t)b) << 8;
+            tcpFrameIndex = 0;
+            if (tcpFrameLength == 0 || tcpFrameLength > sizeof(tcpFrameBuffer) || tcpFrameLength > BLE_PACKET_MAX)
+            {
+                bleLastError = "bad_meshcore_frame_len";
+                resetMeshCoreTcpParser();
+            }
+            else
+            {
+                tcpFrameState = 3;
+            }
+            break;
+        case 3:
+            tcpFrameBuffer[tcpFrameIndex++] = b;
+            if (tcpFrameIndex >= tcpFrameLength)
+            {
+                bool ok = false;
+                bool countedByWriteBle = false;
+                if (bleNusRx && bleNusRx->canWrite())
+                    ok = bleNusRx->writeValue(tcpFrameBuffer, tcpFrameLength, true);
+                if (!ok)
+                {
+                    ok = writeBle(bleNusRx, tcpFrameBuffer, tcpFrameLength, "meshcore_nus_rx");
+                    countedByWriteBle = true;
+                }
+
+                if (ok)
+                {
+                    if (!countedByWriteBle) bytesBleTx += (uint32_t)tcpFrameLength;
+                    bytesPdaToMesh += (uint32_t)(tcpFrameLength + 3);
+                    if (!countedByWriteBle) lastBleTxAt = millis();
+                    lastPdaRxAt = millis();
+                    Serial.print("BLE TX MeshCore frame len=");
+                    Serial.println(tcpFrameLength);
+                }
+                else
+                {
+                    bleWriteFailCount++;
+                    bleLastError = "meshcore_ble_write_failed";
+                    Serial.println("BLE TX MeshCore failed");
+                }
+                resetMeshCoreTcpParser();
+            }
+            break;
+        default:
+            resetMeshCoreTcpParser();
             break;
         }
     }

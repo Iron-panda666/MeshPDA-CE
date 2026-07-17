@@ -1,6 +1,6 @@
 # MeshPDA-Bridge backlog
 
-Current firmware milestone: `0.2.12-dev`
+Current firmware milestone: `0.2.13-dev`
 
 ## Implemented in the current firmware draft
 
@@ -45,7 +45,8 @@ Current firmware milestone: `0.2.12-dev`
 - First experimental Wi-Fi to BLE data path:
   - PDA -> Wi-Fi AP -> Bridge -> BLE Meshtastic GATT
   - Meshtastic TCP frame payloads are translated to/from BLE notifications/writes.
-  - MeshCore NUS raw passthrough is drafted but still needs protocol verification.
+  - MeshCore TCP companion frames are translated to/from BLE NUS payloads.
+  - MeshCore command/response timing still needs real-device verification.
 - M5-side asynchronous BLE scanning:
   - PDA starts scan with `PMB BLESCAN START`,
   - PDA polls `PMB BLESCAN STATUS`,
@@ -85,7 +86,7 @@ PMB HELP
 ## Still not done
 
 - BLE pairing/passkey flow and app-side one-time PIN prompt.
-- MeshCore-specific BLE companion payload verification over the NUS draft path.
+- MeshCore-specific BLE companion payload verification over the translated NUS path.
 - Full Meshtastic BLE transport verification with a real PDA client, not only serial scan/connect tests.
 - App-side bridge status polling from MeshPDA-CE is partially implemented for connect-time diagnostics; periodic low-impact polling is still planned.
 - App-side bridge mode/target configuration UI.
@@ -111,8 +112,9 @@ PMB HELP
 `BT_TCP` is visible in the mode list, but remains guarded on M5StickC PLUS2
 until BluetoothSerial startup is stable.
 `WIFI_BLE` is now an experimental test path. It can scan BLE and attempt a
-Meshtastic/MeshCore GATT connection, but it still needs real PDA-to-bridge-to-node
-verification before it should be treated as stable.
+Meshtastic/MeshCore GATT connection. Meshtastic and MeshCore use separate
+frame translation paths, but real PDA-to-bridge-to-node payload verification is
+still required before it should be treated as stable.
 
 `BT_BLE` is still only a visible/guarded target because PDA-facing Bluetooth
 Classic SPP is disabled by default on the tested M5StickC PLUS2 build.

@@ -1,5 +1,20 @@
 # Changelog
 
+## MeshPDA-Bridge-FW 0.2.13-dev - MeshCoreFrameBridge
+
+Date: 2026-07-17
+
+- Added MeshCore-specific TCP-frame-to-BLE-frame translation for `WiFi->Bridge->BLE`.
+- PDA-side MeshCore frames are now unwrapped before writing to the MeshCore BLE/NUS RX characteristic:
+  - TCP input: `<` + little-endian length + payload
+  - BLE output: payload only
+- MeshCore BLE notifications are now wrapped back for the PDA:
+  - BLE input: payload only
+  - TCP output: `>` + little-endian length + payload
+- This path is gated by the selected BLE profile `MESHCORE`, so Meshtastic framing remains unchanged.
+- Reset the shared TCP frame parser when the BLE target disconnects to avoid stale partial frames after reconnect.
+- Real MeshCore command/response timing and payload parsing still require field verification with a live MeshCore target.
+
 ## MeshPDA-CE Ver. 03-A38 - AlwaysOnDevLog
 
 Date: 2026-07-17

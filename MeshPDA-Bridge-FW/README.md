@@ -66,7 +66,7 @@ PDA -> Bluetooth Classic SPP/COM -> M5StickC -> Wi-Fi TCP -> Heltec V4
 
 ## Current firmware scope
 
-Version `0.2.12-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing and M5-side asynchronous BLE scan support.
+Version `0.2.13-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing, M5-side asynchronous BLE scan support, and MeshCore TCP-frame-to-BLE-frame translation.
 
 Implemented or drafted in this milestone:
 
@@ -93,7 +93,7 @@ PDA -> Bluetooth COM/SPP -> Bridge -> TCP target
 ```text
 MeshPDA
 Bridge
-0.2.12-dev
+0.2.13-dev
 Welcome to the real world Neo...
 ```
 
@@ -148,7 +148,14 @@ PDA -> Wi-Fi AP -> M5StickC -> BLE -> Meshtastic/MeshCore target
 ```
 
 Meshtastic BLE transport has the first TCP-frame-to-GATT translation draft. `fromNum` notifications are handled by reading `fromRadio` and forwarding the real payload to the PDA TCP stream.
-MeshCore BLE/NUS passthrough is still a protocol-verification draft.
+MeshCore BLE/NUS transport now unwraps the PDA-side MeshCore TCP companion frames before writing to the BLE RX characteristic, and wraps BLE TX notifications back into the PDA-side TCP frame format:
+
+```text
+PDA TCP -> '<' + len16le + payload -> M5 -> BLE NUS payload
+BLE NUS notification -> M5 -> '>' + len16le + payload -> PDA TCP
+```
+
+This is intentionally gated by the selected BLE profile (`MESHCORE`), so Meshtastic framing remains separate. Command/response timing and real MeshCore payload behavior still need field verification with a real MeshCore target.
 
 LCD status note:
 
@@ -246,7 +253,7 @@ PMB RECONNECT
 Example response:
 
 ```text
-PMB OK fw=0.2.12-dev mode=WIFI_TCP pda=0 mesh=0 ble=0 ap=192.168.77.1 sta=0.0.0.0 target=192.168.77.2:4403 data_port=4403 cmd_port=4499 bat=87 chg=0 bat_min=42 bt=0 pda_tx=0 pda_rx=0 ble_tx=0 ble_rx=0
+PMB OK fw=0.2.13-dev mode=WIFI_TCP pda=0 mesh=0 ble=0 ap=192.168.77.1 sta=0.0.0.0 target=192.168.77.2:4403 data_port=4403 cmd_port=4499 bat=87 chg=0 bat_min=42 bt=0 pda_tx=0 pda_rx=0 ble_tx=0 ble_rx=0
 ```
 
 ## Build
