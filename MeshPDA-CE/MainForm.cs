@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A39";
-        private const string AppChangeTitle = "MeshCore command queue";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A40";
+        private const string AppChangeTitle = "MeshCore bridge handshake";
         private const string AppBuildDate = "2026-07-17";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -202,6 +202,12 @@ namespace MeshPDACE
         private long bridgeM5ToPdaBytes;
         private long bridgeBleTxBytes;
         private long bridgeBleRxBytes;
+        private string bridgeBleSecure = "";
+        private string bridgeBleAuth = "";
+        private string bridgeBleBond = "";
+        private string bridgeMeshCoreProbe = "";
+        private string bridgeMeshCoreReady = "";
+        private string bridgeBleError = "";
         private string bridgeLastCommand = "";
         private string bridgeLastResponse = "";
         private string bridgeLastDiagnostics = "";
@@ -5010,13 +5016,17 @@ namespace MeshPDACE
 
         private static string BridgeAttr(string line, string key)
         {
+            if (line == null || key == null || key.Length == 0) return "";
             string marker = key + "=";
-            int start = line.IndexOf(marker);
-            if (start < 0) return "";
-            start += marker.Length;
-            int end = line.IndexOf(" ", start);
-            if (end < 0) end = line.Length;
-            return line.Substring(start, end - start);
+            string[] parts = line.Split(new char[] { ' ' });
+            int i;
+            for (i = 0; i < parts.Length; i++)
+            {
+                string part = parts[i];
+                if (part.StartsWith(marker))
+                    return part.Substring(marker.Length);
+            }
+            return "";
         }
 
         private static long ParseLongOrKeep(string value, long fallback)
@@ -5050,6 +5060,18 @@ namespace MeshPDACE
                 bridgeM5ToPdaBytes = ParseLongOrKeep(BridgeAttr(line, "pda_rx"), bridgeM5ToPdaBytes);
                 bridgeBleTxBytes = ParseLongOrKeep(BridgeAttr(line, "ble_tx"), bridgeBleTxBytes);
                 bridgeBleRxBytes = ParseLongOrKeep(BridgeAttr(line, "ble_rx"), bridgeBleRxBytes);
+                string sec = BridgeAttr(line, "sec");
+                string auth = BridgeAttr(line, "auth");
+                string bond = BridgeAttr(line, "bond");
+                string probe = BridgeAttr(line, "mc_probe");
+                string ready = BridgeAttr(line, "mc_ready");
+                string err = BridgeAttr(line, "err");
+                if (sec.Length > 0) bridgeBleSecure = sec;
+                if (auth.Length > 0) bridgeBleAuth = auth;
+                if (bond.Length > 0) bridgeBleBond = bond;
+                if (probe.Length > 0) bridgeMeshCoreProbe = probe;
+                if (ready.Length > 0) bridgeMeshCoreReady = ready;
+                if (err.Length > 0) bridgeBleError = err;
             }
             BuildBridgeDiagnosticsText();
             RefreshDevBridgeDiagnostics();
@@ -5064,8 +5086,14 @@ namespace MeshPDACE
                 "M5->PDA: " + bridgeM5ToPdaBytes.ToString() + " B\r\n" +
                 "BLE TX/RX: " + bridgeBleTxBytes.ToString() + " / " + bridgeBleRxBytes.ToString() + " B\r\n" +
                 "MC raw TX/RX: " + meshCoreRawTxBytes.ToString() + " / " + meshCoreRawRxBytes.ToString() + " B\r\n" +
+                "MC probe: " + (bridgeMeshCoreProbe.Length == 0 ? "-" : bridgeMeshCoreProbe) +
+                " ready=" + (bridgeMeshCoreReady.Length == 0 ? "-" : bridgeMeshCoreReady) + "\r\n" +
+                "BLE sec/auth/bond: " + (bridgeBleSecure.Length == 0 ? "-" : bridgeBleSecure) +
+                "/" + (bridgeBleAuth.Length == 0 ? "-" : bridgeBleAuth) +
+                "/" + (bridgeBleBond.Length == 0 ? "-" : bridgeBleBond) + "\r\n" +
                 "Last cmd: " + ShortValue(bridgeLastCommand, 26) + "\r\n" +
-                "Last rsp: " + ShortValue(lastResponse, 52);
+                "Last rsp: " + ShortValue(lastResponse, 52) +
+                (bridgeBleError.Length == 0 ? "" : "\r\nBLE err: " + ShortValue(bridgeBleError, 42));
         }
 
         private void RefreshDevBridgeDiagnostics()
@@ -5325,8 +5353,17 @@ namespace MeshPDACE
             }
             try { Application.DoEvents(); } catch { }
             string response = SendBridgeCommand("PMB BLECONNECT " + connectTarget, 9000);
+            bridgeLastResponse = response;
+            UpdateBridgeDiagnosticsFromResponse(response);
             bool ok = response.IndexOf("PMB OK ble_connected") >= 0;
-            bridgeBleStatus.Text = ok ? "BLE connected" : "BLE connect failed";
+            if (ok)
+                bridgeBleStatus.Text = "BLE connected";
+            else if (bridgeMeshCoreProbe.Length > 0 && bridgeMeshCoreProbe != "-" && bridgeMeshCoreProbe != "idle")
+                bridgeBleStatus.Text = "MeshCore " + bridgeMeshCoreProbe;
+            else if (bridgeBleError.Length > 0)
+                bridgeBleStatus.Text = ShortValue(bridgeBleError, 32);
+            else
+                bridgeBleStatus.Text = "BLE connect failed";
             if (ok)
             {
                 try { System.Threading.Thread.Sleep(350); } catch { }
@@ -5363,6 +5400,13 @@ namespace MeshPDACE
                 return "BT COM -> BLE is not enabled in this build yet.\r\nUse Wi-Fi -> BLE for now.";
             if (bridgeBleDevices.SelectedItem == null)
                 return "Bridge BLE target is not selected yet.\r\n\r\nRun BLE Scan, choose the SenseCAP/Heltec target, then press BLE Conn or Connect.";
+            if (bridgeMeshCoreProbe.Length > 0 && bridgeMeshCoreProbe != "-" && bridgeMeshCoreProbe != "idle")
+                return "MeshCore bridge handshake did not finish.\r\n\r\nProbe: " + bridgeMeshCoreProbe +
+                    "\r\nReady: " + (bridgeMeshCoreReady.Length == 0 ? "-" : bridgeMeshCoreReady) +
+                    "\r\nSecurity/auth/bond: " + (bridgeBleSecure.Length == 0 ? "-" : bridgeBleSecure) +
+                    "/" + (bridgeBleAuth.Length == 0 ? "-" : bridgeBleAuth) +
+                    "/" + (bridgeBleBond.Length == 0 ? "-" : bridgeBleBond) +
+                    (bridgeBleError.Length == 0 ? "" : "\r\nError: " + bridgeBleError);
             return "BLE connect failed.\r\n\r\nCheck:\r\n- PDA is connected to MeshPDA-Bridge Wi-Fi\r\n- phone/app is not already connected to the target\r\n- selected target matches current profile\r\n- M5 bridge is near the node/client.";
         }
 

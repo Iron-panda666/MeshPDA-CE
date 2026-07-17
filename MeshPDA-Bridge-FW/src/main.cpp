@@ -87,6 +87,8 @@ static const char *MESHTASTIC_FROMNUM_UUID = "ed9da18c-a800-4f66-a670-aa7547e344
 static const char *MESHCORE_BLE_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 static const char *NUS_RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 static const char *NUS_TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+static const uint32_t MESHCORE_BLE_PASSKEY = 123456;
+static const size_t MESHCORE_MAX_FRAME_SIZE = 176;
 
 static int bleDeviceCount = 0;
 static int bleBestRssi = -999;
@@ -94,6 +96,12 @@ static bool bleMeshtasticSeen = false;
 static bool bleMeshCoreSeen = false;
 static bool bleConnected = false;
 static bool bleGattReady = false;
+static bool bleSecurityRequested = false;
+static bool bleSecurityOk = false;
+static bool bleSecurityAuthenticated = false;
+static bool bleSecurityBonded = false;
+static bool meshCoreProbeOk = false;
+static bool meshCoreProbeAttempted = false;
 static String bridgeBleProfile = "AUTO";
 static String bleBestName = "";
 static String bleBestAddress = "";
@@ -103,6 +111,7 @@ static String bleLastError = "";
 static String bleConnectedName = "";
 static String bleConnectedProfile = "";
 static String bleConnectedAddress = "";
+static String meshCoreProbeStatus = "idle";
 static String bleMeshtasticName = "";
 static String bleMeshtasticAddress = "";
 static String bleMeshCoreName = "";
@@ -166,6 +175,8 @@ public:
         bleConnected = false;
         bleGattReady = false;
         bleReady = false;
+        meshCoreProbeOk = false;
+        meshCoreProbeStatus = "disconnected";
         bleLastError = "ble_disconnected";
         tcpFrameState = 0;
         tcpFrameLength = 0;
@@ -174,9 +185,46 @@ public:
 
     uint32_t onPassKeyRequest()
     {
-        bleLastError = "ble_passkey_required";
-        Serial.println("BLE passkey requested; bridge PIN entry is not implemented yet");
-        return 0;
+        bleSecurityRequested = true;
+        bleLastError = "";
+        meshCoreProbeStatus = "passkey";
+        Serial.print("BLE passkey requested; returning MeshCore PIN ");
+        Serial.println(MESHCORE_BLE_PASSKEY);
+        return MESHCORE_BLE_PASSKEY;
+    }
+
+    bool onConfirmPIN(uint32_t pin)
+    {
+        bleSecurityRequested = true;
+        Serial.print("BLE confirm PIN ");
+        Serial.println(pin);
+        return true;
+    }
+
+    void onAuthenticationComplete(ble_gap_conn_desc *desc)
+    {
+        if (!desc)
+        {
+            bleSecurityOk = false;
+            bleLastError = "ble_auth_no_desc";
+            meshCoreProbeStatus = "auth_no_desc";
+            return;
+        }
+
+        bleSecurityOk = desc->sec_state.encrypted != 0;
+        bleSecurityAuthenticated = desc->sec_state.authenticated != 0;
+        bleSecurityBonded = desc->sec_state.bonded != 0;
+        Serial.print("BLE auth complete encrypted=");
+        Serial.print(bleSecurityOk ? "1" : "0");
+        Serial.print(" auth=");
+        Serial.print(bleSecurityAuthenticated ? "1" : "0");
+        Serial.print(" bonded=");
+        Serial.println(bleSecurityBonded ? "1" : "0");
+        if (!bleSecurityOk)
+        {
+            bleLastError = "ble_auth_not_encrypted";
+            meshCoreProbeStatus = "auth_not_encrypted";
+        }
     }
 };
 
@@ -576,6 +624,11 @@ static bool startBleStack()
     Serial.println("BLE init");
     BLEDevice::init(BRIDGE_NAME);
     BLEDevice::setPower(ESP_PWR_LVL_P9);
+    BLEDevice::setSecurityAuth(true, true, true);
+    BLEDevice::setSecurityIOCap(ESP_IO_CAP_IN);
+    BLEDevice::setSecurityPasskey(MESHCORE_BLE_PASSKEY);
+    BLEDevice::setSecurityInitKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
+    BLEDevice::setSecurityRespKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
     bleStackStarted = true;
     return true;
 }
@@ -683,7 +736,7 @@ static void clearBleScanResult()
     bleMeshtasticAddressType = BLE_ADDR_PUBLIC;
     bleMeshCoreAddressType = BLE_ADDR_PUBLIC;
     bleLastError = "";
-    bleReady = bleConnected && bleGattReady;
+    bleReady = bleConnected && bleGattReady && (bleConnectedProfile != "MESHCORE" || meshCoreProbeOk);
 }
 
 static String bleSummary()
@@ -696,6 +749,16 @@ static String bleSummary()
     response += bleConnected ? "1" : "0";
     response += " gatt=";
     response += bleGattReady ? "1" : "0";
+    response += " sec=";
+    response += bleSecurityOk ? "1" : "0";
+    response += " auth=";
+    response += bleSecurityAuthenticated ? "1" : "0";
+    response += " bond=";
+    response += bleSecurityBonded ? "1" : "0";
+    response += " mc_probe=";
+    response += meshCoreProbeStatus.length() > 0 ? compactForStatus(meshCoreProbeStatus, 24) : "-";
+    response += " mc_ready=";
+    response += meshCoreProbeOk ? "1" : "0";
     response += " profile=";
     response += bleConnectedProfile.length() > 0 ? bleConnectedProfile : (bleBestProfile.length() > 0 ? bleBestProfile : "UNKNOWN");
     response += " wanted=";
@@ -1023,6 +1086,13 @@ static void resetBleConnectionState()
 {
     bleConnected = false;
     bleGattReady = false;
+    bleSecurityRequested = false;
+    bleSecurityOk = false;
+    bleSecurityAuthenticated = false;
+    bleSecurityBonded = false;
+    meshCoreProbeOk = false;
+    meshCoreProbeAttempted = false;
+    meshCoreProbeStatus = "idle";
     bleConnectedName = "";
     bleConnectedProfile = "";
     bleConnectedAddress = "";
@@ -1082,6 +1152,100 @@ static bool writeBle(NimBLERemoteCharacteristic *characteristic, const uint8_t *
 
     bleWriteFailCount++;
     if (bleLastError.length() == 0) bleLastError = String(label) + "_write_failed";
+    return false;
+}
+
+static bool secureMeshCoreConnection()
+{
+    if (!bleClient || !bleClient->isConnected()) return false;
+    bleSecurityRequested = true;
+    bleSecurityOk = false;
+    bleSecurityAuthenticated = false;
+    bleSecurityBonded = false;
+    meshCoreProbeStatus = "securing";
+
+    bool ok = bleClient->secureConnection();
+    if (!ok)
+    {
+        bleLastError = "meshcore_secure_failed";
+        meshCoreProbeStatus = "secure_failed";
+        Serial.print("MeshCore secureConnection failed err=");
+        Serial.println(bleClient->getLastError());
+        return false;
+    }
+
+    bleSecurityOk = true;
+    if (meshCoreProbeStatus == "securing") meshCoreProbeStatus = "secure_ok";
+    Serial.println("MeshCore BLE secureConnection OK");
+    return true;
+}
+
+static bool runMeshCoreCompanionProbe()
+{
+    meshCoreProbeAttempted = true;
+    meshCoreProbeOk = false;
+    meshCoreProbeStatus = "probe";
+
+    if (!bleNusRx || !bleNusTx || !bleConnected || !bleGattReady)
+    {
+        bleLastError = "meshcore_probe_not_ready";
+        meshCoreProbeStatus = "probe_not_ready";
+        return false;
+    }
+
+    static const uint8_t appStartProbe[] = {
+        0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        'M', 'e', 's', 'h', 'P', 'D', 'A', 'B'
+    };
+
+    resetBleRxQueue();
+    if (!writeBle(bleNusRx, appStartProbe, sizeof(appStartProbe), "meshcore_probe"))
+    {
+        bleLastError = "meshcore_probe_write_failed";
+        meshCoreProbeStatus = "probe_write_failed";
+        return false;
+    }
+
+    unsigned long endAt = millis() + 2500;
+    while ((long)(millis() - endAt) < 0)
+    {
+        uint8_t data[256];
+        size_t length = 0;
+        if (dequeueBleRx(data, &length))
+        {
+            Serial.print("MeshCore probe rx len=");
+            Serial.print((int)length);
+            Serial.print(" first=");
+            if (length > 0)
+            {
+                if (data[0] < 16) Serial.print('0');
+                Serial.println(data[0], HEX);
+            }
+            else
+            {
+                Serial.println("--");
+            }
+
+            if (length > 0 && data[0] == 0x05)
+            {
+                meshCoreProbeOk = true;
+                meshCoreProbeStatus = "ready";
+                bleLastError = "";
+                return true;
+            }
+
+            if (length > 0)
+            {
+                meshCoreProbeStatus = "unexpected_0x";
+                if (data[0] < 16) meshCoreProbeStatus += "0";
+                meshCoreProbeStatus += String(data[0], HEX);
+            }
+        }
+        delay(25);
+    }
+
+    bleLastError = bleSecurityRequested && !bleSecurityOk ? "meshcore_secure_timeout" : "meshcore_probe_timeout";
+    meshCoreProbeStatus = bleSecurityRequested && !bleSecurityOk ? "secure_timeout" : "probe_timeout";
     return false;
 }
 
@@ -1286,7 +1450,7 @@ static bool connectBleTarget(String requested)
 
     if (bleClient && bleClient->isConnected())
     {
-        if (bleConnectedAddress == address && bleConnectedProfile == profile && bleGattReady)
+        if (bleConnectedAddress == address && bleConnectedProfile == profile && bleGattReady && (profile != "MESHCORE" || meshCoreProbeOk))
         {
             return true;
         }
@@ -1328,20 +1492,37 @@ static bool connectBleTarget(String requested)
     bleGattReady = false;
 
     bool ok = false;
-    if (profile == "MESHTASTIC") ok = prepareMeshtasticGatt();
-    else if (profile == "MESHCORE") ok = prepareMeshCoreGatt();
+    if (profile == "MESHTASTIC")
+    {
+        ok = prepareMeshtasticGatt();
+        bleGattReady = ok;
+        bleReady = ok;
+    }
+    else if (profile == "MESHCORE")
+    {
+        ok = secureMeshCoreConnection();
+        if (ok) ok = prepareMeshCoreGatt();
+        bleGattReady = ok;
+        if (ok) ok = runMeshCoreCompanionProbe();
+        bleReady = ok && meshCoreProbeOk;
+    }
     else
     {
         bleLastError = "unknown_profile";
         ok = false;
+        bleReady = false;
     }
 
-    bleGattReady = ok;
-    bleReady = ok;
     if (!ok)
     {
+        String failedError = bleLastError;
+        String failedProbe = meshCoreProbeStatus;
+        bool failedProbeAttempted = meshCoreProbeAttempted;
         if (bleClient && bleClient->isConnected()) bleClient->disconnect();
         resetBleConnectionState();
+        bleLastError = failedError.length() > 0 ? failedError : "ble_connect_not_ready";
+        meshCoreProbeStatus = failedProbe.length() > 0 ? failedProbe : "failed";
+        meshCoreProbeAttempted = failedProbeAttempted;
     }
 
     Serial.println(bleSummary());
@@ -2203,7 +2384,7 @@ static void processWifiMeshCoreToBle()
         case 2:
             tcpFrameLength |= ((uint16_t)b) << 8;
             tcpFrameIndex = 0;
-            if (tcpFrameLength == 0 || tcpFrameLength > sizeof(tcpFrameBuffer) || tcpFrameLength > BLE_PACKET_MAX)
+            if (tcpFrameLength == 0 || tcpFrameLength > sizeof(tcpFrameBuffer) || tcpFrameLength > MESHCORE_MAX_FRAME_SIZE)
             {
                 bleLastError = "bad_meshcore_frame_len";
                 resetMeshCoreTcpParser();
@@ -2258,7 +2439,7 @@ static void tunnelWifiToBle()
     if (!bleConnected || !bleGattReady) return;
 
     if (bleConnectedProfile == "MESHTASTIC") processWifiMeshtasticToBle();
-    else if (bleConnectedProfile == "MESHCORE") processWifiMeshCoreToBle();
+    else if (bleConnectedProfile == "MESHCORE" && meshCoreProbeOk) processWifiMeshCoreToBle();
     processBleToWifi();
 }
 

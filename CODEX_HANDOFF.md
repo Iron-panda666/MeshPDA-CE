@@ -25,26 +25,27 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A39 - MeshCoreCommandQueue
-Executable metadata version: 0.3.39.0
+MeshPDA-CE Ver. 03-A40 - MeshCoreBridgeHandshake
+Executable metadata version: 0.3.40.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A39-MeshCoreCommandQueue-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A40-MeshCoreBridgeHandshake-Portable.zip
 ```
 
-The A39 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A39_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A40 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A40_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A39 - MeshCoreCommandQueue/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A40 - MeshCoreBridgeHandshake/
 ```
 
 Latest app note:
 
+- A40 pairs with `MeshPDA-Bridge-FW 0.2.14-dev` and exposes MeshCore BLE security/probe readiness state from the bridge: `sec/auth/bond`, `mc_probe`, `mc_ready` and BLE error text. This is intended to distinguish "GATT connected" from "MeshCore companion actually answered AppStart".
 - A39 adds a one-command-at-a-time MeshCore companion command queue. MeshCore sync now sends one command, waits for a matching response or timeout, then sends the next. Public/direct MeshCore chat bubbles stay `QUEUED` until protocol response updates them to `SENT`, `ACK`, `TIMEOUT` or `FAIL`. DEV logs show `MESHCORE q`, `MESHCORE tx`, `MESHCORE done` and `MESHCORE timeout`.
 - A38 enables always-on DEV/raw session logging from app startup. Logs are written to `\Storage Card\MeshPDA-CE\logs\dev-YYYYMMDD-HHMMSS.log` when a storage card is present, or to a `logs` folder beside `MeshPDACE.exe` as fallback. On-screen DEV still shows only 25 short lines, but the file keeps full redacted lines.
 - A37 fixes MeshCore `WiFi->Bridge->BLE` raw data-session startup after successful `BLE Conn`: `Thread.IsBackground` was removed from the MeshCore raw reader thread because some Windows Mobile / .NET CF devices do not support it. If `BLE Conn` succeeds but the top icon stays red and M5 shows `PDA WAIT`, check this path first.
@@ -71,7 +72,8 @@ Latest app note:
 
 Latest bridge note:
 
-- `MeshPDA-Bridge-FW 0.2.13-dev` adds MeshCore-specific frame translation for `WiFi->Bridge->BLE`: PDA TCP frames (`<` + length + payload) are unwrapped before BLE/NUS writes, and BLE notifications are wrapped back as `>` + length + payload for MeshPDA-CE. Meshtastic framing is unchanged because this is gated by the selected BLE profile. It was built and uploaded successfully to M5StickC PLUS2 on `COM12`.
+- `MeshPDA-Bridge-FW 0.2.14-dev` adds MeshCore BLE security/passkey handling and an AppStart probe. It returns default MeshCore BLE passkey `123456`, calls `secureConnection()`, enables MeshCore companion/NUS GATT, sends AppStart, and marks MeshCore BLE ready only after receiving `PACKET_SELF_INFO (0x05)`. `PMB STATUS` now reports `sec/auth/bond`, `mc_probe` and `mc_ready`. It was built and uploaded successfully to M5StickC PLUS2 on `COM12`.
+- `MeshPDA-Bridge-FW 0.2.13-dev` adds MeshCore-specific frame translation for `WiFi->Bridge->BLE`: PDA TCP frames (`<` + length + payload) are unwrapped before BLE/NUS writes, and BLE notifications are wrapped back as `>` + length + payload for MeshPDA-CE. Meshtastic framing is unchanged because this is gated by the selected BLE profile.
 - `MeshPDA-Bridge-FW 0.2.12-dev` adds asynchronous BLE scanning with `PMB BLESCAN START [seconds]`, `PMB BLESCAN STATUS` and `PMB BLELIST`. It was built and uploaded successfully to M5StickC PLUS2 on `COM12` using `python -m platformio run -e m5stickc_plus2 -t upload --upload-port COM12`.
 - `MeshPDA-Bridge-FW 0.2.11-dev` adds bridge data-flow counters in `PMB STATUS` and was built/uploaded successfully to M5StickC PLUS2 on `COM12`.
 - `MeshPDA-Bridge-FW 0.2.10-dev` was previously built for `m5stickc_plus2` and uploaded to `COM12`.
@@ -284,8 +286,8 @@ MeshPDA-Bridge-FW/
 Current bridge bring-up note:
 
 - M5StickC PLUS2 / ESP32-PICO-V3-02 was detected on the current PC as `USB-Enhanced-SERIAL CH9102 (COM12)`.
-- `MeshPDA-Bridge-FW` source is now at `0.2.13-dev`.
-- The last confirmed PLUS2 upload was `0.2.13-dev` on COM12 from this PC.
+- `MeshPDA-Bridge-FW` source is now at `0.2.14-dev`.
+- The last confirmed PLUS2 upload was `0.2.14-dev` on COM12 from this PC.
 - Startup shows a lightweight drawn boot splash with `MeshPDA`, `Bridge`, firmware version and a rotating short quote.
 - The normal LCD status screen is now a compact status-terminal layout: `MODE`, `PDA`, `LINK`, `NODE`, AP/client count, TX/RX counters, M5 battery status and visible AP IP.
 - BLE status no longer displays an old saved Meshtastic target as the active name when the wanted profile is MeshCore; after scan it shows the best matching MeshCore/Meshtastic candidate, and green NODE status is reserved for a real BLE/GATT connection.
@@ -294,7 +296,7 @@ Current bridge bring-up note:
 - Beginner bridge setup notes have started in `docs/BRIDGE_SETUP_FOR_BEGINNERS.md`; expand this into a real user manual with screenshots.
 - PDA Bluetooth Classic SPP/COM -> Bridge -> TCP target is visible in the firmware UI/command protocol, but guarded on the tested PLUS2 build. Starting `BluetoothSerial.begin()` during boot caused an ESP32 BT/coex abort, so `BRIDGE_ENABLE_BT_SPP` remains `0` by default until that is solved.
 - The bridge command/status port is `192.168.77.1:4499`.
-- BLE modes are experimental: scan/select/connect works for the tested path. Meshtastic and MeshCore now have separate frame translation paths, but MeshCore command/response timing still needs real-device verification with the 0.2.13-dev frame bridge and data-flow counters.
+- BLE modes are experimental: scan/select/connect works for the tested path. Meshtastic and MeshCore now have separate frame translation paths. MeshCore now requires the 0.2.14-dev security/AppStart probe to report `mc_ready=1` before the PDA data session should be trusted.
 - See `MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md` before extending bridge work.
 
 The old CF card bridge concept is paused:

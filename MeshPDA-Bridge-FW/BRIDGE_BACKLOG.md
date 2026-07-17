@@ -1,6 +1,6 @@
 # MeshPDA-Bridge backlog
 
-Current firmware milestone: `0.2.13-dev`
+Current firmware milestone: `0.2.14-dev`
 
 ## Implemented in the current firmware draft
 
@@ -46,7 +46,8 @@ Current firmware milestone: `0.2.13-dev`
   - PDA -> Wi-Fi AP -> Bridge -> BLE Meshtastic GATT
   - Meshtastic TCP frame payloads are translated to/from BLE notifications/writes.
   - MeshCore TCP companion frames are translated to/from BLE NUS payloads.
-  - MeshCore command/response timing still needs real-device verification.
+  - MeshCore BLE now performs security/passkey setup and an AppStart probe before reporting ready.
+  - MeshCore command/response timing still needs real-device verification after `mc_ready=1`.
 - M5-side asynchronous BLE scanning:
   - PDA starts scan with `PMB BLESCAN START`,
   - PDA polls `PMB BLESCAN STATUS`,
@@ -58,6 +59,10 @@ Current firmware milestone: `0.2.13-dev`
   - BLE TX/RX bytes,
   - BLE notify count, write failures and queue depth,
   - last command / last response summary.
+- MeshCore bridge-readiness diagnostics exposed through `PMB STATUS`:
+  - `sec/auth/bond`,
+  - `mc_probe`,
+  - `mc_ready`.
 - Button A cycles modes.
 - Button B forces target reconnect/redraw.
 - Stored configuration via ESP32 Preferences:

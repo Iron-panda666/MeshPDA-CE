@@ -1,5 +1,34 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A40 - MeshCoreBridgeHandshake
+
+Date: 2026-07-17
+
+- Added PDA-side bridge diagnostics for MeshCore BLE security and readiness:
+  - `sec/auth/bond`,
+  - `mc_probe`,
+  - `mc_ready`,
+  - bridge BLE error text.
+- `BLE Conn` now reports MeshCore bridge handshake state instead of only generic connected/not connected text.
+- `SET -> DEV` bridge data-flow text now shows whether the M5 completed the MeshCore AppStart probe.
+- A40 pairs with `MeshPDA-Bridge-FW 0.2.14-dev` for MeshCore `WiFi->Bridge->BLE` testing.
+
+## MeshPDA-Bridge-FW 0.2.14-dev - MeshCoreSecureProbe
+
+Date: 2026-07-17
+
+- Added MeshCore BLE pairing/security support using default passkey `123456`.
+- Added explicit BLE `secureConnection()` before MeshCore companion/NUS probing.
+- Added MeshCore AppStart probe after GATT setup; the bridge now marks MeshCore BLE as ready only after receiving `PACKET_SELF_INFO (0x05)`.
+- Added `PMB STATUS` diagnostics for MeshCore probe/security state:
+  - `sec`,
+  - `auth`,
+  - `bond`,
+  - `mc_probe`,
+  - `mc_ready`.
+- Limited MeshCore companion BLE frame size to the documented 176-byte payload limit.
+- Built and uploaded successfully to M5StickC PLUS2 / ESP32-PICO-V3-02 on `COM12`.
+
 ## MeshPDA-CE Ver. 03-A39 - MeshCoreCommandQueue
 
 Date: 2026-07-17
