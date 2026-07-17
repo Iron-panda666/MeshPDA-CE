@@ -1,5 +1,19 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A41 - MeshCoreCfParserBridgeProgress
+
+Date: 2026-07-17
+
+- Fixed a real-device `.NET Compact Framework` crash in MeshCore self-info parsing:
+  - removed unsupported `Char.IsHighSurrogate` / surrogate helper usage,
+  - replaced it with PDA-safe numeric surrogate filtering,
+  - MeshCore text with emoji/pictograms is now downgraded to safe placeholder text instead of crashing.
+- Added a parser airbag around MeshCore RX frames; unexpected payload/text parsing errors are written to the DEV log and no longer kill the whole application.
+- Bridge command reads now use short receive waits with an overall deadline instead of one long blocking read, reducing the apparent freeze during `Connect` / `BLE Conn`.
+- `BLE Scan` now shows progress stages and a countdown while the M5 performs the scan.
+- `WiFi->Bridge->BLE` connect now shows staged progress (`profile`, `mode`, `select target`, `BLE connect`, `status`) so the user can see where the wait is happening.
+- A41 keeps using `MeshPDA-Bridge-FW 0.2.14-dev`; no bridge firmware change is required for this build.
+
 ## MeshPDA-CE Ver. 03-A40 - MeshCoreBridgeHandshake
 
 Date: 2026-07-17

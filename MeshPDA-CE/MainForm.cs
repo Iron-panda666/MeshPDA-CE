@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A40";
-        private const string AppChangeTitle = "MeshCore bridge handshake";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A41";
+        private const string AppChangeTitle = "MeshCore CF parser and bridge progress";
         private const string AppBuildDate = "2026-07-17";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -419,6 +419,15 @@ namespace MeshPDACE
             public string Response;
             public string Error;
             public bool Cancelled;
+        }
+
+        private sealed class BridgeStatusUpdate
+        {
+            public readonly string Text;
+            public BridgeStatusUpdate(string text)
+            {
+                Text = text;
+            }
         }
 
         private sealed class MeshCoreQueuedCommand
@@ -4926,7 +4935,7 @@ namespace MeshPDACE
                         try { if (client != null) client.Close(); } catch { }
                         client = new TcpClient();
                         client.Connect(ip, 4499);
-                        try { client.ReceiveTimeout = timeoutMs; } catch { }
+                        try { client.ReceiveTimeout = 350; } catch { }
                         NetworkStream stream = client.GetStream();
                         byte[] request = System.Text.Encoding.ASCII.GetBytes(command + "\n");
                         stream.Write(request, 0, request.Length);
@@ -4942,19 +4951,18 @@ namespace MeshPDACE
                                 int read = stream.Read(buffer, 0, buffer.Length);
                                 if (read <= 0) break;
                                 response += System.Text.Encoding.ASCII.GetString(buffer, 0, read);
-                                if (response.IndexOf("\nPMB OK") >= 0 ||
-                                    response.IndexOf("\nPMB ERR") >= 0 ||
-                                    response.IndexOf("\nPMB WARN") >= 0 ||
-                                    response.StartsWith("PMB OK") ||
-                                    response.StartsWith("PMB ERR") ||
-                                    response.StartsWith("PMB WARN"))
-                                    break;
-                                end = DateTime.Now.AddMilliseconds(250);
+                                try { client.ReceiveTimeout = 220; } catch { }
                             }
-                            catch (IOException) { break; }
+                            catch (IOException)
+                            {
+                                if (response.Length > 0) break;
+                                if (DateTime.Now >= end) break;
+                                continue;
+                            }
                             catch (Exception readEx)
                             {
                                 lastError = SafeExceptionText(readEx);
+                                if (response.Length > 0) break;
                                 break;
                             }
                             if (pumpUi)
@@ -5190,14 +5198,37 @@ namespace MeshPDACE
             bridgeBleDevices.Enabled = !scanning;
         }
 
+        private void SetBridgeProgress(string text)
+        {
+            if (text == null) text = "";
+            try { bridgeBleStatus.Text = text; } catch { }
+            try { status.Text = text; } catch { }
+            try { Application.DoEvents(); } catch { }
+        }
+
+        private void SetBridgeProgressFromWorker(string text)
+        {
+            try { BeginInvoke(new EventHandler(BridgeProgressInvoke), new object[] { new BridgeStatusUpdate(text), EventArgs.Empty }); } catch { }
+        }
+
+        private void BridgeProgressInvoke(object sender, EventArgs e)
+        {
+            BridgeStatusUpdate update = sender as BridgeStatusUpdate;
+            if (update == null) return;
+            try { bridgeBleStatus.Text = update.Text; } catch { }
+        }
+
         private void BridgeBleScanWorker()
         {
             BridgeBleScanResult result = new BridgeBleScanResult();
             try
             {
                 string commandIp = bridgeBleScanCommandIp;
+                SetBridgeProgressFromWorker("Bridge scan: profile...");
                 SendBridgeCommandTo(commandIp, "PMB PROFILE " + bridgeBleScanProfile, 2500, false);
+                SetBridgeProgressFromWorker("Bridge scan: mode...");
                 if (bridgeBleScanMode == 3) SendBridgeCommandTo(commandIp, "PMB MODE WIFI_BLE", 2500, false);
+                SetBridgeProgressFromWorker("Scanning... 18s");
                 string startResponse = SendBridgeCommandTo(commandIp, "PMB BLESCAN START 8", 3500, false);
                 if (startResponse.IndexOf("PMB ERR") >= 0 || startResponse.IndexOf("bridge_cmd_unreachable") >= 0)
                 {
@@ -5213,6 +5244,9 @@ namespace MeshPDACE
                 {
                     if (bridgeBleScanCancelRequested) break;
                     System.Threading.Thread.Sleep(900);
+                    int remain = (int)Math.Ceiling(end.Subtract(DateTime.Now).TotalSeconds);
+                    if (remain < 0) remain = 0;
+                    SetBridgeProgressFromWorker("Scanning... " + remain.ToString() + "s");
                     statusResponse = SendBridgeCommandTo(commandIp, "PMB BLESCAN STATUS", 3500, false);
                     if (statusResponse.IndexOf("status=done") >= 0 ||
                         statusResponse.IndexOf("status=idle") >= 0 ||
@@ -5228,6 +5262,7 @@ namespace MeshPDACE
                 }
                 else
                 {
+                    SetBridgeProgressFromWorker("Reading BLE list...");
                     result.Response = SendBridgeCommandTo(commandIp, "PMB BLELIST", 5000, false);
                     if (result.Response == null || result.Response.Length == 0) result.Response = statusResponse;
                 }
@@ -5322,6 +5357,7 @@ namespace MeshPDACE
             BridgeBleDeviceItem item = bridgeBleDevices.SelectedItem as BridgeBleDeviceItem;
             string connectTarget = item == null ? "LAST" : item.Index.ToString();
 
+            SetBridgeProgress("Bridge 1/5: profile...");
             string profileResponse = SendBridgeCommand("PMB PROFILE " + GetBridgeBleProfileToken(), 2500);
             if (profileResponse.IndexOf("bridge_cmd_unreachable") >= 0)
             {
@@ -5330,6 +5366,7 @@ namespace MeshPDACE
             }
             if (applyBridgeMode)
             {
+                SetBridgeProgress("Bridge 2/5: mode...");
                 string modeResponse = SendBridgeCommand("PMB MODE WIFI_BLE", 2500);
                 if (modeResponse.IndexOf("bridge_cmd_unreachable") >= 0)
                 {
@@ -5339,6 +5376,7 @@ namespace MeshPDACE
             }
             if (item != null)
             {
+                SetBridgeProgress("Bridge 3/5: select target...");
                 string selectResponse = SendBridgeCommand("PMB BLESELECT " + item.Index.ToString(), 4000);
                 if (selectResponse.IndexOf("PMB ERR") >= 0)
                 {
@@ -5352,6 +5390,7 @@ namespace MeshPDACE
                 bridgeBleStatus.Text = "Connecting saved BLE target...";
             }
             try { Application.DoEvents(); } catch { }
+            SetBridgeProgress("Bridge 4/5: BLE connect 9s...");
             string response = SendBridgeCommand("PMB BLECONNECT " + connectTarget, 9000);
             bridgeLastResponse = response;
             UpdateBridgeDiagnosticsFromResponse(response);
@@ -5367,6 +5406,7 @@ namespace MeshPDACE
             if (ok)
             {
                 try { System.Threading.Thread.Sleep(350); } catch { }
+                SetBridgeProgress("Bridge 5/5: status...");
                 try { SendBridgeCommand("PMB STATUS", 2500); } catch { }
             }
             return ok;
@@ -6529,7 +6569,16 @@ namespace MeshPDACE
 
             byte[] payload;
             while (MeshCoreProtocol.TryReadFrame(meshCoreRxBytes, out payload))
-                ParseMeshCorePayload(payload);
+            {
+                try
+                {
+                    ParseMeshCorePayload(payload);
+                }
+                catch (Exception ex)
+                {
+                    AppendRawLog("MESHCORE parse err " + SafeExceptionText(ex));
+                }
+            }
         }
 
         private void ParseMeshCorePayload(byte[] payload)
@@ -7040,14 +7089,19 @@ namespace MeshPDACE
             {
                 char ch = text[i];
                 if (ch < 32) continue;
-                if (char.IsHighSurrogate(ch) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+                int code = (int)ch;
+                if (code >= 0xD800 && code <= 0xDBFF)
                 {
                     cleaned += " :unknown:";
-                    i++;
+                    if (i + 1 < text.Length)
+                    {
+                        int nextCode = (int)text[i + 1];
+                        if (nextCode >= 0xDC00 && nextCode <= 0xDFFF) i++;
+                    }
                     continue;
                 }
-                if (char.IsSurrogate(ch)) { cleaned += " :unknown:"; continue; }
-                if (ch > 255) { cleaned += " :unknown:"; continue; }
+                if (code >= 0xD800 && code <= 0xDFFF) { cleaned += " :unknown:"; continue; }
+                if (code > 255) { cleaned += " :unknown:"; continue; }
                 cleaned += ch;
             }
             return cleaned.Trim();
