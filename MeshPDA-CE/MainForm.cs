@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A31";
-        private const string AppChangeTitle = "Bridge data flow";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A32";
+        private const string AppChangeTitle = "Bridge error text fix";
         private const string AppBuildDate = "2026-07-17";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -4907,7 +4907,7 @@ namespace MeshPDACE
                             }
                             catch (Exception readEx)
                             {
-                                lastError = readEx.Message;
+                                lastError = SafeExceptionText(readEx);
                                 break;
                             }
                         }
@@ -4921,7 +4921,7 @@ namespace MeshPDACE
                     }
                     catch (Exception attemptEx)
                     {
-                        lastError = attemptEx.Message;
+                        lastError = SafeExceptionText(attemptEx);
                         AppendRawLog("BRIDGE CMD attempt " + attempt.ToString() + " failed " + command + " " + lastError);
                         try { if (client != null) client.Close(); } catch { }
                         client = null;
@@ -4942,10 +4942,10 @@ namespace MeshPDACE
             }
             catch (Exception ex)
             {
-                string error = "PMB ERR " + ex.Message;
+                string error = "PMB ERR " + SafeExceptionText(ex);
                 bridgeLastResponse = error;
                 UpdateBridgeDiagnosticsFromResponse(error);
-                AppendRawLog("BRIDGE CMD failed " + command + " " + ex.Message);
+                AppendRawLog("BRIDGE CMD failed " + command + " " + SafeExceptionText(ex));
                 return error;
             }
             finally
@@ -5093,8 +5093,9 @@ namespace MeshPDACE
             {
                 bridgeBleScanBusy = false;
                 SetBridgeScanUi(false);
-                AppendRawLog("BRIDGE BLE scan exception " + ex.Message);
-                MessageBox.Show("BLE Scan failed:\r\n" + ex.Message, "MeshPDA-CE");
+                string error = SafeExceptionText(ex);
+                AppendRawLog("BRIDGE BLE scan exception " + error);
+                MessageBox.Show("BLE Scan failed:\r\n" + error + "\r\n\r\nBridge: " + BridgeCommandIp() + ":4499", "MeshPDA-CE");
             }
         }
 
@@ -5119,7 +5120,7 @@ namespace MeshPDACE
             }
             catch (Exception ex)
             {
-                result.Error = ex.Message;
+                result.Error = SafeExceptionText(ex);
             }
             try { BeginInvoke(new EventHandler(BridgeBleScanDone), new object[] { result, EventArgs.Empty }); } catch { }
         }
@@ -5174,8 +5175,9 @@ namespace MeshPDACE
             }
             catch (Exception ex)
             {
-                AppendRawLog("BRIDGE BLE select exception " + ex.Message);
-                MessageBox.Show("BLE target select failed:\r\n" + ex.Message, "MeshPDA-CE");
+                string error = SafeExceptionText(ex);
+                AppendRawLog("BRIDGE BLE select exception " + error);
+                MessageBox.Show("BLE target select failed:\r\n" + error, "MeshPDA-CE");
             }
         }
 
@@ -5240,8 +5242,9 @@ namespace MeshPDACE
             }
             catch (Exception ex)
             {
-                AppendRawLog("BRIDGE BLE connect exception " + ex.Message);
-                MessageBox.Show("BLE connect failed:\r\n" + ex.Message, "MeshPDA-CE");
+                string error = SafeExceptionText(ex);
+                AppendRawLog("BRIDGE BLE connect exception " + error);
+                MessageBox.Show("BLE connect failed:\r\n" + error, "MeshPDA-CE");
             }
         }
 
@@ -5876,8 +5879,9 @@ namespace MeshPDACE
                     try { bridgeReady = PrepareBridgeBleConnection(); }
                     catch (Exception ex)
                     {
-                        AppendRawLog("MESHCORE bridge prepare exception " + ex.Message);
-                        MessageBox.Show("MeshCore Wi-Fi -> BLE prepare failed:\r\n" + ex.Message, "MeshPDA-CE");
+                        string error = SafeExceptionText(ex);
+                        AppendRawLog("MESHCORE bridge prepare exception " + error);
+                        MessageBox.Show("MeshCore Wi-Fi -> BLE prepare failed:\r\n" + error, "MeshPDA-CE");
                         ShowPanel(connectPanel);
                         return;
                     }
@@ -5957,8 +5961,9 @@ namespace MeshPDACE
                     try { bridgeReady = PrepareBridgeBleConnection(); }
                     catch (Exception ex)
                     {
-                        AppendRawLog("MESHTASTIC bridge prepare exception " + ex.Message);
-                        MessageBox.Show("Wi-Fi -> BLE prepare failed:\r\n" + ex.Message, "MeshPDA-CE");
+                        string error = SafeExceptionText(ex);
+                        AppendRawLog("MESHTASTIC bridge prepare exception " + error);
+                        MessageBox.Show("Wi-Fi -> BLE prepare failed:\r\n" + error, "MeshPDA-CE");
                         ShowPanel(connectPanel);
                         return;
                     }
@@ -9581,6 +9586,24 @@ namespace MeshPDACE
             if (text == null) return "";
             if (text.Length <= max) return text;
             return text.Substring(0, max);
+        }
+
+        private static string SafeExceptionText(Exception ex)
+        {
+            if (ex == null) return "Unknown error";
+            string type = ex.GetType().Name;
+            string message = "";
+            try { message = ex.Message; }
+            catch { message = ""; }
+            if (message == null) message = "";
+            string lower = message.ToLower();
+            if (lower.IndexOf("netcfv35.messages") >= 0 ||
+                lower.IndexOf("cannot be displayed") >= 0)
+            {
+                message = "";
+            }
+            if (message.Length == 0) message = "no detail available on this PDA";
+            return type + ": " + message;
         }
 
         private void ClearNodesClick(object sender, EventArgs e)

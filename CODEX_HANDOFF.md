@@ -25,26 +25,27 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A31 - BridgeDataFlow
-Executable metadata version: 0.3.31.0
+MeshPDA-CE Ver. 03-A32 - BridgeErrorTextFix
+Executable metadata version: 0.3.32.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A31-BridgeDataFlow-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A32-BridgeErrorTextFix-Portable.zip
 ```
 
-The A31 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A31_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A32 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A32_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A31 - BridgeDataFlow/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A32 - BridgeErrorTextFix/
 ```
 
 Latest app note:
 
+- A32 fixes unreadable NETCF exception popups during Bridge BLE Scan/Select/Connect. Bridge errors now show safe PDA-friendly diagnostic text without requiring optional `NETCFv35.Messages.*.cab` files.
 - A31 focuses on real MeshPDA-Bridge data flow. `WiFi->Bridge->BLE` BLE Scan now runs outside the PDA UI thread, Connect closes stale sockets before reopening a transport, CONNECT has `Keep PDA awake while connected`, and DEV shows bridge counters for PDA->M5, M5->PDA, BLE TX/RX and MeshCore raw TX/RX.
 - A30 adds automatic QVGA/VGA/PC-like display profiling from the real Windows Mobile `ClientSize`, auto-fits the protocol chooser image, compacts the top/bottom bars on small LCDs and tightens CONTACTS/NODE text layout for Honeywell/Dolphin-class QVGA devices.
 - A29 fixes PDA-side bridge command handling by removing the pre-flight `Socket.BeginConnect` port probe and retrying direct commands to `192.168.77.1:4499`; this targets false `Bridge command port not reachable` messages during `BLE Scan`.
@@ -63,7 +64,7 @@ Latest app note:
 
 Latest bridge note:
 
-- `MeshPDA-Bridge-FW 0.2.11-dev` adds bridge data-flow counters in `PMB STATUS`; compile/upload still needs PlatformIO on a machine where `pio` is available.
+- `MeshPDA-Bridge-FW 0.2.11-dev` adds bridge data-flow counters in `PMB STATUS` and was built/uploaded successfully to M5StickC PLUS2 on `COM12` using `python -m platformio run -e m5stickc_plus2 -t upload --upload-port COM12`.
 - `MeshPDA-Bridge-FW 0.2.10-dev` was previously built for `m5stickc_plus2` and uploaded to `COM12`.
 - The M5 LCD status now treats green as a real data-ready state: PDA green requires an active PDA app TCP data connection, and NODE green requires a real BLE/GATT connection.
 - A scan-only BLE candidate is no longer reported as NODE OK; it should appear as a found/waiting state.

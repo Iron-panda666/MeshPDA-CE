@@ -106,7 +106,7 @@ MeshCore UI profile:
 - SET hides Meshtastic-only node/position/remote-radio actions, shows MeshCore `CONTACTS` and `ROOMS` planning sections, and opens connection profiles from `SET -> CONNECTION`,
 - CONNECTION prioritizes MeshCore routes as Wi-Fi TCP if available, MeshPDA-Bridge Wi-Fi, PC/USB proxy, Bridge BT COM, then BLE/future.
 
-The MeshCore backend remains guarded, but it is no longer only a placeholder. Current status in `Ver. 03-A21`:
+The MeshCore backend remains guarded, but it is no longer only a placeholder. Current `Ver. 03-A32` preview status:
 
 - MeshCore BLE/USB can be bridged through `MeshPDA-LinkTool` to TCP `127.0.0.1:4404`.
 - MeshPDA-CE performs read-only device/contact/channel/message sync over that link.
@@ -115,6 +115,7 @@ The MeshCore backend remains guarded, but it is no longer only a placeholder. Cu
 - Outgoing message bubbles show send time and visible TX status: retry count `1/3` to `3/3`, `FAIL` on error, or tick-style OK/ACK markers when accepted/confirmed.
 - `KAN` hashtag channels are a local Public-message prefix/filter layer. Selecting `#test` shows a normal channel chat while MeshPDA-CE internally sends Public text as `#test <message>`.
 - Room login, traceroute/path discovery, hardware channel setting writes and room posting are still prepared/guarded until their payloads and replies are confirmed.
+- The M5StickC PLUS2 bridge path is under active testing. `WiFi->Bridge->BLE` now has non-blocking BLE Scan, bridge data-flow diagnostics and safe PDA-friendly bridge error text for old .NET Compact Framework devices.
 
 In `Ver. 03-A13`, Demo mode is also protocol-aware: Meshtastic demo data remains node-based, while MeshCore demo data uses contact/repeater/room-server/sensor wording so CONTACTS does not look like renamed Meshtastic nodes.
 
@@ -303,4 +304,3 @@ maps\
 ## GitHub notes
 
 Use GitHub Releases or Git LFS for large binary builds/maps if needed. The normal repository should contain source code, documentation, and small assets only.
-

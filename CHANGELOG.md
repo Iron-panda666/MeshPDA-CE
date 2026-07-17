@@ -1,5 +1,14 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A32 - BridgeErrorTextFix
+
+Date: 2026-07-17
+
+- Fixed unreadable .NET Compact Framework exception popups during `SET -> CONNECTION -> WiFi->Bridge->BLE` BLE Scan / Select / Connect.
+- Bridge command and BLE errors now use a safe PDA-friendly diagnostic string and no longer depend on optional `NETCFv35.Messages.*.cab` files.
+- BLE Scan startup failures now show the bridge command endpoint (`192.168.77.1:4499`) so field testing can distinguish Wi-Fi/AP issues from BLE target issues.
+- Kept A31 bridge data-flow diagnostics and non-blocking BLE Scan behavior.
+
 ## MeshPDA-CE Ver. 03-A31 - BridgeDataFlow
 
 Date: 2026-07-17
