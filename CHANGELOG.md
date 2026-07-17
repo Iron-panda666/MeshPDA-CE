@@ -1,5 +1,14 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A34 - BridgeCfSocketFix
+
+Date: 2026-07-17
+
+- Removed `NetworkStream.DataAvailable` from MeshPDA-Bridge command reads because some Windows Mobile / .NET Compact Framework devices throw `NotSupportedException` there.
+- Removed `Thread.IsBackground` from the BLE Scan worker creation for older Compact Framework compatibility.
+- Kept A33 behavior: `BLE Conn` is only an M5-to-BLE/GATT diagnostic; bottom `Connect` starts the full PDA data session.
+- This build targets the Honeywell BLE Scan failure observed at step 6 of the WiFi->Bridge->BLE test flow.
+
 ## MeshPDA-CE Ver. 03-A33 - BridgeBleScanThreadFix
 
 Date: 2026-07-17

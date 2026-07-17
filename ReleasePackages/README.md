@@ -9,9 +9,9 @@ Current packages:
 
 Only the latest three ZIP packages are kept in this folder.
 
-- `MeshPDA-CE-Ver-03-A33-BridgeBleScanThreadFix-Portable.zip` - latest preview/test build, fixes BLE Scan background-thread UI issues and clarifies BLE Conn vs full Connect.
+- `MeshPDA-CE-Ver-03-A34-BridgeCfSocketFix-Portable.zip` - latest preview/test build, removes Compact Framework-incompatible bridge command socket reads seen during Honeywell BLE Scan.
+- `MeshPDA-CE-Ver-03-A33-BridgeBleScanThreadFix-Portable.zip` - preview/test build, fixes BLE Scan background-thread UI issues and clarifies BLE Conn vs full Connect.
 - `MeshPDA-CE-Ver-03-A32-BridgeErrorTextFix-Portable.zip` - preview/test build, fixes unreadable NETCF bridge error popups during Wi-Fi -> BLE testing.
-- `MeshPDA-CE-Ver-03-A31-BridgeDataFlow-Portable.zip` - preview/test build, adds bridge data-flow diagnostics, non-blocking BLE Scan and keep-awake handling for Wi-Fi -> BLE tests.
 
 Contents:
 

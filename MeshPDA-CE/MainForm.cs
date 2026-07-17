@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A33";
-        private const string AppChangeTitle = "Bridge BLE scan thread fix";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A34";
+        private const string AppChangeTitle = "Bridge CF socket fix";
         private const string AppBuildDate = "2026-07-17";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -4889,26 +4889,27 @@ namespace MeshPDACE
                         {
                             try
                             {
-                                if (stream.DataAvailable)
-                                {
-                                    int read = stream.Read(buffer, 0, buffer.Length);
-                                    if (read <= 0) break;
-                                    response += System.Text.Encoding.ASCII.GetString(buffer, 0, read);
-                                    end = DateTime.Now.AddMilliseconds(250);
-                                }
-                                else
-                                {
-                                    System.Threading.Thread.Sleep(50);
-                                    if (pumpUi)
-                                    {
-                                        try { Application.DoEvents(); } catch { }
-                                    }
-                                }
+                                int read = stream.Read(buffer, 0, buffer.Length);
+                                if (read <= 0) break;
+                                response += System.Text.Encoding.ASCII.GetString(buffer, 0, read);
+                                if (response.IndexOf("\nPMB OK") >= 0 ||
+                                    response.IndexOf("\nPMB ERR") >= 0 ||
+                                    response.IndexOf("\nPMB WARN") >= 0 ||
+                                    response.StartsWith("PMB OK") ||
+                                    response.StartsWith("PMB ERR") ||
+                                    response.StartsWith("PMB WARN"))
+                                    break;
+                                end = DateTime.Now.AddMilliseconds(250);
                             }
+                            catch (IOException) { break; }
                             catch (Exception readEx)
                             {
                                 lastError = SafeExceptionText(readEx);
                                 break;
+                            }
+                            if (pumpUi)
+                            {
+                                try { Application.DoEvents(); } catch { }
                             }
                         }
 
@@ -5094,7 +5095,6 @@ namespace MeshPDACE
                 bridgeBleStatus.Text = "Scanning... please wait";
                 SetBridgeScanUi(true);
                 System.Threading.Thread worker = new System.Threading.Thread(new System.Threading.ThreadStart(BridgeBleScanWorker));
-                worker.IsBackground = true;
                 worker.Start();
                 ShowPanel(connectPanel);
             }

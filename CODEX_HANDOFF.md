@@ -25,26 +25,27 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A33 - BridgeBleScanThreadFix
-Executable metadata version: 0.3.33.0
+MeshPDA-CE Ver. 03-A34 - BridgeCfSocketFix
+Executable metadata version: 0.3.34.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A33-BridgeBleScanThreadFix-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A34-BridgeCfSocketFix-Portable.zip
 ```
 
-The A33 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A33_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A34 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A34_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A33 - BridgeBleScanThreadFix/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A34 - BridgeCfSocketFix/
 ```
 
 Latest app note:
 
+- A34 removes `NetworkStream.DataAvailable` from bridge command reads and removes `Thread.IsBackground` from the BLE Scan worker creation because both can throw `NotSupportedException` on some Windows Mobile / .NET CF devices. This targets the Honeywell failure at `BLE Scan`.
 - A33 fixes `BLE Scan failed: NotSupportedException` by preventing the background scan worker from writing directly to UI/log controls. `BLE Conn` is clarified as an M5-to-BLE/GATT diagnostic and no longer sends `PMB MODE WIFI_BLE`; bottom `Connect` remains the real PDA data/session start.
 - A32 fixes unreadable NETCF exception popups during Bridge BLE Scan/Select/Connect. Bridge errors now show safe PDA-friendly diagnostic text without requiring optional `NETCFv35.Messages.*.cab` files.
 - A31 focuses on real MeshPDA-Bridge data flow. `WiFi->Bridge->BLE` BLE Scan now runs outside the PDA UI thread, Connect closes stale sockets before reopening a transport, CONNECT has `Keep PDA awake while connected`, and DEV shows bridge counters for PDA->M5, M5->PDA, BLE TX/RX and MeshCore raw TX/RX.
