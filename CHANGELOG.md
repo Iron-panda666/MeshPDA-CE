@@ -1,5 +1,17 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A39 - MeshCoreCommandQueue
+
+Date: 2026-07-17
+
+- Added a one-command-at-a-time MeshCore companion command queue.
+- Read-only MeshCore sync now sends one command, waits for a matching response or timeout, then sends the next command.
+- MeshCore public/direct chat bubbles no longer show immediate OK after a TCP write; they remain `QUEUED` and are updated to `SENT`, `ACK`, `TIMEOUT` or `FAIL` from protocol responses.
+- DEV/raw logs now show queue lifecycle lines such as `MESHCORE q`, `MESHCORE tx`, `MESHCORE done` and `MESHCORE timeout`.
+- PMB status logging no longer redacts the whole bridge status just because it contains `WPA-PSK` or `WPA2-PSK` text.
+- DEV session header no longer claims a fixed startup protocol; protocol selection is logged during runtime instead.
+- M5 bridge firmware is unchanged for this build; continue using `MeshPDA-Bridge-FW 0.2.13-dev` for MeshCore WiFi->Bridge->BLE testing.
+
 ## MeshPDA-Bridge-FW 0.2.13-dev - MeshCoreFrameBridge
 
 Date: 2026-07-17

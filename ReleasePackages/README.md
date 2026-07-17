@@ -9,9 +9,9 @@ Current packages:
 
 Only the latest three ZIP packages are kept in this folder.
 
-- `MeshPDA-CE-Ver-03-A38-AlwaysOnDevLog-Portable.zip` - latest preview/test build, writes the DEV/raw communication log to a timestamped file on SD/fallback storage from app startup.
+- `MeshPDA-CE-Ver-03-A39-MeshCoreCommandQueue-Portable.zip` - latest preview/test build, sends MeshCore companion commands one at a time and waits for response/timeout before continuing.
+- `MeshPDA-CE-Ver-03-A38-AlwaysOnDevLog-Portable.zip` - preview/test build, writes the DEV/raw communication log to a timestamped file on SD/fallback storage from app startup.
 - `MeshPDA-CE-Ver-03-A37-MeshCoreRawThreadFix-Portable.zip` - preview/test build, fixes MeshCore raw data-session startup after BLE Conn by removing another Compact Framework-incompatible thread property.
-- `MeshPDA-CE-Ver-03-A36-BridgeScanThreadIpFix-Portable.zip` - preview/test build, fixes immediate Honeywell `NotSupportedException` by preventing the BLE Scan worker from reading UI controls.
 
 Contents:
 
