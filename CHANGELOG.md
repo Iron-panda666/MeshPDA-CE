@@ -1,5 +1,16 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A38 - AlwaysOnDevLog
+
+Date: 2026-07-17
+
+- Added always-on DEV/raw session logging from application startup.
+- Every `AppendRawLog()` line is now also written to a timestamped file.
+- Primary log path: `\Storage Card\MeshPDA-CE\logs\dev-YYYYMMDD-HHMMSS.log`.
+- Fallback path when no storage card is available: `logs` next to `MeshPDACE.exe`.
+- The on-screen DEV log remains limited to 25 short lines, but the file keeps the full redacted text.
+- Existing sensitive-data redaction is reused before writing to disk.
+
 ## MeshPDA-CE Ver. 03-A37 - MeshCoreRawThreadFix
 
 Date: 2026-07-17

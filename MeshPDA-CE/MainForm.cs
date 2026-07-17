@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A37";
-        private const string AppChangeTitle = "MeshCore raw thread fix";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A38";
+        private const string AppChangeTitle = "Always-on DEV log";
         private const string AppBuildDate = "2026-07-17";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -210,6 +210,10 @@ namespace MeshPDACE
         private int meshCoreMaxChannels = 8;
         private bool meshCoreRequestedChannels;
         private readonly ArrayList devRawLines = new ArrayList();
+        private readonly object devSessionLogLock = new object();
+        private string devSessionLogFile = "";
+        private bool devSessionLogReady;
+        private bool devSessionLogFailed;
         private readonly ArrayList savedNodeRowsBeforeDemo = new ArrayList();
         private Hashtable savedNodeItemsBeforeDemo;
         private int chatScrollOffset;
@@ -445,6 +449,10 @@ namespace MeshPDACE
             TryLoadAppIcon();
             LoadPictogramImages();
             BuildUi();
+            InitializeDevSessionLog();
+            AppendRawLog("APP start " + AppDisplayName + " " + AppChangeTitle);
+            if (devSessionLogReady) AppendRawLog("DEV log file " + devSessionLogFile);
+            else if (devSessionLogFailed) AppendRawLog("DEV log file unavailable");
             Resize += new EventHandler(MainFormResize);
             radio.StatusChanged += new EventHandler(RadioStatusChanged);
             radio.ItemReceived += new EventHandler(RadioItemReceived);
@@ -8744,9 +8752,13 @@ namespace MeshPDACE
 
         private void AppendRawLog(string text)
         {
-            string line = DateTime.Now.ToString("HH:mm:ss") + " " + RedactSensitiveLogText(text == null ? "" : text);
-            if (line.Length > 42) line = line.Substring(0, 42);
-            devRawLines.Add(line);
+            string clean = RedactSensitiveLogText(text == null ? "" : text);
+            string fileLine = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + clean;
+            AppendDevSessionLog(fileLine);
+
+            string uiLine = DateTime.Now.ToString("HH:mm:ss") + " " + clean;
+            if (uiLine.Length > 42) uiLine = uiLine.Substring(0, 42);
+            devRawLines.Add(uiLine);
             while (devRawLines.Count > 25) devRawLines.RemoveAt(0);
             string all = "";
             int i;
@@ -8756,6 +8768,65 @@ namespace MeshPDACE
                 all += (string)devRawLines[i];
             }
             devRawLog.Text = all;
+        }
+
+        private void InitializeDevSessionLog()
+        {
+            try
+            {
+                string folder = GetDevSessionLogFolder();
+                Directory.CreateDirectory(folder);
+                devSessionLogFile = Path.Combine(folder, "dev-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
+                StreamWriter writer = new StreamWriter(devSessionLogFile, true, System.Text.Encoding.UTF8);
+                try
+                {
+                    writer.WriteLine("MeshPDA-CE DEV session log");
+                    writer.WriteLine("Start: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                    writer.WriteLine("App: " + AppDisplayName + " - " + AppChangeTitle);
+                    writer.WriteLine("Protocol: " + GetProtocolStorageName(activeProtocol));
+                    writer.WriteLine("Path: " + devSessionLogFile);
+                    writer.WriteLine("----");
+                }
+                finally { writer.Close(); }
+                devSessionLogReady = true;
+                devSessionLogFailed = false;
+            }
+            catch
+            {
+                devSessionLogReady = false;
+                devSessionLogFailed = true;
+            }
+        }
+
+        private string GetDevSessionLogFolder()
+        {
+            string storage = FindStorageCardPath();
+            try
+            {
+                if (storage != null && storage.Length > 0 && Directory.Exists(storage))
+                    return Path.Combine(Path.Combine(storage, "MeshPDA-CE"), "logs");
+            }
+            catch { }
+            return Path.Combine(GetExecutableDirectory(), "logs");
+        }
+
+        private void AppendDevSessionLog(string line)
+        {
+            if (!devSessionLogReady || devSessionLogFile == null || devSessionLogFile.Length == 0) return;
+            try
+            {
+                lock (devSessionLogLock)
+                {
+                    StreamWriter writer = new StreamWriter(devSessionLogFile, true, System.Text.Encoding.UTF8);
+                    try { writer.WriteLine(line); }
+                    finally { writer.Close(); }
+                }
+            }
+            catch
+            {
+                devSessionLogReady = false;
+                devSessionLogFailed = true;
+            }
         }
 
         private static string RedactSensitiveLogText(string text)

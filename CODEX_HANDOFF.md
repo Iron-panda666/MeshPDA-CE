@@ -25,26 +25,27 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A37 - MeshCoreRawThreadFix
-Executable metadata version: 0.3.37.0
+MeshPDA-CE Ver. 03-A38 - AlwaysOnDevLog
+Executable metadata version: 0.3.38.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A37-MeshCoreRawThreadFix-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A38-AlwaysOnDevLog-Portable.zip
 ```
 
-The A37 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A37_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A38 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A38_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A37 - MeshCoreRawThreadFix/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A38 - AlwaysOnDevLog/
 ```
 
 Latest app note:
 
+- A38 enables always-on DEV/raw session logging from app startup. Logs are written to `\Storage Card\MeshPDA-CE\logs\dev-YYYYMMDD-HHMMSS.log` when a storage card is present, or to a `logs` folder beside `MeshPDACE.exe` as fallback. On-screen DEV still shows only 25 short lines, but the file keeps full redacted lines.
 - A37 fixes MeshCore `WiFi->Bridge->BLE` raw data-session startup after successful `BLE Conn`: `Thread.IsBackground` was removed from the MeshCore raw reader thread because some Windows Mobile / .NET CF devices do not support it. If `BLE Conn` succeeds but the top icon stays red and M5 shows `PDA WAIT`, check this path first.
 - A36 fixes immediate Honeywell `NotSupportedException` when pressing `BLE Scan`: the BLE Scan worker no longer reads the bridge IP textbox from a background thread. The UI thread captures the bridge IP before the worker starts.
 - A35 changes Wi-Fi -> Bridge -> BLE discovery to a short polling model. The PDA sends `PMB BLESCAN START 8`, polls `PMB BLESCAN STATUS`, then reads `PMB BLELIST`; the M5 performs the long BLE scan itself. This avoids holding one long PDA command socket open for the full scan.
