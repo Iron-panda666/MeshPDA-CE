@@ -1,5 +1,33 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A35 - BridgeScanPolling
+
+Date: 2026-07-17
+
+- Changed `SET -> CONNECTION -> WiFi->Bridge->BLE` BLE discovery to a safer polling flow for Windows Mobile / .NET Compact Framework devices.
+- PDA no longer holds one long command socket open during an 8-second BLE scan.
+- New PDA flow:
+  - `PMB BLESCAN START 8`
+  - repeated `PMB BLESCAN STATUS`
+  - final `PMB BLELIST`
+- This keeps the expensive BLE scan work on the M5 bridge and lets the PDA use short command requests only.
+- Kept the A34 Compact Framework socket fixes for command reads and worker thread creation.
+- Pairs with `MeshPDA-Bridge-FW 0.2.12-dev`.
+
+## MeshPDA-Bridge-FW 0.2.12-dev - AsyncBleScan
+
+Date: 2026-07-17
+
+- Added asynchronous bridge-side BLE scan support.
+- New bridge commands:
+  - `PMB BLESCAN START [seconds]`
+  - `PMB BLESCAN STATUS`
+  - `PMB BLELIST`
+- `PMB BLESCAN START` starts scanning on the M5 and returns immediately.
+- `PMB BLESCAN STATUS` reports `idle`, `scanning` or `done`, plus count/profile timing information.
+- `PMB BLELIST` returns the saved scan result list after the scan finishes.
+- The older blocking `PMB BLESCAN [seconds]` remains available as a fallback/diagnostic path.
+
 ## MeshPDA-CE Ver. 03-A34 - BridgeCfSocketFix
 
 Date: 2026-07-17

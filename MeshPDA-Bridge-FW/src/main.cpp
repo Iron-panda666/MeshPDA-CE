@@ -72,6 +72,13 @@ static String lastResponseText = "";
 static uint8_t apStationCount = 0;
 static char bridgeBuffer[192];
 static String serialCommandLine = "";
+static volatile bool bleScanAsyncRunning = false;
+static volatile bool bleScanAsyncDone = false;
+static bool bleScanAsyncFound = false;
+static uint8_t bleScanAsyncSeconds = 5;
+static unsigned long bleScanAsyncStartedAt = 0;
+static unsigned long bleScanAsyncFinishedAt = 0;
+static TaskHandle_t bleScanAsyncTaskHandle = nullptr;
 
 static const char *MESHTASTIC_BLE_SERVICE_UUID = "6ba1b218-15a8-461f-9fa8-5dcae273eafd";
 static const char *MESHTASTIC_TORADIO_UUID = "f75c76d2-129e-4dad-a1dd-7866124401e7";
@@ -841,6 +848,81 @@ static bool performBleScan(uint8_t seconds)
     return candidateFound || bleReady;
 }
 
+static String bleScanAsyncStatusLine()
+{
+    String response = "PMB BLESCAN status=";
+    if (bleScanAsyncRunning) response += "scanning";
+    else if (bleScanAsyncDone) response += "done";
+    else response += "idle";
+    response += " running=";
+    response += bleScanAsyncRunning ? "1" : "0";
+    response += " done=";
+    response += bleScanAsyncDone ? "1" : "0";
+    response += " found=";
+    response += bleScanAsyncFound ? "1" : "0";
+    response += " count=";
+    response += String(bleScanItemCount);
+    response += " profile=";
+    response += bridgeBleProfile;
+    response += " seconds=";
+    response += String(bleScanAsyncSeconds);
+    response += " age_ms=";
+    unsigned long now = millis();
+    if (bleScanAsyncRunning) response += String(now - bleScanAsyncStartedAt);
+    else if (bleScanAsyncFinishedAt > 0) response += String(now - bleScanAsyncFinishedAt);
+    else response += "0";
+    if (bleLastError.length() > 0)
+    {
+        response += " err=";
+        response += compactForStatus(bleLastError, 48);
+    }
+    return response;
+}
+
+static void bleScanAsyncTask(void *param)
+{
+    (void)param;
+    bool found = performBleScan(bleScanAsyncSeconds);
+    bleScanAsyncFound = found;
+    bleScanAsyncFinishedAt = millis();
+    bleScanAsyncDone = true;
+    bleScanAsyncRunning = false;
+    bleScanAsyncTaskHandle = nullptr;
+    vTaskDelete(nullptr);
+}
+
+static bool startBleScanAsync(uint8_t seconds)
+{
+    if (seconds < 2) seconds = 2;
+    if (seconds > 15) seconds = 15;
+    if (bleScanAsyncRunning) return false;
+
+    bleScanAsyncSeconds = seconds;
+    bleScanAsyncFound = false;
+    bleScanAsyncDone = false;
+    bleScanAsyncStartedAt = millis();
+    bleScanAsyncFinishedAt = 0;
+    bleScanAsyncRunning = true;
+
+    BaseType_t created = xTaskCreate(
+        bleScanAsyncTask,
+        "pmb_ble_scan",
+        8192,
+        nullptr,
+        1,
+        &bleScanAsyncTaskHandle);
+    if (created != pdPASS)
+    {
+        bleScanAsyncRunning = false;
+        bleScanAsyncDone = true;
+        bleScanAsyncFound = false;
+        bleScanAsyncTaskHandle = nullptr;
+        bleLastError = "ble_scan_task_failed";
+        return false;
+    }
+    return true;
+}
+
 static bool enqueueBleRx(const uint8_t *data, size_t length)
 {
     if (!data || length == 0) return false;
@@ -1573,6 +1655,46 @@ static void handleCommand(String command, Print &client)
         return;
     }
 
+    if (startsWithIgnoreCase(command, "PMB BLESCAN STATUS") || startsWithIgnoreCase(command, "BLESCAN STATUS"))
+    {
+        String scanStatus = bleScanAsyncStatusLine();
+        rememberResponse(scanStatus);
+        client.println(scanStatus);
+        return;
+    }
+
+    if (startsWithIgnoreCase(command, "PMB BLESCAN START") || startsWithIgnoreCase(command, "BLESCAN START"))
+    {
+        uint8_t seconds = 5;
+        int spaceIndex = command.lastIndexOf(' ');
+        if (spaceIndex > 0)
+        {
+            int requested = command.substring(spaceIndex + 1).toInt();
+            if (requested > 0) seconds = (uint8_t)requested;
+        }
+        bool started = startBleScanAsync(seconds);
+        String scanStatus = bleScanAsyncStatusLine();
+        if (started)
+        {
+            rememberResponse("PMB OK ble_scan_started");
+            client.println("PMB OK ble_scan_started");
+            client.println(scanStatus);
+        }
+        else if (bleScanAsyncRunning)
+        {
+            rememberResponse("PMB WARN ble_scan_already_running");
+            client.println("PMB WARN ble_scan_already_running");
+            client.println(scanStatus);
+        }
+        else
+        {
+            rememberResponse("PMB ERR ble_scan_start_failed");
+            client.println("PMB ERR ble_scan_start_failed");
+            client.println(scanStatus);
+        }
+        return;
+    }
+
     if (startsWithIgnoreCase(command, "PMB BLESCAN") || startsWithIgnoreCase(command, "BLESCAN"))
     {
         uint8_t seconds = 5;
@@ -1677,7 +1799,7 @@ static void handleCommand(String command, Print &client)
     if (startsWithIgnoreCase(command, "PMB HELP") || startsWithIgnoreCase(command, "HELP"))
     {
         rememberResponse("PMB OK help");
-        client.println("PMB commands: STATUS, PMB MODE WIFI_TCP|BT_TCP|WIFI_BLE|BT_BLE, PMB TARGET <ip> <port>, PMB WIFI <ssid> <pass>, PMB PROFILE AUTO|MESHTASTIC|MESHCORE, PMB RECONNECT, PMB BLESCAN [seconds], PMB BLELIST, PMB BLESELECT <idx|addr|MESHTASTIC|MESHCORE|LAST>, PMB BLECONNECT [AUTO|LAST|MESHTASTIC|MESHCORE|idx|addr], PMB BLEDISCONNECT, PMB BLE STATUS");
+        client.println("PMB commands: STATUS, PMB MODE WIFI_TCP|BT_TCP|WIFI_BLE|BT_BLE, PMB TARGET <ip> <port>, PMB WIFI <ssid> <pass>, PMB PROFILE AUTO|MESHTASTIC|MESHCORE, PMB RECONNECT, PMB BLESCAN START [seconds], PMB BLESCAN STATUS, PMB BLESCAN [seconds], PMB BLELIST, PMB BLESELECT <idx|addr|MESHTASTIC|MESHCORE|LAST>, PMB BLECONNECT [AUTO|LAST|MESHTASTIC|MESHCORE|idx|addr], PMB BLEDISCONNECT, PMB BLE STATUS");
         return;
     }
 

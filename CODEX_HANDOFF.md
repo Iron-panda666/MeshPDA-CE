@@ -25,26 +25,27 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A34 - BridgeCfSocketFix
-Executable metadata version: 0.3.34.0
+MeshPDA-CE Ver. 03-A35 - BridgeScanPolling
+Executable metadata version: 0.3.35.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A34-BridgeCfSocketFix-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A35-BridgeScanPolling-Portable.zip
 ```
 
-The A34 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A34_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A35 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A35_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A34 - BridgeCfSocketFix/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A35 - BridgeScanPolling/
 ```
 
 Latest app note:
 
+- A35 changes Wi-Fi -> Bridge -> BLE discovery to a short polling model. The PDA sends `PMB BLESCAN START 8`, polls `PMB BLESCAN STATUS`, then reads `PMB BLELIST`; the M5 performs the long BLE scan itself. This avoids holding one long PDA command socket open for the full scan.
 - A34 removes `NetworkStream.DataAvailable` from bridge command reads and removes `Thread.IsBackground` from the BLE Scan worker creation because both can throw `NotSupportedException` on some Windows Mobile / .NET CF devices. This targets the Honeywell failure at `BLE Scan`.
 - A33 fixes `BLE Scan failed: NotSupportedException` by preventing the background scan worker from writing directly to UI/log controls. `BLE Conn` is clarified as an M5-to-BLE/GATT diagnostic and no longer sends `PMB MODE WIFI_BLE`; bottom `Connect` remains the real PDA data/session start.
 - A32 fixes unreadable NETCF exception popups during Bridge BLE Scan/Select/Connect. Bridge errors now show safe PDA-friendly diagnostic text without requiring optional `NETCFv35.Messages.*.cab` files.
@@ -66,7 +67,8 @@ Latest app note:
 
 Latest bridge note:
 
-- `MeshPDA-Bridge-FW 0.2.11-dev` adds bridge data-flow counters in `PMB STATUS` and was built/uploaded successfully to M5StickC PLUS2 on `COM12` using `python -m platformio run -e m5stickc_plus2 -t upload --upload-port COM12`.
+- `MeshPDA-Bridge-FW 0.2.12-dev` adds asynchronous BLE scanning with `PMB BLESCAN START [seconds]`, `PMB BLESCAN STATUS` and `PMB BLELIST`. It was built and uploaded successfully to M5StickC PLUS2 on `COM12` using `python -m platformio run -e m5stickc_plus2 -t upload --upload-port COM12`.
+- `MeshPDA-Bridge-FW 0.2.11-dev` adds bridge data-flow counters in `PMB STATUS` and was built/uploaded successfully to M5StickC PLUS2 on `COM12`.
 - `MeshPDA-Bridge-FW 0.2.10-dev` was previously built for `m5stickc_plus2` and uploaded to `COM12`.
 - The M5 LCD status now treats green as a real data-ready state: PDA green requires an active PDA app TCP data connection, and NODE green requires a real BLE/GATT connection.
 - A scan-only BLE candidate is no longer reported as NODE OK; it should appear as a found/waiting state.
@@ -277,8 +279,8 @@ MeshPDA-Bridge-FW/
 Current bridge bring-up note:
 
 - M5StickC PLUS2 / ESP32-PICO-V3-02 was detected on the current PC as `USB-Enhanced-SERIAL CH9102 (COM12)`.
-- `MeshPDA-Bridge-FW` source is now at `0.2.11-dev`.
-- The last confirmed PLUS2 upload was the 0.2.10-dev series on COM12; 0.2.11-dev needs PlatformIO build/upload on a machine where `pio` is available.
+- `MeshPDA-Bridge-FW` source is now at `0.2.12-dev`.
+- The last confirmed PLUS2 upload was `0.2.12-dev` on COM12 from this PC.
 - Startup shows a lightweight drawn boot splash with `MeshPDA`, `Bridge`, firmware version and a rotating short quote.
 - The normal LCD status screen is now a compact status-terminal layout: `MODE`, `PDA`, `LINK`, `NODE`, AP/client count, TX/RX counters, M5 battery status and visible AP IP.
 - BLE status no longer displays an old saved Meshtastic target as the active name when the wanted profile is MeshCore; after scan it shows the best matching MeshCore/Meshtastic candidate, and green NODE status is reserved for a real BLE/GATT connection.
@@ -287,7 +289,7 @@ Current bridge bring-up note:
 - Beginner bridge setup notes have started in `docs/BRIDGE_SETUP_FOR_BEGINNERS.md`; expand this into a real user manual with screenshots.
 - PDA Bluetooth Classic SPP/COM -> Bridge -> TCP target is visible in the firmware UI/command protocol, but guarded on the tested PLUS2 build. Starting `BluetoothSerial.begin()` during boot caused an ESP32 BT/coex abort, so `BRIDGE_ENABLE_BT_SPP` remains `0` by default until that is solved.
 - The bridge command/status port is `192.168.77.1:4499`.
-- BLE modes are experimental: scan/select/connect works for the tested path, but Meshtastic/MeshCore payload behavior still needs real-device verification with the 0.2.11-dev data-flow counters.
+- BLE modes are experimental: scan/select/connect works for the tested path, but Meshtastic/MeshCore payload behavior still needs real-device verification with the 0.2.12-dev async scan flow and data-flow counters.
 - See `MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md` before extending bridge work.
 
 The old CF card bridge concept is paused:

@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A34";
-        private const string AppChangeTitle = "Bridge CF socket fix";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A35";
+        private const string AppChangeTitle = "Bridge scan polling";
         private const string AppBuildDate = "2026-07-17";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -5124,7 +5124,39 @@ namespace MeshPDACE
             {
                 SendBridgeCommand("PMB PROFILE " + bridgeBleScanProfile, 2500, false);
                 if (bridgeBleScanMode == 3) SendBridgeCommand("PMB MODE WIFI_BLE", 2500, false);
-                result.Response = SendBridgeCommand("PMB BLESCAN 8", 17000, false);
+                string startResponse = SendBridgeCommand("PMB BLESCAN START 8", 3500, false);
+                if (startResponse.IndexOf("PMB ERR") >= 0 || startResponse.IndexOf("bridge_cmd_unreachable") >= 0)
+                {
+                    result.Response = startResponse;
+                    result.Cancelled = bridgeBleScanCancelRequested;
+                    try { BeginInvoke(new EventHandler(BridgeBleScanDone), new object[] { result, EventArgs.Empty }); } catch { }
+                    return;
+                }
+
+                string statusResponse = startResponse;
+                DateTime end = DateTime.Now.AddSeconds(18);
+                while (DateTime.Now < end)
+                {
+                    if (bridgeBleScanCancelRequested) break;
+                    System.Threading.Thread.Sleep(900);
+                    statusResponse = SendBridgeCommand("PMB BLESCAN STATUS", 3500, false);
+                    if (statusResponse.IndexOf("status=done") >= 0 ||
+                        statusResponse.IndexOf("status=idle") >= 0 ||
+                        statusResponse.IndexOf("PMB ERR") >= 0 ||
+                        statusResponse.IndexOf("bridge_cmd_unreachable") >= 0)
+                        break;
+                }
+
+                if (bridgeBleScanCancelRequested)
+                {
+                    result.Response = statusResponse;
+                    result.Cancelled = true;
+                }
+                else
+                {
+                    result.Response = SendBridgeCommand("PMB BLELIST", 5000, false);
+                    if (result.Response == null || result.Response.Length == 0) result.Response = statusResponse;
+                }
                 result.Cancelled = bridgeBleScanCancelRequested;
             }
             catch (Exception ex)

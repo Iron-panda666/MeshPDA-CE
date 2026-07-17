@@ -12,7 +12,7 @@ Reference prototype hardware:
 - two built-in buttons
 - Wi-Fi AP/STA
 - Bluetooth Classic SPP planned/guarded
-- BLE later
+- BLE bridge experiments in progress
 
 The reference board is not intended to be a hard requirement. The firmware should stay portable across ESP32-class boards by keeping board-specific LCD, button, battery and power code isolated.
 
@@ -66,7 +66,7 @@ PDA -> Bluetooth Classic SPP/COM -> M5StickC -> Wi-Fi TCP -> Heltec V4
 
 ## Current firmware scope
 
-Version `0.2.11-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control and data-flow counters for Wi-Fi -> BLE testing.
+Version `0.2.12-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing and M5-side asynchronous BLE scan support.
 
 Implemented or drafted in this milestone:
 
@@ -93,7 +93,7 @@ PDA -> Bluetooth COM/SPP -> Bridge -> TCP target
 ```text
 MeshPDA
 Bridge
-0.2.11-dev
+0.2.12-dev
 Welcome to the real world Neo...
 ```
 
@@ -102,7 +102,8 @@ The quote rotates between several short lines on each boot/restart.
 9. BLE scan/GATT client draft for Meshtastic and MeshCore:
 
 ```text
-PMB BLESCAN 8
+PMB BLESCAN START 8
+PMB BLESCAN STATUS
 PMB BLELIST
 PMB PROFILE MESHTASTIC
 PMB PROFILE MESHCORE
@@ -112,6 +113,17 @@ PMB BLECONNECT MESHCORE
 PMB BLEDISCONNECT
 PMB BLE STATUS
 ```
+
+The older blocking `PMB BLESCAN [seconds]` command remains as a fallback, but the preferred Windows Mobile flow is now:
+
+```text
+PDA -> PMB BLESCAN START 8
+PDA -> PMB BLESCAN STATUS
+PDA -> PMB BLESCAN STATUS
+PDA -> PMB BLELIST
+```
+
+This lets the M5 do the long BLE scan while the PDA only makes short command requests.
 
 10. Bridge data-flow diagnostics in `PMB STATUS`:
 
@@ -147,7 +159,7 @@ LCD status note:
 - After a scan, the strongest candidate matching the selected profile is shown as the temporary selected target to avoid stale MeshCore/Meshtastic cross-profile display.
 - Switching to `WIFI_BLE` does not auto-scan.
 - `BLECONNECT` does not auto-scan; it requires a selected target from a previous scan/list selection.
-- Scan starts only after an explicit action: M5 scan button, `PMB BLESCAN`, or the PDA app `BLE Scan` button.
+- Scan starts only after an explicit action: M5 scan button, `PMB BLESCAN START`, blocking fallback `PMB BLESCAN`, or the PDA app `BLE Scan` button.
 - Command port `4499` is one-command-per-session. Empty/stale command clients are dropped so old PDA socket probes do not block later commands.
 
 When both a Meshtastic and MeshCore SenseCAP are powered nearby, do not rely on
@@ -155,7 +167,8 @@ automatic first-device selection. Use the profile and target selection flow:
 
 ```text
 PMB PROFILE MESHTASTIC
-PMB BLESCAN 8
+PMB BLESCAN START 8
+PMB BLESCAN STATUS
 PMB BLELIST
 PMB BLESELECT 0
 PMB BLECONNECT LAST
@@ -233,7 +246,7 @@ PMB RECONNECT
 Example response:
 
 ```text
-PMB OK fw=0.2.11-dev mode=WIFI_TCP pda=0 mesh=0 ble=0 ap=192.168.77.1 sta=0.0.0.0 target=192.168.77.2:4403 data_port=4403 cmd_port=4499 bat=87 chg=0 bat_min=42 bt=0 pda_tx=0 pda_rx=0 ble_tx=0 ble_rx=0
+PMB OK fw=0.2.12-dev mode=WIFI_TCP pda=0 mesh=0 ble=0 ap=192.168.77.1 sta=0.0.0.0 target=192.168.77.2:4403 data_port=4403 cmd_port=4499 bat=87 chg=0 bat_min=42 bt=0 pda_tx=0 pda_rx=0 ble_tx=0 ble_rx=0
 ```
 
 ## Build

@@ -1,6 +1,6 @@
 # MeshPDA-Bridge backlog
 
-Current firmware milestone: `0.2.11-dev`
+Current firmware milestone: `0.2.12-dev`
 
 ## Implemented in the current firmware draft
 
@@ -34,6 +34,8 @@ Current firmware milestone: `0.2.11-dev`
   - PDA -> Bluetooth COM/SPP -> Bridge -> TCP target
 - BLE scan and GATT client draft:
   - `PMB PROFILE [AUTO|MESHTASTIC|MESHCORE]`
+  - `PMB BLESCAN START [seconds]`
+  - `PMB BLESCAN STATUS`
   - `PMB BLESCAN [seconds]`
   - `PMB BLELIST`
   - `PMB BLESELECT <idx|addr|MESHTASTIC|MESHCORE|LAST>`
@@ -44,6 +46,11 @@ Current firmware milestone: `0.2.11-dev`
   - PDA -> Wi-Fi AP -> Bridge -> BLE Meshtastic GATT
   - Meshtastic TCP frame payloads are translated to/from BLE notifications/writes.
   - MeshCore NUS raw passthrough is drafted but still needs protocol verification.
+- M5-side asynchronous BLE scanning:
+  - PDA starts scan with `PMB BLESCAN START`,
+  - PDA polls `PMB BLESCAN STATUS`,
+  - PDA reads saved results with `PMB BLELIST`,
+  - the older blocking `PMB BLESCAN [seconds]` remains available as a fallback.
 - Data-flow counters exposed through `PMB STATUS`:
   - PDA -> M5 bytes,
   - M5 -> PDA bytes,

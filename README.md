@@ -9,7 +9,7 @@ For a new Codex/Copilot session on another PC, start with [`CODEX_HANDOFF.md`](C
 Active work is currently split into two practical parts:
 
 - `MeshPDA-CE/` - the Windows Mobile / Windows CE PDA client application.
-- `MeshPDA-Bridge-FW/` - the planned ESP32-class companion bridge firmware, with M5StickC PLUS2 / M5StickC PLUS as the first recommended reference hardware.
+- `MeshPDA-Bridge-FW/` - the ESP32-class companion bridge firmware prototype, with M5StickC PLUS2 / M5StickC PLUS as the first recommended reference hardware.
 
 The older `MeshPDA-CE-CF-BLE-Serial-Bridge/` hardware concept is **paused** and kept only as archived research notes. It is superseded by `MeshPDA-Bridge-FW` because the CF card direction requires high-risk CompactFlash I/O hardware, Windows Mobile `COMx` enumeration, possible driver/CIS work, and custom PCB validation before the bridge protocol is proven.
 
@@ -17,10 +17,11 @@ Current recommended development path:
 
 ```text
 PDA -> MeshPDA-CE
-    -> direct Wi-Fi TCP, or planned MeshPDA-Bridge
+    -> direct Wi-Fi TCP, PC/USB proxy, or MeshPDA-Bridge
 MeshPDA-Bridge-FW / ESP32-class bridge
     -> Wi-Fi TCP first
-    -> Bluetooth Classic SPP and BLE later
+    -> Wi-Fi -> BLE bridge bring-up in progress
+    -> Bluetooth Classic SPP later
 Heltec V4 / Meshtastic
 ```
 
@@ -106,7 +107,7 @@ MeshCore UI profile:
 - SET hides Meshtastic-only node/position/remote-radio actions, shows MeshCore `CONTACTS` and `ROOMS` planning sections, and opens connection profiles from `SET -> CONNECTION`,
 - CONNECTION prioritizes MeshCore routes as Wi-Fi TCP if available, MeshPDA-Bridge Wi-Fi, PC/USB proxy, Bridge BT COM, then BLE/future.
 
-The MeshCore backend remains guarded, but it is no longer only a placeholder. Current `Ver. 03-A34` preview status:
+The MeshCore backend remains guarded, but it is no longer only a placeholder. Current `Ver. 03-A35` preview status:
 
 - MeshCore BLE/USB can be bridged through `MeshPDA-LinkTool` to TCP `127.0.0.1:4404`.
 - MeshPDA-CE performs read-only device/contact/channel/message sync over that link.
@@ -215,7 +216,7 @@ In short: the UI and memory budget are optimized with hx4700-class hardware in m
 
 ## MeshPDA-Bridge development
 
-A companion bridge firmware is planned under the working name `MeshPDA-Bridge`.
+A companion bridge firmware is being developed under the working name `MeshPDA-Bridge`.
 
 The first recommended reference hardware is **M5StickC PLUS2** or **M5StickC PLUS**, because it already combines:
 
@@ -255,11 +256,11 @@ Beginner setup notes are being collected in [`docs/BRIDGE_SETUP_FOR_BEGINNERS.md
 Current bridge bring-up:
 
 - M5StickC PLUS2 / ESP32-PICO-V3-02 on the current development PC appears as `USB-Enhanced-SERIAL CH9102 (COM12)`.
-- Firmware draft `0.2.11-dev` builds for the tested PLUS2 source target, adds a compact LCD status-terminal dashboard, boot splash, PDA-facing Wi-Fi AP/data port, command/status port, one-shot command connections, M5 battery status, clearer AP IP visibility, first-pass TCP tunnel code, experimental BLE profile/target selection and bridge data-flow counters in `PMB STATUS`.
-- MeshPDA-CE `Ver. 03-A31` keeps the A30 display profiling and adds bridge data-flow diagnostics for `Wi-Fi -> BLE` testing. The app sends commands to the M5 command port, requires an explicit BLE target from `BLE Scan`, blocks BT-COM BLE routes with a clear message until that backend is implemented, and shows whether bytes are moving PDA->M5, M5->PDA and BLE TX/RX.
+- Firmware draft `0.2.12-dev` builds for the tested PLUS2 source target, adds a compact LCD status-terminal dashboard, boot splash, PDA-facing Wi-Fi AP/data port, command/status port, one-shot command connections, M5 battery status, clearer AP IP visibility, first-pass TCP tunnel code, experimental BLE profile/target selection, bridge data-flow counters in `PMB STATUS`, and asynchronous BLE scan commands.
+- MeshPDA-CE `Ver. 03-A35` keeps the A30 display profiling and uses bridge-side scan polling for `Wi-Fi -> BLE` testing. The PDA sends `PMB BLESCAN START`, polls `PMB BLESCAN STATUS`, then reads `PMB BLELIST`, so the M5 performs the long BLE scan and the PDA only uses short command requests.
 - First real target mode: `PDA -> Wi-Fi AP MeshPDA-Bridge -> TCP target`.
 - Bluetooth Classic SPP/COM -> TCP target is visible in the bridge UI/command protocol, but guarded on the current PLUS2 firmware until BluetoothSerial startup is stable.
-- BLE modes are experimental. `Wi-Fi -> BLE` can scan/select/connect through the bridge command port, but stable end-to-end MeshCore/Meshtastic data transport still needs device-specific testing.
+- BLE modes are experimental. `Wi-Fi -> BLE` can scan/select/connect through the bridge command port using M5-side scan polling, but stable end-to-end MeshCore/Meshtastic data transport still needs device-specific testing.
 - Bridge-specific backlog lives in [`MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md`](MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md).
 
 The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BLE-Serial-Bridge/README.md`](MeshPDA-CE-CF-BLE-Serial-Bridge/README.md).
