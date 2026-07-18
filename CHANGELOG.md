@@ -1,5 +1,17 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A48 - MeshCoreFavInboxRx
+
+Date: 2026-07-18
+
+- Added a clearer MeshCore CONTACTS toolbar flow: the redundant `CONTACTS` title is removed, the toolbar shows a separate visible contact count cell, and the `Filter` button now cycles through `All`, `Fav`, `User`, `Rep`, `Room` and `Sens`.
+- MeshCore favorite handling is now a real toggle: pressing `Fav` again removes the contact from favorites, immediately redraws CONTACTS/detail, persists the favorite flag and shows a small star marker on favorite contacts.
+- Compact MeshCore contact rows now show the contact name with short inline metadata such as `20m - direct - client/router`, while the `mc:...`/prefix remains on the smaller secondary line.
+- MeshCore Public and Direct RX handling now polls/drains the MeshCore inbox periodically after sync, after push notifications and after TX, so replies are less likely to remain hidden until a manual refresh.
+- Public messages without a local `#tag` are shown in the Public chat instead of being filtered out by the active hashtag view.
+- Incoming MeshCore Public/direct messages now use the message timestamp from the MeshCore frame when available; outgoing MeshCore timestamps use the MeshCore network-time offset after `device time` is received, avoiding bad PDA clock drift in normal use.
+- A48 is a PDA-side contacts/chat RX polish build. No M5 bridge firmware change is required from the current `MeshPDA-Bridge-FW 0.2.14-dev` testing firmware.
+
 ## MeshPDA-CE Ver. 03-A47 - MeshCoreOnlineTx
 
 Date: 2026-07-18

@@ -25,26 +25,27 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A47 - MeshCoreOnlineTx
-Executable metadata version: 0.3.47.0
+MeshPDA-CE Ver. 03-A48 - MeshCoreFavInboxRx
+Executable metadata version: 0.3.48.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A47-MeshCoreOnlineTx-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A48-MeshCoreFavInboxRx-Portable.zip
 ```
 
-The A47 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A47_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A48 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A48_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A47 - MeshCoreOnlineTx/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A48 - MeshCoreFavInboxRx/
 ```
 
 Latest app note:
 
+- A48 is a PDA-side CONTACTS/chat RX polish build. MeshCore CONTACTS now has a clearer FAV toggle/filter/count flow, favorite star markers, compact inline `age - path - kind` row metadata, periodic MeshCore inbox polling/draining for Public and Direct RX, Public messages without local hashtags remain visible in Public, and MeshCore `device time` is used as an offset for display/TX timestamps when available. No M5 firmware change is required from A47/A46 testing firmware.
 - A47 is a PDA-side online TX polish build. Working MeshCore paths (`WiFi->Bridge->BLE`, PC/USB proxy and NT/BLE proxy) are no longer described as read-only: Public and direct text messages use the MeshCore command queue, show visible `1/3`, `2/3`, `3/3` retry status, and update chat bubbles to `SENT`, `ACK`, `TIMEOUT` or `FAIL` from protocol responses/timeouts. The top status indicator now treats an active MeshCore raw session as online. No M5 firmware change is required from A46/A45/A44 testing firmware.
 - A46 is a PDA-side CONTACTS/detail layout polish build. MeshCore contacts now render as lighter Android-like rows and open a separate contact detail page instead of expanding heavy inline node-style cards inside the scrolling list. It also tightens the protocol chooser auto-fit on QVGA/Honeywell screens, cleans the top status dot, keeps CONNECTION defaulted to `WiFi->Bridge->BLE`, improves selected tab readability and adjusts map marker color priority to match the MeshCore/Meshtastic legends. No M5 firmware change is required from A44/A41/A40 bridge testing firmware.
 - A45 is a PDA-side data/persistence milestone. It adds a persistent/incremental MeshCore contact store on SD/fallback storage, separate favorites/router TSV sidecars, CSV/TSV export, first lightweight `ContactRow` display cache, batched large-contact import progress, unread/new-contact status signalling, MeshCore contact detail actions (`Msg`, `Fav`, `Tele`, `Map`) and Meshtastic NodeDB diagnostics including `!00000000` filtering. No M5 firmware change is required from A44/A41/A40 bridge testing firmware.

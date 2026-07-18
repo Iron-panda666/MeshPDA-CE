@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A47";
-        private const string AppChangeTitle = "MeshCore online TX";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A48";
+        private const string AppChangeTitle = "MeshCore FAV/inbox RX";
         private const string AppBuildDate = "2026-07-18";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -217,6 +217,13 @@ namespace MeshPDACE
         private bool bridgeAutoReconnectWanted;
         private DateTime nextBridgeAutoReconnect = DateTime.MinValue;
         private readonly ArrayList meshCoreRxBytes = new ArrayList();
+        private int meshCoreInboxDrainRemaining;
+        private DateTime nextMeshCoreInboxPoll = DateTime.MinValue;
+        private DateTime lastMeshCoreInboxPoll = DateTime.MinValue;
+        private DateTime lastMeshCoreInboxRx = DateTime.MinValue;
+        private bool meshCoreNetworkTimeValid;
+        private long meshCoreNetworkTimeOffsetSeconds;
+        private DateTime meshCoreNetworkTimeLastSync = DateTime.MinValue;
         private int meshCoreExpectedContacts;
         private int meshCoreSyncedContacts;
         private bool meshCoreContactSyncActive;
@@ -258,6 +265,12 @@ namespace MeshPDACE
         private const int NodeCardGap = 6;
         private int nodeSortMode;
         private int nodeFilterMode;
+        private Rectangle nodeToolbarRefreshRect = Rectangle.Empty;
+        private Rectangle nodeToolbarSortRect = Rectangle.Empty;
+        private Rectangle nodeToolbarFilterRect = Rectangle.Empty;
+        private Rectangle nodeToolbarCountRect = Rectangle.Empty;
+        private Rectangle nodeToolbarPrevRect = Rectangle.Empty;
+        private Rectangle nodeToolbarNextRect = Rectangle.Empty;
         private readonly ArrayList nodeViewCache = new ArrayList();
         private int[] nodeViewTopCache = new int[0];
         private bool nodeViewCacheDirty = true;
@@ -1876,8 +1889,11 @@ namespace MeshPDACE
             Brush mutedBrush = new SolidBrush(uiMuted);
             Brush blueBrush = new SolidBrush(uiBlue);
             ArrayList viewRows = GetNodeViewRecords();
-            string listTitle = activeProtocol == ProtocolMeshCore ? "CONTACTS" : "NODES (" + viewRows.Count.ToString() + "/" + nodes.Items.Count.ToString() + ")";
-            g.DrawString(listTitle, uiFontBold, titleBrush, 8, 6);
+            if (activeProtocol != ProtocolMeshCore)
+            {
+                string listTitle = "NODES (" + viewRows.Count.ToString() + "/" + nodes.Items.Count.ToString() + ")";
+                g.DrawString(listTitle, uiFontBold, titleBrush, 8, 6);
+            }
             DrawNodeToolbar(g, rect);
 
             int listWidth = GetNodeDrawWidth(rect);
@@ -1904,7 +1920,7 @@ namespace MeshPDACE
 
             if (viewRows.Count == 0)
             {
-                int emptyTop = NodeListTop + 6;
+                int emptyTop = GetNodeListTop() + 6;
                 g.DrawRectangle(new Pen(uiBorder), 8, emptyTop, rect.Width - 16, 58);
                 g.DrawString(activeProtocol == ProtocolMeshCore ? "No contacts match filter." : "No nodes match filter.", uiFontBold, mutedBrush, 18, emptyTop + 10);
                 g.DrawString(activeProtocol == ProtocolMeshCore ? "Use Refresh/Demo/import." : "Use Demo or connect radio.", uiFont, blueBrush, 18, emptyTop + 30);
@@ -1926,18 +1942,46 @@ namespace MeshPDACE
 
         private void DrawNodeToolbar(Graphics g, Rectangle rect)
         {
-            int y = smallDisplayProfile ? 23 : 24;
+            nodeToolbarRefreshRect = Rectangle.Empty;
+            nodeToolbarSortRect = Rectangle.Empty;
+            nodeToolbarFilterRect = Rectangle.Empty;
+            nodeToolbarCountRect = Rectangle.Empty;
+            nodeToolbarPrevRect = Rectangle.Empty;
+            nodeToolbarNextRect = Rectangle.Empty;
+            int y = activeProtocol == ProtocolMeshCore ? 6 : (smallDisplayProfile ? 23 : 24);
             int gap = smallDisplayProfile ? 3 : 4;
             int x = 8;
             int available = Math.Max(120, rect.Width - 16);
             int refreshW = smallDisplayProfile ? 48 : 54;
             int sortW = smallDisplayProfile ? 62 : 66;
-            int filterW = Math.Max(56, available - refreshW - sortW - gap * 2);
+            bool showPageButtons = activeProtocol == ProtocolMeshCore && available >= 300;
+            int countW = activeProtocol == ProtocolMeshCore ? (smallDisplayProfile ? 36 : 42) : 0;
+            int pageW = showPageButtons ? 22 : 0;
+            int filterW = Math.Max(48, available - refreshW - sortW - countW - pageW * 2 - gap * (activeProtocol == ProtocolMeshCore ? (showPageButtons ? 5 : 3) : 2));
+            nodeToolbarRefreshRect = new Rectangle(x, y, refreshW, smallDisplayProfile ? 20 : 22);
             DrawSmallToolbarButton(g, x, y, refreshW, "Refresh");
             x += refreshW + gap;
+            nodeToolbarSortRect = new Rectangle(x, y, sortW, smallDisplayProfile ? 20 : 22);
             DrawSmallToolbarButton(g, x, y, sortW, "Sort " + GetNodeSortText());
             x += sortW + gap;
+            nodeToolbarFilterRect = new Rectangle(x, y, filterW, smallDisplayProfile ? 20 : 22);
             DrawSmallToolbarButton(g, x, y, filterW, "Filter " + GetNodeFilterText());
+            x += filterW + gap;
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                string countText = GetNodeViewRecords().Count.ToString();
+                nodeToolbarCountRect = new Rectangle(x, y, countW, smallDisplayProfile ? 20 : 22);
+                DrawSmallToolbarButton(g, x, y, countW, countText);
+                x += countW + gap;
+                if (showPageButtons)
+                {
+                    nodeToolbarPrevRect = new Rectangle(x, y, pageW, smallDisplayProfile ? 20 : 22);
+                    DrawSmallToolbarButton(g, x, y, pageW, "<");
+                    x += pageW + gap;
+                    nodeToolbarNextRect = new Rectangle(x, y, pageW, smallDisplayProfile ? 20 : 22);
+                    DrawSmallToolbarButton(g, x, y, pageW, ">");
+                }
+            }
         }
 
         private void DrawSmallToolbarButton(Graphics g, int x, int y, int w, string text)
@@ -1977,6 +2021,12 @@ namespace MeshPDACE
             nodeViewCacheDirty = true;
         }
 
+        private int GetNodeListTop()
+        {
+            if (activeProtocol == ProtocolMeshCore) return smallDisplayProfile ? 34 : 36;
+            return NodeListTop;
+        }
+
         private void EnsureNodeViewCache()
         {
             if (!nodeViewCacheDirty) return;
@@ -1997,7 +2047,7 @@ namespace MeshPDACE
         private void RebuildNodeViewLayoutCache()
         {
             nodeViewTopCache = new int[nodeViewCache.Count];
-            int y = NodeListTop;
+            int y = GetNodeListTop();
             int i;
             for (i = 0; i < nodeViewCache.Count; i++)
             {
@@ -2015,7 +2065,7 @@ namespace MeshPDACE
         private int GetNodeViewTop(int index)
         {
             EnsureNodeViewCache();
-            if (index < 0 || index >= nodeViewTopCache.Length) return NodeListTop;
+            if (index < 0 || index >= nodeViewTopCache.Length) return GetNodeListTop();
             return nodeViewTopCache[index];
         }
 
@@ -2023,7 +2073,7 @@ namespace MeshPDACE
         {
             EnsureNodeViewCache();
             if (viewRows == null || viewRows.Count == 0) return 0;
-            int viewportTop = nodeListScrollOffset + NodeListTop;
+            int viewportTop = nodeListScrollOffset + GetNodeListTop();
             int i;
             for (i = 0; i < viewRows.Count; i++)
             {
@@ -2106,7 +2156,7 @@ namespace MeshPDACE
             int contentHeight = GetNodeListContentHeight();
             if (contentHeight <= rect.Height) return;
             int barX = rect.Width - 8;
-            int trackTop = NodeListTop;
+            int trackTop = GetNodeListTop();
             int trackHeight = rect.Height - trackTop - 4;
             if (trackHeight < 20) return;
             g.DrawRectangle(new Pen(uiBorder), barX, trackTop, 5, trackHeight);
@@ -2178,14 +2228,27 @@ namespace MeshPDACE
                 DrawMeshCoreContactAvatar(g, record, x + 8, avatarY, avatarSize);
                 int nameX = x + avatarSize + 18;
                 int arrowX = x + width - 31;
-                int textWidth = Math.Max(60, arrowX - nameX - 4);
                 int nameChars = compactMesh ? 18 : 28;
                 Font nameFont = compactMesh ? uiFontBold : uiLargeFont;
-                DrawPictogramTextLine(g, ShortenPictogramText(node.DisplayName, nameChars), nameX, compactMesh ? y + 8 : y + 6, uiText, nameFont);
-                string route = FormatRecordAge(record) + " - " + GetPathText(node);
-                Color routeColor = route.ToLower().IndexOf("unknown") >= 0 ? uiYellow : uiGreen;
-                g.DrawString(Shorten(route, compactMesh ? 18 : 28), uiFontBold, new SolidBrush(routeColor), nameX, y + 31);
-                g.DrawString(Shorten(GetEntityIdText(node), compactMesh ? 11 : 15), uiFont, new SolidBrush(uiMuted), nameX, y + 45);
+                string displayName = ShortenPictogramText(node.DisplayName, nameChars);
+                int titleY = compactMesh ? y + 8 : y + 7;
+                string pathText = FormatMeshCorePathCompact(GetPathText(node));
+                string kindText = FormatMeshCoreKindCompact(GetNodeEntityKind(record));
+                string ageText = FormatRecordAgeCompact(record);
+                string meta = " - " + ageText + " - " + pathText + " - " + kindText;
+                int maxNameWidth = Math.Max(64, arrowX - nameX - (compactMesh ? 92 : 128));
+                while (displayName.Length > 4 && MeasureTextWidth(g, ReplaceKnownPictogramChars(displayName), nameFont) > maxNameWidth)
+                    displayName = ShortenPictogramText(displayName, displayName.Length - 1);
+                DrawPictogramTextLine(g, displayName, nameX, titleY, uiText, nameFont);
+                int nameW = MeasureTextWidth(g, ReplaceKnownPictogramChars(displayName), nameFont);
+                int metaX = nameX + nameW + 5;
+                int metaWidth = Math.Max(0, arrowX - metaX - 4);
+                Color routeColor = pathText.ToLower().IndexOf("unknown") >= 0 || pathText == "path ?" ? uiYellow : uiGreen;
+                if (metaWidth > 24)
+                    g.DrawString(Shorten(meta, Math.Max(4, metaWidth / 7)), uiFontBold, new SolidBrush(routeColor), metaX, compactMesh ? y + 11 : y + 12);
+                else
+                    g.DrawString(Shorten(FormatRecordAgeCompact(record) + " - " + pathText, compactMesh ? 17 : 24), uiFontBold, new SolidBrush(routeColor), nameX, y + 31);
+                g.DrawString(Shorten(GetEntityIdText(node), compactMesh ? 18 : 24), uiFont, new SolidBrush(uiMuted), nameX, y + 35);
                 if (record.ContactRow != null && record.ContactRow.UnreadCount > 0)
                 {
                     string unread = record.ContactRow.UnreadCount > 99 ? "99+" : record.ContactRow.UnreadCount.ToString();
@@ -2228,7 +2291,7 @@ namespace MeshPDACE
             if (kind == "Repeater") color = uiYellow;
             else if (kind == "Room server") color = Color.FromArgb(160, 90, 220);
             else if (kind == "Sensor") color = Color.FromArgb(0, 190, 170);
-            if (record != null && record.LastSeen != DateTime.MinValue && DateTime.Now.Subtract(record.LastSeen).TotalMinutes > 30)
+            if (record != null && record.LastSeen != DateTime.MinValue && GetDisplayNow().Subtract(record.LastSeen).TotalMinutes > 30)
                 color = Color.Gray;
             Brush fill = new SolidBrush(color);
             g.FillEllipse(fill, x, y, size, size);
@@ -2344,14 +2407,75 @@ namespace MeshPDACE
             return FormatRelativeTime(when);
         }
 
-        private static string FormatRelativeTime(DateTime when)
+        private string FormatRecordAgeCompact(NodeRecord record)
+        {
+            string text = FormatRecordAge(record);
+            if (text.EndsWith(" ago")) text = text.Substring(0, text.Length - 4);
+            return text;
+        }
+
+        private string FormatRelativeTime(DateTime when)
         {
             if (when == DateTime.MinValue) return "-";
-            TimeSpan age = DateTime.Now.Subtract(when);
+            TimeSpan age = GetDisplayNow().Subtract(when);
             if (age.TotalSeconds < 90) return "now";
             if (age.TotalMinutes < 60) return ((int)age.TotalMinutes).ToString() + "m ago";
             if (age.TotalHours < 24) return ((int)age.TotalHours).ToString() + "h ago";
             return when.ToString("MM-dd HH:mm");
+        }
+
+        private DateTime GetDisplayNow()
+        {
+            if (meshCoreNetworkTimeValid)
+            {
+                try { return DateTime.UtcNow.AddSeconds(meshCoreNetworkTimeOffsetSeconds).ToLocalTime(); }
+                catch { }
+            }
+            return DateTime.Now;
+        }
+
+        private string FormatMeshCorePathCompact(string path)
+        {
+            if (path == null || path.Length == 0) return "path ?";
+            string lower = path.ToLower();
+            if (lower.IndexOf("unknown") >= 0) return "path ?";
+            if (lower.IndexOf("direct") >= 0) return "direct";
+            if (lower.IndexOf("flood") >= 0) return "flood";
+            int hops = ExtractFirstPositiveNumber(path);
+            if (hops > 0) return hops.ToString() + (hops == 1 ? "hop" : "hops");
+            return Shorten(path, 10);
+        }
+
+        private static int ExtractFirstPositiveNumber(string text)
+        {
+            if (text == null) return 0;
+            int value = 0;
+            bool found = false;
+            int i;
+            for (i = 0; i < text.Length; i++)
+            {
+                char ch = text[i];
+                if (ch >= '0' && ch <= '9')
+                {
+                    found = true;
+                    value = value * 10 + (int)(ch - '0');
+                    if (value > 99) return value;
+                }
+                else if (found)
+                {
+                    return value;
+                }
+            }
+            return found ? value : 0;
+        }
+
+        private string FormatMeshCoreKindCompact(string kind)
+        {
+            if (kind == "Repeater") return "router";
+            if (kind == "Room server") return "room";
+            if (kind == "Sensor") return "sensor";
+            if (kind == null || kind.Length == 0) return "client";
+            return kind.ToLower();
         }
 
         private void DrawExpandedNode(Graphics g, NodeRecord record, int x, int y, int width, int height)
@@ -2505,7 +2629,13 @@ namespace MeshPDACE
             Color bg = IsLightTheme() ? Color.White : uiPanel;
             g.FillRectangle(new SolidBrush(bg), x, y, w, 28);
             g.DrawRectangle(new Pen(uiBlue), x, y, w, 28);
-            g.DrawString(text, uiFontBold, new SolidBrush(uiText), x + 8, y + 7);
+            int textWidth = MeasureTextWidth(g, text, uiFontBold);
+            int textHeight;
+            try { textHeight = (int)Math.Ceiling(g.MeasureString(text, uiFontBold).Height); }
+            catch { textHeight = 14; }
+            int textX = x + Math.Max(2, (w - textWidth) / 2);
+            int textY = y + Math.Max(2, (28 - textHeight) / 2);
+            g.DrawString(text, uiFontBold, new SolidBrush(uiText), textX, textY);
         }
 
         private void DrawNodeMetricCompact(Graphics g, int x, int y, int width, string label, string value, Color color)
@@ -2734,7 +2864,7 @@ namespace MeshPDACE
                 HandleMeshCoreContactDetailPageClick(e.X, e.Y);
                 return;
             }
-            if (e.Y < NodeListTop)
+            if (e.Y < GetNodeListTop())
             {
                 HandleNodeToolbarClick(e.X, e.Y);
                 return;
@@ -2915,6 +3045,7 @@ namespace MeshPDACE
             FlushMeshCoreContactStoreIfDirty();
             AppendRawLog("CONTACT " + (record.Favorite ? "favorite " : "unfavorite ") + Shorten(record.Node.DisplayName, 16));
             MarkNodeViewDirty();
+            nodesCanvas.Invalidate();
         }
 
         private void RequestMeshCoreTelemetryForSelected()
@@ -4519,6 +4650,7 @@ namespace MeshPDACE
         private void OverviewTimerTick(object sender, EventArgs e)
         {
             UpdatePdaOverview();
+            MaybePollMeshCoreInbox();
             LogRamTelemetryPeriodic(IsTransportActive() ? "periodic connected" : "periodic");
         }
 
@@ -6413,7 +6545,7 @@ namespace MeshPDACE
             if (localNodeInfo != null && node.Number == localNodeInfo.Number) return uiBlue;
             if (record.HasBestRssi && record.BestRssi <= -115) return uiRed;
             if (node.HasSnr && node.Snr < -5.0f) return uiRed;
-            if (record.LastSeen != DateTime.MinValue && DateTime.Now.Subtract(record.LastSeen).TotalMinutes > 30) return Color.Gray;
+            if (record.LastSeen != DateTime.MinValue && GetDisplayNow().Subtract(record.LastSeen).TotalMinutes > 30) return Color.Gray;
             if (record.HasBestRssi && record.BestRssi <= -95) return Color.Orange;
             if (node.HasSnr && node.Snr < 0.0f) return Color.Orange;
             if (activeProtocol == ProtocolMeshCore)
@@ -6899,6 +7031,8 @@ namespace MeshPDACE
             meshCoreContactRawLogCounter = 0;
             meshCoreRawRxLogCounter = 0;
             meshCoreRequestedChannels = false;
+            meshCoreInboxDrainRemaining = 8;
+            nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(20);
             AppendRawLog("MESHCORE online sync start");
             try
             {
@@ -6910,7 +7044,7 @@ namespace MeshPDACE
                 EnqueueMeshCoreCommand(MeshCoreProtocol.CreateStatsQuery(MeshCoreProtocol.StatsRadio), "stats radio", 3000, null);
                 EnqueueMeshCoreCommand(MeshCoreProtocol.CreateStatsQuery(MeshCoreProtocol.StatsPackets), "stats packets", 3000, null);
                 EnqueueMeshCoreCommand(MeshCoreProtocol.CreateContactsQuery(), "contacts", 12000, null);
-                EnqueueMeshCoreCommand(MeshCoreProtocol.CreateSyncNextMessage(), "queued messages", 5000, null);
+                EnqueueMeshCoreCommand(MeshCoreProtocol.CreateSyncNextMessage(), "queued messages drain", 5000, null);
             }
             catch (Exception ex)
             {
@@ -7079,6 +7213,15 @@ namespace MeshPDACE
             catch { return 0; }
         }
 
+        private uint GetMeshCoreTransmitUnixTime()
+        {
+            long seconds = (long)CurrentUnixTime();
+            if (meshCoreNetworkTimeValid) seconds += meshCoreNetworkTimeOffsetSeconds;
+            if (seconds < 0) seconds = 0;
+            if (seconds > (long)uint.MaxValue) seconds = (long)uint.MaxValue;
+            return (uint)seconds;
+        }
+
         private static byte[] MeshCoreContactPrefix(MeshCoreContactInfo contact)
         {
             return contact == null ? null : MeshCoreProtocol.ContactPrefix(contact.ContactId);
@@ -7195,11 +7338,21 @@ namespace MeshPDACE
             }
             else if (code == MeshCoreProtocol.ResponseCurrentTime && payload.Length >= 5)
             {
-                AppendRawLog("MESHCORE time " + ReadUInt32(payload, 1).ToString());
+                uint networkTime = ReadUInt32(payload, 1);
+                try
+                {
+                    meshCoreNetworkTimeOffsetSeconds = (long)networkTime - (long)CurrentUnixTime();
+                    meshCoreNetworkTimeValid = networkTime > 1000000000;
+                    meshCoreNetworkTimeLastSync = DateTime.Now;
+                }
+                catch { meshCoreNetworkTimeValid = false; }
+                AppendRawLog("MESHCORE time " + networkTime.ToString() + (meshCoreNetworkTimeValid ? " offset " + meshCoreNetworkTimeOffsetSeconds.ToString() + "s" : ""));
             }
             else if (code == MeshCoreProtocol.ResponseNoMoreMessages)
             {
-                AddChatLine("SYSTEM -> MeshCore: no queued messages");
+                meshCoreInboxDrainRemaining = 0;
+                nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(20);
+                AppendRawLog("MESHCORE inbox empty");
             }
             else if (code == MeshCoreProtocol.ResponseBatteryAndStorage && payload.Length >= 11)
             {
@@ -7220,12 +7373,14 @@ namespace MeshPDACE
                 AppendRawLog("MESHCORE sent");
                 SetChatMessageStatus(GetMeshCoreCurrentChatMessage(), "SENT");
                 AddChatLine("SYSTEM -> MeshCore: sent accepted");
+                nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
             }
             else if (code == MeshCoreProtocol.PushSendConfirmed)
             {
                 AppendRawLog("MESHCORE ack confirmed");
                 SetChatMessageStatus(GetMeshCoreCurrentChatMessage(), "ACK");
                 AddChatLine("SYSTEM -> MeshCore: delivery ACK");
+                nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
             }
             else if (code == MeshCoreProtocol.ResponseStats)
             {
@@ -7237,6 +7392,7 @@ namespace MeshPDACE
                 code == MeshCoreProtocol.ResponseChannelMessageV3)
             {
                 ParseMeshCoreMessage(payload);
+                OnMeshCoreMessageReceivedFromInbox();
             }
             else if (code == MeshCoreProtocol.PushPathUpdated)
             {
@@ -7245,7 +7401,7 @@ namespace MeshPDACE
             else if (code == MeshCoreProtocol.PushMessageWaiting)
             {
                 AppendRawLog("MESHCORE msg waiting");
-                EnqueueMeshCoreCommand(MeshCoreProtocol.CreateSyncNextMessage(), "queued message", 5000, null);
+                StartMeshCoreInboxDrain("push", 12);
             }
             else if (code == MeshCoreProtocol.PushLogData)
             {
@@ -7290,6 +7446,64 @@ namespace MeshPDACE
             }
 
             CompleteMeshCoreCommandForResponse((byte)code, payload);
+        }
+
+        private bool IsMeshCoreRawReady()
+        {
+            return activeProtocol == ProtocolMeshCore && meshCoreRawStream != null;
+        }
+
+        private bool HasPendingMeshCoreCommand(byte commandCode)
+        {
+            if (meshCoreCurrentCommand != null && meshCoreCurrentCommand.CommandCode == commandCode) return true;
+            int i;
+            for (i = 0; i < meshCoreCommandQueue.Count; i++)
+            {
+                MeshCoreQueuedCommand command = meshCoreCommandQueue[i] as MeshCoreQueuedCommand;
+                if (command != null && command.CommandCode == commandCode) return true;
+            }
+            return false;
+        }
+
+        private void StartMeshCoreInboxDrain(string reason, int maxMessages)
+        {
+            if (!IsMeshCoreRawReady()) return;
+            if (maxMessages < 1) maxMessages = 1;
+            if (meshCoreInboxDrainRemaining < maxMessages)
+                meshCoreInboxDrainRemaining = maxMessages;
+            nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(20);
+            EnqueueMeshCoreInboxPoll(reason);
+        }
+
+        private void EnqueueMeshCoreInboxPoll(string reason)
+        {
+            if (!IsMeshCoreRawReady()) return;
+            if (HasPendingMeshCoreCommand(MeshCoreProtocol.CommandSyncNextMessage)) return;
+            lastMeshCoreInboxPoll = DateTime.Now;
+            EnqueueMeshCoreCommand(MeshCoreProtocol.CreateSyncNextMessage(), "inbox " + reason, 5000, null);
+        }
+
+        private void OnMeshCoreMessageReceivedFromInbox()
+        {
+            lastMeshCoreInboxRx = DateTime.Now;
+            if (meshCoreInboxDrainRemaining > 0) meshCoreInboxDrainRemaining--;
+            if (meshCoreInboxDrainRemaining > 0)
+                EnqueueMeshCoreInboxPoll("more");
+            else
+                nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(15);
+        }
+
+        private void MaybePollMeshCoreInbox()
+        {
+            if (!IsMeshCoreRawReady()) return;
+            if (meshCoreContactSyncActive) return;
+            if (DateTime.Now < nextMeshCoreInboxPoll) return;
+            if (meshCoreCurrentCommand != null || meshCoreCommandQueue.Count > 0)
+            {
+                nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
+                return;
+            }
+            StartMeshCoreInboxDrain("periodic", 4);
         }
 
         private void LogMeshCoreContactProgress(MeshCoreContactInfo contact)
@@ -7495,7 +7709,8 @@ namespace MeshPDACE
             {
                 string text = CleanMeshCoreText(msg.Text);
                 if (text.Length == 0) text = "message payload " + data.Length.ToString() + " bytes";
-                AddChatLine("MeshCore -> Public: " + text);
+                DateTime msgTime = msg.Timestamp != 0 ? EpochToLocal(msg.Timestamp) : GetDisplayNow();
+                AddChatLine("MeshCore -> Public: " + text, 0, false, msgTime);
                 if (activeChatTab != 0)
                 {
                     meshCoreUnreadPublicCount++;
@@ -7514,10 +7729,10 @@ namespace MeshPDACE
             {
                 uint node = StableHash(contact.ContactId);
                 HandleIncomingPrivate(node, contact.DisplayName);
-                AddChatLine(contact.DisplayName + " -> DM: " + directText, node, true);
+                DateTime msgTime = msg.Timestamp != 0 ? EpochToLocal(msg.Timestamp) : GetDisplayNow();
+                AddChatLine(contact.DisplayName + " -> DM: " + directText, node, true, msgTime);
                 ListViewItem row = nodeItemsByNumber[node] as ListViewItem;
                 NodeRecord record = row == null ? null : row.Tag as NodeRecord;
-                DateTime msgTime = msg.Timestamp != 0 ? EpochToLocal(msg.Timestamp) : DateTime.Now;
                 if (record != null) record.LastMessageAt = msgTime;
                 MarkMeshCoreContactMessage(contact, msgTime, activeChatTab != 1 || directChatNode != node);
             }
@@ -7526,7 +7741,8 @@ namespace MeshPDACE
                 uint node = StableHash(prefix);
                 string display = "MeshCore " + Shorten(prefix, 8);
                 HandleIncomingPrivate(node, display);
-                AddChatLine(display + " -> DM: " + directText, node, true);
+                DateTime msgTime = msg.Timestamp != 0 ? EpochToLocal(msg.Timestamp) : GetDisplayNow();
+                AddChatLine(display + " -> DM: " + directText, node, true, msgTime);
                 meshCoreUnreadDirectCount++;
                 overviewNodes.Text = GetOverviewCountText();
             }
@@ -9517,8 +9733,9 @@ namespace MeshPDACE
         private void SendMeshCorePublicText(string text, ChatMessage message)
         {
             byte[] textBytes = System.Text.Encoding.UTF8.GetBytes(text);
-            byte[] payload = MeshCoreProtocol.CreatePublicText(text, MeshCoreProtocol.PublicChannelIndex, CurrentUnixTime());
+            byte[] payload = MeshCoreProtocol.CreatePublicText(text, MeshCoreProtocol.PublicChannelIndex, GetMeshCoreTransmitUnixTime());
             EnqueueMeshCoreCommand(payload, "public tx " + textBytes.Length.ToString() + "B", 7000, message, 3);
+            nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
         }
 
         private void SendMeshCoreDirectText(MeshCoreContactInfo contact, string text)
@@ -9531,8 +9748,9 @@ namespace MeshPDACE
             byte[] prefix = MeshCoreContactPrefix(contact);
             if (prefix == null) throw new InvalidOperationException("Contact key prefix is missing.");
             byte[] message = System.Text.Encoding.UTF8.GetBytes(text);
-            byte[] payload = MeshCoreProtocol.CreateDirectText(prefix, text, CurrentUnixTime());
+            byte[] payload = MeshCoreProtocol.CreateDirectText(prefix, text, GetMeshCoreTransmitUnixTime());
             EnqueueMeshCoreCommand(payload, "direct tx " + Shorten(contact.DisplayName, 16), 7000, chatMessage, 3);
+            nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
         }
 
         private void MeshCoreRoomJoinClick()
@@ -9711,9 +9929,14 @@ namespace MeshPDACE
 
         private ChatMessage AddChatLine(string text, uint peerNode, bool hasPeerNode)
         {
+            return AddChatLine(text, peerNode, hasPeerNode, DateTime.MinValue);
+        }
+
+        private ChatMessage AddChatLine(string text, uint peerNode, bool hasPeerNode, DateTime when)
+        {
             string rawText = text == null ? "" : text;
             ChatMessage message = new ChatMessage();
-            message.Time = DateTime.Now;
+            message.Time = when == DateTime.MinValue ? GetDisplayNow() : when;
             message.Status = "";
             message.From = "";
             message.Text = rawText;
@@ -10299,32 +10522,39 @@ namespace MeshPDACE
 
         private void HandleNodeToolbarClick(int x, int y)
         {
-            if (y < 22) return;
-            int gap = smallDisplayProfile ? 3 : 4;
-            int available = Math.Max(120, nodesCanvas.Width - 16);
-            int refreshW = smallDisplayProfile ? 48 : 54;
-            int sortW = smallDisplayProfile ? 62 : 66;
-            int filterW = Math.Max(56, available - refreshW - sortW - gap * 2);
-            int bx = 8;
-            if (x >= bx && x < bx + refreshW)
+            if (nodeToolbarRefreshRect.Contains(x, y))
             {
                 RefreshNodeView();
                 return;
             }
-            bx += refreshW + gap;
-            if (x >= bx && x < bx + sortW)
+            if (nodeToolbarSortRect.Contains(x, y))
             {
                 nodeSortMode++;
                 if (nodeSortMode > 2) nodeSortMode = 0;
                 RefreshNodeView();
                 return;
             }
-            bx += sortW + gap;
-            if (x >= bx && x < bx + filterW)
+            if (nodeToolbarFilterRect.Contains(x, y))
             {
                 nodeFilterMode++;
                 if (nodeFilterMode > 5) nodeFilterMode = 0;
                 RefreshNodeView();
+                return;
+            }
+            if (nodeToolbarCountRect.Contains(x, y))
+            {
+                nodeFilterMode = 0;
+                RefreshNodeView();
+                return;
+            }
+            if (nodeToolbarPrevRect.Contains(x, y))
+            {
+                ScrollNodesBy(-(nodesCanvas.Height - GetNodeListTop() - 12));
+                return;
+            }
+            if (nodeToolbarNextRect.Contains(x, y))
+            {
+                ScrollNodesBy(nodesCanvas.Height - GetNodeListTop() - 12);
             }
         }
 
@@ -11029,7 +11259,8 @@ namespace MeshPDACE
                 if (msg.Direct) return false;
                 string active = NormalizeMeshCoreHashtag(meshCorePublicHashtag);
                 string tag = NormalizeMeshCoreHashtag(msg.ChannelTag);
-                if (active.Length == 0) return tag.Length == 0;
+                if (active.Length == 0 || active == "#public" || active == "public") return true;
+                if (tag.Length == 0) return true;
                 return String.Compare(tag, active, true) == 0;
             }
             if (activeChatTab == 0) return !msg.Direct;
@@ -12672,9 +12903,10 @@ namespace MeshPDACE
             int height = NodeCardHeight;
             NodeRecord record = viewRows[index] as NodeRecord;
             height += GetNodeInlineDetailHeight(record);
-            int viewTop = nodeListScrollOffset + NodeListTop;
+            int listTop = GetNodeListTop();
+            int viewTop = nodeListScrollOffset + listTop;
             int viewBottom = nodeListScrollOffset + nodesCanvas.Height - 4;
-            if (top < viewTop) nodeListScrollOffset = top - NodeListTop;
+            if (top < viewTop) nodeListScrollOffset = top - listTop;
             else if (top + height > viewBottom) nodeListScrollOffset = top + height - nodesCanvas.Height + 12;
             int max = GetNodeMaxScroll();
             if (nodeListScrollOffset < 0) nodeListScrollOffset = 0;
