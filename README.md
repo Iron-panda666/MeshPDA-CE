@@ -95,7 +95,7 @@ Ver. 03 preview builds can show a startup chooser:
 - `Meshtastic` - current live/working path.
 - `MeshCore` - guarded live preview path through `MeshPDA-LinkTool`, with read-only sync and guarded Public/direct TX.
 
-MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers. Early `Ver. 03-A03` builds were UI-only; current `Ver. 03-A21` builds have a live MeshCore TCP adapter path through `MeshPDA-LinkTool`.
+MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers. Early `Ver. 03-A03` builds were UI-only; current `Ver. 03-A43` builds have a live guarded MeshCore path through `MeshPDA-LinkTool` and/or MeshPDA-Bridge testing.
 
 The startup chooser can use a small AI-generated original "mesh guide" artwork. The visible hands/pills are used as lightweight hit zones for protocol selection so the screen stays simple and touch-friendly on old PDA hardware.
 
@@ -107,7 +107,7 @@ MeshCore UI profile:
 - SET hides Meshtastic-only node/position/remote-radio actions, shows MeshCore `CONTACTS` and `ROOMS` planning sections, and opens connection profiles from `SET -> CONNECTION`,
 - CONNECTION prioritizes MeshCore routes as Wi-Fi TCP if available, MeshPDA-Bridge Wi-Fi, PC/USB proxy, Bridge BT COM, then BLE/future.
 
-The MeshCore backend remains guarded, but it is no longer only a placeholder. Current `Ver. 03-A38` preview status:
+The MeshCore backend remains guarded, but it is no longer only a placeholder. Current `Ver. 03-A43` preview status:
 
 - MeshCore BLE/USB can be bridged through `MeshPDA-LinkTool` to TCP `127.0.0.1:4404`.
 - MeshPDA-CE performs read-only device/contact/channel/message sync over that link.
@@ -257,7 +257,7 @@ Current bridge bring-up:
 
 - M5StickC PLUS2 / ESP32-PICO-V3-02 on the current development PC appears as `USB-Enhanced-SERIAL CH9102 (COM12)`.
 - Firmware draft `0.2.14-dev` builds for the tested PLUS2 source target, adds a compact LCD status-terminal dashboard, boot splash, PDA-facing Wi-Fi AP/data port, command/status port, one-shot command connections, M5 battery status, clearer AP IP visibility, first-pass TCP tunnel code, experimental BLE profile/target selection, bridge data-flow counters in `PMB STATUS`, asynchronous BLE scan commands, MeshCore TCP-frame-to-BLE-frame translation, and MeshCore BLE security/AppStart probe readiness checks.
-- MeshPDA-CE `Ver. 03-A42` keeps the A30 display profiling and A35 bridge-side scan polling for `Wi-Fi -> BLE` testing. A36 captures the bridge IP on the UI thread before starting the BLE Scan worker, A37 removes another fragile `.NET CF` thread property from the MeshCore raw data reader, A38 writes DEV/raw communication logs to SD/fallback storage from app startup, A39 sends MeshCore companion commands through a one-command-at-a-time queue, A40 exposes bridge MeshCore BLE security/probe readiness diagnostics, A41 fixes a Compact Framework MeshCore text parser crash after real RX data arrives, and A42 throttles large MeshCore contact sync UI/log repainting while cleaning contact display names for QVGA devices.
+- MeshPDA-CE `Ver. 03-A43` keeps the A30 display profiling and A35 bridge-side scan polling for `Wi-Fi -> BLE` testing. A36 captures the bridge IP on the UI thread before starting the BLE Scan worker, A37 removes another fragile `.NET CF` thread property from the MeshCore raw data reader, A38 writes DEV/raw communication logs to SD/fallback storage from app startup, A39 sends MeshCore companion commands through a one-command-at-a-time queue, A40 exposes bridge MeshCore BLE security/probe readiness diagnostics, A41 fixes a Compact Framework MeshCore text parser crash after real RX data arrives, A42 throttles large MeshCore contact sync UI/log repainting while cleaning contact display names for QVGA devices, and A43 caches/virtualizes CONTACTS drawing while logging RAM telemetry around large contact batches.
 - First real target mode: `PDA -> Wi-Fi AP MeshPDA-Bridge -> TCP target`.
 - Bluetooth Classic SPP/COM -> TCP target is visible in the bridge UI/command protocol, but guarded on the current PLUS2 firmware until BluetoothSerial startup is stable.
 - BLE modes are experimental. `Wi-Fi -> BLE` can scan/select/connect through the bridge command port using M5-side scan polling. Meshtastic and MeshCore now use separate frame translation paths, but stable end-to-end data transport still needs device-specific testing.

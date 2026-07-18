@@ -5,7 +5,7 @@ It summarizes the project intent, current state, toolchain, hardware assumptions
 
 ## One sentence summary
 
-MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardware, currently focused on Meshtastic over TCP/PC-USB proxy, with a future MeshCore adapter and a companion bridge firmware for Wi-Fi/Bluetooth transport.
+MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardware, currently focused on Meshtastic plus a guarded MeshCore live-preview path through PC helpers or the MeshPDA-Bridge firmware.
 
 ## Current repository layout
 
@@ -25,26 +25,27 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A42 - MeshCoreContactSyncUi
-Executable metadata version: 0.3.42.0
+MeshPDA-CE Ver. 03-A43 - MeshCoreContactVirtualView
+Executable metadata version: 0.3.43.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A42-MeshCoreContactSyncUi-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A43-MeshCoreContactVirtualView-Portable.zip
 ```
 
-The A42 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A42_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A43 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A43_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A42 - MeshCoreContactSyncUi/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A43 - MeshCoreContactVirtualView/
 ```
 
 Latest app note:
 
+- A43 is a PDA-side performance/diagnostic milestone after real MeshCore contact batches were observed through the bridge. It keeps the M5 firmware unchanged, adds cached/virtual CONTACTS/NODE drawing so scroll repaints only visible cards, removes the redundant MeshCore contacts title count, and logs RAM telemetry at app startup, contact sync start/end, periodic checkpoints and throttled contact scroll checkpoints.
 - A42 is a PDA-side stability build after real MeshCore contact batches were observed through the bridge. It keeps the M5 firmware unchanged, throttles on-screen DEV/contact progress during large syncs, delays NODE canvas refresh until a contact batch is finished, cleans MeshCore contact display names with Compact Framework-safe ASCII/diacritic folding, and shortens QVGA contact status labels.
 - A41 is a PDA-side stability build after real MeshCore RX was observed through the bridge. It removes unsupported Compact Framework surrogate helper calls from MeshCore text parsing, wraps MeshCore frame parsing in a DEV-log airbag, shortens bridge command read waits, and adds visible scan/connect progress. It still pairs with `MeshPDA-Bridge-FW 0.2.14-dev`.
 - A40 pairs with `MeshPDA-Bridge-FW 0.2.14-dev` and exposes MeshCore BLE security/probe readiness state from the bridge: `sec/auth/bond`, `mc_probe`, `mc_ready` and BLE error text. This is intended to distinguish "GATT connected" from "MeshCore companion actually answered AppStart".
@@ -409,16 +410,19 @@ Do not delete user-created or historical folders without checking current disk s
 
 ## Current near-term backlog
 
-Deferred A43+ observations from real Honeywell / MeshCore testing on 2026-07-18:
+Deferred A44+ observations from real Honeywell / MeshCore testing on 2026-07-18:
 
-- CONTACTS still becomes sluggish after a large MeshCore sync and especially when scrolling with the scrollbar. Likely next architecture fix: virtualized/paged contact list, not one full owner-drawn/repainted card model for 350+ contacts. Keep a small in-memory visible window and persist the full contact cache to SD.
-- Add DEV log RAM telemetry: record memory/free RAM at app startup, before MeshCore contact sync, after contact sync, after scrolling CONTACTS, and periodically while connected. This is needed to see how loading 350+ contacts affects old PDA RAM.
+- A43 implemented the first CONTACTS performance step: `nodesCanvas` now caches the sorted/filtered CONTACTS/NODE view and draws only the visible row range, instead of recalculating layout and walking all 350+ contacts on every paint. The code still uses `ListViewItem`/node records as the backing model, so the next deeper refactor is a lightweight `ContactRow` model plus optional SD-backed index/cache.
+- A43 implemented DEV log RAM telemetry: app startup, MeshCore contact sync start/end, periodic connected checkpoints, and throttled contact-scroll checkpoints write RAM/free-memory lines into the always-on DEV session log. Use these logs before deciding whether SQL CE/SQLite/flat cache is necessary.
 - MeshCore contact cache should become incremental: first sync may import 350+ contacts, later refreshes should update only changed/new contacts every few minutes or on push events where the protocol allows it. Keep the SD cache current and avoid rebuilding every UI row unless the visible page changes.
 - Current code does not appear to use `DataTable`/`DataReader` for CONTACTS; it uses `ListViewItem`/node records as a backing model plus custom `nodesCanvas` drawing. Still evaluate whether a real storage/index layer would reduce RAM and repaint cost.
 - If a database layer is added, compare SQL Server Compact 3.5 SP2, SQLite and a custom flat/indexed cache. Favor `DataReader`-style sequential reads over loading full tables into RAM.
+- A44+ CONTACTS graphics/architecture target: keep the Android-like contact-list appearance, but render it as a lightweight virtualized canvas. Rows should be compact: small shared status/avatar marker on the left, display name as the primary text, one short secondary line such as `7d ago - Flood` or `now - path unknown`, and a large tap target/arrow on the right. Expanded contact detail should open a separate lightweight detail view with Msg/Fav/Telemetry/Map actions instead of permanently drawing heavy details for every contact row.
+- Do not expose paging as a "web page" concept to the user. A43 already draws only the visible row range; A44+ should replace the backing model with lighter contact rows and, if RAM telemetry demands it, page/cache around 50 entries on QVGA and more on VGA.
+- During large MeshCore contact import, show a non-blocking progress state such as `Loading contacts... 128/351` and keep the app responsive. Add contacts to the model in small batches, suppress repeated full invalidation, then repaint once per batch.
 - Avoid adding/updating visible list rows one by one without batching. If any real `ListView` is used for CONTACTS/KAN, wrap bulk operations with `BeginUpdate()` / `EndUpdate()` where Compact Framework supports it; otherwise suppress invalidates and repaint once.
 - Avoid per-contact icon/image overhead for large CONTACTS on QVGA. Default row/card should show only display name and, if space allows, compact contact type/role such as client/router/repeater. Load extra icons/details only in expanded detail.
-- CONTACTS title does not need to repeat `Contacts (351/351)` because the top status bar already shows the contact count beside ON/OFF. Keep the list title shorter on QVGA.
+- A43 removed the redundant MeshCore `CONTACTS (351/351)` title count because the top status bar already shows the contact count beside ON/OFF.
 - Fix the ON/OFF status dot rendering: the green/red dot appears with a white square/corner background on real PDA screens. It should be drawn directly on the current bar background or with a transparent-looking fill.
 - Define how newly found contacts/routers and new Public/direct messages are surfaced: unread counters/badges, optional icon status, and no repeated opening of a new private chat window for the same contact. Reuse the existing room if it already exists.
 - Clarify live update strategy: MeshCore app should process push events where available (`NEW_ADVERT`, `MSG_WAITING`, contact deleted/full, path updated, send confirmed), and otherwise poll queued messages/contacts at a low rate. Avoid full contact refresh unless requested or protocol indicates the cache is stale.

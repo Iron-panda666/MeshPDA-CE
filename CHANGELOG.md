@@ -1,5 +1,15 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A43 - MeshCoreContactVirtualView
+
+Date: 2026-07-18
+
+- Added a cached/virtual CONTACTS/NODE drawing path so scrolling a large MeshCore contact list only draws visible cards instead of walking and laying out every contact on every repaint.
+- Removed the redundant `CONTACTS (351/351)` title count from the MeshCore CONTACTS page; the top status bar already carries the contact count.
+- Added RAM telemetry to the always-on DEV session log at app startup, contact sync start/end, and periodic/scroll checkpoints.
+- Marked the CONTACTS/NODE view cache dirty whenever contacts/nodes, sort/filter, favorite state, expanded state, demo state or telemetry changes.
+- A43 is a PDA-side performance/diagnostic milestone after real MeshCore contact batches were confirmed through the M5 bridge. No M5 firmware change is required from A42/A41 testing firmware.
+
 ## MeshPDA-CE Ver. 03-A42 - MeshCoreContactSyncUi
 
 Date: 2026-07-18

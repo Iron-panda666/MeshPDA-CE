@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A42";
-        private const string AppChangeTitle = "MeshCore contact sync UI";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A43";
+        private const string AppChangeTitle = "MeshCore contact virtual view";
         private const string AppBuildDate = "2026-07-18";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -248,6 +248,11 @@ namespace MeshPDACE
         private const int NodeCardGap = 6;
         private int nodeSortMode;
         private int nodeFilterMode;
+        private readonly ArrayList nodeViewCache = new ArrayList();
+        private int[] nodeViewTopCache = new int[0];
+        private bool nodeViewCacheDirty = true;
+        private int nodeViewContentHeightCache = NodeListTop + 4;
+        private DateTime nextRamTelemetryLog = DateTime.MinValue;
         private string expandedSettingsSection = "INFO";
         private readonly ArrayList settingsSectionLabels = new ArrayList();
         private readonly Hashtable settingsOriginalTop = new Hashtable();
@@ -498,6 +503,7 @@ namespace MeshPDACE
             AppendRawLog("APP start " + AppDisplayName + " " + AppChangeTitle);
             if (devSessionLogReady) AppendRawLog("DEV log file " + devSessionLogFile);
             else if (devSessionLogFailed) AppendRawLog("DEV log file unavailable");
+            LogRamTelemetry("startup", true);
             Resize += new EventHandler(MainFormResize);
             radio.StatusChanged += new EventHandler(RadioStatusChanged);
             radio.ItemReceived += new EventHandler(RadioItemReceived);
@@ -1833,20 +1839,21 @@ namespace MeshPDACE
             Brush mutedBrush = new SolidBrush(uiMuted);
             Brush blueBrush = new SolidBrush(uiBlue);
             ArrayList viewRows = GetNodeViewRecords();
-            string listTitle = activeProtocol == ProtocolMeshCore ? "CONTACTS (" : "NODES (";
-            g.DrawString(listTitle + viewRows.Count.ToString() + "/" + nodes.Items.Count.ToString() + ")", uiFontBold, titleBrush, 8, 6);
+            string listTitle = activeProtocol == ProtocolMeshCore ? "CONTACTS" : "NODES (" + viewRows.Count.ToString() + "/" + nodes.Items.Count.ToString() + ")";
+            g.DrawString(listTitle, uiFontBold, titleBrush, 8, 6);
             DrawNodeToolbar(g, rect);
 
             int listWidth = GetNodeDrawWidth(rect);
             int listX = GetNodeDrawLeft(rect);
-            int y = NodeListTop - nodeListScrollOffset;
             int cardHeight = NodeCardHeight;
             int expandedHeight = NodeExpandedHeight;
             int i;
-            for (i = 0; i < viewRows.Count; i++)
+            int firstVisible = GetFirstVisibleNodeViewIndex(viewRows);
+            for (i = firstVisible; i < viewRows.Count; i++)
             {
                 NodeRecord record = viewRows[i] as NodeRecord;
                 if (record == null || record.Node == null) continue;
+                int y = GetNodeViewTop(i) - nodeListScrollOffset;
                 if (y > rect.Height) break;
                 if (y + cardHeight >= 0) DrawNodeCard(g, record, i, listX, y, listWidth, cardHeight);
                 y += cardHeight;
@@ -1912,17 +1919,71 @@ namespace MeshPDACE
 
         private ArrayList GetNodeViewRecords()
         {
-            ArrayList result = new ArrayList();
+            EnsureNodeViewCache();
+            return nodeViewCache;
+        }
+
+        private void MarkNodeViewDirty()
+        {
+            nodeViewCacheDirty = true;
+        }
+
+        private void EnsureNodeViewCache()
+        {
+            if (!nodeViewCacheDirty) return;
+            nodeViewCache.Clear();
             int i;
             for (i = 0; i < nodes.Items.Count; i++)
             {
                 NodeRecord record = nodes.Items[i].Tag as NodeRecord;
                 if (record == null || record.Node == null) continue;
                 if (!ShouldShowNodeRecord(record)) continue;
-                result.Add(record);
+                nodeViewCache.Add(record);
             }
-            SortNodeViewRecords(result);
-            return result;
+            SortNodeViewRecords(nodeViewCache);
+            RebuildNodeViewLayoutCache();
+            nodeViewCacheDirty = false;
+        }
+
+        private void RebuildNodeViewLayoutCache()
+        {
+            nodeViewTopCache = new int[nodeViewCache.Count];
+            int y = NodeListTop;
+            int i;
+            for (i = 0; i < nodeViewCache.Count; i++)
+            {
+                nodeViewTopCache[i] = y;
+                NodeRecord record = nodeViewCache[i] as NodeRecord;
+                y += NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0) + NodeCardGap;
+            }
+            nodeViewContentHeightCache = y + 4;
+            int max = nodeViewContentHeightCache - nodesCanvas.Height;
+            if (max < 0) max = 0;
+            if (nodeListScrollOffset > max) nodeListScrollOffset = max;
+            if (nodeListScrollOffset < 0) nodeListScrollOffset = 0;
+        }
+
+        private int GetNodeViewTop(int index)
+        {
+            EnsureNodeViewCache();
+            if (index < 0 || index >= nodeViewTopCache.Length) return NodeListTop;
+            return nodeViewTopCache[index];
+        }
+
+        private int GetFirstVisibleNodeViewIndex(ArrayList viewRows)
+        {
+            EnsureNodeViewCache();
+            if (viewRows == null || viewRows.Count == 0) return 0;
+            int viewportTop = nodeListScrollOffset + NodeListTop;
+            int i;
+            for (i = 0; i < viewRows.Count; i++)
+            {
+                NodeRecord record = viewRows[i] as NodeRecord;
+                int height = NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0);
+                int top = GetNodeViewTop(i);
+                if (top + height >= viewportTop) return i;
+            }
+            return viewRows.Count;
         }
 
         private bool ShouldShowNodeRecord(NodeRecord record)
@@ -2011,15 +2072,8 @@ namespace MeshPDACE
 
         private int GetNodeListContentHeight()
         {
-            int y = NodeListTop;
-            ArrayList viewRows = GetNodeViewRecords();
-            int i;
-            for (i = 0; i < viewRows.Count; i++)
-            {
-                NodeRecord record = viewRows[i] as NodeRecord;
-                y += NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0) + NodeCardGap;
-            }
-            return y + 4;
+            EnsureNodeViewCache();
+            return nodeViewContentHeightCache;
         }
 
         private int GetNodeMaxScroll()
@@ -2034,6 +2088,7 @@ namespace MeshPDACE
             int max = GetNodeMaxScroll();
             if (nodeListScrollOffset < 0) nodeListScrollOffset = 0;
             if (nodeListScrollOffset > max) nodeListScrollOffset = max;
+            LogRamTelemetryPeriodic("contacts scroll");
             nodesCanvas.Invalidate();
         }
 
@@ -2523,6 +2578,7 @@ namespace MeshPDACE
                     SaveMeshCoreContacts();
                 }
                 AppendRawLog((activeProtocol == ProtocolMeshCore ? "CONTACT " : "NODE ") + (record.Favorite ? "favorite " : "unfavorite ") + Shorten(record.Node.DisplayName, 16));
+                MarkNodeViewDirty();
                 nodesCanvas.Invalidate();
                 return;
             }
@@ -2530,6 +2586,7 @@ namespace MeshPDACE
             {
                 if (expandedNodeRecord == record) expandedNodeRecord = null;
                 else { expandedNodeRecord = record; nodeDetailMode = "Info"; }
+                MarkNodeViewDirty();
             }
             nodesCanvas.Invalidate();
         }
@@ -2537,19 +2594,18 @@ namespace MeshPDACE
         private NodeRecord HitTestNodeCard(int y, out int index)
         {
             int absoluteY = y + nodeListScrollOffset;
-            int current = NodeListTop;
             ArrayList viewRows = GetNodeViewRecords();
             int i;
             for (i = 0; i < viewRows.Count; i++)
             {
                 NodeRecord record = viewRows[i] as NodeRecord;
                 int h = NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0);
+                int current = GetNodeViewTop(i);
                 if (absoluteY >= current && absoluteY < current + h)
                 {
                     index = i;
                     return record;
                 }
-                current += h + NodeCardGap;
             }
             index = -1;
             return null;
@@ -2557,15 +2613,7 @@ namespace MeshPDACE
 
         private int HitTestNodeCardTop(int index)
         {
-            int current = NodeListTop;
-            ArrayList viewRows = GetNodeViewRecords();
-            int i;
-            for (i = 0; i < index && i < viewRows.Count; i++)
-            {
-                NodeRecord record = viewRows[i] as NodeRecord;
-                current += NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0) + NodeCardGap;
-            }
-            return current;
+            return GetNodeViewTop(index);
         }
 
         private void HandleExpandedNodeClick(int x, int y)
@@ -3640,9 +3688,9 @@ namespace MeshPDACE
                 "License: " + AppLicense + "  Build: " + AppBuildDate;
 
             infoChanges.Text =
-                "- Auto QVGA/VGA/PC display profile\r\n" +
-                "- Protocol chooser image auto-fit\r\n" +
-                "- Compact CONTACTS/NODE layout";
+                "- MeshCore CONTACTS virtual drawing/cache\r\n" +
+                "- RAM telemetry in always-on DEV log\r\n" +
+                "- Lower redraw pressure for QVGA PDA scroll";
 
             infoHardware.Text =
                 "OS: " + SafeText(GetOsText()) + "\r\n" +
@@ -3685,6 +3733,20 @@ namespace MeshPDACE
             {
                 return "RAM: n/a";
             }
+        }
+
+        private void LogRamTelemetry(string reason, bool visible)
+        {
+            string text = "RAM " + reason + " " + GetRamText();
+            if (visible) AppendRawLog(text);
+            else AppendRawLogFileOnly(text);
+        }
+
+        private void LogRamTelemetryPeriodic(string reason)
+        {
+            if (DateTime.Now < nextRamTelemetryLog) return;
+            nextRamTelemetryLog = DateTime.Now.AddMinutes(1);
+            LogRamTelemetry(reason, false);
         }
 
         private static string GetPowerText()
@@ -4167,6 +4229,7 @@ namespace MeshPDACE
         private void OverviewTimerTick(object sender, EventArgs e)
         {
             UpdatePdaOverview();
+            LogRamTelemetryPeriodic(IsTransportActive() ? "periodic connected" : "periodic");
         }
 
         private void KeepAwakeTimerTick(object sender, EventArgs e)
@@ -6636,6 +6699,7 @@ namespace MeshPDACE
                 status.Text = "MeshCore contacts 0/" + meshCoreExpectedContacts.ToString();
                 UpdateOverviewStatus(status.Text);
                 AppendRawLog("MESHCORE contacts start " + meshCoreExpectedContacts.ToString());
+                LogRamTelemetry("contacts start", true);
             }
             else if (code == MeshCoreProtocol.ResponseContact)
             {
@@ -6656,6 +6720,7 @@ namespace MeshPDACE
                 status.Text = "MeshCore contacts synced";
                 UpdateOverviewStatus(status.Text);
                 AppendRawLog("MESHCORE contacts done " + meshCoreSyncedContacts.ToString() + "/" + meshCoreExpectedContacts.ToString());
+                LogRamTelemetry("contacts end", true);
             }
             else if (code == MeshCoreProtocol.ResponseSelfInfo)
             {
@@ -7728,6 +7793,7 @@ namespace MeshPDACE
                 AddChatLine("DEMO: node simulation loaded");
                 AddChatLine("!a1b2c3d4 -> CH: Ahoj, test ping?");
             }
+            MarkNodeViewDirty();
             ShowPanel(nodesPanel);
         }
 
@@ -7771,6 +7837,7 @@ namespace MeshPDACE
             AddChatLine("DEMO: off - restored normal view");
             UpdateDevLocalInfo();
             mapPanel.Invalidate();
+            MarkNodeViewDirty();
             nodesCanvas.Invalidate();
             ShowPanel(devPanel);
         }
@@ -9536,6 +9603,7 @@ namespace MeshPDACE
                 record.EntityKind = InferMeshCoreEntityKind(contact.DisplayName, contact.RawPayload, node.ShortName);
             }
             EnsurePrivateRoom(node.Number, contact.DisplayName);
+            MarkNodeViewDirty();
             if (fromImport) AddChatLine("SYSTEM -> Contacts: imported " + contact.DisplayName);
         }
 
@@ -9557,6 +9625,7 @@ namespace MeshPDACE
                 suppressNodeUiRefresh = previousSuppress;
             }
             overviewNodes.Text = GetOverviewCountText();
+            MarkNodeViewDirty();
             nodesCanvas.Invalidate();
         }
 
@@ -9735,6 +9804,7 @@ namespace MeshPDACE
         private void RefreshNodeView()
         {
             nodeListScrollOffset = 0;
+            MarkNodeViewDirty();
             AppendRawLog("VIEW sort " + GetNodeSortText() + " filter " + GetNodeFilterText());
             nodesCanvas.Invalidate();
         }
@@ -10252,6 +10322,7 @@ namespace MeshPDACE
             nodeBottomPanel.Visible = false;
             nodeDetails.Text = "No nodes yet.";
             nodeListScrollOffset = 0;
+            MarkNodeViewDirty();
             nodesCanvas.Invalidate();
             devTelemetry.Text = "";
             devLocalInfo.Text = "Local node detail: waiting for data.";
@@ -11341,6 +11412,7 @@ namespace MeshPDACE
                 NodeRecord selected = nodes.Items[nodes.SelectedIndices[0]].Tag as NodeRecord;
                 if (selected == record && record.Node != null) ShowNodeDetails(record.Node);
             }
+            MarkNodeViewDirty();
             nodesCanvas.Invalidate();
         }
 
@@ -11381,6 +11453,7 @@ namespace MeshPDACE
                 AppendTrackLog(node);
                 UpdateDevLocalInfo();
             }
+            MarkNodeViewDirty();
             if (suppressNodeUiRefresh) return;
             overviewNodes.Text = GetOverviewCountText();
             if (node.Number == radio.LocalNodeNumber && (node.HasBatteryLevel || node.HasVoltage))
@@ -11671,6 +11744,7 @@ namespace MeshPDACE
             if (record == null) return;
             if (expandedNodeRecord == record) expandedNodeRecord = null;
             else { expandedNodeRecord = record; nodeDetailMode = "Info"; }
+            MarkNodeViewDirty();
             EnsureNodeVisible(GetSelectedNodeViewIndex(GetNodeViewRecords()));
             nodesCanvas.Invalidate();
         }
@@ -11686,6 +11760,7 @@ namespace MeshPDACE
             if (index >= modes.Length) index = modes.Length - 1;
             nodeDetailMode = modes[index];
             if (expandedNodeRecord == null) expandedNodeRecord = GetSelectedNodeRecord();
+            MarkNodeViewDirty();
             nodesCanvas.Invalidate();
         }
 
