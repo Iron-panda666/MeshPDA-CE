@@ -9,9 +9,9 @@ Current packages:
 
 Only the latest three ZIP packages are kept in this folder.
 
-- `MeshPDA-CE-Ver-03-A41-MeshCoreCfParserBridgeProgress-Portable.zip` - latest preview/test build, fixes a Compact Framework MeshCore text parser crash after real RX data arrives and adds scan/connect progress text.
+- `MeshPDA-CE-Ver-03-A42-MeshCoreContactSyncUi-Portable.zip` - latest preview/test build, throttles large MeshCore contact sync UI/log repainting and cleans contact display names for QVGA devices.
+- `MeshPDA-CE-Ver-03-A41-MeshCoreCfParserBridgeProgress-Portable.zip` - preview/test build, fixes a Compact Framework MeshCore text parser crash after real RX data arrives and adds scan/connect progress text.
 - `MeshPDA-CE-Ver-03-A40-MeshCoreBridgeHandshake-Portable.zip` - preview/test build, pairs with M5 bridge firmware `0.2.14-dev` and exposes MeshCore BLE security/probe readiness diagnostics.
-- `MeshPDA-CE-Ver-03-A39-MeshCoreCommandQueue-Portable.zip` - preview/test build, sends MeshCore companion commands one at a time and waits for response/timeout before continuing.
 
 Contents:
 

@@ -12,9 +12,9 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A41";
-        private const string AppChangeTitle = "MeshCore CF parser and bridge progress";
-        private const string AppBuildDate = "2026-07-17";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A42";
+        private const string AppChangeTitle = "MeshCore contact sync UI";
+        private const string AppBuildDate = "2026-07-18";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -216,6 +216,10 @@ namespace MeshPDACE
         private readonly ArrayList meshCoreRxBytes = new ArrayList();
         private int meshCoreExpectedContacts;
         private int meshCoreSyncedContacts;
+        private bool meshCoreContactSyncActive;
+        private bool suppressNodeUiRefresh;
+        private int meshCoreContactRawLogCounter;
+        private int meshCoreRawRxLogCounter;
         private int meshCoreMaxChannels = 8;
         private bool meshCoreRequestedChannels;
         private readonly ArrayList devRawLines = new ArrayList();
@@ -2386,8 +2390,11 @@ namespace MeshPDACE
             if (contact != null)
             {
                 string route = contact.RouteStatus == null || contact.RouteStatus.Length == 0 ? "unknown" : contact.RouteStatus;
-                string hw = contact.HardwareStatus == null || contact.HardwareStatus.Length == 0 ? "pending" : contact.HardwareStatus;
-                return route.ToUpper() + " / HW " + hw.ToUpper();
+                string routeLower = route.ToLower();
+                if (routeLower.IndexOf("unknown") >= 0) return contact.HardwareStatus == "synced" ? "SYNCED" : "PENDING";
+                if (routeLower.IndexOf("direct") >= 0) return "DIRECT";
+                if (routeLower.IndexOf("route") >= 0) return route.ToUpper();
+                return route.ToUpper();
             }
             string shortName = node.ShortName == null ? "" : node.ShortName.ToUpper();
             if (shortName == "ME") return "LOCAL";
@@ -6403,7 +6410,19 @@ namespace MeshPDACE
                 meshCoreRawRxBytes += bytes.Length;
                 BuildBridgeDiagnosticsText();
                 RefreshDevBridgeDiagnostics();
-                AppendRawLog("MESHCORE raw rx " + bytes.Length.ToString() + " bytes " + FormatHexPreview(bytes, bytes.Length));
+                string rawLine = "MESHCORE raw rx " + bytes.Length.ToString() + " bytes " + FormatHexPreview(bytes, bytes.Length);
+                if (meshCoreContactSyncActive)
+                {
+                    meshCoreRawRxLogCounter++;
+                    if (meshCoreRawRxLogCounter <= 3 || (meshCoreRawRxLogCounter % 20) == 0)
+                        AppendRawLog(rawLine);
+                    else
+                        AppendRawLogFileOnly(rawLine);
+                }
+                else
+                {
+                    AppendRawLog(rawLine);
+                }
                 AppendMeshCoreRxBytes(bytes);
                 return;
             }
@@ -6418,6 +6437,9 @@ namespace MeshPDACE
             ClearMeshCoreCommandQueue();
             meshCoreExpectedContacts = 0;
             meshCoreSyncedContacts = 0;
+            meshCoreContactSyncActive = false;
+            meshCoreContactRawLogCounter = 0;
+            meshCoreRawRxLogCounter = 0;
             meshCoreRequestedChannels = false;
             AppendRawLog("MESHCORE RO sync start");
             try
@@ -6486,6 +6508,12 @@ namespace MeshPDACE
                 if (activity != DateTime.MinValue && now.Subtract(activity).TotalMilliseconds > meshCoreCurrentCommand.TimeoutMs)
                 {
                     AppendRawLog("MESHCORE timeout cmd " + meshCoreCurrentCommand.CommandCode.ToString("X2") + FormatMeshCoreQueueLabel(meshCoreCurrentCommand));
+                    if (meshCoreCurrentCommand.CommandCode == MeshCoreProtocol.CommandGetContacts)
+                    {
+                        meshCoreContactSyncActive = false;
+                        suppressNodeUiRefresh = false;
+                        RefreshMeshCoreContactRows();
+                    }
                     if (meshCoreCurrentCommand.ChatMessage != null)
                     {
                         SetChatMessageStatus(meshCoreCurrentCommand.ChatMessage, "TIMEOUT");
@@ -6601,6 +6629,12 @@ namespace MeshPDACE
             {
                 meshCoreExpectedContacts = ReadUInt32(payload, 1) > 1000 ? 0 : (int)ReadUInt32(payload, 1);
                 meshCoreSyncedContacts = 0;
+                meshCoreContactSyncActive = true;
+                suppressNodeUiRefresh = true;
+                meshCoreContactRawLogCounter = 0;
+                meshCoreRawRxLogCounter = 0;
+                status.Text = "MeshCore contacts 0/" + meshCoreExpectedContacts.ToString();
+                UpdateOverviewStatus(status.Text);
                 AppendRawLog("MESHCORE contacts start " + meshCoreExpectedContacts.ToString());
             }
             else if (code == MeshCoreProtocol.ResponseContact)
@@ -6610,11 +6644,13 @@ namespace MeshPDACE
                 {
                     UpsertMeshCoreContact(contact, false);
                     meshCoreSyncedContacts++;
-                    AppendRawLog("MESHCORE contact " + Shorten(contact.DisplayName, 18));
+                    LogMeshCoreContactProgress(contact);
                 }
             }
             else if (code == MeshCoreProtocol.ResponseEndOfContacts)
             {
+                meshCoreContactSyncActive = false;
+                suppressNodeUiRefresh = false;
                 SaveMeshCoreContacts();
                 RefreshMeshCoreContactRows();
                 status.Text = "MeshCore contacts synced";
@@ -6724,6 +6760,27 @@ namespace MeshPDACE
             CompleteMeshCoreCommandForResponse((byte)code, payload);
         }
 
+        private void LogMeshCoreContactProgress(MeshCoreContactInfo contact)
+        {
+            string text = "MESHCORE contact " + Shorten(contact == null ? "" : contact.DisplayName, 18);
+            meshCoreContactRawLogCounter++;
+            bool showInUi = meshCoreContactRawLogCounter <= 5 ||
+                (meshCoreContactRawLogCounter % 25) == 0 ||
+                (meshCoreExpectedContacts > 0 && meshCoreSyncedContacts >= meshCoreExpectedContacts);
+            if (showInUi)
+            {
+                AppendRawLog(text);
+                string progress = "MeshCore contacts " + meshCoreSyncedContacts.ToString();
+                if (meshCoreExpectedContacts > 0) progress += "/" + meshCoreExpectedContacts.ToString();
+                status.Text = progress;
+                UpdateOverviewStatus(progress);
+            }
+            else
+            {
+                AppendRawLogFileOnly(text);
+            }
+        }
+
         private ChatMessage GetMeshCoreCurrentChatMessage()
         {
             if (meshCoreCurrentCommand != null && meshCoreCurrentCommand.ChatMessage != null)
@@ -6798,7 +6855,7 @@ namespace MeshPDACE
             contact.ContactId = frame.ContactId;
             contact.AdvertType = frame.AdvertType;
             contact.PathLength = frame.PathLength;
-            contact.Alias = frame.Alias.Length > 0 ? CleanMeshCoreText(frame.Alias) : ShortContactId(contact.ContactId);
+            contact.Alias = frame.Alias.Length > 0 ? CleanMeshCoreDisplayName(frame.Alias, contact.ContactId) : ShortContactId(contact.ContactId);
             contact.RouteStatus = MeshCoreProtocol.ContactRouteStatus(contact.PathLength);
             contact.PathSummary = frame.PathSummary;
             contact.HardwareStatus = "synced";
@@ -7092,7 +7149,7 @@ namespace MeshPDACE
                 int code = (int)ch;
                 if (code >= 0xD800 && code <= 0xDBFF)
                 {
-                    cleaned += " :unknown:";
+                    cleaned += " ";
                     if (i + 1 < text.Length)
                     {
                         int nextCode = (int)text[i + 1];
@@ -7100,11 +7157,117 @@ namespace MeshPDACE
                     }
                     continue;
                 }
-                if (code >= 0xD800 && code <= 0xDFFF) { cleaned += " :unknown:"; continue; }
-                if (code > 255) { cleaned += " :unknown:"; continue; }
+                if (code >= 0xD800 && code <= 0xDFFF) { cleaned += " "; continue; }
+                if (code > 255)
+                {
+                    char folded = FoldMeshCoreDisplayChar(ch);
+                    if (folded != '\0') cleaned += folded;
+                    else cleaned += " ";
+                    continue;
+                }
                 cleaned += ch;
             }
-            return cleaned.Trim();
+            return NormalizeMeshCoreSpaces(cleaned).Trim();
+        }
+
+        private static string CleanMeshCoreDisplayName(string text, string fallback)
+        {
+            string cleaned = CleanMeshCoreText(text);
+            cleaned = StripMeshCoreDisplayTokens(cleaned);
+            cleaned = cleaned.Trim(new char[] { ' ', '\t', '.', '-', ':', ';', ',', '_' });
+            cleaned = NormalizeMeshCoreSpaces(cleaned).Trim();
+            if (IsWeakMeshCoreDisplayName(cleaned))
+                return ShortContactId(fallback);
+            return cleaned;
+        }
+
+        private static bool IsWeakMeshCoreDisplayName(string text)
+        {
+            if (text == null || text.Length == 0) return true;
+            bool hasLetterOrDigit = false;
+            int i;
+            for (i = 0; i < text.Length; i++)
+            {
+                char ch = text[i];
+                if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9'))
+                    hasLetterOrDigit = true;
+            }
+            if (!hasLetterOrDigit) return true;
+            if (text.Length <= 2 && (text.IndexOf('.') >= 0 || text.IndexOf('?') >= 0)) return true;
+            return false;
+        }
+
+        private static string StripMeshCoreDisplayTokens(string text)
+        {
+            if (text == null) return "";
+            text = text.Replace(":unknown:", " ");
+            text = text.Replace(":online:", " ");
+            text = text.Replace(":stale:", " ");
+            text = text.Replace(":offline:", " ");
+            text = text.Replace(":user:", " ");
+            text = text.Replace(":radio:", " ");
+            text = text.Replace(":room:", " ");
+            text = text.Replace(":sensor:", " ");
+            text = text.Replace(":star:", " ");
+            return text;
+        }
+
+        private static string NormalizeMeshCoreSpaces(string text)
+        {
+            if (text == null) return "";
+            string result = "";
+            bool lastSpace = false;
+            int i;
+            for (i = 0; i < text.Length; i++)
+            {
+                char ch = text[i];
+                bool space = ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n';
+                if (space)
+                {
+                    if (!lastSpace) result += " ";
+                    lastSpace = true;
+                }
+                else
+                {
+                    result += ch;
+                    lastSpace = false;
+                }
+            }
+            return result;
+        }
+
+        private static char FoldMeshCoreDisplayChar(char ch)
+        {
+            switch (ch)
+            {
+                case '\u00C0': case '\u00C1': case '\u00C2': case '\u00C3': case '\u00C4': case '\u00C5': return 'A';
+                case '\u00E0': case '\u00E1': case '\u00E2': case '\u00E3': case '\u00E4': case '\u00E5': return 'a';
+                case '\u010C': return 'C';
+                case '\u010D': return 'c';
+                case '\u010E': return 'D';
+                case '\u010F': return 'd';
+                case '\u00C8': case '\u00C9': case '\u00CA': case '\u00CB': case '\u011A': return 'E';
+                case '\u00E8': case '\u00E9': case '\u00EA': case '\u00EB': case '\u011B': return 'e';
+                case '\u00CC': case '\u00CD': case '\u00CE': case '\u00CF': return 'I';
+                case '\u00EC': case '\u00ED': case '\u00EE': case '\u00EF': return 'i';
+                case '\u0147': return 'N';
+                case '\u0148': return 'n';
+                case '\u00D2': case '\u00D3': case '\u00D4': case '\u00D5': case '\u00D6': return 'O';
+                case '\u00F2': case '\u00F3': case '\u00F4': case '\u00F5': case '\u00F6': return 'o';
+                case '\u0158': return 'R';
+                case '\u0159': return 'r';
+                case '\u0160': return 'S';
+                case '\u0161': return 's';
+                case '\u0164': return 'T';
+                case '\u0165': return 't';
+                case '\u00D9': case '\u00DA': case '\u00DB': case '\u00DC': case '\u016E': return 'U';
+                case '\u00F9': case '\u00FA': case '\u00FB': case '\u00FC': case '\u016F': return 'u';
+                case '\u00DD': return 'Y';
+                case '\u00FD': case '\u00FF': return 'y';
+                case '\u017D': return 'Z';
+                case '\u017E': return 'z';
+                default: return '\0';
+            }
         }
 
         private static string ReplaceKnownPictogramChars(string text)
@@ -9074,6 +9237,13 @@ namespace MeshPDACE
             devRawLog.Text = all;
         }
 
+        private void AppendRawLogFileOnly(string text)
+        {
+            string clean = RedactSensitiveLogText(text == null ? "" : text);
+            string fileLine = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + clean;
+            AppendDevSessionLog(fileLine);
+        }
+
         private void InitializeDevSessionLog()
         {
             try
@@ -9371,11 +9541,20 @@ namespace MeshPDACE
 
         private void RefreshMeshCoreContactRows()
         {
+            bool previousSuppress = suppressNodeUiRefresh;
+            suppressNodeUiRefresh = true;
             int i;
-            for (i = 0; i < meshCoreContactIds.Count; i++)
+            try
             {
-                MeshCoreContactInfo contact = meshCoreContactsById[meshCoreContactIds[i]] as MeshCoreContactInfo;
-                if (contact != null) UpsertMeshCoreContact(contact, false);
+                for (i = 0; i < meshCoreContactIds.Count; i++)
+                {
+                    MeshCoreContactInfo contact = meshCoreContactsById[meshCoreContactIds[i]] as MeshCoreContactInfo;
+                    if (contact != null) UpsertMeshCoreContact(contact, false);
+                }
+            }
+            finally
+            {
+                suppressNodeUiRefresh = previousSuppress;
             }
             overviewNodes.Text = GetOverviewCountText();
             nodesCanvas.Invalidate();
@@ -11202,6 +11381,7 @@ namespace MeshPDACE
                 AppendTrackLog(node);
                 UpdateDevLocalInfo();
             }
+            if (suppressNodeUiRefresh) return;
             overviewNodes.Text = GetOverviewCountText();
             if (node.Number == radio.LocalNodeNumber && (node.HasBatteryLevel || node.HasVoltage))
                 UpdateOverviewBattery(node);

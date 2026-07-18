@@ -25,26 +25,27 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A41 - MeshCoreCfParserBridgeProgress
-Executable metadata version: 0.3.41.0
+MeshPDA-CE Ver. 03-A42 - MeshCoreContactSyncUi
+Executable metadata version: 0.3.42.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A41-MeshCoreCfParserBridgeProgress-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A42-MeshCoreContactSyncUi-Portable.zip
 ```
 
-The A41 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A41_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A42 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A42_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A41 - MeshCoreCfParserBridgeProgress/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A42 - MeshCoreContactSyncUi/
 ```
 
 Latest app note:
 
+- A42 is a PDA-side stability build after real MeshCore contact batches were observed through the bridge. It keeps the M5 firmware unchanged, throttles on-screen DEV/contact progress during large syncs, delays NODE canvas refresh until a contact batch is finished, cleans MeshCore contact display names with Compact Framework-safe ASCII/diacritic folding, and shortens QVGA contact status labels.
 - A41 is a PDA-side stability build after real MeshCore RX was observed through the bridge. It removes unsupported Compact Framework surrogate helper calls from MeshCore text parsing, wraps MeshCore frame parsing in a DEV-log airbag, shortens bridge command read waits, and adds visible scan/connect progress. It still pairs with `MeshPDA-Bridge-FW 0.2.14-dev`.
 - A40 pairs with `MeshPDA-Bridge-FW 0.2.14-dev` and exposes MeshCore BLE security/probe readiness state from the bridge: `sec/auth/bond`, `mc_probe`, `mc_ready` and BLE error text. This is intended to distinguish "GATT connected" from "MeshCore companion actually answered AppStart".
 - A39 adds a one-command-at-a-time MeshCore companion command queue. MeshCore sync now sends one command, waits for a matching response or timeout, then sends the next. Public/direct MeshCore chat bubbles stay `QUEUED` until protocol response updates them to `SENT`, `ACK`, `TIMEOUT` or `FAIL`. DEV logs show `MESHCORE q`, `MESHCORE tx`, `MESHCORE done` and `MESHCORE timeout`.

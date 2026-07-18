@@ -1,5 +1,16 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A42 - MeshCoreContactSyncUi
+
+Date: 2026-07-18
+
+- Confirmed that the M5 bridge can deliver real MeshCore BLE data back to the PDA; bridge `RX` growth now means the hardware path is alive.
+- Reduced PDA freezes during large MeshCore contact sync by throttling on-screen DEV/raw updates and delaying NODE canvas redraws until the contact batch is finished.
+- Full DEV session logging still writes to SD/fallback storage, but the on-screen 25-line DEV view no longer tries to repaint for every contact frame.
+- Added Compact Framework-safe MeshCore display-name cleanup with Czech/European diacritic folding and fallback to contact ID for weak or icon-only names.
+- Shortened MeshCore contact card status text on QVGA (`SYNCED`, `DIRECT`, `ROUTE`) so names and status fit better on small Honeywell-style screens.
+- A42 keeps using `MeshPDA-Bridge-FW 0.2.14-dev`; no bridge firmware change is required for this build.
+
 ## MeshPDA-CE Ver. 03-A41 - MeshCoreCfParserBridgeProgress
 
 Date: 2026-07-17

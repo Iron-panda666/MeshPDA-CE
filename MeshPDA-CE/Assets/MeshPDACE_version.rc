@@ -1,8 +1,8 @@
 1 ICON "MeshPDACE_icon_simple_32.ico"
 
 1 VERSIONINFO
-FILEVERSION 0,3,41,0
-PRODUCTVERSION 0,3,41,0
+FILEVERSION 0,3,42,0
+PRODUCTVERSION 0,3,42,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x4L
@@ -15,13 +15,13 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "MeshPDA-CE contributors\0"
             VALUE "FileDescription", "MeshPDA-CE portable Windows Mobile client\0"
-            VALUE "FileVersion", "0.3.41.0\0"
+            VALUE "FileVersion", "0.3.42.0\0"
             VALUE "InternalName", "MeshPDACE\0"
             VALUE "LegalCopyright", "Copyright (c) 2026 Jirka and MeshPDA-CE contributors\0"
             VALUE "OriginalFilename", "MeshPDACE.exe\0"
             VALUE "ProductName", "MeshPDA-CE Ver. 03\0"
-            VALUE "ProductVersion", "0.3.41.0\0"
-            VALUE "Comments", "Meshtastic client prototype with MeshCore contact-first layout, BLE/USB LinkTool path, read-only sync, queued MeshCore command transport, guarded public/direct MeshCore text TX that waits for protocol response, chat send status/retry UI, simplified normal/Expert connect modes moved under SET/CONNECTION, protocol-split data/backups, bridge BLE scan/control helpers, automatic QVGA/VGA/PC display profiling, Bridge data-flow diagnostics with MeshCore probe/security state, safe NETCF bridge error text, M5-side BLE Scan START/STATUS/BLELIST polling, Compact Framework-safe MeshCore raw reader thread, CF-safe MeshCore text parser, bridge scan/connect progress and always-on DEV session logging to SD/fallback storage. Created with Codex AI assistance.\0"
+            VALUE "ProductVersion", "0.3.42.0\0"
+            VALUE "Comments", "Meshtastic client prototype with MeshCore contact-first layout, BLE/USB LinkTool path, read-only sync, queued MeshCore command transport, guarded public/direct MeshCore text TX that waits for protocol response, chat send status/retry UI, simplified normal/Expert connect modes moved under SET/CONNECTION, protocol-split data/backups, bridge BLE scan/control helpers, automatic QVGA/VGA/PC display profiling, Bridge data-flow diagnostics with MeshCore probe/security state, safe NETCF bridge error text, M5-side BLE Scan START/STATUS/BLELIST polling, Compact Framework-safe MeshCore raw reader thread, CF-safe MeshCore text parser, bridge scan/connect progress, always-on DEV session logging to SD/fallback storage, throttled MeshCore contact sync UI and safer contact display names. Created with Codex AI assistance.\0"
         END
     END
     BLOCK "VarFileInfo"
