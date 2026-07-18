@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A46";
-        private const string AppChangeTitle = "Contact detail and layout polish";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A47";
+        private const string AppChangeTitle = "MeshCore online TX";
         private const string AppBuildDate = "2026-07-18";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -472,15 +472,19 @@ namespace MeshPDACE
             public readonly string Label;
             public readonly int TimeoutMs;
             public readonly ChatMessage ChatMessage;
+            public int Attempt;
+            public int MaxAttempts;
             public DateTime StartedAt;
             public DateTime LastActivityAt;
 
-            public MeshCoreQueuedCommand(byte[] payload, string label, int timeoutMs, ChatMessage chatMessage)
+            public MeshCoreQueuedCommand(byte[] payload, string label, int timeoutMs, ChatMessage chatMessage, int maxAttempts)
             {
                 Payload = payload;
                 Label = label == null ? "" : label;
                 TimeoutMs = timeoutMs <= 0 ? 3000 : timeoutMs;
                 ChatMessage = chatMessage;
+                Attempt = 1;
+                MaxAttempts = maxAttempts <= 0 ? 1 : maxAttempts;
             }
 
             public byte CommandCode
@@ -3156,7 +3160,7 @@ namespace MeshPDACE
             y += 64;
 
             Button meshCoreSyncPlan = new Button();
-            meshCoreSyncPlan.Left = 8; meshCoreSyncPlan.Top = y; meshCoreSyncPlan.Width = 100; meshCoreSyncPlan.Height = 34; meshCoreSyncPlan.Text = "RO sync";
+            meshCoreSyncPlan.Left = 8; meshCoreSyncPlan.Top = y; meshCoreSyncPlan.Width = 100; meshCoreSyncPlan.Height = 34; meshCoreSyncPlan.Text = "Sync";
             meshCoreSyncPlan.Click += new EventHandler(MeshCoreReadOnlySyncClick);
             settingsPanel.Controls.Add(meshCoreSyncPlan);
 
@@ -5062,7 +5066,7 @@ namespace MeshPDACE
                 if (mode == 0)
                 {
                     connectModeTitle.Text = "WiFi->TCP";
-                    connectModeDetails.Text = "Preferred if MeshCore companion exposes TCP.\r\nFirst step: read-only inventory sync.\r\nWrites stay disabled until adapter is proven.";
+                    connectModeDetails.Text = "Preferred if MeshCore companion exposes TCP.\r\nInventory sync first.\r\nPublic/direct TX is guarded and waits for protocol confirm.";
                 }
                 else if (mode == 1)
                 {
@@ -5178,8 +5182,8 @@ namespace MeshPDACE
 
         private void MeshCoreReadOnlySyncClick(object sender, EventArgs e)
         {
-            AppendMeshCoreReadOnlyPlan("manual RO sync button");
-            status.Text = "MeshCore read-only sync staged";
+            AppendMeshCoreReadOnlyPlan("manual sync button");
+            status.Text = "MeshCore sync staged";
             ShowPanel(devPanel);
         }
 
@@ -5248,13 +5252,13 @@ namespace MeshPDACE
 
         private void AppendMeshCoreReadOnlyPlan(string route)
         {
-            AppendRawLog("MESHCORE RO plan via " + route);
-            AppendRawLog("MESHCORE RO 1 device info");
-            AppendRawLog("MESHCORE RO 2 contacts");
-            AppendRawLog("MESHCORE RO 3 channels/rooms");
-            AppendRawLog("MESHCORE RO 4 battery/storage");
-            AppendRawLog("MESHCORE RO 5 queued messages");
-            AppendRawLog("MESHCORE writes disabled");
+            AppendRawLog("MESHCORE online plan via " + route);
+            AppendRawLog("MESHCORE RX 1 device info");
+            AppendRawLog("MESHCORE RX 2 contacts");
+            AppendRawLog("MESHCORE RX 3 channels/rooms");
+            AppendRawLog("MESHCORE RX 4 battery/storage");
+            AppendRawLog("MESHCORE RX 5 queued messages");
+            AppendRawLog("MESHCORE TX public/direct guarded, retry 3x");
         }
 
         private string BridgeCommandIp()
@@ -6548,7 +6552,7 @@ namespace MeshPDACE
                         try { SendBridgeCommand("PMB STATUS", 2500); } catch { }
                         status.Text = "MeshCore Wi-Fi -> BLE connected";
                         UpdateOverviewStatus(status.Text);
-                        MessageBox.Show("MeshCore Wi-Fi -> BLE bridge connected.\r\nRead-only sync is running. No mesh message was sent.", "MeshPDA-CE");
+                        MessageBox.Show("MeshCore Wi-Fi -> BLE bridge connected.\r\n\r\nOnline guarded TX is enabled:\r\n- Public #channel text\r\n- Direct contact text\r\n- 3x retry on timeout\r\n\r\nTrace, rooms and channel writes stay guarded.", "MeshPDA-CE");
                     }
                     else
                     {
@@ -6569,7 +6573,7 @@ namespace MeshPDACE
                         AppendRawLog("MESHCORE proxy session connected");
                         status.Text = "MeshCore proxy connected";
                         UpdateOverviewStatus(status.Text);
-                        MessageBox.Show("MeshCore proxy connected.\r\n\r\nPath:\r\n" + path + host.Text.Trim() + ":" + portBox.Text.Trim() + "\r\n\r\nRead-only sync is running. No mesh message was sent.", "MeshPDA-CE");
+                        MessageBox.Show("MeshCore proxy connected.\r\n\r\nPath:\r\n" + path + host.Text.Trim() + ":" + portBox.Text.Trim() + "\r\n\r\nOnline guarded TX is enabled for Public and Direct messages.", "MeshPDA-CE");
                     }
                     else
                     {
@@ -6590,8 +6594,8 @@ namespace MeshPDACE
                 else if (meshCoreMode == 6) route = "BT COM -> BLE bridge path";
                 else route = "Bridge BLE/future path";
                 AppendMeshCoreReadOnlyPlan(route);
-                MessageBox.Show("MeshCore backend is not enabled yet.\r\nSelected route: " + route + "\r\n\r\nFirst live step will be read-only sync:\r\n- device info\r\n- contacts\r\n- channels/rooms\r\n- battery/storage\r\n- queued messages\r\n\r\nPublic auto-reply is not available in normal MeshCore UI.", "MeshPDA-CE");
-                status.Text = "MeshCore RO sync staged";
+                MessageBox.Show("MeshCore backend is not enabled for this route yet.\r\nSelected route: " + route + "\r\n\r\nWorking online routes now are:\r\n- WiFi->Bridge->BLE\r\n- PC/USB proxy\r\n- NT/BLE proxy\r\n\r\nPublic auto-reply is not available in normal MeshCore UI.", "MeshPDA-CE");
+                status.Text = "MeshCore route staged";
                 ShowPanel(devPanel);
                 return;
             }
@@ -6793,6 +6797,9 @@ namespace MeshPDACE
                 RefreshDevBridgeDiagnostics();
                 meshCoreRawThread = new System.Threading.Thread(new System.Threading.ThreadStart(MeshCoreRawReadLoop));
                 meshCoreRawThread.Start();
+                status.Text = "MeshCore connected";
+                UpdateOverviewStatus(status.Text);
+                UpdateChatChannelInfo();
                 StartMeshCoreReadOnlySync();
                 return true;
             }
@@ -6892,7 +6899,7 @@ namespace MeshPDACE
             meshCoreContactRawLogCounter = 0;
             meshCoreRawRxLogCounter = 0;
             meshCoreRequestedChannels = false;
-            AppendRawLog("MESHCORE RO sync start");
+            AppendRawLog("MESHCORE online sync start");
             try
             {
                 EnqueueMeshCoreCommand(MeshCoreProtocol.CreateAppStart("MeshPDA"), "app start", 4000, null);
@@ -6907,7 +6914,7 @@ namespace MeshPDACE
             }
             catch (Exception ex)
             {
-                AppendRawLog("MESHCORE RO sync failed " + ex.Message);
+                AppendRawLog("MESHCORE online sync failed " + ex.Message);
             }
         }
 
@@ -6918,10 +6925,15 @@ namespace MeshPDACE
 
         private void EnqueueMeshCoreCommand(byte[] payload, string label, int timeoutMs, ChatMessage chatMessage)
         {
+            EnqueueMeshCoreCommand(payload, label, timeoutMs, chatMessage, 1);
+        }
+
+        private void EnqueueMeshCoreCommand(byte[] payload, string label, int timeoutMs, ChatMessage chatMessage, int maxAttempts)
+        {
             if (payload == null || payload.Length == 0) return;
-            MeshCoreQueuedCommand command = new MeshCoreQueuedCommand(payload, label, timeoutMs, chatMessage);
+            MeshCoreQueuedCommand command = new MeshCoreQueuedCommand(payload, label, timeoutMs, chatMessage, maxAttempts);
             meshCoreCommandQueue.Add(command);
-            AppendRawLog("MESHCORE q cmd " + command.CommandCode.ToString("X2") + FormatMeshCoreQueueLabel(command));
+            AppendRawLog("MESHCORE q cmd " + command.CommandCode.ToString("X2") + FormatMeshCoreQueueLabel(command) + FormatMeshCoreAttemptLabel(command));
             meshCoreCommandTimer.Enabled = true;
             PumpMeshCoreCommandQueue();
         }
@@ -6930,6 +6942,31 @@ namespace MeshPDACE
         {
             if (command == null || command.Label == null || command.Label.Length == 0) return "";
             return " " + command.Label;
+        }
+
+        private string FormatMeshCoreAttemptLabel(MeshCoreQueuedCommand command)
+        {
+            if (command == null || command.ChatMessage == null || command.MaxAttempts <= 1) return "";
+            return " try " + command.Attempt.ToString() + "/" + command.MaxAttempts.ToString();
+        }
+
+        private bool RetryMeshCoreCurrentCommand(string reason)
+        {
+            if (meshCoreCurrentCommand == null) return false;
+            if (meshCoreCurrentCommand.ChatMessage == null) return false;
+            if (meshCoreCurrentCommand.Attempt >= meshCoreCurrentCommand.MaxAttempts) return false;
+
+            MeshCoreQueuedCommand retry = new MeshCoreQueuedCommand(
+                meshCoreCurrentCommand.Payload,
+                meshCoreCurrentCommand.Label,
+                meshCoreCurrentCommand.TimeoutMs,
+                meshCoreCurrentCommand.ChatMessage,
+                meshCoreCurrentCommand.MaxAttempts);
+            retry.Attempt = meshCoreCurrentCommand.Attempt + 1;
+            meshCoreCommandQueue.Insert(0, retry);
+            SetChatMessageStatus(meshCoreCurrentCommand.ChatMessage, retry.Attempt.ToString() + "/" + retry.MaxAttempts.ToString());
+            AppendRawLog("MESHCORE retry cmd " + retry.CommandCode.ToString("X2") + FormatMeshCoreQueueLabel(retry) + " " + retry.Attempt.ToString() + "/" + retry.MaxAttempts.ToString() + " " + reason);
+            return true;
         }
 
         private void ClearMeshCoreCommandQueue()
@@ -6959,13 +6996,14 @@ namespace MeshPDACE
                 if (activity != DateTime.MinValue && now.Subtract(activity).TotalMilliseconds > meshCoreCurrentCommand.TimeoutMs)
                 {
                     AppendRawLog("MESHCORE timeout cmd " + meshCoreCurrentCommand.CommandCode.ToString("X2") + FormatMeshCoreQueueLabel(meshCoreCurrentCommand));
+                    bool retryQueued = RetryMeshCoreCurrentCommand("timeout");
                     if (meshCoreCurrentCommand.CommandCode == MeshCoreProtocol.CommandGetContacts)
                     {
                         meshCoreContactSyncActive = false;
                         suppressNodeUiRefresh = false;
                         RefreshMeshCoreContactRows();
                     }
-                    if (meshCoreCurrentCommand.ChatMessage != null)
+                    if (meshCoreCurrentCommand.ChatMessage != null && !retryQueued)
                     {
                         SetChatMessageStatus(meshCoreCurrentCommand.ChatMessage, "TIMEOUT");
                         AddChatLine("SYSTEM -> MeshCore: TX timeout");
@@ -6994,6 +7032,10 @@ namespace MeshPDACE
             }
             meshCoreCurrentCommand.StartedAt = now;
             meshCoreCurrentCommand.LastActivityAt = now;
+            if (meshCoreCurrentCommand.ChatMessage != null)
+            {
+                SetChatMessageStatus(meshCoreCurrentCommand.ChatMessage, meshCoreCurrentCommand.Attempt.ToString() + "/" + meshCoreCurrentCommand.MaxAttempts.ToString());
+            }
 
             try
             {
@@ -7002,7 +7044,8 @@ namespace MeshPDACE
             catch (Exception ex)
             {
                 AppendRawLog("MESHCORE tx failed " + SafeExceptionText(ex));
-                if (meshCoreCurrentCommand.ChatMessage != null)
+                bool retryQueued = RetryMeshCoreCurrentCommand("write failed");
+                if (meshCoreCurrentCommand.ChatMessage != null && !retryQueued)
                 {
                     SetChatMessageStatus(meshCoreCurrentCommand.ChatMessage, "FAIL");
                     AddChatLine("SYSTEM -> MeshCore: TX failed " + ex.Message);
@@ -7098,6 +7141,12 @@ namespace MeshPDACE
             if (code == MeshCoreProtocol.ResponseOk)
             {
                 AppendRawLog("MESHCORE OK");
+                ChatMessage okMessage = GetMeshCoreCurrentChatMessage();
+                if (okMessage != null)
+                {
+                    SetChatMessageStatus(okMessage, "SENT");
+                    AddChatLine("SYSTEM -> MeshCore: accepted");
+                }
             }
             else if (code == MeshCoreProtocol.ResponseError)
             {
@@ -9469,7 +9518,7 @@ namespace MeshPDACE
         {
             byte[] textBytes = System.Text.Encoding.UTF8.GetBytes(text);
             byte[] payload = MeshCoreProtocol.CreatePublicText(text, MeshCoreProtocol.PublicChannelIndex, CurrentUnixTime());
-            EnqueueMeshCoreCommand(payload, "public tx " + textBytes.Length.ToString() + "B", 7000, message);
+            EnqueueMeshCoreCommand(payload, "public tx " + textBytes.Length.ToString() + "B", 7000, message, 3);
         }
 
         private void SendMeshCoreDirectText(MeshCoreContactInfo contact, string text)
@@ -9483,7 +9532,7 @@ namespace MeshPDACE
             if (prefix == null) throw new InvalidOperationException("Contact key prefix is missing.");
             byte[] message = System.Text.Encoding.UTF8.GetBytes(text);
             byte[] payload = MeshCoreProtocol.CreateDirectText(prefix, text, CurrentUnixTime());
-            EnqueueMeshCoreCommand(payload, "direct tx " + Shorten(contact.DisplayName, 16), 7000, chatMessage);
+            EnqueueMeshCoreCommand(payload, "direct tx " + Shorten(contact.DisplayName, 16), 7000, chatMessage, 3);
         }
 
         private void MeshCoreRoomJoinClick()
@@ -9524,7 +9573,7 @@ namespace MeshPDACE
         {
             string target = record == null || record.Node == null ? "-" : record.Node.DisplayName;
             AppendRawLog("MESHCORE TX blocked " + action + " " + Shorten(target, 16));
-            MessageBox.Show(action + " is not sent yet.\r\n\r\nTarget:\r\n" + target + "\r\n\r\nRead-only sync is working. TX needs one more guarded step: route/path choice, command payload and explicit confirm.", "MeshPDA-CE");
+            MessageBox.Show(action + " is not sent yet.\r\n\r\nTarget:\r\n" + target + "\r\n\r\nPublic/direct text TX is enabled, but this action still needs one more guarded step: route/path choice, command payload and explicit confirm.", "MeshPDA-CE");
         }
 
         private void NodeInfoClick(object sender, EventArgs e)
@@ -11997,6 +12046,10 @@ namespace MeshPDACE
             {
                 SetOverviewState("ON", uiGreen);
             }
+            else if (activeProtocol == ProtocolMeshCore && meshCoreRawStream != null)
+            {
+                SetOverviewState("ON", uiGreen);
+            }
         }
 
         private static bool IsRadioOfflineStatus(string value)
@@ -12019,6 +12072,8 @@ namespace MeshPDACE
             string text = value.ToLower();
             if (text.IndexOf("connected") >= 0) return true;
             if (text.IndexOf("loading") >= 0) return true;
+            if (text.IndexOf("synced") >= 0) return true;
+            if (text.IndexOf("accepted") >= 0) return true;
             if (text.IndexOf("sent") >= 0) return true;
             if (text.IndexOf("requested") >= 0) return true;
             return false;

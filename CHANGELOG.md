@@ -1,5 +1,17 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A47 - MeshCoreOnlineTx
+
+Date: 2026-07-18
+
+- Promoted the working MeshCore `WiFi->Bridge->BLE`, `PC/USB proxy` and `NT/BLE proxy` paths from read-only wording to online guarded TX wording.
+- Public `#channel` text and direct contact text now use the MeshCore command queue with visible `1/3`, `2/3`, `3/3` retry status on outgoing chat bubbles.
+- MeshCore `OK`, `SENT` and `ACK` responses now update the outgoing chat bubble instead of leaving it looking queued/offline.
+- Timeout and TCP write failures retry queued public/direct TX up to three attempts before showing `TIMEOUT` or `FAIL`.
+- The top ON/OFF indicator now treats an open MeshCore raw session as online, reducing false red `OFF` state while M5/PDA transport is actually connected.
+- Removed old "read-only / no mesh message was sent" wording from MeshCore connection confirmations and DEV plan logs.
+- A47 is a PDA-side online-TX polish build. No M5 bridge firmware change is required from the current `MeshPDA-Bridge-FW 0.2.14-dev` testing firmware.
+
 ## MeshPDA-CE Ver. 03-A46 - ContactDetailLayoutPolish
 
 Date: 2026-07-18

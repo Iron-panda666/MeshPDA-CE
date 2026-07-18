@@ -5,7 +5,7 @@ It summarizes the project intent, current state, toolchain, hardware assumptions
 
 ## One sentence summary
 
-MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardware, currently focused on Meshtastic plus a guarded MeshCore live-preview path through PC helpers or the MeshPDA-Bridge firmware.
+MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardware, currently focused on Meshtastic plus an online guarded MeshCore path through PC helpers or the MeshPDA-Bridge firmware.
 
 ## Current repository layout
 
@@ -25,26 +25,27 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A46 - ContactDetailLayoutPolish
-Executable metadata version: 0.3.46.0
+MeshPDA-CE Ver. 03-A47 - MeshCoreOnlineTx
+Executable metadata version: 0.3.47.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A46-ContactDetailLayoutPolish-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A47-MeshCoreOnlineTx-Portable.zip
 ```
 
-The A46 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A46_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A47 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A47_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A46 - ContactDetailLayoutPolish/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A47 - MeshCoreOnlineTx/
 ```
 
 Latest app note:
 
+- A47 is a PDA-side online TX polish build. Working MeshCore paths (`WiFi->Bridge->BLE`, PC/USB proxy and NT/BLE proxy) are no longer described as read-only: Public and direct text messages use the MeshCore command queue, show visible `1/3`, `2/3`, `3/3` retry status, and update chat bubbles to `SENT`, `ACK`, `TIMEOUT` or `FAIL` from protocol responses/timeouts. The top status indicator now treats an active MeshCore raw session as online. No M5 firmware change is required from A46/A45/A44 testing firmware.
 - A46 is a PDA-side CONTACTS/detail layout polish build. MeshCore contacts now render as lighter Android-like rows and open a separate contact detail page instead of expanding heavy inline node-style cards inside the scrolling list. It also tightens the protocol chooser auto-fit on QVGA/Honeywell screens, cleans the top status dot, keeps CONNECTION defaulted to `WiFi->Bridge->BLE`, improves selected tab readability and adjusts map marker color priority to match the MeshCore/Meshtastic legends. No M5 firmware change is required from A44/A41/A40 bridge testing firmware.
 - A45 is a PDA-side data/persistence milestone. It adds a persistent/incremental MeshCore contact store on SD/fallback storage, separate favorites/router TSV sidecars, CSV/TSV export, first lightweight `ContactRow` display cache, batched large-contact import progress, unread/new-contact status signalling, MeshCore contact detail actions (`Msg`, `Fav`, `Tele`, `Map`) and Meshtastic NodeDB diagnostics including `!00000000` filtering. No M5 firmware change is required from A44/A41/A40 bridge testing firmware.
 - A44 is a PDA-side historical UI backlog milestone for MAP, KAN and status icons. It keeps the M5 firmware unchanged, adds a compact MeshCore `KAN` row list with scrollbar and hardware-key navigation, clusters dense map markers when zoomed out, separates MeshCore/Meshtastic map legends, and draws the top ON/OFF/RCN dot cleanly without white bitmap corners.
@@ -52,7 +53,7 @@ Latest app note:
 - A42 is a PDA-side stability build after real MeshCore contact batches were observed through the bridge. It keeps the M5 firmware unchanged, throttles on-screen DEV/contact progress during large syncs, delays NODE canvas refresh until a contact batch is finished, cleans MeshCore contact display names with Compact Framework-safe ASCII/diacritic folding, and shortens QVGA contact status labels.
 - A41 is a PDA-side stability build after real MeshCore RX was observed through the bridge. It removes unsupported Compact Framework surrogate helper calls from MeshCore text parsing, wraps MeshCore frame parsing in a DEV-log airbag, shortens bridge command read waits, and adds visible scan/connect progress. It still pairs with `MeshPDA-Bridge-FW 0.2.14-dev`.
 - A40 pairs with `MeshPDA-Bridge-FW 0.2.14-dev` and exposes MeshCore BLE security/probe readiness state from the bridge: `sec/auth/bond`, `mc_probe`, `mc_ready` and BLE error text. This is intended to distinguish "GATT connected" from "MeshCore companion actually answered AppStart".
-- A39 adds a one-command-at-a-time MeshCore companion command queue. MeshCore sync now sends one command, waits for a matching response or timeout, then sends the next. Public/direct MeshCore chat bubbles stay `QUEUED` until protocol response updates them to `SENT`, `ACK`, `TIMEOUT` or `FAIL`. DEV logs show `MESHCORE q`, `MESHCORE tx`, `MESHCORE done` and `MESHCORE timeout`.
+- A39 adds a one-command-at-a-time MeshCore companion command queue. MeshCore sync now sends one command, waits for a matching response or timeout, then sends the next. A47 builds on this queue for online Public/direct MeshCore TX with visible 3x retry status. DEV logs show `MESHCORE q`, `MESHCORE tx`, `MESHCORE done` and `MESHCORE timeout`.
 - A38 enables always-on DEV/raw session logging from app startup. Logs are written to `\Storage Card\MeshPDA-CE\logs\dev-YYYYMMDD-HHMMSS.log` when a storage card is present, or to a `logs` folder beside `MeshPDACE.exe` as fallback. On-screen DEV still shows only 25 short lines, but the file keeps full redacted lines.
 - A37 fixes MeshCore `WiFi->Bridge->BLE` raw data-session startup after successful `BLE Conn`: `Thread.IsBackground` was removed from the MeshCore raw reader thread because some Windows Mobile / .NET CF devices do not support it. If `BLE Conn` succeeds but the top icon stays red and M5 shows `PDA WAIT`, check this path first.
 - A36 fixes immediate Honeywell `NotSupportedException` when pressing `BLE Scan`: the BLE Scan worker no longer reads the bridge IP textbox from a background thread. The UI thread captures the bridge IP before the worker starts.
@@ -420,6 +421,7 @@ Deferred A47+ observations from real Honeywell / MeshCore testing on 2026-07-18:
 - A43 implemented DEV log RAM telemetry: app startup, MeshCore contact sync start/end, periodic connected checkpoints, and throttled contact-scroll checkpoints write RAM/free-memory lines into the always-on DEV session log. Use these logs before deciding whether SQL CE/SQLite/flat cache is necessary.
 - A45 makes the MeshCore contact cache incremental and SD-backed. Future work should verify low-rate refresh strategy against real MeshCore push events (`NEW_ADVERT`, `MSG_WAITING`, path update, contact delete/full) and avoid full contact refresh unless requested or protocol indicates the cache is stale.
 - A46 implements the first Android-like CONTACTS visual pass on top of the A43/A45 virtualized/cache work: contacts are lightweight rows, opening a contact switches to a separate detail page, the empty filter state is moved below the toolbar, selected detail tabs use readable dark/light text, `WiFi->Bridge->BLE` is the first CONNECTION mode, the chooser fit is tighter on QVGA, and map marker color priority better follows the protocol legend. Field-test these changes on Honeywell and hx4700 before deeper rewrites.
+- A47 promotes MeshCore Public/direct messaging from guarded preview wording to online guarded TX. Public/direct messages are queued through the same one-command-at-a-time MeshCore command queue and retry up to three times before final `TIMEOUT`/`FAIL`. Field-test against a real MeshCore node and confirm whether the target firmware returns `SENT` and/or `ACK` reliably for both Public and direct messages.
 - Current code does not appear to use `DataTable`/`DataReader` for CONTACTS; it uses `ListViewItem`/node records as a backing model plus custom `nodesCanvas` drawing. Still evaluate whether a real storage/index layer would reduce RAM and repaint cost.
 - If a database layer is added, compare SQL Server Compact 3.5 SP2, SQLite and a custom flat/indexed cache. Favor `DataReader`-style sequential reads over loading full tables into RAM.
 - A47+ CONTACTS graphics/architecture target: continue the Android-like contact-list appearance, but keep it as a lightweight virtualized canvas. Rows should remain compact: small shared status/avatar marker on the left, display name as the primary text, one short secondary line such as `7d ago - Flood` or `now - path unknown`, and a large tap target/arrow on the right. Avoid returning to heavy inline detail drawing for every contact row.
@@ -454,7 +456,7 @@ High priority:
 - Verify A45 NodeDB diagnostics on a live Meshtastic radio: reported count, parsed count, ignored `!00000000`, and last `RX Node` timestamp.
 - Improve PC/USB proxy auto-start diagnostics if it still requires manual BAT.
 - Confirm SenseCAP T1000E pogo-pin COM behavior.
-- Confirm live MeshCore TX/RX behavior with real hardware after each protocol change.
+- Confirm live MeshCore TX/RX behavior with real hardware after each protocol change. For A47 specifically, verify Public and direct text messages show `SENT`/`ACK` only after real MeshCore protocol confirmation and remain `TIMEOUT`/`FAIL` if the bridge/node never answers.
 
 Medium priority:
 
