@@ -9,9 +9,9 @@ Current packages:
 
 Only the latest three ZIP packages are kept in this folder.
 
-- `MeshPDA-CE-Ver-03-A44-MapKANIconBacklogPolish-Portable.zip` - latest preview/test build, polishes MAP/KAN/icon backlog with channel rows/scrollbar/HW keys, map clusters/protocol legends, and a clean drawn status dot.
+- `MeshPDA-CE-Ver-03-A45-ContactStoreImportFlow-Portable.zip` - latest preview/test build, adds persistent MeshCore contact/favorite/router store, CSV/TSV export, batched contact import flow, unread/new-contact signalling and Meshtastic NodeDB diagnostics.
+- `MeshPDA-CE-Ver-03-A44-MapKANIconBacklogPolish-Portable.zip` - preview/test build, polishes MAP/KAN/icon backlog with channel rows/scrollbar/HW keys, map clusters/protocol legends, and a clean drawn status dot.
 - `MeshPDA-CE-Ver-03-A43-MeshCoreContactVirtualView-Portable.zip` - preview/test build, caches/virtualizes CONTACTS drawing and adds RAM telemetry around large MeshCore contact batches.
-- `MeshPDA-CE-Ver-03-A42-MeshCoreContactSyncUi-Portable.zip` - preview/test build, throttles large MeshCore contact sync UI/log repainting and cleans contact display names for QVGA devices.
 
 Contents:
 
@@ -37,3 +37,5 @@ Since `Ver. 03-A27`, user-selected `data` and `backup` roots are automatically s
 
 - `meshtastic`
 - `meshcore`
+
+Since `Ver. 03-A45`, MeshCore contacts are also cached incrementally under the `meshcore` data root. Normal portable ZIP packages still do not include large `maps/`, `data/` or `backup/` folders.

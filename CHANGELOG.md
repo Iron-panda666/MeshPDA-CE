@@ -1,5 +1,19 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A45 - ContactStoreImportFlow
+
+Date: 2026-07-18
+
+- Added a persistent MeshCore contact store on SD/fallback storage with incremental updates and no duplicate contact IDs. The store keeps contact metadata, favorites, router/repeater hints, first/last seen timestamps, seen counters, unread counters and last message/telemetry timestamps.
+- Added separate MeshCore `favorites` and `routers` TSV sidecar stores so important contacts can be recovered or inspected without loading the full contact list.
+- Added MeshCore contact export to both CSV and TSV under the protocol-specific backup folder.
+- Added the first lightweight `ContactRow` backing model so CONTACTS can update/cache display rows without treating heavy UI objects as the only data model.
+- Large MeshCore contact imports now update in smaller UI batches with progress such as `Loading contacts... 128/351`, reducing freezes after 350+ contact syncs.
+- Incoming MeshCore Public/direct messages now update unread counters and reuse existing private chat rooms instead of repeatedly opening duplicate rooms for the same contact.
+- MeshCore contact detail now has compact action buttons for `Msg`, `Fav`, `Tele` and `Map`; telemetry rows are hidden when no telemetry is available.
+- Added Meshtastic NodeDB diagnostics: reported node count, parsed node count, ignored invalid/zero nodes and last `RX Node` timestamp. Node ID `!00000000` is ignored.
+- A45 is a PDA-side data/persistence milestone. No M5 bridge firmware change is required from the A44/A41/A40 bridge testing firmware.
+
 ## MeshPDA-CE Ver. 03-A44 - MapKANIconBacklogPolish
 
 Date: 2026-07-18

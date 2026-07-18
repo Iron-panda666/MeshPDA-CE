@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A44";
-        private const string AppChangeTitle = "Map KAN icon backlog polish";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A45";
+        private const string AppChangeTitle = "Contact store import flow";
         private const string AppBuildDate = "2026-07-18";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -177,6 +177,8 @@ namespace MeshPDACE
         private readonly ArrayList privateChatNodes = new ArrayList();
         private readonly Hashtable meshCoreContactsById = new Hashtable();
         private readonly ArrayList meshCoreContactIds = new ArrayList();
+        private readonly Hashtable meshCoreContactRowsById = new Hashtable();
+        private readonly ArrayList meshCoreContactRowIds = new ArrayList();
         private readonly Hashtable pictogramImages = new Hashtable();
         private readonly ArrayList embeddedImageStreams = new ArrayList();
         private readonly string[] meshCoreHashtagCatalog = new string[] { "#meshcore", "#praha", "#brno", "#ostrava", "#test", "#info", "#sos", "#cz", "#sk", "#bbs" };
@@ -218,6 +220,13 @@ namespace MeshPDACE
         private int meshCoreExpectedContacts;
         private int meshCoreSyncedContacts;
         private bool meshCoreContactSyncActive;
+        private bool loadingMeshCoreContactStore;
+        private bool meshCoreContactStoreDirty;
+        private DateTime lastMeshCoreContactStoreSave = DateTime.MinValue;
+        private int meshCoreNewContactCount;
+        private int meshCoreUnreadDirectCount;
+        private int meshCoreUnreadPublicCount;
+        private bool meshCoreBufferedPumpQueued;
         private bool suppressNodeUiRefresh;
         private int meshCoreContactRawLogCounter;
         private int meshCoreRawRxLogCounter;
@@ -254,6 +263,10 @@ namespace MeshPDACE
         private bool nodeViewCacheDirty = true;
         private int nodeViewContentHeightCache = NodeListTop + 4;
         private DateTime nextRamTelemetryLog = DateTime.MinValue;
+        private int meshtasticNodeDbReported;
+        private int meshtasticNodeDbParsed;
+        private int meshtasticNodeDbInvalid;
+        private DateTime meshtasticLastNodeRx = DateTime.MinValue;
         private string expandedSettingsSection = "INFO";
         private readonly ArrayList settingsSectionLabels = new ArrayList();
         private readonly Hashtable settingsOriginalTop = new Hashtable();
@@ -279,6 +292,7 @@ namespace MeshPDACE
         private const int ProtocolMeshtastic = 0;
         private const int ProtocolMeshCore = 1;
         private const int MeshCoreChannelReadLimit = MeshCoreProtocol.ChannelReadLimit;
+        private const int MeshCoreRxFramesPerUiPump = 12;
         private string lastMapTileCheckPath = "";
         private bool lastMapTileCheckResult;
         private int versionTapCount;
@@ -2312,7 +2326,38 @@ namespace MeshPDACE
             DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Battery", GetBatteryText(node) + " " + node.VoltageText, BatteryColor(node)); rowY += 20;
             DrawNodeDetailRow(g, x + 10, rowY, width - 20, "GPS", node.PositionText, node.HasPosition ? uiGreen : uiMuted); rowY += 20;
             if (record.HasBestDistance) { DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Distance", FormatDistance(record.BestDistanceMeters), uiText); rowY += 20; }
-            DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Telemetry", TelemetrySummary(record), uiText);
+            if (activeProtocol != ProtocolMeshCore || HasVisibleTelemetry(record))
+            {
+                DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Telemetry", TelemetrySummary(record), uiText);
+                rowY += 20;
+            }
+            if (activeProtocol == ProtocolMeshCore)
+                DrawMeshCoreContactActions(g, record, x + 10, Math.Min(y + height - 34, rowY + 4), width - 20);
+        }
+
+        private bool HasVisibleTelemetry(NodeRecord record)
+        {
+            return record != null && record.Telemetry != null && record.Telemetry.HasAny;
+        }
+
+        private int GetMeshCoreContactActionY(NodeRecord record)
+        {
+            int rowY = 42;
+            rowY += 7 * 20;
+            if (record != null && record.HasBestRssi) rowY += 20;
+            if (record != null && record.HasBestDistance) rowY += 20;
+            if (HasVisibleTelemetry(record)) rowY += 20;
+            return Math.Min(NodeExpandedHeight - 34, rowY + 4);
+        }
+
+        private void DrawMeshCoreContactActions(Graphics g, NodeRecord record, int x, int y, int width)
+        {
+            int gap = smallDisplayProfile ? 3 : 5;
+            int buttonW = Math.Max(42, (width - gap * 3) / 4);
+            DrawActionButton(g, x, y, buttonW, "Msg");
+            DrawActionButton(g, x + buttonW + gap, y, buttonW, record != null && record.Favorite ? "Fav*" : "Fav");
+            DrawActionButton(g, x + (buttonW + gap) * 2, y, buttonW, "Tele");
+            DrawActionButton(g, x + (buttonW + gap) * 3, y, buttonW, "Map");
         }
 
         private void DrawInlineTab(Graphics g, int x, int y, int w, string text, bool active)
@@ -2588,7 +2633,8 @@ namespace MeshPDACE
                 if (activeProtocol == ProtocolMeshCore && record.MeshCoreContact != null)
                 {
                     record.MeshCoreContact.Favorite = record.Favorite;
-                    SaveMeshCoreContacts();
+                    MarkMeshCoreContactStoreDirty();
+                    FlushMeshCoreContactStoreIfDirty();
                 }
                 AppendRawLog((activeProtocol == ProtocolMeshCore ? "CONTACT " : "NODE ") + (record.Favorite ? "favorite " : "unfavorite ") + Shorten(record.Node.DisplayName, 16));
                 MarkNodeViewDirty();
@@ -2655,6 +2701,10 @@ namespace MeshPDACE
                 }
                 else if (y >= 40) OpenSelectedNodeChat();
             }
+            else if (nodeDetailMode == "Info" && activeProtocol == ProtocolMeshCore)
+            {
+                HandleMeshCoreContactActionClick(x, y);
+            }
             else if (nodeDetailMode == "Ping")
             {
                 if (y >= 42 && y <= 72 && x < 96) NodeDetailPingClick(this, EventArgs.Empty);
@@ -2662,6 +2712,67 @@ namespace MeshPDACE
                 else if (y >= 82 && y <= 112) NodeDetailTestMessageClick(this, EventArgs.Empty);
             }
             nodesCanvas.Invalidate();
+        }
+
+        private void HandleMeshCoreContactActionClick(int x, int y)
+        {
+            NodeRecord clicked = GetSelectedNodeRecord();
+            if (clicked == null) return;
+            int actionY = GetMeshCoreContactActionY(clicked);
+            if (y < actionY - 2 || y > actionY + 32) return;
+            int width = Math.Max(120, GetNodeDrawWidth(nodesCanvas.ClientRectangle) - 20);
+            int gap = smallDisplayProfile ? 3 : 5;
+            int buttonW = Math.Max(42, (width - gap * 3) / 4);
+            int localX = x - 10;
+            if (localX < 0) return;
+            int slot = localX / (buttonW + gap);
+            if (slot <= 0) OpenSelectedNodeChat();
+            else if (slot == 1) ToggleSelectedMeshCoreFavorite();
+            else if (slot == 2) RequestMeshCoreTelemetryForSelected();
+            else if (slot == 3) ShowSelectedNodeOnMap();
+        }
+
+        private void ToggleSelectedMeshCoreFavorite()
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record == null || record.MeshCoreContact == null) return;
+            record.Favorite = !record.Favorite;
+            record.MeshCoreContact.Favorite = record.Favorite;
+            UpdateMeshCoreContactRow(record.MeshCoreContact, record.Node, record);
+            MarkMeshCoreContactStoreDirty();
+            FlushMeshCoreContactStoreIfDirty();
+            AppendRawLog("CONTACT " + (record.Favorite ? "favorite " : "unfavorite ") + Shorten(record.Node.DisplayName, 16));
+            MarkNodeViewDirty();
+        }
+
+        private void RequestMeshCoreTelemetryForSelected()
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record == null || record.MeshCoreContact == null) return;
+            record.MeshCoreContact.TelemetryRequestedAt = DateTime.Now;
+            record.MeshCoreContact.HardwareStatus = "telemetry requested";
+            UpdateMeshCoreContactRow(record.MeshCoreContact, record.Node, record);
+            MarkMeshCoreContactStoreDirty();
+            AppendRawLog("MESHCORE telemetry request " + Shorten(record.Node.DisplayName, 16));
+            AddChatLine("SYSTEM -> MeshCore: telemetry requested for " + Shorten(record.Node.DisplayName, 16));
+            try { EnqueueMeshCoreCommand(MeshCoreProtocol.CreateSyncNextMessage(), "telemetry/info poll", 5000, null); }
+            catch (Exception ex) { AppendRawLog("MESHCORE telemetry request failed " + SafeExceptionText(ex)); }
+        }
+
+        private void ShowSelectedNodeOnMap()
+        {
+            NodeRecord record = GetSelectedNodeRecord();
+            if (record == null || record.Node == null) return;
+            if (!record.Node.HasPosition)
+            {
+                nodePingResult.Text = "No position yet.";
+                AppendRawLog("MAP no position " + Shorten(record.Node.DisplayName, 16));
+                return;
+            }
+            mapCenterLat = record.Node.LatitudeI / 10000000.0;
+            mapCenterLon = record.Node.LongitudeI / 10000000.0;
+            ShowPanel(mapPanel);
+            mapPanel.Invalidate();
         }
 
         private void BuildChatPanel()
@@ -4944,7 +5055,7 @@ namespace MeshPDACE
                 if (result != DialogResult.OK) return;
                 MeshCoreContactInfo contact = ParseMeshCoreContact(payload.Text, alias.Text);
                 UpsertMeshCoreContact(contact, true);
-                SaveMeshCoreContacts();
+                FlushMeshCoreContactStoreIfDirty();
                 AppendRawLog("MESHCORE contact imported " + Shorten(contact.ContactId, 12));
                 MessageBox.Show("Contact imported locally:\r\n" + contact.DisplayName + "\r\n\r\nRoute: unknown\r\nHW sync: pending", "MeshPDA-CE");
                 SelectProtocol(ProtocolMeshCore);
@@ -5615,7 +5726,15 @@ namespace MeshPDACE
 
         private string GetOverviewCountText()
         {
-            return (activeProtocol == ProtocolMeshCore ? "C:" : "N:") + nodeItemsByNumber.Count.ToString();
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                string text = "C:" + meshCoreContactIds.Count.ToString();
+                int unread = meshCoreUnreadDirectCount + meshCoreUnreadPublicCount;
+                if (unread > 0) text += "!";
+                else if (meshCoreNewContactCount > 0) text += "+";
+                return text;
+            }
+            return "N:" + nodeItemsByNumber.Count.ToString();
         }
 
         private void UpdateProtocolUi()
@@ -6757,11 +6876,19 @@ namespace MeshPDACE
 
         private void AppendMeshCoreRxBytes(byte[] bytes)
         {
+            if (bytes == null || bytes.Length == 0) return;
             int i;
             for (i = 0; i < bytes.Length; i++) meshCoreRxBytes.Add(bytes[i]);
 
+            ProcessMeshCoreRxFrames(MeshCoreRxFramesPerUiPump);
+        }
+
+        private void ProcessMeshCoreRxFrames(int maxFrames)
+        {
+            if (maxFrames <= 0) maxFrames = 1;
+            int parsed = 0;
             byte[] payload;
-            while (MeshCoreProtocol.TryReadFrame(meshCoreRxBytes, out payload))
+            while (parsed < maxFrames && MeshCoreProtocol.TryReadFrame(meshCoreRxBytes, out payload))
             {
                 try
                 {
@@ -6771,7 +6898,29 @@ namespace MeshPDACE
                 {
                     AppendRawLog("MESHCORE parse err " + SafeExceptionText(ex));
                 }
+                parsed++;
             }
+            if (parsed >= maxFrames) QueueMeshCoreBufferedPump();
+        }
+
+        private void QueueMeshCoreBufferedPump()
+        {
+            if (meshCoreBufferedPumpQueued) return;
+            meshCoreBufferedPumpQueued = true;
+            try
+            {
+                BeginInvoke(new EventHandler(MeshCoreBufferedPump), new object[] { this, EventArgs.Empty });
+            }
+            catch
+            {
+                meshCoreBufferedPumpQueued = false;
+            }
+        }
+
+        private void MeshCoreBufferedPump(object sender, EventArgs e)
+        {
+            meshCoreBufferedPumpQueued = false;
+            ProcessMeshCoreRxFrames(MeshCoreRxFramesPerUiPump);
         }
 
         private void ParseMeshCorePayload(byte[] payload)
@@ -6798,7 +6947,7 @@ namespace MeshPDACE
                 suppressNodeUiRefresh = true;
                 meshCoreContactRawLogCounter = 0;
                 meshCoreRawRxLogCounter = 0;
-                status.Text = "MeshCore contacts 0/" + meshCoreExpectedContacts.ToString();
+                status.Text = "Loading contacts... 0/" + meshCoreExpectedContacts.ToString();
                 UpdateOverviewStatus(status.Text);
                 AppendRawLog("MESHCORE contacts start " + meshCoreExpectedContacts.ToString());
                 LogRamTelemetry("contacts start", true);
@@ -6817,7 +6966,7 @@ namespace MeshPDACE
             {
                 meshCoreContactSyncActive = false;
                 suppressNodeUiRefresh = false;
-                SaveMeshCoreContacts();
+                FlushMeshCoreContactStoreIfDirty();
                 RefreshMeshCoreContactRows();
                 status.Text = "MeshCore contacts synced";
                 UpdateOverviewStatus(status.Text);
@@ -6906,7 +7055,7 @@ namespace MeshPDACE
                 if (contact != null)
                 {
                     UpsertMeshCoreContact(contact, false);
-                    SaveMeshCoreContacts();
+                    FlushMeshCoreContactStoreIfDirty();
                     AppendRawLog("MESHCORE new advert " + Shorten(contact.DisplayName, 16));
                 }
             }
@@ -6937,7 +7086,7 @@ namespace MeshPDACE
             if (showInUi)
             {
                 AppendRawLog(text);
-                string progress = "MeshCore contacts " + meshCoreSyncedContacts.ToString();
+                string progress = "Loading contacts... " + meshCoreSyncedContacts.ToString();
                 if (meshCoreExpectedContacts > 0) progress += "/" + meshCoreExpectedContacts.ToString();
                 status.Text = progress;
                 UpdateOverviewStatus(progress);
@@ -6946,6 +7095,7 @@ namespace MeshPDACE
             {
                 AppendRawLogFileOnly(text);
             }
+            if ((meshCoreSyncedContacts % 50) == 0) LogRamTelemetry("contacts " + meshCoreSyncedContacts.ToString(), false);
         }
 
         private ChatMessage GetMeshCoreCurrentChatMessage()
@@ -7130,6 +7280,11 @@ namespace MeshPDACE
                 string text = CleanMeshCoreText(msg.Text);
                 if (text.Length == 0) text = "message payload " + data.Length.ToString() + " bytes";
                 AddChatLine("MeshCore -> Public: " + text);
+                if (activeChatTab != 0)
+                {
+                    meshCoreUnreadPublicCount++;
+                    overviewNodes.Text = GetOverviewCountText();
+                }
                 AppendRawLog("MESHCORE public msg ch" + msg.ChannelIndex.ToString() + " " + MeshCoreProtocol.MessageRouteStatus(msg.PathLength));
                 return;
             }
@@ -7146,7 +7301,9 @@ namespace MeshPDACE
                 AddChatLine(contact.DisplayName + " -> DM: " + directText, node, true);
                 ListViewItem row = nodeItemsByNumber[node] as ListViewItem;
                 NodeRecord record = row == null ? null : row.Tag as NodeRecord;
-                if (record != null && msg.Timestamp != 0) record.LastMessageAt = EpochToLocal(msg.Timestamp);
+                DateTime msgTime = msg.Timestamp != 0 ? EpochToLocal(msg.Timestamp) : DateTime.Now;
+                if (record != null) record.LastMessageAt = msgTime;
+                MarkMeshCoreContactMessage(contact, msgTime, activeChatTab != 1 || directChatNode != node);
             }
             else
             {
@@ -7154,6 +7311,8 @@ namespace MeshPDACE
                 string display = "MeshCore " + Shorten(prefix, 8);
                 HandleIncomingPrivate(node, display);
                 AddChatLine(display + " -> DM: " + directText, node, true);
+                meshCoreUnreadDirectCount++;
+                overviewNodes.Text = GetOverviewCountText();
             }
             AppendRawLog("MESHCORE direct msg " + prefix + " " + MeshCoreProtocol.MessageRouteStatus(msg.PathLength));
         }
@@ -7168,7 +7327,7 @@ namespace MeshPDACE
                 contact.HardwareStatus = "path updated";
                 contact.ImportedAt = DateTime.Now;
                 UpsertMeshCoreContact(contact, false);
-                SaveMeshCoreContacts();
+                FlushMeshCoreContactStoreIfDirty();
                 AppendRawLog("MESHCORE path updated " + Shorten(contact.DisplayName, 16));
             }
             else
@@ -7193,7 +7352,7 @@ namespace MeshPDACE
                 contact.ImportedAt = DateTime.Now;
                 contact.RawPayload = "type=" + MeshCoreProtocol.AdvertTypeName(contact.AdvertType) + "; route=" + contact.RouteStatus + "; path=" + contact.PathSummary + "; key=" + contact.ContactId;
                 UpsertMeshCoreContact(contact, false);
-                SaveMeshCoreContacts();
+                FlushMeshCoreContactStoreIfDirty();
                 AddChatLine("SYSTEM -> MeshCore: path " + contact.DisplayName + " " + summary);
             }
             AppendRawLog("MESHCORE path discovery " + Shorten(prefix, 12) + " " + summary);
@@ -8039,8 +8198,17 @@ namespace MeshPDACE
         private void SetChatTab(int tab)
         {
             activeChatTab = tab;
-            if (tab == 0) directChatNode = 0;
-            if (tab == 1) privateUnreadCount = 0;
+            if (tab == 0)
+            {
+                directChatNode = 0;
+                if (activeProtocol == ProtocolMeshCore) meshCoreUnreadPublicCount = 0;
+            }
+            if (tab == 1)
+            {
+                privateUnreadCount = 0;
+                if (activeProtocol == ProtocolMeshCore && directChatNode != 0)
+                    ClearMeshCoreUnreadForNode(directChatNode);
+            }
 
             chatMainTab.BackColor = tab == 0 ? uiBlue : uiPanel;
             chatPrivateTab.BackColor = tab == 1 ? uiBlue : uiPanel;
@@ -8063,6 +8231,7 @@ namespace MeshPDACE
             }
             UpdatePrivateTabText();
             UpdateChatChannelInfo();
+            overviewNodes.Text = GetOverviewCountText();
             LayoutChatInput();
             chatCanvas.Invalidate();
         }
@@ -9718,28 +9887,170 @@ namespace MeshPDACE
         {
             if (contact == null || contact.ContactId == null || contact.ContactId.Length == 0) return;
             MeshCoreContactInfo existing = meshCoreContactsById[contact.ContactId] as MeshCoreContactInfo;
-            if (existing != null && contact.ImportedAt == DateTime.MinValue) contact.ImportedAt = existing.ImportedAt;
-            if (existing != null && existing.Favorite) contact.Favorite = true;
-            if (contact.ImportedAt == DateTime.MinValue) contact.ImportedAt = DateTime.Now;
+            bool isNew = existing == null;
+            DateTime now = DateTime.Now;
+            if (existing != null)
+            {
+                if (contact.Alias == null || contact.Alias.Length == 0) contact.Alias = existing.Alias;
+                if (contact.Note == null || contact.Note.Length == 0) contact.Note = existing.Note;
+                if (contact.RouteStatus == null || contact.RouteStatus.Length == 0) contact.RouteStatus = existing.RouteStatus;
+                if (contact.PathSummary == null || contact.PathSummary.Length == 0) contact.PathSummary = existing.PathSummary;
+                if (contact.HardwareStatus == null || contact.HardwareStatus.Length == 0) contact.HardwareStatus = existing.HardwareStatus;
+                if (contact.RawPayload == null || contact.RawPayload.Length == 0) contact.RawPayload = existing.RawPayload;
+                if (contact.ImportedAt == DateTime.MinValue) contact.ImportedAt = existing.ImportedAt;
+                if (!contact.HasPosition && existing.HasPosition)
+                {
+                    contact.HasPosition = true;
+                    contact.LatitudeI = existing.LatitudeI;
+                    contact.LongitudeI = existing.LongitudeI;
+                }
+                if (contact.LastAdvert == 0) contact.LastAdvert = existing.LastAdvert;
+                if (contact.LastModified == 0) contact.LastModified = existing.LastModified;
+                if (contact.AdvertType == 0) contact.AdvertType = existing.AdvertType;
+                if (contact.PathLength < 0) contact.PathLength = existing.PathLength;
+                if (existing.Favorite) contact.Favorite = true;
+                contact.FirstSeen = existing.FirstSeen;
+                contact.LastSeen = existing.LastSeen;
+                contact.TimesSeen = existing.TimesSeen;
+                contact.UnreadCount = existing.UnreadCount;
+                contact.LastMessageAt = existing.LastMessageAt;
+                contact.LastTelemetryAt = existing.LastTelemetryAt;
+                contact.TelemetryRequestedAt = existing.TelemetryRequestedAt;
+            }
+            if (contact.ImportedAt == DateTime.MinValue) contact.ImportedAt = now;
+            if (contact.FirstSeen == DateTime.MinValue) contact.FirstSeen = contact.ImportedAt;
+            if (!loadingMeshCoreContactStore)
+            {
+                contact.LastSeen = contact.ImportedAt == DateTime.MinValue ? now : contact.ImportedAt;
+                contact.TimesSeen++;
+                if (isNew) meshCoreNewContactCount++;
+            }
             meshCoreContactsById[contact.ContactId] = contact;
             if (!meshCoreContactIds.Contains(contact.ContactId)) meshCoreContactIds.Add(contact.ContactId);
 
             NodeInfo node = MeshCoreContactToNode(contact);
             UpsertNode(node);
-            NodeRecord record = ((ListViewItem)nodeItemsByNumber[node.Number]).Tag as NodeRecord;
+            ListViewItem row = nodeItemsByNumber[node.Number] as ListViewItem;
+            NodeRecord record = row == null ? null : row.Tag as NodeRecord;
             if (record != null)
             {
                 record.MeshCoreContact = contact;
                 record.Favorite = contact.Favorite;
                 record.LastSeen = contact.ImportedAt;
                 record.EntityKind = InferMeshCoreEntityKind(contact.DisplayName, contact.RawPayload, node.ShortName);
+                if (contact.LastMessageAt != DateTime.MinValue) record.LastMessageAt = contact.LastMessageAt;
+                UpdateMeshCoreContactRow(contact, node, record);
             }
-            EnsurePrivateRoom(node.Number, contact.DisplayName);
+            MarkMeshCoreContactStoreDirty();
             MarkNodeViewDirty();
             if (fromImport) AddChatLine("SYSTEM -> Contacts: imported " + contact.DisplayName);
         }
 
+        private void UpdateMeshCoreContactRow(MeshCoreContactInfo contact, NodeInfo node, NodeRecord record)
+        {
+            if (contact == null || node == null) return;
+            ContactRow row = meshCoreContactRowsById[contact.ContactId] as ContactRow;
+            if (row == null)
+            {
+                row = new ContactRow();
+                row.ContactId = contact.ContactId;
+                meshCoreContactRowsById[contact.ContactId] = row;
+                if (!meshCoreContactRowIds.Contains(contact.ContactId)) meshCoreContactRowIds.Add(contact.ContactId);
+            }
+            row.NodeNumber = node.Number;
+            row.Name = contact.DisplayName;
+            row.ShortId = ShortContactId(contact.ContactId);
+            row.Kind = record == null ? InferMeshCoreEntityKind(contact.DisplayName, contact.RawPayload, node.ShortName) : GetNodeEntityKind(record);
+            row.Route = contact.RouteStatus == null ? "" : contact.RouteStatus;
+            row.Path = contact.PathSummary == null ? "" : contact.PathSummary;
+            row.Battery = GetBatteryText(node);
+            row.Position = node.PositionText;
+            row.HasPosition = node.HasPosition;
+            row.Favorite = contact.Favorite;
+            row.UnreadCount = contact.UnreadCount;
+            row.HasUnread = contact.UnreadCount > 0;
+            row.TimesSeen = contact.TimesSeen;
+            row.FirstSeen = contact.FirstSeen;
+            row.LastSeen = contact.LastSeen;
+            row.LastMessageAt = contact.LastMessageAt;
+            row.LastTelemetryAt = contact.LastTelemetryAt;
+            row.TelemetryRequestedAt = contact.TelemetryRequestedAt;
+            row.SearchText = (row.Name + " " + row.ShortId + " " + row.Kind + " " + row.Route + " " + row.Path).ToLower();
+            if (record != null) record.ContactRow = row;
+        }
+
+        private void MarkMeshCoreContactStoreDirty()
+        {
+            if (loadingMeshCoreContactStore) return;
+            meshCoreContactStoreDirty = true;
+            if (meshCoreContactSyncActive) return;
+            if (lastMeshCoreContactStoreSave == DateTime.MinValue ||
+                DateTime.Now.Subtract(lastMeshCoreContactStoreSave).TotalSeconds > 5)
+                FlushMeshCoreContactStoreIfDirty();
+        }
+
+        private void FlushMeshCoreContactStoreIfDirty()
+        {
+            if (!meshCoreContactStoreDirty || loadingMeshCoreContactStore) return;
+            SaveMeshCoreContacts();
+            meshCoreContactStoreDirty = false;
+            lastMeshCoreContactStoreSave = DateTime.Now;
+        }
+
+        private void MarkMeshCoreContactMessage(MeshCoreContactInfo contact, DateTime when, bool unread)
+        {
+            if (contact == null) return;
+            if (when == DateTime.MinValue) when = DateTime.Now;
+            contact.LastMessageAt = when;
+            if (unread) contact.UnreadCount++;
+            uint node = StableHash(contact.ContactId);
+            ListViewItem row = nodeItemsByNumber[node] as ListViewItem;
+            NodeRecord record = row == null ? null : row.Tag as NodeRecord;
+            if (record != null)
+            {
+                record.LastMessageAt = when;
+                UpdateMeshCoreContactRow(contact, record.Node, record);
+            }
+            meshCoreUnreadDirectCount = CountMeshCoreUnreadDirect();
+            MarkMeshCoreContactStoreDirty();
+            overviewNodes.Text = GetOverviewCountText();
+            MarkNodeViewDirty();
+            nodesCanvas.Invalidate();
+        }
+
+        private void ClearMeshCoreUnreadForNode(uint node)
+        {
+            if (node == 0) return;
+            ListViewItem row = nodeItemsByNumber[node] as ListViewItem;
+            NodeRecord record = row == null ? null : row.Tag as NodeRecord;
+            if (record == null || record.MeshCoreContact == null) return;
+            record.MeshCoreContact.UnreadCount = 0;
+            UpdateMeshCoreContactRow(record.MeshCoreContact, record.Node, record);
+            meshCoreUnreadDirectCount = CountMeshCoreUnreadDirect();
+            MarkMeshCoreContactStoreDirty();
+        }
+
+        private int CountMeshCoreUnreadDirect()
+        {
+            int count = 0;
+            int i;
+            for (i = 0; i < meshCoreContactIds.Count; i++)
+            {
+                MeshCoreContactInfo contact = meshCoreContactsById[meshCoreContactIds[i]] as MeshCoreContactInfo;
+                if (contact != null && contact.UnreadCount > 0) count += contact.UnreadCount;
+            }
+            return count;
+        }
+
         private void RefreshMeshCoreContactRows()
+        {
+            RebuildMeshCoreContactRows();
+            overviewNodes.Text = GetOverviewCountText();
+            MarkNodeViewDirty();
+            nodesCanvas.Invalidate();
+        }
+
+        private void RebuildMeshCoreContactRows()
         {
             bool previousSuppress = suppressNodeUiRefresh;
             suppressNodeUiRefresh = true;
@@ -9749,16 +10060,25 @@ namespace MeshPDACE
                 for (i = 0; i < meshCoreContactIds.Count; i++)
                 {
                     MeshCoreContactInfo contact = meshCoreContactsById[meshCoreContactIds[i]] as MeshCoreContactInfo;
-                    if (contact != null) UpsertMeshCoreContact(contact, false);
+                    if (contact == null) continue;
+                    NodeInfo node = MeshCoreContactToNode(contact);
+                    UpsertNode(node);
+                    ListViewItem row = nodeItemsByNumber[node.Number] as ListViewItem;
+                    NodeRecord record = row == null ? null : row.Tag as NodeRecord;
+                    if (record != null)
+                    {
+                        record.MeshCoreContact = contact;
+                        record.Favorite = contact.Favorite;
+                        record.EntityKind = InferMeshCoreEntityKind(contact.DisplayName, contact.RawPayload, node.ShortName);
+                        if (contact.LastMessageAt != DateTime.MinValue) record.LastMessageAt = contact.LastMessageAt;
+                        UpdateMeshCoreContactRow(contact, node, record);
+                    }
                 }
             }
             finally
             {
                 suppressNodeUiRefresh = previousSuppress;
             }
-            overviewNodes.Text = GetOverviewCountText();
-            MarkNodeViewDirty();
-            nodesCanvas.Invalidate();
         }
 
         private void HandleNodeToolbarClick(int x, int y)
@@ -9992,7 +10312,7 @@ namespace MeshPDACE
                 StreamWriter writer = new StreamWriter(file, false, System.Text.Encoding.UTF8);
                 try
                 {
-                    writer.WriteLine("ContactId\tAlias\tRouteStatus\tPathSummary\tHardwareStatus\tImportedAt\tRawPayload\tLastAdvert\tLastModified\tLatitudeI\tLongitudeI\tHasPosition\tAdvertType\tPathLength\tFavorite");
+                    writer.WriteLine("ContactId\tAlias\tNote\tRouteStatus\tPathSummary\tHardwareStatus\tImportedAt\tFirstSeen\tLastSeen\tTimesSeen\tLastMessageAt\tLastTelemetryAt\tTelemetryRequestedAt\tUnreadCount\tRawPayload\tLastAdvert\tLastModified\tLatitudeI\tLongitudeI\tHasPosition\tAdvertType\tPathLength\tFavorite");
                     int i;
                     for (i = 0; i < meshCoreContactIds.Count; i++)
                     {
@@ -10000,10 +10320,18 @@ namespace MeshPDACE
                         if (contact == null) continue;
                         writer.WriteLine(EncodeStore(contact.ContactId) + "\t" +
                             EncodeStore(contact.Alias) + "\t" +
+                            EncodeStore(contact.Note) + "\t" +
                             EncodeStore(contact.RouteStatus) + "\t" +
                             EncodeStore(contact.PathSummary) + "\t" +
                             EncodeStore(contact.HardwareStatus) + "\t" +
-                            EncodeStore(contact.ImportedAt == DateTime.MinValue ? "" : contact.ImportedAt.ToString("s")) + "\t" +
+                            EncodeStore(DateToStore(contact.ImportedAt)) + "\t" +
+                            EncodeStore(DateToStore(contact.FirstSeen)) + "\t" +
+                            EncodeStore(DateToStore(contact.LastSeen)) + "\t" +
+                            contact.TimesSeen.ToString() + "\t" +
+                            EncodeStore(DateToStore(contact.LastMessageAt)) + "\t" +
+                            EncodeStore(DateToStore(contact.LastTelemetryAt)) + "\t" +
+                            EncodeStore(DateToStore(contact.TelemetryRequestedAt)) + "\t" +
+                            contact.UnreadCount.ToString() + "\t" +
                             EncodeStore(contact.RawPayload) + "\t" +
                             contact.LastAdvert.ToString() + "\t" +
                             contact.LastModified.ToString() + "\t" +
@@ -10016,11 +10344,42 @@ namespace MeshPDACE
                     }
                 }
                 finally { writer.Close(); }
+                SaveMeshCoreContactSubset(Path.Combine(GetDataFolderForProtocol(ProtocolMeshCore), "meshcore-favorites.tsv"), "favorite");
+                SaveMeshCoreContactSubset(Path.Combine(GetDataFolderForProtocol(ProtocolMeshCore), "meshcore-routers.tsv"), "router");
             }
             catch (Exception ex)
             {
                 UpdateMemoryStatus("Contact save failed: " + ex.Message);
             }
+        }
+
+        private void SaveMeshCoreContactSubset(string file, string subset)
+        {
+            StreamWriter writer = new StreamWriter(file, false, System.Text.Encoding.UTF8);
+            try
+            {
+                writer.WriteLine("ContactId\tName\tKind\tRoute\tPath\tFavorite\tLastSeen\tTimesSeen\tUnread");
+                int i;
+                for (i = 0; i < meshCoreContactIds.Count; i++)
+                {
+                    MeshCoreContactInfo contact = meshCoreContactsById[meshCoreContactIds[i]] as MeshCoreContactInfo;
+                    if (contact == null) continue;
+                    NodeInfo node = MeshCoreContactToNode(contact);
+                    string kind = InferMeshCoreEntityKind(contact.DisplayName, contact.RawPayload, node.ShortName);
+                    if (subset == "favorite" && !contact.Favorite) continue;
+                    if (subset == "router" && kind != "Repeater" && kind != "Room server") continue;
+                    writer.WriteLine(EncodeStore(contact.ContactId) + "\t" +
+                        EncodeStore(contact.DisplayName) + "\t" +
+                        EncodeStore(kind) + "\t" +
+                        EncodeStore(contact.RouteStatus) + "\t" +
+                        EncodeStore(contact.PathSummary) + "\t" +
+                        (contact.Favorite ? "1" : "0") + "\t" +
+                        EncodeStore(DateToStore(contact.LastSeen)) + "\t" +
+                        contact.TimesSeen.ToString() + "\t" +
+                        contact.UnreadCount.ToString());
+                }
+            }
+            finally { writer.Close(); }
         }
 
         private void SelectNodeRecord(NodeRecord record)
@@ -10043,6 +10402,7 @@ namespace MeshPDACE
 
         private void LoadMeshCoreContacts()
         {
+            int loaded = 0;
             try
             {
                 string file = Path.Combine(GetDataFolderForProtocol(ProtocolMeshCore), "meshcore-contacts.tsv");
@@ -10052,37 +10412,81 @@ namespace MeshPDACE
                     if (File.Exists(legacy)) file = legacy;
                 }
                 if (!File.Exists(file)) return;
+                loadingMeshCoreContactStore = true;
                 StreamReader reader = new StreamReader(file, System.Text.Encoding.UTF8);
                 try
                 {
                     string header = reader.ReadLine();
+                    bool modern = header != null && header.IndexOf("FirstSeen") >= 0;
                     string line;
                     while ((line = reader.ReadLine()) != null)
                     {
                         string[] parts = line.Split(new char[] { '\t' });
                         if (parts.Length < 7) continue;
                         MeshCoreContactInfo contact = new MeshCoreContactInfo();
-                        contact.ContactId = DecodeStore(parts[0]);
-                        contact.Alias = DecodeStore(parts[1]);
-                        contact.RouteStatus = DecodeStore(parts[2]);
-                        contact.PathSummary = DecodeStore(parts[3]);
-                        contact.HardwareStatus = DecodeStore(parts[4]);
-                        try { contact.ImportedAt = DateTime.Parse(DecodeStore(parts[5])); } catch { contact.ImportedAt = DateTime.Now; }
-                        contact.RawPayload = DecodeStore(parts[6]);
-                        if (parts.Length > 7) contact.LastAdvert = ParseUInt32OrZero(parts[7]);
-                        if (parts.Length > 8) contact.LastModified = ParseUInt32OrZero(parts[8]);
-                        if (parts.Length > 9) contact.LatitudeI = ParseInt32OrZero(parts[9]);
-                        if (parts.Length > 10) contact.LongitudeI = ParseInt32OrZero(parts[10]);
-                        if (parts.Length > 11) contact.HasPosition = parts[11] == "1";
-                        if (parts.Length > 12) contact.AdvertType = ParseInt32OrZero(parts[12]);
-                        if (parts.Length > 13) contact.PathLength = ParseInt32OrZero(parts[13]);
-                        if (parts.Length > 14) contact.Favorite = parts[14] == "1";
+                        if (modern)
+                        {
+                            contact.ContactId = DecodeStore(parts[0]);
+                            contact.Alias = DecodeStore(parts[1]);
+                            if (parts.Length > 2) contact.Note = DecodeStore(parts[2]);
+                            if (parts.Length > 3) contact.RouteStatus = DecodeStore(parts[3]);
+                            if (parts.Length > 4) contact.PathSummary = DecodeStore(parts[4]);
+                            if (parts.Length > 5) contact.HardwareStatus = DecodeStore(parts[5]);
+                            if (parts.Length > 6) contact.ImportedAt = ParseDateOrMin(DecodeStore(parts[6]));
+                            if (parts.Length > 7) contact.FirstSeen = ParseDateOrMin(DecodeStore(parts[7]));
+                            if (parts.Length > 8) contact.LastSeen = ParseDateOrMin(DecodeStore(parts[8]));
+                            if (parts.Length > 9) contact.TimesSeen = ParseInt32OrZero(parts[9]);
+                            if (parts.Length > 10) contact.LastMessageAt = ParseDateOrMin(DecodeStore(parts[10]));
+                            if (parts.Length > 11) contact.LastTelemetryAt = ParseDateOrMin(DecodeStore(parts[11]));
+                            if (parts.Length > 12) contact.TelemetryRequestedAt = ParseDateOrMin(DecodeStore(parts[12]));
+                            if (parts.Length > 13) contact.UnreadCount = ParseInt32OrZero(parts[13]);
+                            if (parts.Length > 14) contact.RawPayload = DecodeStore(parts[14]);
+                            if (parts.Length > 15) contact.LastAdvert = ParseUInt32OrZero(parts[15]);
+                            if (parts.Length > 16) contact.LastModified = ParseUInt32OrZero(parts[16]);
+                            if (parts.Length > 17) contact.LatitudeI = ParseInt32OrZero(parts[17]);
+                            if (parts.Length > 18) contact.LongitudeI = ParseInt32OrZero(parts[18]);
+                            if (parts.Length > 19) contact.HasPosition = parts[19] == "1";
+                            if (parts.Length > 20) contact.AdvertType = ParseInt32OrZero(parts[20]);
+                            if (parts.Length > 21) contact.PathLength = ParseInt32OrZero(parts[21]);
+                            if (parts.Length > 22) contact.Favorite = parts[22] == "1";
+                        }
+                        else
+                        {
+                            contact.ContactId = DecodeStore(parts[0]);
+                            contact.Alias = DecodeStore(parts[1]);
+                            contact.RouteStatus = DecodeStore(parts[2]);
+                            contact.PathSummary = DecodeStore(parts[3]);
+                            contact.HardwareStatus = DecodeStore(parts[4]);
+                            contact.ImportedAt = ParseDateOrMin(DecodeStore(parts[5]));
+                            contact.RawPayload = DecodeStore(parts[6]);
+                            if (parts.Length > 7) contact.LastAdvert = ParseUInt32OrZero(parts[7]);
+                            if (parts.Length > 8) contact.LastModified = ParseUInt32OrZero(parts[8]);
+                            if (parts.Length > 9) contact.LatitudeI = ParseInt32OrZero(parts[9]);
+                            if (parts.Length > 10) contact.LongitudeI = ParseInt32OrZero(parts[10]);
+                            if (parts.Length > 11) contact.HasPosition = parts[11] == "1";
+                            if (parts.Length > 12) contact.AdvertType = ParseInt32OrZero(parts[12]);
+                            if (parts.Length > 13) contact.PathLength = ParseInt32OrZero(parts[13]);
+                            if (parts.Length > 14) contact.Favorite = parts[14] == "1";
+                        }
+                        if (contact.ContactId == null || contact.ContactId.Length == 0) continue;
+                        if (contact.ImportedAt == DateTime.MinValue) contact.ImportedAt = DateTime.Now;
+                        if (contact.FirstSeen == DateTime.MinValue) contact.FirstSeen = contact.ImportedAt;
+                        if (contact.LastSeen == DateTime.MinValue) contact.LastSeen = contact.ImportedAt;
                         UpsertMeshCoreContact(contact, false);
+                        loaded++;
                     }
                 }
                 finally { reader.Close(); }
             }
             catch { }
+            finally
+            {
+                loadingMeshCoreContactStore = false;
+                meshCoreContactStoreDirty = false;
+                meshCoreUnreadDirectCount = CountMeshCoreUnreadDirect();
+                RebuildMeshCoreContactRows();
+                AppendRawLogFileOnly("CONTACT store loaded " + loaded.ToString());
+            }
         }
 
         private void LoadPictogramImages()
@@ -10131,6 +10535,19 @@ namespace MeshPDACE
         {
             if (value == null) value = "";
             return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(value));
+        }
+
+        private static string DateToStore(DateTime value)
+        {
+            if (value == DateTime.MinValue) return "";
+            return value.ToString("s");
+        }
+
+        private static DateTime ParseDateOrMin(string value)
+        {
+            if (value == null || value.Length == 0) return DateTime.MinValue;
+            try { return DateTime.Parse(value); }
+            catch { return DateTime.MinValue; }
         }
 
         private static string DecodeStore(string value)
@@ -10467,7 +10884,7 @@ namespace MeshPDACE
             try
             {
                 string file = ExportNodesCsv(false);
-                MessageBox.Show("Nodes exported:\r\n" + file, "MeshPDA-CE");
+                MessageBox.Show("Data exported:\r\n" + file, "MeshPDA-CE");
             }
             catch (Exception ex)
             {
@@ -10488,6 +10905,7 @@ namespace MeshPDACE
 
         private string ExportNodesCsv(bool automatic)
         {
+            if (activeProtocol == ProtocolMeshCore) return ExportMeshCoreContacts(automatic);
             if (nodeItemsByNumber.Count == 0) throw new InvalidOperationException("No nodes to export.");
 
             EnsureProtocolDataFolders();
@@ -10529,6 +10947,90 @@ namespace MeshPDACE
             lastBackup.Text = "Last backup: " + lastBackupTime.ToString("HH:mm:ss") + " " + GetProtocolStorageName(activeProtocol) +
                 "\r\n" + folder;
             return file;
+        }
+
+        private string ExportMeshCoreContacts(bool automatic)
+        {
+            if (meshCoreContactIds.Count == 0) throw new InvalidOperationException("No contacts to export.");
+
+            EnsureProtocolDataFolders();
+            FlushMeshCoreContactStoreIfDirty();
+            string folder = GetBackupFolderForProtocol(ProtocolMeshCore);
+            string prefix = "meshcore-contacts" + (automatic ? "-auto-" : "-") + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            string csvFile = Path.Combine(folder, prefix + ".csv");
+            string tsvFile = Path.Combine(folder, prefix + ".tsv");
+
+            StreamWriter csv = new StreamWriter(csvFile, false, System.Text.Encoding.UTF8);
+            StreamWriter tsv = new StreamWriter(tsvFile, false, System.Text.Encoding.UTF8);
+            try
+            {
+                string[] headers = new string[] { "ContactId", "Name", "Kind", "Route", "Path", "Favorite", "FirstSeen", "LastSeen", "TimesSeen", "LastMessageAt", "Unread", "Latitude", "Longitude", "Raw" };
+                WriteCsvRow(csv, headers);
+                WriteTsvRow(tsv, headers);
+                int i;
+                for (i = 0; i < meshCoreContactIds.Count; i++)
+                {
+                    MeshCoreContactInfo contact = meshCoreContactsById[meshCoreContactIds[i]] as MeshCoreContactInfo;
+                    if (contact == null) continue;
+                    NodeInfo node = MeshCoreContactToNode(contact);
+                    string kind = InferMeshCoreEntityKind(contact.DisplayName, contact.RawPayload, node.ShortName);
+                    string[] values = new string[] {
+                        contact.ContactId,
+                        contact.DisplayName,
+                        kind,
+                        contact.RouteStatus,
+                        contact.PathSummary,
+                        contact.Favorite ? "1" : "0",
+                        contact.FirstSeen == DateTime.MinValue ? "" : contact.FirstSeen.ToString("yyyy-MM-dd HH:mm:ss"),
+                        contact.LastSeen == DateTime.MinValue ? "" : contact.LastSeen.ToString("yyyy-MM-dd HH:mm:ss"),
+                        contact.TimesSeen.ToString(),
+                        contact.LastMessageAt == DateTime.MinValue ? "" : contact.LastMessageAt.ToString("yyyy-MM-dd HH:mm:ss"),
+                        contact.UnreadCount.ToString(),
+                        contact.HasPosition ? (contact.LatitudeI / 10000000.0).ToString("0.000000") : "",
+                        contact.HasPosition ? (contact.LongitudeI / 10000000.0).ToString("0.000000") : "",
+                        contact.RawPayload
+                    };
+                    WriteCsvRow(csv, values);
+                    WriteTsvRow(tsv, values);
+                }
+            }
+            finally
+            {
+                csv.Close();
+                tsv.Close();
+            }
+
+            lastBackupTime = DateTime.Now;
+            lastBackup.Text = "Last backup: " + lastBackupTime.ToString("HH:mm:ss") + " meshcore\r\n" + folder;
+            return csvFile + "\r\n" + tsvFile;
+        }
+
+        private static void WriteCsvRow(StreamWriter writer, string[] values)
+        {
+            int i;
+            for (i = 0; i < values.Length; i++)
+            {
+                if (i > 0) writer.Write(",");
+                writer.Write(EscapeCsv(values[i]));
+            }
+            writer.WriteLine();
+        }
+
+        private static void WriteTsvRow(StreamWriter writer, string[] values)
+        {
+            int i;
+            for (i = 0; i < values.Length; i++)
+            {
+                if (i > 0) writer.Write("\t");
+                writer.Write(CleanTsvExport(values[i]));
+            }
+            writer.WriteLine();
+        }
+
+        private static string CleanTsvExport(string value)
+        {
+            if (value == null) return "";
+            return value.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
         }
 
         private static string EscapeCsv(string value)
@@ -11416,12 +11918,22 @@ namespace MeshPDACE
             AppendRawLog("RX " + item.Kind.ToString() + " !" + item.Number.ToString("x8"));
             if (item.Kind == FromRadioKind.MyInfo)
             {
+                meshtasticNodeDbReported = (int)item.ExpectedNodeCount;
                 localNode.Text = "Local node: !" + item.Number.ToString("x8") + "  (nodes: " + item.ExpectedNodeCount.ToString() + ")";
                 UpdateDevLocalInfo();
                 HideReconnectNotice();
             }
             else if (item.Kind == FromRadioKind.Node && item.Node != null)
             {
+                meshtasticLastNodeRx = DateTime.Now;
+                if (item.Node.Number == 0)
+                {
+                    meshtasticNodeDbInvalid++;
+                    AppendRawLog("RX Node !00000000 ignored");
+                    UpdateDevLocalInfo();
+                    return;
+                }
+                meshtasticNodeDbParsed++;
                 UpsertNode(item.Node);
                 if (item.Node.Number == radio.LocalNodeNumber && nodeLongName.Text.Length == 0)
                 {
@@ -11672,8 +12184,11 @@ namespace MeshPDACE
             NodeInfo node = localNodeInfo;
             if (node == null || radio.LocalNodeNumber == 0)
             {
-                devLocalInfo.Text = "Local node detail: waiting for data.";
-                devTelemetry.Text = "";
+                if (activeProtocol == ProtocolMeshtastic)
+                    devLocalInfo.Text = "Local node detail: waiting for data.\r\n\r\n" + BuildMeshtasticNodeDbDiagnostics();
+                else
+                    devLocalInfo.Text = "Local contact/detail: waiting for data.";
+                if (activeProtocol == ProtocolMeshtastic) devTelemetry.Text = "";
                 return;
             }
 
@@ -11688,12 +12203,23 @@ namespace MeshPDACE
             if (record != null && record.HasBestRssi) text += "Best RSSI: " + record.BestRssi.ToString() + " dBm\r\n";
             text += "Battery: " + GetBatteryBarsText(node) + " " + GetBatteryText(node) + " " + node.VoltageText + "\r\n";
             text += "Last heard: " + node.LastHeardText;
+            if (activeProtocol == ProtocolMeshtastic) text += "\r\n\r\n" + BuildMeshtasticNodeDbDiagnostics();
             devLocalInfo.Text = text;
 
             if (record != null && record.Telemetry.HasAny)
                 devTelemetry.Text = "SENSORS / TELEMETRY\r\n" + BuildTelemetryLines(record.Telemetry);
             else
                 devTelemetry.Text = "SENSORS / TELEMETRY\r\nNo telemetry yet.";
+        }
+
+        private string BuildMeshtasticNodeDbDiagnostics()
+        {
+            string lastRx = meshtasticLastNodeRx == DateTime.MinValue ? "-" : meshtasticLastNodeRx.ToString("HH:mm:ss");
+            return "NODEDB\r\n" +
+                "Radio reported: " + meshtasticNodeDbReported.ToString() + "\r\n" +
+                "Parsed: " + meshtasticNodeDbParsed.ToString() + "\r\n" +
+                "Ignored zero/invalid: " + meshtasticNodeDbInvalid.ToString() + "\r\n" +
+                "Last RX Node: " + lastRx;
         }
 
         private string BuildTelemetryLines(TelemetryInfo telemetry)
@@ -11740,6 +12266,7 @@ namespace MeshPDACE
 
         protected override void OnClosed(EventArgs e)
         {
+            FlushMeshCoreContactStoreIfDirty();
             RestoreScreenMode();
             ClearMapTileCache();
             radio.Stop();
@@ -11768,6 +12295,7 @@ namespace MeshPDACE
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
+            FlushMeshCoreContactStoreIfDirty();
             RestoreScreenMode();
             if (shuttingDown) radio.Stop();
             base.OnClosing(e);

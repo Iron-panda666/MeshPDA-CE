@@ -23,6 +23,13 @@ namespace MeshPDACE
         public bool Favorite;
         public DateTime LastAck = DateTime.MinValue;
         public DateTime LastFailure = DateTime.MinValue;
+        public DateTime FirstSeen = DateTime.MinValue;
+        public DateTime LastSeen = DateTime.MinValue;
+        public int TimesSeen;
+        public int UnreadCount;
+        public DateTime LastMessageAt = DateTime.MinValue;
+        public DateTime LastTelemetryAt = DateTime.MinValue;
+        public DateTime TelemetryRequestedAt = DateTime.MinValue;
 
         public string DisplayName
         {
@@ -33,6 +40,30 @@ namespace MeshPDACE
                 return "MeshCore contact";
             }
         }
+    }
+
+    public sealed class ContactRow
+    {
+        public uint NodeNumber;
+        public string ContactId = "";
+        public string Name = "";
+        public string ShortId = "";
+        public string Kind = "";
+        public string Route = "";
+        public string Path = "";
+        public string Battery = "";
+        public string Position = "";
+        public string SearchText = "";
+        public bool Favorite;
+        public bool HasPosition;
+        public bool HasUnread;
+        public int UnreadCount;
+        public int TimesSeen;
+        public DateTime FirstSeen = DateTime.MinValue;
+        public DateTime LastSeen = DateTime.MinValue;
+        public DateTime LastMessageAt = DateTime.MinValue;
+        public DateTime LastTelemetryAt = DateTime.MinValue;
+        public DateTime TelemetryRequestedAt = DateTime.MinValue;
     }
 
     public sealed class NodeInfo
@@ -223,6 +254,7 @@ namespace MeshPDACE
         public bool Favorite;
         public string EntityKind = "";
         public DateTime LastMessageAt = DateTime.MinValue;
+        public ContactRow ContactRow;
 
         public void Update(NodeInfo node, NodeInfo localNode)
         {

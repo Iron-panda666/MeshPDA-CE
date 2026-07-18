@@ -25,26 +25,27 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A44 - MapKANIconBacklogPolish
-Executable metadata version: 0.3.44.0
+MeshPDA-CE Ver. 03-A45 - ContactStoreImportFlow
+Executable metadata version: 0.3.45.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A44-MapKANIconBacklogPolish-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A45-ContactStoreImportFlow-Portable.zip
 ```
 
-The A44 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A44_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A45 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A45_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A44 - MapKANIconBacklogPolish/
+MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A45 - ContactStoreImportFlow/
 ```
 
 Latest app note:
 
+- A45 is a PDA-side data/persistence milestone. It adds a persistent/incremental MeshCore contact store on SD/fallback storage, separate favorites/router TSV sidecars, CSV/TSV export, first lightweight `ContactRow` display cache, batched large-contact import progress, unread/new-contact status signalling, MeshCore contact detail actions (`Msg`, `Fav`, `Tele`, `Map`) and Meshtastic NodeDB diagnostics including `!00000000` filtering. No M5 firmware change is required from A44/A41/A40 bridge testing firmware.
 - A44 is a PDA-side historical UI backlog milestone for MAP, KAN and status icons. It keeps the M5 firmware unchanged, adds a compact MeshCore `KAN` row list with scrollbar and hardware-key navigation, clusters dense map markers when zoomed out, separates MeshCore/Meshtastic map legends, and draws the top ON/OFF/RCN dot cleanly without white bitmap corners.
 - A43 is a PDA-side performance/diagnostic milestone after real MeshCore contact batches were observed through the bridge. It keeps the M5 firmware unchanged, adds cached/virtual CONTACTS/NODE drawing so scroll repaints only visible cards, removes the redundant MeshCore contacts title count, and logs RAM telemetry at app startup, contact sync start/end, periodic checkpoints and throttled contact scroll checkpoints.
 - A42 is a PDA-side stability build after real MeshCore contact batches were observed through the bridge. It keeps the M5 firmware unchanged, throttles on-screen DEV/contact progress during large syncs, delays NODE canvas refresh until a contact batch is finished, cleans MeshCore contact display names with Compact Framework-safe ASCII/diacritic folding, and shortens QVGA contact status labels.
@@ -411,32 +412,36 @@ Do not delete user-created or historical folders without checking current disk s
 
 ## Current near-term backlog
 
-Deferred A45+ observations from real Honeywell / MeshCore testing on 2026-07-18:
+Deferred A46+ observations from real Honeywell / MeshCore testing on 2026-07-18:
 
 - A44 implemented the historical MAP/KAN/status-icon UI backlog: MeshCore `KAN` is now a compact selectable row list with a right scrollbar and HW-key navigation, `Open` explicitly jumps to `MSG`, map markers cluster at lower zoom levels, MeshCore/Meshtastic legends are protocol-specific, and the top ON/OFF/RCN indicator is drawn as a clean ellipse instead of a bitmap.
 - A43 implemented the first CONTACTS performance step: `nodesCanvas` now caches the sorted/filtered CONTACTS/NODE view and draws only the visible row range, instead of recalculating layout and walking all 350+ contacts on every paint. The code still uses `ListViewItem`/node records as the backing model, so the next deeper refactor is a lightweight `ContactRow` model plus optional SD-backed index/cache.
 - A43 implemented DEV log RAM telemetry: app startup, MeshCore contact sync start/end, periodic connected checkpoints, and throttled contact-scroll checkpoints write RAM/free-memory lines into the always-on DEV session log. Use these logs before deciding whether SQL CE/SQLite/flat cache is necessary.
-- MeshCore contact cache should become incremental: first sync may import 350+ contacts, later refreshes should update only changed/new contacts every few minutes or on push events where the protocol allows it. Keep the SD cache current and avoid rebuilding every UI row unless the visible page changes.
+- A45 makes the MeshCore contact cache incremental and SD-backed. Future work should verify low-rate refresh strategy against real MeshCore push events (`NEW_ADVERT`, `MSG_WAITING`, path update, contact delete/full) and avoid full contact refresh unless requested or protocol indicates the cache is stale.
 - Current code does not appear to use `DataTable`/`DataReader` for CONTACTS; it uses `ListViewItem`/node records as a backing model plus custom `nodesCanvas` drawing. Still evaluate whether a real storage/index layer would reduce RAM and repaint cost.
 - If a database layer is added, compare SQL Server Compact 3.5 SP2, SQLite and a custom flat/indexed cache. Favor `DataReader`-style sequential reads over loading full tables into RAM.
-- A45+ CONTACTS graphics/architecture target: keep the Android-like contact-list appearance, but render it as a lightweight virtualized canvas. Rows should be compact: small shared status/avatar marker on the left, display name as the primary text, one short secondary line such as `7d ago - Flood` or `now - path unknown`, and a large tap target/arrow on the right. Expanded contact detail should open a separate lightweight detail view with Msg/Fav/Telemetry/Map actions instead of permanently drawing heavy details for every contact row.
+- A46+ CONTACTS graphics/architecture target: keep the Android-like contact-list appearance, but render it as a lightweight virtualized canvas. Rows should be compact: small shared status/avatar marker on the left, display name as the primary text, one short secondary line such as `7d ago - Flood` or `now - path unknown`, and a large tap target/arrow on the right. Expanded contact detail should open a separate lightweight detail view with Msg/Fav/Telemetry/Map actions instead of permanently drawing heavy details for every contact row.
 - Do not expose paging as a "web page" concept to the user. A43 already draws only the visible row range; A45+ should replace the backing model with lighter contact rows and, if RAM telemetry demands it, page/cache around 50 entries on QVGA and more on VGA.
 - During large MeshCore contact import, show a non-blocking progress state such as `Loading contacts... 128/351` and keep the app responsive. Add contacts to the model in small batches, suppress repeated full invalidation, then repaint once per batch.
 - Avoid adding/updating visible list rows one by one without batching. If any real `ListView` is used for CONTACTS/KAN, wrap bulk operations with `BeginUpdate()` / `EndUpdate()` where Compact Framework supports it; otherwise suppress invalidates and repaint once.
 - Avoid per-contact icon/image overhead for large CONTACTS on QVGA. Default row/card should show only display name and, if space allows, compact contact type/role such as client/router/repeater. Load extra icons/details only in expanded detail.
 - A43 removed the redundant MeshCore `CONTACTS (351/351)` title count because the top status bar already shows the contact count beside ON/OFF.
-- Define how newly found contacts/routers and new Public/direct messages are surfaced: unread counters/badges, optional icon status, and no repeated opening of a new private chat window for the same contact. Reuse the existing room if it already exists.
-- Clarify live update strategy: MeshCore app should process push events where available (`NEW_ADVERT`, `MSG_WAITING`, contact deleted/full, path updated, send confirmed), and otherwise poll queued messages/contacts at a low rate. Avoid full contact refresh unless requested or protocol indicates the cache is stale.
+- A45 adds the first unread/new-contact status markers and direct-room reuse. Future work should polish visible badges/icons and notification behavior.
+- Clarify deeper live update strategy: MeshCore app should process push events where available (`NEW_ADVERT`, `MSG_WAITING`, contact deleted/full, path updated, send confirmed), and otherwise poll queued messages/contacts at a low rate. Avoid full contact refresh unless requested or protocol indicates the cache is stale.
 - Evaluate contact storage before A43 implementation: SQL Server Compact 3.5 SP2, SQLite, XML/flat files, or a custom TSV/binary cache. Prefer the lowest-dependency option that supports incremental update and visible-page loading on Windows Mobile.
 - Consider paging CONTACTS in batches of 50 or 100 items, with an index/search layer so scrolling does not instantiate or repaint all 350+ contacts at once. Initial recommendation for QVGA is 50 visible/page-cache entries plus search/filter.
 - Re-check MeshCore UI layout against the Android companion app so normal users are not confused: Contacts first, Channels second, Map third, then message/settings flows.
+- A45 has the first persistent MeshCore contact store. Verify on real SD card that `data/meshcore/meshcore-contacts.tsv`, `meshcore-favorites.tsv` and `meshcore-routers.tsv` are written incrementally and do not duplicate contacts after repeated sync.
+- A45 export writes MeshCore contacts to CSV/TSV under the protocol-specific backup root. Verify export on a real PDA SD card and confirm Czech/symbol-heavy names remain readable enough after Compact Framework-safe cleanup.
+- A45 adds a lightweight `ContactRow` cache, but some compatibility glue still uses existing `NodeRecord`/node item paths. A deeper future refactor can remove more heavy UI/backing-model coupling if RAM logs still show pressure.
+- A45 batches large import parsing/UI updates, but real Honeywell timing still needs field testing with 350+ contacts and scroll stress.
 - A44 KAN row list should be tested on real QVGA/VGA hardware: verify scrollbar hit area, HW arrows, selected row contrast, `Open`, `Delete`, and whether the old `Use` button can be removed later.
 - Protocol chooser/start screen still does not use the available LCD area well on Honeywell/QVGA. Keep the Windows status bar visible, but auto-fit the chooser closer to the edges.
 - Top Windows/title status area only shows the system "1" icon. Investigate showing the MeshPDA icon/status marker there if Windows Mobile allows it safely: connected, disconnected, new message. Ensure fullscreen mode does not break this.
 - `SET -> CONNECTION` small dropdown/arrow hit targets are too hard to tap. Increase the clickable area for the BLE target selector and similar compact controls.
 - When opening a CONTACT/SET section, align the selected item under the top status bar, similar to the desired SET behavior, so the user does not need to re-scroll after expansion.
 - Empty CONTACTS filter state has a visual overlap: the "No contacts match filter" panel/line crosses into the filter controls.
-- MeshCore CONTACT detail should offer a "request telemetry/info" action under Msg/Info. Unlike Meshtastic, telemetry may not be broadcast automatically; hide telemetry rows when the remote contact/router does not provide them.
+- MeshCore CONTACT detail now has a first-pass `Tele` action and hides telemetry rows when empty. Confirm the real MeshCore telemetry/info request payload later; A45 uses a safe queued poll/request placeholder rather than an aggressive sensor query.
 - In CONTACT detail, selected tabs such as Msg can have unreadable text in dark theme; verify both dark and light themes.
 - MeshCore may require 2B/outgoing path settings for some sends, but if the client/node was configured in the Android app first, MeshPDA-CE should probably read and respect that configuration instead of exposing every expert setting early.
 - `SET -> CONNECTION` should default first to `WiFi->Bridge->BLE` for current bridge testing. Re-evaluate whether the `Use` button is still needed if stylus selection is reliable; arrow scrolling at the end of the selector may be enough.
@@ -445,7 +450,7 @@ Deferred A45+ observations from real Honeywell / MeshCore testing on 2026-07-18:
 
 High priority:
 
-- Add NodeDB diagnostics and ignore `!00000000` node entries.
+- Verify A45 NodeDB diagnostics on a live Meshtastic radio: reported count, parsed count, ignored `!00000000`, and last `RX Node` timestamp.
 - Improve PC/USB proxy auto-start diagnostics if it still requires manual BAT.
 - Confirm SenseCAP T1000E pogo-pin COM behavior.
 - Confirm live MeshCore TX/RX behavior with real hardware after each protocol change.
