@@ -1,5 +1,16 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A44 - MapKANIconBacklogPolish
+
+Date: 2026-07-18
+
+- Polished the historical MAP/KAN/icon backlog as a PDA-side UI milestone; no M5 bridge firmware change is required.
+- `KAN` now uses a compact single-column MeshCore channel list with a right-side scrollbar and hardware-key navigation. Tapping a row selects it; `Open` jumps to `MSG`; delete works on the selected hashtag.
+- `MAP` now clusters dense node/contact markers when zoomed out and uses protocol-specific legend entries for MeshCore contacts, repeaters, sensors, room servers, old contacts, bad/stale contacts and clusters.
+- Meshtastic map legend remains separate from MeshCore so marker meanings are not mixed between protocols.
+- The top ON/OFF/RCN status indicator is now drawn as a clean ellipse instead of a pictogram bitmap, avoiding white square/corner artifacts on Honeywell/QVGA screens.
+- `SET -> INFO` now reports the A44 backlog polish changes for easier field verification.
+
 ## MeshPDA-CE Ver. 03-A43 - MeshCoreContactVirtualView
 
 Date: 2026-07-18

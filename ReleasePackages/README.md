@@ -9,9 +9,9 @@ Current packages:
 
 Only the latest three ZIP packages are kept in this folder.
 
-- `MeshPDA-CE-Ver-03-A43-MeshCoreContactVirtualView-Portable.zip` - latest preview/test build, caches/virtualizes CONTACTS drawing and adds RAM telemetry around large MeshCore contact batches.
+- `MeshPDA-CE-Ver-03-A44-MapKANIconBacklogPolish-Portable.zip` - latest preview/test build, polishes MAP/KAN/icon backlog with channel rows/scrollbar/HW keys, map clusters/protocol legends, and a clean drawn status dot.
+- `MeshPDA-CE-Ver-03-A43-MeshCoreContactVirtualView-Portable.zip` - preview/test build, caches/virtualizes CONTACTS drawing and adds RAM telemetry around large MeshCore contact batches.
 - `MeshPDA-CE-Ver-03-A42-MeshCoreContactSyncUi-Portable.zip` - preview/test build, throttles large MeshCore contact sync UI/log repainting and cleans contact display names for QVGA devices.
-- `MeshPDA-CE-Ver-03-A41-MeshCoreCfParserBridgeProgress-Portable.zip` - preview/test build, fixes a Compact Framework MeshCore text parser crash after real RX data arrives and adds scan/connect progress text.
 
 Contents:
 
