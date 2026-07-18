@@ -409,6 +409,24 @@ Do not delete user-created or historical folders without checking current disk s
 
 ## Current near-term backlog
 
+Deferred A43+ observations from real Honeywell / MeshCore testing on 2026-07-18:
+
+- CONTACTS still becomes sluggish after a large MeshCore sync and especially when scrolling with the scrollbar. Likely next architecture fix: virtualized/paged contact list, not one full owner-drawn/repainted card model for 350+ contacts. Keep a small in-memory visible window and persist the full contact cache to SD.
+- MeshCore contact cache should become incremental: first sync may import 350+ contacts, later refreshes should update only changed/new contacts every few minutes or on push events where the protocol allows it. Keep the SD cache current and avoid rebuilding every UI row unless the visible page changes.
+- Re-check MeshCore UI layout against the Android companion app so normal users are not confused: Contacts first, Channels second, Map third, then message/settings flows.
+- KAN/Channels needs a normal scrollbar and/or hardware arrow navigation. Current channel layout should be changed to compact rows (about 8 mm high on PDA) with selectable channel management, not only open-on-tap behavior.
+- Protocol chooser/start screen still does not use the available LCD area well on Honeywell/QVGA. Keep the Windows status bar visible, but auto-fit the chooser closer to the edges.
+- Top Windows/title status area only shows the system "1" icon. Investigate showing the MeshPDA icon/status marker there if Windows Mobile allows it safely: connected, disconnected, new message. Ensure fullscreen mode does not break this.
+- `SET -> CONNECTION` small dropdown/arrow hit targets are too hard to tap. Increase the clickable area for the BLE target selector and similar compact controls.
+- When opening a CONTACT/SET section, align the selected item under the top status bar, similar to the desired SET behavior, so the user does not need to re-scroll after expansion.
+- Empty CONTACTS filter state has a visual overlap: the "No contacts match filter" panel/line crosses into the filter controls.
+- MeshCore CONTACT detail should offer a "request telemetry/info" action under Msg/Info. Unlike Meshtastic, telemetry may not be broadcast automatically; hide telemetry rows when the remote contact/router does not provide them.
+- In CONTACT detail, selected tabs such as Msg can have unreadable text in dark theme; verify both dark and light themes.
+- MeshCore may require 2B/outgoing path settings for some sends, but if the client/node was configured in the Android app first, MeshPDA-CE should probably read and respect that configuration instead of exposing every expert setting early.
+- `SET -> CONNECTION` should default first to `WiFi->Bridge->BLE` for current bridge testing. Re-evaluate whether the `Use` button is still needed if stylus selection is reliable; arrow scrolling at the end of the selector may be enough.
+- `SET -> CONNECTION` countdown/progress text exists but does not visibly count down during some waits; fix the timer/progress refresh without blocking the UI thread.
+- MAP needs marker clustering/grouping at lower zoom levels, and marker colors must match the per-protocol legend. Current colored legend and actual drawn markers can diverge.
+
 High priority:
 
 - Add NodeDB diagnostics and ignore `!00000000` node entries.
