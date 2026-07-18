@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A45";
-        private const string AppChangeTitle = "Contact store import flow";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A46";
+        private const string AppChangeTitle = "Contact detail and layout polish";
         private const string AppBuildDate = "2026-07-18";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -267,7 +267,7 @@ namespace MeshPDACE
         private int meshtasticNodeDbParsed;
         private int meshtasticNodeDbInvalid;
         private DateTime meshtasticLastNodeRx = DateTime.MinValue;
-        private string expandedSettingsSection = "INFO";
+        private string expandedSettingsSection = "";
         private readonly ArrayList settingsSectionLabels = new ArrayList();
         private readonly Hashtable settingsOriginalTop = new Hashtable();
         private readonly Hashtable settingsOriginalLeft = new Hashtable();
@@ -311,8 +311,8 @@ namespace MeshPDACE
         private Point mapDragStart;
         private double mapDragStartPixelX;
         private double mapDragStartPixelY;
-        private const int MeshCoreChannelListTop = 106;
-        private const int MeshCoreChannelRowHeight = 34;
+        private const int MeshCoreChannelListTop = 104;
+        private const int MeshCoreChannelRowHeight = 36;
         private readonly Hashtable mapTileCache = new Hashtable();
         private readonly ArrayList mapTileCacheOrder = new ArrayList();
         private string mapTileCacheRoot = "";
@@ -762,7 +762,7 @@ namespace MeshPDACE
         private Image LoadProtocolGuideImage(int screenWidth)
         {
             string appFolder = GetAppFolder();
-            string fileName = screenWidth >= 330 ? "MeshPDACE_choice_guide_360.png" : (screenWidth >= 285 ? "MeshPDACE_choice_guide_220.png" : "MeshPDACE_choice_guide_170.png");
+            string fileName = screenWidth >= 330 ? "MeshPDACE_choice_guide_360.png" : (screenWidth >= 220 ? "MeshPDACE_choice_guide_220.png" : "MeshPDACE_choice_guide_170.png");
             string resourcePath = "res:" + fileName;
             try
             {
@@ -843,7 +843,7 @@ namespace MeshPDACE
 
         private Rectangle CalculateProtocolGuideRect(Rectangle rect, Image image)
         {
-            int pad = smallDisplayProfile ? 3 : 10;
+            int pad = smallDisplayProfile ? 1 : 6;
             int maxW = Math.Max(40, rect.Width - pad * 2);
             int maxH = Math.Max(40, rect.Height - pad * 2);
             double scaleW = (double)maxW / (double)image.Width;
@@ -1312,10 +1312,10 @@ namespace MeshPDACE
             connectModeBox.Items.Clear();
             if (expert)
             {
+                AddOption(connectModeBox, "WiFi->Bridge->BLE", 3);
                 AddOption(connectModeBox, "Direct TCP", 0);
                 AddOption(connectModeBox, "WiFi->Bridge->TCP", 1);
                 AddOption(connectModeBox, "BT COM->TCP", 2);
-                AddOption(connectModeBox, "WiFi->Bridge->BLE", 3);
                 AddOption(connectModeBox, "PC/USB proxy", 4);
                 AddOption(connectModeBox, "NT/BLE proxy", 5);
                 AddOption(connectModeBox, "BT->Bridge->BLE", 6);
@@ -1327,7 +1327,7 @@ namespace MeshPDACE
                 AddOption(connectModeBox, "BT->Bridge->BLE", 6);
             }
             if (!SelectOption(connectModeBox, previous))
-                SelectOption(connectModeBox, expert ? 0 : 3);
+                SelectOption(connectModeBox, 3);
         }
 
         private void BuildConnectPanel()
@@ -1862,6 +1862,12 @@ namespace MeshPDACE
             Rectangle rect = nodesCanvas.ClientRectangle;
             g.Clear(uiBg);
 
+            if (IsMeshCoreContactDetailOpen())
+            {
+                DrawMeshCoreContactDetailPage(g, rect);
+                return;
+            }
+
             Brush titleBrush = new SolidBrush(uiText);
             Brush mutedBrush = new SolidBrush(uiMuted);
             Brush blueBrush = new SolidBrush(uiBlue);
@@ -1873,7 +1879,6 @@ namespace MeshPDACE
             int listWidth = GetNodeDrawWidth(rect);
             int listX = GetNodeDrawLeft(rect);
             int cardHeight = NodeCardHeight;
-            int expandedHeight = NodeExpandedHeight;
             int i;
             int firstVisible = GetFirstVisibleNodeViewIndex(viewRows);
             for (i = firstVisible; i < viewRows.Count; i++)
@@ -1884,7 +1889,8 @@ namespace MeshPDACE
                 if (y > rect.Height) break;
                 if (y + cardHeight >= 0) DrawNodeCard(g, record, i, listX, y, listWidth, cardHeight);
                 y += cardHeight;
-                if (record == expandedNodeRecord)
+                int expandedHeight = GetNodeInlineDetailHeight(record);
+                if (expandedHeight > 0)
                 {
                     if (y + expandedHeight >= 0) DrawExpandedNode(g, record, listX, y, listWidth, expandedHeight);
                     y += expandedHeight;
@@ -1894,12 +1900,24 @@ namespace MeshPDACE
 
             if (viewRows.Count == 0)
             {
-                g.DrawRectangle(new Pen(uiBorder), 8, 32, rect.Width - 16, 58);
-                g.DrawString(activeProtocol == ProtocolMeshCore ? "No contacts match filter." : "No nodes match filter.", uiFontBold, mutedBrush, 18, NodeListTop + 12);
-                g.DrawString(activeProtocol == ProtocolMeshCore ? "Use Refresh/Demo/import." : "Use Demo or connect radio.", uiFont, blueBrush, 18, NodeListTop + 30);
+                int emptyTop = NodeListTop + 6;
+                g.DrawRectangle(new Pen(uiBorder), 8, emptyTop, rect.Width - 16, 58);
+                g.DrawString(activeProtocol == ProtocolMeshCore ? "No contacts match filter." : "No nodes match filter.", uiFontBold, mutedBrush, 18, emptyTop + 10);
+                g.DrawString(activeProtocol == ProtocolMeshCore ? "Use Refresh/Demo/import." : "Use Demo or connect radio.", uiFont, blueBrush, 18, emptyTop + 30);
             }
 
             DrawNodeScrollBar(g, rect);
+        }
+
+        private bool IsMeshCoreContactDetailOpen()
+        {
+            return activeProtocol == ProtocolMeshCore && expandedNodeRecord != null && expandedNodeRecord.Node != null;
+        }
+
+        private int GetNodeInlineDetailHeight(NodeRecord record)
+        {
+            if (activeProtocol == ProtocolMeshCore) return 0;
+            return record == expandedNodeRecord ? NodeExpandedHeight : 0;
         }
 
         private void DrawNodeToolbar(Graphics g, Rectangle rect)
@@ -1981,7 +1999,7 @@ namespace MeshPDACE
             {
                 nodeViewTopCache[i] = y;
                 NodeRecord record = nodeViewCache[i] as NodeRecord;
-                y += NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0) + NodeCardGap;
+                y += NodeCardHeight + GetNodeInlineDetailHeight(record) + NodeCardGap;
             }
             nodeViewContentHeightCache = y + 4;
             int max = nodeViewContentHeightCache - nodesCanvas.Height;
@@ -2006,7 +2024,7 @@ namespace MeshPDACE
             for (i = 0; i < viewRows.Count; i++)
             {
                 NodeRecord record = viewRows[i] as NodeRecord;
-                int height = NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0);
+                int height = NodeCardHeight + GetNodeInlineDetailHeight(record);
                 int top = GetNodeViewTop(i);
                 if (top + height >= viewportTop) return i;
             }
@@ -2148,6 +2166,32 @@ namespace MeshPDACE
             g.FillRectangle(bg, card);
             g.DrawRectangle(border, card);
 
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                bool compactMesh = smallDisplayProfile || width < 330;
+                int avatarSize = compactMesh ? 23 : 26;
+                int avatarY = y + (height - avatarSize) / 2;
+                DrawMeshCoreContactAvatar(g, record, x + 8, avatarY, avatarSize);
+                int nameX = x + avatarSize + 18;
+                int arrowX = x + width - 31;
+                int textWidth = Math.Max(60, arrowX - nameX - 4);
+                int nameChars = compactMesh ? 18 : 28;
+                Font nameFont = compactMesh ? uiFontBold : uiLargeFont;
+                DrawPictogramTextLine(g, ShortenPictogramText(node.DisplayName, nameChars), nameX, compactMesh ? y + 8 : y + 6, uiText, nameFont);
+                string route = FormatRecordAge(record) + " - " + GetPathText(node);
+                Color routeColor = route.ToLower().IndexOf("unknown") >= 0 ? uiYellow : uiGreen;
+                g.DrawString(Shorten(route, compactMesh ? 18 : 28), uiFontBold, new SolidBrush(routeColor), nameX, y + 31);
+                g.DrawString(Shorten(GetEntityIdText(node), compactMesh ? 11 : 15), uiFont, new SolidBrush(uiMuted), nameX, y + 45);
+                if (record.ContactRow != null && record.ContactRow.UnreadCount > 0)
+                {
+                    string unread = record.ContactRow.UnreadCount > 99 ? "99+" : record.ContactRow.UnreadCount.ToString();
+                    g.FillEllipse(new SolidBrush(uiRed), arrowX - 18, y + 7, 18, 18);
+                    g.DrawString(unread, uiFontBold, new SolidBrush(Color.White), arrowX - 14, y + 10);
+                }
+                DrawChevron(g, arrowX, y + 20, false, uiText);
+                return;
+            }
+
             DrawNodeKindBadge(g, record, x + 8, y + 11);
             bool compact = smallDisplayProfile || width < 330;
             int nameMax = smallDisplayProfile ? 11 : (compact ? 14 : 18);
@@ -2173,11 +2217,46 @@ namespace MeshPDACE
             DrawChevron(g, x + width - 22, y + 18, expanded, expanded ? uiBlue : uiText);
         }
 
+        private void DrawMeshCoreContactAvatar(Graphics g, NodeRecord record, int x, int y, int size)
+        {
+            string kind = GetNodeEntityKind(record);
+            Color color = uiGreen;
+            if (kind == "Repeater") color = uiYellow;
+            else if (kind == "Room server") color = Color.FromArgb(160, 90, 220);
+            else if (kind == "Sensor") color = Color.FromArgb(0, 190, 170);
+            if (record != null && record.LastSeen != DateTime.MinValue && DateTime.Now.Subtract(record.LastSeen).TotalMinutes > 30)
+                color = Color.Gray;
+            Brush fill = new SolidBrush(color);
+            g.FillEllipse(fill, x, y, size, size);
+            g.DrawEllipse(new Pen(IsLightTheme() ? uiBorder : Color.Black), x, y, size, size);
+            string initial = GetContactInitial(record);
+            Font font = size < 25 ? uiFontBold : uiLargeFont;
+            int tw = MeasureTextWidth(g, initial, font);
+            g.DrawString(initial, font, new SolidBrush(Color.White), x + Math.Max(1, (size - tw) / 2), y + (size < 25 ? 4 : 3));
+            if (record != null && record.Favorite)
+                DrawFavoriteMarker(g, x + size - 9, y - 4);
+        }
+
+        private string GetContactInitial(NodeRecord record)
+        {
+            string name = record == null || record.Node == null ? "" : record.Node.DisplayName;
+            name = ReplaceKnownPictogramChars(name == null ? "" : name).Trim();
+            if (name.Length == 0) return "?";
+            int i;
+            for (i = 0; i < name.Length; i++)
+            {
+                char ch = name[i];
+                if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9'))
+                    return ch.ToString().ToUpper();
+            }
+            return "?";
+        }
+
         private void DrawNodeKindBadge(Graphics g, NodeRecord record, int x, int y)
         {
             string kind = GetNodeEntityKind(record);
             Color color = Color.FromArgb(104, 132, 146);
-            if (kind == "Repeater") color = Color.FromArgb(80, 145, 220);
+            if (kind == "Repeater") color = uiYellow;
             else if (kind == "Room server") color = Color.FromArgb(120, 100, 190);
             else if (kind == "Sensor") color = Color.FromArgb(70, 160, 120);
             string iconKey = GetPictogramKeyForKind(kind);
@@ -2335,6 +2414,52 @@ namespace MeshPDACE
                 DrawMeshCoreContactActions(g, record, x + 10, Math.Min(y + height - 34, rowY + 4), width - 20);
         }
 
+        private void DrawMeshCoreContactDetailPage(Graphics g, Rectangle rect)
+        {
+            NodeRecord record = expandedNodeRecord;
+            if (record == null || record.Node == null) return;
+            NodeInfo node = record.Node;
+            MeshCoreContactInfo contact = record.MeshCoreContact;
+            int x = GetNodeDrawLeft(rect);
+            int width = GetNodeDrawWidth(rect);
+            int y = 4;
+            Brush titleBrush = new SolidBrush(uiText);
+            Brush mutedBrush = new SolidBrush(uiMuted);
+
+            g.DrawString("<", uiLargeFont, titleBrush, x + 6, y + 3);
+            g.DrawString("Contact", uiFontBold, titleBrush, x + 30, y + 9);
+            g.DrawString("tap < to close", uiFont, mutedBrush, x + width - (smallDisplayProfile ? 82 : 96), y + 10);
+            y += 32;
+
+            int headerH = smallDisplayProfile ? 72 : 84;
+            Rectangle header = new Rectangle(x, y, width, headerH);
+            g.FillRectangle(new SolidBrush(IsLightTheme() ? Color.White : uiPanel), header);
+            g.DrawRectangle(new Pen(uiBorder), header);
+            int avatarSize = smallDisplayProfile ? 38 : 46;
+            DrawMeshCoreContactAvatar(g, record, x + 10, y + 12, avatarSize);
+            int textX = x + avatarSize + 22;
+            DrawPictogramTextLine(g, ShortenPictogramText(node.DisplayName, smallDisplayProfile ? 19 : 28), textX, y + 10, uiText, uiLargeFont);
+            g.DrawString(Shorten(GetEntityIdText(node), smallDisplayProfile ? 18 : 26), uiFont, mutedBrush, textX, y + 34);
+            string path = FormatRecordAge(record) + " - " + GetPathText(node);
+            g.DrawString(Shorten(path, smallDisplayProfile ? 22 : 34), uiFontBold, new SolidBrush(path.ToLower().IndexOf("unknown") >= 0 ? uiYellow : uiGreen), textX, y + 52);
+            y += headerH + 8;
+
+            DrawMeshCoreContactActions(g, record, x + 4, y, width - 8);
+            y += 40;
+
+            DrawNodeDetailRow(g, x + 8, y, width - 16, "Name", node.DisplayName, uiText); y += 20;
+            DrawNodeDetailRow(g, x + 8, y, width - 16, "Contact ID", contact == null ? GetEntityIdText(node) : Shorten(contact.ContactId, smallDisplayProfile ? 24 : 38), uiBlue); y += 20;
+            DrawNodeDetailRow(g, x + 8, y, width - 16, "Type", GetNodeEntityKind(record), uiText); y += 20;
+            DrawNodeDetailRow(g, x + 8, y, width - 16, "Last advert", FormatRecordAge(record), uiText); y += 20;
+            DrawNodeDetailRow(g, x + 8, y, width - 16, "Route", GetPathText(node), uiText); y += 20;
+            if (node.HasPosition) { DrawNodeDetailRow(g, x + 8, y, width - 16, "Position", node.PositionText, uiGreen); y += 20; }
+            if (record.HasBestDistance) { DrawNodeDetailRow(g, x + 8, y, width - 16, "Distance", FormatDistance(record.BestDistanceMeters), uiText); y += 20; }
+            if (record.HasBestRssi) { DrawNodeDetailRow(g, x + 8, y, width - 16, "RSSI", record.BestRssi.ToString() + " dBm", SignalColor(record.BestRssi)); y += 20; }
+            if (node.HasSnr) { DrawNodeDetailRow(g, x + 8, y, width - 16, "SNR", node.SignalText, SnrColor(node.Snr)); y += 20; }
+            if (node.HasBatteryLevel || node.HasVoltage) { DrawNodeDetailRow(g, x + 8, y, width - 16, "Battery", GetBatteryText(node) + " " + node.VoltageText, BatteryColor(node)); y += 20; }
+            if (HasVisibleTelemetry(record)) DrawNodeDetailRow(g, x + 8, y, width - 16, "Telemetry", TelemetrySummary(record), uiText);
+        }
+
         private bool HasVisibleTelemetry(NodeRecord record)
         {
             return record != null && record.Telemetry != null && record.Telemetry.HasAny;
@@ -2367,7 +2492,7 @@ namespace MeshPDACE
             g.FillRectangle(new SolidBrush(active ? activeBg : inactive), x, y, w, 26);
             g.DrawRectangle(new Pen(uiBorder), x, y, w, 26);
             if (active) g.FillRectangle(new SolidBrush(uiBlue), x + 4, y + 22, w - 8, 3);
-            Color textColor = active ? uiBlue : uiText;
+            Color textColor = active ? (IsLightTheme() ? uiBlue : Color.White) : uiText;
             g.DrawString(text, uiFontBold, new SolidBrush(textColor), x + Math.Max(6, (w - MeasureTextWidth(g, text, uiFontBold)) / 2), y + 5);
         }
 
@@ -2600,6 +2725,11 @@ namespace MeshPDACE
 
         private void NodesCanvasMouseDown(object sender, MouseEventArgs e)
         {
+            if (IsMeshCoreContactDetailOpen())
+            {
+                HandleMeshCoreContactDetailPageClick(e.X, e.Y);
+                return;
+            }
             if (e.Y < NodeListTop)
             {
                 HandleNodeToolbarClick(e.X, e.Y);
@@ -2647,7 +2777,45 @@ namespace MeshPDACE
                 else { expandedNodeRecord = record; nodeDetailMode = "Info"; }
                 MarkNodeViewDirty();
             }
+            else if (activeProtocol == ProtocolMeshCore)
+            {
+                expandedNodeRecord = record;
+                nodeDetailMode = "Info";
+                MarkNodeViewDirty();
+            }
             nodesCanvas.Invalidate();
+        }
+
+        private void HandleMeshCoreContactDetailPageClick(int x, int y)
+        {
+            Rectangle rect = nodesCanvas.ClientRectangle;
+            int listX = GetNodeDrawLeft(rect);
+            int listWidth = GetNodeDrawWidth(rect);
+            if (y < 34 || (y < 112 && x < listX + 56))
+            {
+                expandedNodeRecord = null;
+                MarkNodeViewDirty();
+                nodesCanvas.Invalidate();
+                return;
+            }
+
+            int headerH = smallDisplayProfile ? 72 : 84;
+            int actionY = 4 + 32 + headerH + 8;
+            if (y >= actionY - 2 && y <= actionY + 32)
+            {
+                int gap = smallDisplayProfile ? 3 : 5;
+                int width = Math.Max(120, listWidth - 8);
+                int buttonW = Math.Max(42, (width - gap * 3) / 4);
+                int localX = x - (listX + 4);
+                if (localX < 0) return;
+                int slot = localX / (buttonW + gap);
+                if (slot <= 0) OpenSelectedNodeChat();
+                else if (slot == 1) ToggleSelectedMeshCoreFavorite();
+                else if (slot == 2) RequestMeshCoreTelemetryForSelected();
+                else if (slot == 3) ShowSelectedNodeOnMap();
+                nodesCanvas.Invalidate();
+                return;
+            }
         }
 
         private NodeRecord HitTestNodeCard(int y, out int index)
@@ -2658,7 +2826,7 @@ namespace MeshPDACE
             for (i = 0; i < viewRows.Count; i++)
             {
                 NodeRecord record = viewRows[i] as NodeRecord;
-                int h = NodeCardHeight + (record == expandedNodeRecord ? NodeExpandedHeight : 0);
+                int h = NodeCardHeight + GetNodeInlineDetailHeight(record);
                 int current = GetNodeViewTop(i);
                 if (absoluteY >= current && absoluteY < current + h)
                 {
@@ -4266,9 +4434,10 @@ namespace MeshPDACE
             Brush brush = new SolidBrush(dotColor);
             int size = Math.Min(overviewStatusDot.Width, overviewStatusDot.Height) - 3;
             if (size < 10) size = 10;
-            g.FillEllipse(brush, 1, 1, size, size);
-            g.DrawEllipse(new Pen(IsLightTheme() ? uiBorder : Color.Black), 1, 1, size, size);
-            g.FillEllipse(new SolidBrush(Color.FromArgb(235, 245, 255)), 4, 4, Math.Max(3, size / 4), Math.Max(3, size / 4));
+            int left = (overviewStatusDot.Width - size) / 2;
+            int top = (overviewStatusDot.Height - size) / 2;
+            g.FillEllipse(brush, left, top, size, size);
+            g.DrawEllipse(new Pen(IsLightTheme() ? uiBorder : Color.Black), left, top, size, size);
         }
 
         private void OverviewBatteryIconPaint(object sender, PaintEventArgs e)
@@ -6238,7 +6407,11 @@ namespace MeshPDACE
             if (record == null || record.Node == null) return uiMuted;
             NodeInfo node = record.Node;
             if (localNodeInfo != null && node.Number == localNodeInfo.Number) return uiBlue;
+            if (record.HasBestRssi && record.BestRssi <= -115) return uiRed;
+            if (node.HasSnr && node.Snr < -5.0f) return uiRed;
             if (record.LastSeen != DateTime.MinValue && DateTime.Now.Subtract(record.LastSeen).TotalMinutes > 30) return Color.Gray;
+            if (record.HasBestRssi && record.BestRssi <= -95) return Color.Orange;
+            if (node.HasSnr && node.Snr < 0.0f) return Color.Orange;
             if (activeProtocol == ProtocolMeshCore)
             {
                 string kind = GetNodeEntityKind(record);
@@ -6246,13 +6419,7 @@ namespace MeshPDACE
                 if (kind == "Repeater") return uiYellow;
                 if (kind == "Sensor") return Color.FromArgb(0, 190, 170);
             }
-            if (record.HasBestRssi)
-            {
-                if (record.BestRssi <= -115) return uiRed;
-                if (record.BestRssi <= -95) return uiYellow;
-            }
-            if (node.HasSnr && node.Snr < -5.0f) return uiRed;
-            if (node.HasSnr && node.Snr < 0.0f) return uiYellow;
+            if (GetNodeEntityKind(record) == "Repeater") return uiYellow;
             return uiGreen;
         }
 
@@ -8600,7 +8767,7 @@ namespace MeshPDACE
             Brush mutedBrush = new SolidBrush(uiMuted);
             g.Clear(uiBg);
             g.DrawString("MeshCore channels", uiFontBold, titleBrush, 8, 8);
-            g.DrawString("Tap row = select. Open jumps to MSG.", uiFont, mutedBrush, 8, 100);
+            g.DrawString("Tap row = select. Open jumps to MSG.", uiFont, mutedBrush, 8, 84);
 
             DrawMeshCoreChannelRow(g, "Public", "", 0, "public room");
             int i;
@@ -12324,6 +12491,11 @@ namespace MeshPDACE
             }
             if (nodesPanel.Visible)
             {
+                if (activeProtocol == ProtocolMeshCore && IsMeshCoreContactDetailOpen())
+                {
+                    if (e.KeyCode == Keys.Left) { expandedNodeRecord = null; MarkNodeViewDirty(); nodesCanvas.Invalidate(); e.Handled = true; return; }
+                    if (e.KeyCode == Keys.Return || e.KeyCode == Keys.Right) { OpenSelectedNodeChat(); e.Handled = true; return; }
+                }
                 if (e.KeyCode == Keys.Up) { MoveNodeSelection(-1); e.Handled = true; return; }
                 if (e.KeyCode == Keys.Down) { MoveNodeSelection(1); e.Handled = true; return; }
                 if (e.KeyCode == Keys.Return) { ToggleSelectedNodeExpanded(); e.Handled = true; return; }
@@ -12444,7 +12616,7 @@ namespace MeshPDACE
             int top = HitTestNodeCardTop(index);
             int height = NodeCardHeight;
             NodeRecord record = viewRows[index] as NodeRecord;
-            if (record == expandedNodeRecord) height += NodeExpandedHeight;
+            height += GetNodeInlineDetailHeight(record);
             int viewTop = nodeListScrollOffset + NodeListTop;
             int viewBottom = nodeListScrollOffset + nodesCanvas.Height - 4;
             if (top < viewTop) nodeListScrollOffset = top - NodeListTop;

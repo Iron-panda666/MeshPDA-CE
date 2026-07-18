@@ -1,5 +1,20 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A46 - ContactDetailLayoutPolish
+
+Date: 2026-07-18
+
+- Polished the MeshCore CONTACTS view so it behaves more like a lightweight PDA version of the Android MeshCore contact list: simple avatar/initial, readable contact name, short `age - path` status line and a larger right-side tap target.
+- MeshCore contacts now open a separate contact detail page instead of expanding a heavy inline node-style card inside the scrolling list. This keeps the virtualized list lighter and avoids the old "expanded row while scrolling" freeze pattern.
+- Added a compact contact detail page with `Msg`, `Fav`, `Tele` and `Map` actions, hidden empty telemetry rows and a safer selected-tab text color for dark/light themes.
+- Improved empty CONTACTS filtering layout so `No contacts match filter` no longer visually collides with the toolbar/filter row.
+- Tightened protocol chooser auto-fit behavior for QVGA/Honeywell-class screens while keeping larger artwork on VGA/hx4700-class screens.
+- Cleaned the top ON/OFF/RCN dot drawing to avoid the remaining light square/corner artifact around the status indicator.
+- Adjusted MeshCore map marker color priority so local device, weak/stale/bad signal, repeater, sensor, room server and default contacts follow the protocol-specific legend more closely.
+- Reordered CONNECTION modes so the normal/default bridge path starts with `WiFi->Bridge->BLE`; expert modes remain available behind `Expert mode`.
+- Kept the existing `Use` button in CONNECTION as a safe stylus/HW-key confirmation path for old PDA controls; selection by tapping/scanning remains supported.
+- A46 is a PDA-side UI/layout polish build. No M5 bridge firmware change is required from the A44/A41/A40 bridge testing firmware.
+
 ## MeshPDA-CE Ver. 03-A45 - ContactStoreImportFlow
 
 Date: 2026-07-18

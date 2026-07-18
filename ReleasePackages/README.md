@@ -9,9 +9,9 @@ Current packages:
 
 Only the latest three ZIP packages are kept in this folder.
 
-- `MeshPDA-CE-Ver-03-A45-ContactStoreImportFlow-Portable.zip` - latest preview/test build, adds persistent MeshCore contact/favorite/router store, CSV/TSV export, batched contact import flow, unread/new-contact signalling and Meshtastic NodeDB diagnostics.
+- `MeshPDA-CE-Ver-03-A46-ContactDetailLayoutPolish-Portable.zip` - latest preview/test build, polishes MeshCore CONTACTS rows/detail page, protocol chooser fit, CONNECTION default, status dot and map marker color priority.
+- `MeshPDA-CE-Ver-03-A45-ContactStoreImportFlow-Portable.zip` - preview/test build, adds persistent MeshCore contact/favorite/router store, CSV/TSV export, batched contact import flow, unread/new-contact signalling and Meshtastic NodeDB diagnostics.
 - `MeshPDA-CE-Ver-03-A44-MapKANIconBacklogPolish-Portable.zip` - preview/test build, polishes MAP/KAN/icon backlog with channel rows/scrollbar/HW keys, map clusters/protocol legends, and a clean drawn status dot.
-- `MeshPDA-CE-Ver-03-A43-MeshCoreContactVirtualView-Portable.zip` - preview/test build, caches/virtualizes CONTACTS drawing and adds RAM telemetry around large MeshCore contact batches.
 
 Contents:
 
