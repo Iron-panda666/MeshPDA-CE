@@ -7,12 +7,12 @@ Each current ZIP can include the portable `.exe`; selected stable builds can als
 
 Current packages:
 
-Only the latest three ZIP packages are kept in this folder.
+Keep the latest three active ZIP packages in this folder. One older milestone ZIP can remain when it is useful for comparison or rollback.
 
 - `MeshPDA-CE-Ver-03-A48-MeshCoreFavInboxRx-Portable.zip` - latest preview/test build, adds MeshCore FAV toggle/filter/star markers, compact contact-count toolbar, periodic Public/direct inbox RX polling and MeshCore network-time based message timestamps.
 - `MeshPDA-CE-Ver-03-A47-MeshCoreOnlineTx-Portable.zip` - preview/test build, enables guarded MeshCore Public/direct TX wording, visible 3x retry status, sent/ACK bubble updates and more reliable online indication.
 - `MeshPDA-CE-Ver-03-A46-ContactDetailLayoutPolish-Portable.zip` - preview/test build, polishes MeshCore CONTACTS rows/detail page, protocol chooser fit, CONNECTION default, status dot and map marker color priority.
-- `MeshPDA-CE-Ver-03-A45-ContactStoreImportFlow-Portable.zip` - preview/test build, adds persistent MeshCore contact/favorite/router store, CSV/TSV export, batched contact import flow, unread/new-contact signalling and Meshtastic NodeDB diagnostics.
+- `MeshPDA-CE-Ver-03-A45-ContactStoreImportFlow-Portable.zip` - milestone/rollback build, adds persistent MeshCore contact/favorite/router store, CSV/TSV export, batched contact import flow, unread/new-contact signalling and Meshtastic NodeDB diagnostics.
 
 Contents:
 

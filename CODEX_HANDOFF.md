@@ -40,8 +40,10 @@ The A48 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons
 Important folder:
 
 ```text
-MeshPDA-CE/bin/MeshPDA-CE - Ver. 03-A48 - MeshCoreFavInboxRx/
+ReleasePackages/MeshPDA-CE-Ver-03-A48-MeshCoreFavInboxRx-Portable.zip
 ```
+
+Do not assume `MeshPDA-CE/bin/Release` is current after a Git pull. That folder is ignored/local build output and can contain an older executable. Use the latest ZIP under `ReleasePackages/` or rebuild/package a new version folder before copying to PDA.
 
 Latest app note:
 
@@ -440,6 +442,8 @@ Deferred A47+ observations from real Honeywell / MeshCore testing on 2026-07-18:
 - A45 export writes MeshCore contacts to CSV/TSV under the protocol-specific backup root. Verify export on a real PDA SD card and confirm Czech/symbol-heavy names remain readable enough after Compact Framework-safe cleanup.
 - A45 adds a lightweight `ContactRow` cache, but some compatibility glue still uses existing `NodeRecord`/node item paths. A deeper future refactor can remove more heavy UI/backing-model coupling if RAM logs still show pressure.
 - A45 batches large import parsing/UI updates, but real Honeywell timing still needs field testing with 350+ contacts and scroll stress.
+- 2026-07-27 A48/Honeywell startup diagnostic: the A42/A43/A45 freeze fixes are real, but they mainly cover live MeshCore contact sync and CONTACTS scrolling. Startup still calls `LoadMeshCoreContacts()` in the `MainForm` constructor, reads the full `data/meshcore/meshcore-contacts.tsv` store, calls `UpsertMeshCoreContact()` for every row, and then calls `RebuildMeshCoreContactRows()`. If Honeywell appears not to start with A48 and the user has many cached MeshCore contacts, first test by temporarily renaming `\Storage Card\MeshPDA-CE\data` to `data_OFF`. If that lets the app start, implement the A49 fix as delayed/batched cache loading after the first UI paint, with progress text, per-row error skip/logging, and an emergency "skip contact cache" path.
+- 2026-07-27 A48 packaging diagnostic: the A48 ZIP contains the real A48 assembly (`AssemblyVersion 0.3.48.0`, text `MeshCore FAV/inbox RX`), but the included executable's Win32 file metadata still reports `0.3.47.0`. This does not explain a startup crash by itself, but the next build should regenerate `Assets/MeshPDACE_version.res` and verify FileVersion/ProductVersion before packaging.
 - A44 KAN row list should be tested on real QVGA/VGA hardware: verify scrollbar hit area, HW arrows, selected row contrast, `Open`, `Delete`, and whether the old `Use` button can be removed later.
 - A46 tightens the protocol chooser/start screen auto-fit on Honeywell/QVGA. Verify on real QVGA and hx4700/VGA whether the artwork now uses the available LCD area without hiding the Windows status bar.
 - Top Windows/title status area only shows the system "1" icon. Investigate showing the MeshPDA icon/status marker there if Windows Mobile allows it safely: connected, disconnected, new message. Ensure fullscreen mode does not break this.
@@ -454,6 +458,7 @@ Deferred A47+ observations from real Honeywell / MeshCore testing on 2026-07-18:
 
 High priority:
 
+- A49 should prioritize Honeywell startup resilience: show the UI first, then load MeshCore contact cache in small batches; suppress repeated invalidation; show `Loading contacts... x/y`; skip corrupt TSV rows; and provide a recovery path if the previous startup failed during contact cache load.
 - Verify A45 NodeDB diagnostics on a live Meshtastic radio: reported count, parsed count, ignored `!00000000`, and last `RX Node` timestamp.
 - Improve PC/USB proxy auto-start diagnostics if it still requires manual BAT.
 - Confirm SenseCAP T1000E pogo-pin COM behavior.
