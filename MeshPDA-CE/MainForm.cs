@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A49";
-        private const string AppChangeTitle = "Bridge UI stability";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A50";
+        private const string AppChangeTitle = "Contact map KAN polish";
         private const string AppBuildDate = "2026-07-28";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -325,7 +325,7 @@ namespace MeshPDACE
         private double mapDragStartPixelX;
         private double mapDragStartPixelY;
         private const int MeshCoreChannelListTop = 104;
-        private const int MeshCoreChannelRowHeight = 36;
+        private const int MeshCoreChannelRowHeight = 42;
         private readonly Hashtable mapTileCache = new Hashtable();
         private readonly ArrayList mapTileCacheOrder = new ArrayList();
         private string mapTileCacheRoot = "";
@@ -2233,7 +2233,7 @@ namespace MeshPDACE
                 int avatarY = y + (height - avatarSize) / 2;
                 DrawMeshCoreContactAvatar(g, record, x + 8, avatarY, avatarSize);
                 int nameX = x + avatarSize + 18;
-                int arrowX = x + width - 31;
+                int arrowX = x + width - 28;
                 int nameChars = compactMesh ? 18 : 28;
                 Font nameFont = compactMesh ? uiFontBold : uiLargeFont;
                 string displayName = ShortenPictogramText(node.DisplayName, nameChars);
@@ -2241,8 +2241,8 @@ namespace MeshPDACE
                 string pathText = FormatMeshCorePathCompact(GetPathText(node));
                 string kindText = FormatMeshCoreKindCompact(GetNodeEntityKind(record));
                 string ageText = FormatRecordAgeCompact(record);
-                string meta = " - " + ageText + " - " + pathText + " - " + kindText;
-                int maxNameWidth = Math.Max(64, arrowX - nameX - (compactMesh ? 92 : 128));
+                string meta = ageText + " - " + pathText + " - " + kindText;
+                int maxNameWidth = Math.Max(64, arrowX - nameX - (compactMesh ? 100 : 138));
                 while (displayName.Length > 4 && MeasureTextWidth(g, ReplaceKnownPictogramChars(displayName), nameFont) > maxNameWidth)
                     displayName = ShortenPictogramText(displayName, displayName.Length - 1);
                 DrawPictogramTextLine(g, displayName, nameX, titleY, uiText, nameFont);
@@ -2261,6 +2261,7 @@ namespace MeshPDACE
                     g.FillEllipse(new SolidBrush(uiRed), arrowX - 18, y + 7, 18, 18);
                     g.DrawString(unread, uiFontBold, new SolidBrush(Color.White), arrowX - 14, y + 10);
                 }
+                g.DrawLine(new Pen(uiBorder), arrowX - 12, y + 8, arrowX - 12, y + height - 8);
                 DrawChevron(g, arrowX, y + 20, false, uiText);
                 return;
             }
@@ -2897,12 +2898,13 @@ namespace MeshPDACE
             }
             selectedNodeRecord = record;
             SelectNodeRecord(record);
-            if (e.X >= listX && e.X <= listX + 28)
+            if (e.X >= listX && e.X <= listX + 40)
             {
                 record.Favorite = !record.Favorite;
                 if (activeProtocol == ProtocolMeshCore && record.MeshCoreContact != null)
                 {
                     record.MeshCoreContact.Favorite = record.Favorite;
+                    UpdateMeshCoreContactRow(record.MeshCoreContact, record.Node, record);
                     MarkMeshCoreContactStoreDirty();
                     FlushMeshCoreContactStoreIfDirty();
                 }
@@ -2911,7 +2913,7 @@ namespace MeshPDACE
                 nodesCanvas.Invalidate();
                 return;
             }
-            if (e.X > listX + listWidth - 44)
+            if (e.X >= listX + listWidth - 58)
             {
                 if (expandedNodeRecord == record) expandedNodeRecord = null;
                 else { expandedNodeRecord = record; nodeDetailMode = "Info"; }
@@ -3028,10 +3030,12 @@ namespace MeshPDACE
             if (clicked == null) return;
             int actionY = GetMeshCoreContactActionY(clicked);
             if (y < actionY - 2 || y > actionY + 32) return;
-            int width = Math.Max(120, GetNodeDrawWidth(nodesCanvas.ClientRectangle) - 20);
+            Rectangle rect = nodesCanvas.ClientRectangle;
+            int listX = GetNodeDrawLeft(rect);
+            int width = Math.Max(120, GetNodeDrawWidth(rect) - 20);
             int gap = smallDisplayProfile ? 3 : 5;
             int buttonW = Math.Max(42, (width - gap * 3) / 4);
-            int localX = x - 10;
+            int localX = x - (listX + 10);
             if (localX < 0) return;
             int slot = localX / (buttonW + gap);
             if (slot <= 0) OpenSelectedNodeChat();
@@ -3062,6 +3066,7 @@ namespace MeshPDACE
             record.MeshCoreContact.HardwareStatus = "telemetry requested";
             UpdateMeshCoreContactRow(record.MeshCoreContact, record.Node, record);
             MarkMeshCoreContactStoreDirty();
+            FlushMeshCoreContactStoreIfDirty();
             AppendRawLog("MESHCORE telemetry request " + Shorten(record.Node.DisplayName, 16));
             AddChatLine("SYSTEM -> MeshCore: telemetry requested for " + Shorten(record.Node.DisplayName, 16));
             try { EnqueueMeshCoreCommand(MeshCoreProtocol.CreateSyncNextMessage(), "telemetry/info poll", 5000, null); }
@@ -6251,8 +6256,8 @@ namespace MeshPDACE
         {
             Color back = IsLightTheme() ? Color.FromArgb(235, 239, 244) : Color.FromArgb(7, 18, 30);
             graphics.Clear(back);
-            string title = "No map data";
-            string hint = "Put OSM tiles into maps\\z\\x\\y.jpg";
+            string title = "No map tiles available";
+            string hint = "Use SET > MAPS or copy maps\\z\\x\\y.jpg";
             int titleWidth = MeasureTextWidth(graphics, title, uiLargeFont);
             int hintWidth = MeasureTextWidth(graphics, hint, uiFontBold);
             int x = Math.Max(8, (rect.Width - Math.Max(titleWidth, hintWidth)) / 2);
@@ -6286,8 +6291,8 @@ namespace MeshPDACE
 
         private void DrawMapOverlayBox(Graphics graphics, Rectangle box)
         {
-            Color fill = Color.FromArgb(245, 247, 250);
-            Color edge = Color.FromArgb(130, 145, 160);
+            Color fill = Color.FromArgb(250, 252, 255);
+            Color edge = Color.FromArgb(118, 134, 152);
             Brush fillBrush = new SolidBrush(fill);
             Pen edgePen = new Pen(edge);
             graphics.FillRectangle(fillBrush, box);
@@ -6551,7 +6556,8 @@ namespace MeshPDACE
             if (localNodeInfo != null && node.Number == localNodeInfo.Number) return uiBlue;
             if (record.HasBestRssi && record.BestRssi <= -115) return uiRed;
             if (node.HasSnr && node.Snr < -5.0f) return uiRed;
-            if (record.LastSeen != DateTime.MinValue && GetDisplayNow().Subtract(record.LastSeen).TotalMinutes > 30) return Color.Gray;
+            double staleMinutes = activeProtocol == ProtocolMeshCore ? 1440.0 : 30.0;
+            if (record.LastSeen != DateTime.MinValue && GetDisplayNow().Subtract(record.LastSeen).TotalMinutes > staleMinutes) return Color.Gray;
             if (record.HasBestRssi && record.BestRssi <= -95) return Color.Orange;
             if (node.HasSnr && node.Snr < 0.0f) return Color.Orange;
             if (activeProtocol == ProtocolMeshCore)
@@ -6574,19 +6580,19 @@ namespace MeshPDACE
             Rectangle box = new Rectangle(x, y, width, height);
             DrawMapOverlayBox(graphics, box);
             bool meshCore = activeProtocol == ProtocolMeshCore;
-            string title = meshCore ? "MeshCore legend" : "Meshtastic legend";
+            string title = meshCore ? "MeshCore map" : "Meshtastic map";
             Brush text = new SolidBrush(Color.Black);
             graphics.DrawString(title, uiFontBold, text, x + 8, y + 6);
             int rowY = y + 28;
             if (meshCore)
             {
-                DrawMapLegendEntry(graphics, x + 10, rowY, uiGreen, "contact/client"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, uiBlue, "local client"); rowY += 17;
+                DrawMapLegendEntry(graphics, x + 10, rowY, uiGreen, "client/contact"); rowY += 17;
+                DrawMapLegendEntry(graphics, x + 10, rowY, uiBlue, "local device"); rowY += 17;
                 DrawMapLegendEntry(graphics, x + 10, rowY, uiYellow, "repeater"); rowY += 17;
                 DrawMapLegendEntry(graphics, x + 10, rowY, Color.FromArgb(0, 190, 170), "sensor"); rowY += 17;
                 DrawMapLegendEntry(graphics, x + 10, rowY, Color.FromArgb(160, 90, 220), "room server"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, Color.Gray, "old contact"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, uiRed, "bad/stale contact"); rowY += 17;
+                DrawMapLegendEntry(graphics, x + 10, rowY, Color.Gray, "old / stale"); rowY += 17;
+                DrawMapLegendEntry(graphics, x + 10, rowY, uiRed, "bad signal"); rowY += 17;
                 DrawMapLegendEntry(graphics, x + 10, rowY, Color.Orange, "cluster / group");
             }
             else
@@ -9037,8 +9043,8 @@ namespace MeshPDACE
             Brush titleBrush = new SolidBrush(uiText);
             Brush mutedBrush = new SolidBrush(uiMuted);
             g.Clear(uiBg);
-            g.DrawString("MeshCore channels", uiFontBold, titleBrush, 8, 8);
-            g.DrawString("Tap row = select. Open jumps to MSG.", uiFont, mutedBrush, 8, 84);
+            g.DrawString("CHANNELS", uiFontBold, titleBrush, 8, 8);
+            g.DrawString("Tap row = select. Open -> MSG. Delete removes tag.", uiFont, mutedBrush, 8, 84);
 
             DrawMeshCoreChannelRow(g, "Public", "", 0, "public room");
             int i;
@@ -9056,30 +9062,32 @@ namespace MeshPDACE
             if (tile.Bottom < MeshCoreChannelListTop || tile.Top > meshCoreChannelsPanel.Height) return;
             bool selected = String.Compare(NormalizeMeshCoreHashtag(tag), NormalizeMeshCoreHashtag(selectedMeshCoreChannel), true) == 0;
             bool active = String.Compare(NormalizeMeshCoreHashtag(tag), NormalizeMeshCoreHashtag(meshCorePublicHashtag), true) == 0;
-            Color fill = selected ? Color.FromArgb(12, 63, 120) : uiPanel;
-            if (active) fill = uiBlue;
+            Color fill = active ? uiBlue : (selected ? Color.FromArgb(12, 63, 120) : uiPanel);
             DrawSoftBubble(g, tile.Left, tile.Top, tile.Width, tile.Height, fill);
             Brush mainBrush = active ? new SolidBrush(Color.White) : new SolidBrush(uiText);
             Brush subBrush = active ? new SolidBrush(Color.White) : new SolidBrush(uiMuted);
             string display = label.Length == 0 ? "Public" : label;
-            g.DrawString(Shorten(display, smallDisplayProfile ? 14 : 20), uiFontBold, mainBrush, tile.Left + 8, tile.Top + 7);
+            if (tag.Length > 0 && display[0] != '#') display = "#" + display;
+            g.DrawString(Shorten(display, smallDisplayProfile ? 18 : 28), uiFontBold, mainBrush, tile.Left + 8, tile.Top + 5);
             string hint = active ? "ACTIVE" : (selected ? "selected" : subtitle);
-            int hintX = smallDisplayProfile ? tile.Left + Math.Max(86, tile.Width - 94) : tile.Left + Math.Max(120, tile.Width - 120);
-            g.DrawString(hint, uiFont, subBrush, hintX, tile.Top + 9);
+            string subLine = hint;
+            if (tag.Length > 0) subLine = hint + " - " + Shorten(tag, smallDisplayProfile ? 18 : 28);
+            g.DrawString(Shorten(subLine, smallDisplayProfile ? 28 : 44), uiFont, subBrush, tile.Left + 8, tile.Top + 24);
             int unread = GetMeshCoreChannelUnread(tag);
             if (unread > 0)
             {
                 string badge = unread > 99 ? "99+" : unread.ToString();
-                int bx = tile.Right - 28;
-                int by = tile.Top + 6;
+                int bx = tile.Right - 48;
+                int by = tile.Top + 9;
                 g.FillEllipse(new SolidBrush(Color.FromArgb(230, 80, 60)), bx, by, 22, 22);
                 g.DrawString(badge, uiFontBold, new SolidBrush(Color.White), bx + 5, by + 4);
             }
+            DrawChevron(g, tile.Right - 20, tile.Top + tile.Height / 2 - 5, false, active ? Color.White : uiText);
         }
 
         private Rectangle MeshCoreChannelRowRect(int index)
         {
-            int width = Math.Max(120, meshCoreChannelsPanel.Width - 22);
+            int width = Math.Max(120, meshCoreChannelsPanel.Width - 26);
             int top = MeshCoreChannelListTop + index * MeshCoreChannelRowHeight - meshCoreChannelScrollOffset;
             return new Rectangle(8, top, width, MeshCoreChannelRowHeight - 4);
         }
@@ -9113,23 +9121,23 @@ namespace MeshPDACE
         {
             int contentHeight = GetMeshCoreChannelContentHeight();
             if (contentHeight <= rect.Height) return;
-            int barX = rect.Width - 9;
+            int barX = rect.Width - 12;
             int trackTop = MeshCoreChannelListTop;
             int trackHeight = rect.Height - trackTop - 4;
             if (trackHeight < 20) return;
-            g.DrawRectangle(new Pen(uiBorder), barX, trackTop, 6, trackHeight);
+            g.DrawRectangle(new Pen(uiBorder), barX, trackTop, 9, trackHeight);
             int thumbHeight = (rect.Height * trackHeight) / contentHeight;
             if (thumbHeight < 20) thumbHeight = 20;
             if (thumbHeight > trackHeight) thumbHeight = trackHeight;
             int maxScroll = GetMeshCoreChannelMaxScroll();
             int thumbTop = trackTop;
             if (maxScroll > 0) thumbTop += (meshCoreChannelScrollOffset * (trackHeight - thumbHeight)) / maxScroll;
-            g.FillRectangle(new SolidBrush(uiBlue), barX + 1, thumbTop + 1, 5, thumbHeight - 2);
+            g.FillRectangle(new SolidBrush(uiBlue), barX + 1, thumbTop + 1, 8, thumbHeight - 2);
         }
 
         private void MeshCoreChannelsPanelMouseDown(object sender, MouseEventArgs e)
         {
-            if (e.X >= meshCoreChannelsPanel.Width - 16 && e.Y >= MeshCoreChannelListTop)
+            if (e.X >= meshCoreChannelsPanel.Width - 24 && e.Y >= MeshCoreChannelListTop)
             {
                 if (e.Y < meshCoreChannelsPanel.Height / 2) ScrollMeshCoreChannelsBy(-MeshCoreChannelRowHeight * 2);
                 else ScrollMeshCoreChannelsBy(MeshCoreChannelRowHeight * 2);

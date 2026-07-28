@@ -25,28 +25,29 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A49 - BridgeUiStability
-Executable metadata version: 0.3.49.0
+MeshPDA-CE Ver. 03-A50 - ContactMapKanPolish
+Executable metadata version: 0.3.50.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A49-BridgeUiStability-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A50-ContactMapKanPolish-Portable.zip
 ```
 
-The A49 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A49_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A50 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A50_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder no longer needs separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
 
 Important folder:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A49-BridgeUiStability-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A50-ContactMapKanPolish-Portable.zip
 ```
 
 Do not assume `MeshPDA-CE/bin/Release` is current after a Git pull. That folder is ignored/local build output and can contain an older executable. Use the latest ZIP under `ReleasePackages/` or rebuild/package a new version folder before copying to PDA.
 
 Latest app note:
 
+- A50 is a PDA-side CONTACTS/MAP/KAN polish build. It keeps the A49 bridge/UI stability work, enlarges MeshCore Favorite/avatar and right-side chevron tap zones, persists telemetry-request state immediately, makes KAN rows taller and clearer, cleans MAP overlay/missing-tile wording, and relaxes MeshCore stale ageing so recently seen repeater/room/sensor map colors better match the legend.
 - A49 is a PDA + bridge UI stability build. CONTACTS/NODE scrolling no longer lets rows paint through the sticky toolbar, the toolbar `Refresh` path performs a light redraw instead of forcing a heavy cache rebuild/scroll reset, and the paired bridge firmware `0.2.16-dev` synchronizes M5 mode labels with the PDA app while throttling unchanged LCD redraws.
 - A48 is a PDA-side CONTACTS/chat RX polish build. MeshCore CONTACTS now has a clearer FAV toggle/filter/count flow, favorite star markers, compact inline `age - path - kind` row metadata, periodic MeshCore inbox polling/draining for Public and Direct RX, Public messages without local hashtags remain visible in Public, and MeshCore `device time` is used as an offset for display/TX timestamps when available. No M5 firmware change is required from A47/A46 testing firmware.
 - A47 is a PDA-side online TX polish build. Working MeshCore paths (`WiFi->Bridge->BLE`, PC/USB proxy and NT/BLE proxy) are no longer described as read-only: Public and direct text messages use the MeshCore command queue, show visible `1/3`, `2/3`, `3/3` retry status, and update chat bubbles to `SENT`, `ACK`, `TIMEOUT` or `FAIL` from protocol responses/timeouts. The top status indicator now treats an active MeshCore raw session as online. No M5 firmware change is required from A46/A45/A44 testing firmware.
@@ -447,6 +448,7 @@ Deferred A47+ observations from real Honeywell / MeshCore testing on 2026-07-18:
 - A45 batches large import parsing/UI updates, but real Honeywell timing still needs field testing with 350+ contacts and scroll stress.
 - 2026-07-27 A48/Honeywell startup diagnostic: the A42/A43/A45 freeze fixes are real, but they mainly cover live MeshCore contact sync and CONTACTS scrolling. Startup still calls `LoadMeshCoreContacts()` in the `MainForm` constructor, reads the full `data/meshcore/meshcore-contacts.tsv` store, calls `UpsertMeshCoreContact()` for every row, and then calls `RebuildMeshCoreContactRows()`. If Honeywell appears not to start with many cached MeshCore contacts, first test by temporarily renaming `\Storage Card\MeshPDA-CE\data` to `data_OFF`; delayed/batched cache loading after first UI paint remains a future safety improvement.
 - 2026-07-27 A48 packaging diagnostic was handled in A49: `Assets/MeshPDACE_version.res` was regenerated and the executable metadata was bumped to `0.3.49.0` before packaging.
+- 2026-07-28 A50 field-test target: verify on Honeywell that the larger CONTACTS Favorite/avatar and chevron zones are easier to hit, that KAN rows/scrollbar are usable with stylus/HW keys, and that MeshCore map marker colors better match the protocol legend on real data.
 - 2026-07-28 A49 field-test target: verify on Honeywell that CONTACTS toolbar buttons stay sticky while scrolling and that `Refresh` no longer freezes with 350+ MeshCore contacts. If it still stalls, the next fix should make refresh fully asynchronous and process cached contacts in time-sliced batches.
 - 2026-07-28 bridge field-test target: verify that `MeshPDA-Bridge-FW 0.2.16-dev` no longer blinks the LCD every few seconds, that `WiFi>Bridge>BLE` fits on M5StickC PLUS/PLUS2, and that the hold-to-restart animation works without interfering with normal Mode/Scan presses.
 - A44 KAN row list should be tested on real QVGA/VGA hardware: verify scrollbar hit area, HW arrows, selected row contrast, `Open`, `Delete`, and whether the old `Use` button can be removed later.

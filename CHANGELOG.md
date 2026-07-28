@@ -1,5 +1,17 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A50 - ContactMapKanPolish
+
+Date: 2026-07-28
+
+- Continued the Android-like MeshCore CONTACTS polish with larger Favorite/avatar and right-side chevron tap zones for stylus/finger use on QVGA hardware.
+- Kept MeshCore contact rows compact while making the inline `age - path - kind` metadata easier to fit beside the contact name.
+- Persisted MeshCore telemetry-request state immediately when the `Tele` action is pressed.
+- Reworked MeshCore `KAN` rows into taller row cards with clearer active/selected/unread states, a right chevron and a wider scrollbar/tap target.
+- Improved MAP missing-tile wording, cleaner overlay boxes and shorter protocol-specific map legend labels.
+- Relaxed MeshCore map stale ageing so recently seen contacts keep repeater/room/sensor colors instead of becoming gray too aggressively.
+- Rebuilt the PDA executable metadata as `0.3.50.0` and packaged the A50 portable ZIP.
+
 ## MeshPDA-Bridge-FW 0.2.16-dev - LcdModeUiPolish
 
 Date: 2026-07-28

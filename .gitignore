@@ -24,6 +24,7 @@ maps/
 
 # Local release/package scratch folders
 ReleasePackages/*/
+MeshPDA-CE - Ver. */
 _obsolete_builds/
 build/
 __pycache__/
