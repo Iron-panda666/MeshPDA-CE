@@ -56,6 +56,9 @@ static unsigned long lastTargetAttempt = 0;
 static unsigned long lastStaAttempt = 0;
 static unsigned long lastSerialStatus = 0;
 static unsigned long lastBleScan = 0;
+static String lastLcdSignature = "";
+static bool forceLcdRedraw = true;
+static bool restartChordArmed = false;
 
 static uint32_t bytesPdaToMesh = 0;
 static uint32_t bytesMeshToPda = 0;
@@ -165,6 +168,7 @@ static uint16_t tcpFrameIndex = 0;
 static uint8_t tcpFrameState = 0;
 
 static void drawStatus();
+static void requestStatusRedraw();
 
 class MeshPdaBleClientCallbacks : public NimBLEClientCallbacks
 {
@@ -350,10 +354,10 @@ static const char *modeText()
 {
     switch (bridgeMode)
     {
-    case BRIDGE_MODE_WIFI_TCP: return "WiFi->TCP";
-    case BRIDGE_MODE_BT_TCP: return "BT->TCP";
-    case BRIDGE_MODE_WIFI_BLE: return "WiFi->BLE";
-    case BRIDGE_MODE_BT_BLE: return "BT->BLE";
+    case BRIDGE_MODE_WIFI_TCP: return "WiFi>Bridge>TCP";
+    case BRIDGE_MODE_BT_TCP: return "BT>Bridge>TCP";
+    case BRIDGE_MODE_WIFI_BLE: return "WiFi>Bridge>BLE";
+    case BRIDGE_MODE_BT_BLE: return "BT>Bridge>BLE";
     default: return "?";
     }
 }
@@ -406,6 +410,11 @@ static String compactForStatus(String value, int maxLen)
     value.replace("\n", "");
     if (value.length() > maxLen) value = value.substring(0, maxLen);
     return value;
+}
+
+static void requestStatusRedraw()
+{
+    forceLcdRedraw = true;
 }
 
 static String ageSecondsText(unsigned long stamp)
@@ -1530,12 +1539,65 @@ static bool connectBleTarget(String requested)
     return ok;
 }
 
+static String statusDisplaySignature()
+{
+    String sig;
+    sig.reserve(220);
+    sig += bridgeModeToken();
+    sig += "|pda:";
+    sig += pdaConnected ? "1" : "0";
+    sig += "|pw:";
+    sig += pdaWifiAssociated ? "1" : "0";
+    sig += "|apc:";
+    sig += String(apStationCount);
+    sig += "|mesh:";
+    sig += meshConnected ? "1" : "0";
+    sig += "|ble:";
+    sig += bleReady ? "1" : "0";
+    sig += "|bc:";
+    sig += bleConnected ? "1" : "0";
+    sig += "|bg:";
+    sig += bleGattReady ? "1" : "0";
+    sig += "|bp:";
+    sig += bridgeBleProfile;
+    sig += "|sel:";
+    sig += compactForStatus(selectedBleDisplayName(), 24);
+    sig += "|sr:";
+    sig += String(bleSelectedRssi);
+    sig += "|br:";
+    sig += String(bleBestRssi);
+    sig += "|target:";
+    sig += targetIp;
+    sig += ":";
+    sig += String(targetPort);
+    sig += "|sta:";
+    sig += WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : String("0");
+    sig += "|ssid:";
+    sig += staSsid;
+    sig += "|bat:";
+    sig += bridgeBatteryText();
+    sig += "|tx:";
+    sig += bytesCompact(bytesPdaToMesh);
+    sig += "|rx:";
+    sig += bytesCompact(bytesMeshToPda);
+    sig += "|err:";
+    sig += compactForStatus(bleLastError, 18);
+    return sig;
+}
+
 static void drawStatus()
 {
     bool pdaOk = pdaConnected;
     bool meshOk = modeUsesTcpTarget() ? meshConnected : bleReady;
     bool pdaWarn = modeUsesWifiPda() ? (apStationCount > 0) : modeUsesBtPda();
     bool meshWarn = modeUsesTcpTarget() ? (WiFi.status() == WL_CONNECTED || targetIp.length() > 0) : (bleConnected || bleSelectedAddress.length() > 0 || bleBestAddress.length() > 0);
+    String signature = statusDisplaySignature();
+    if (!forceLcdRedraw && signature == lastLcdSignature)
+    {
+        return;
+    }
+    lastLcdSignature = signature;
+    forceLcdRedraw = false;
     int w = BRIDGE_LCD.width();
     int h = BRIDGE_LCD.height();
 
@@ -2458,11 +2520,55 @@ static void cycleMode()
     lastTargetAttempt = 0;
     saveConfig();
     rememberResponse(String("mode_button ") + bridgeModeToken());
+    requestStatusRedraw();
     drawStatus();
+}
+
+static void showRestartAnimation()
+{
+    rememberResponse("button_restart");
+    Serial.println("Restart requested by button hold");
+    requestStatusRedraw();
+    int w = BRIDGE_LCD.width();
+    int h = BRIDGE_LCD.height();
+    BRIDGE_LCD.fillScreen(BLACK);
+    BRIDGE_LCD.drawRect(0, 0, w, h, 0x4208);
+    BRIDGE_LCD.setTextSize(1);
+    BRIDGE_LCD.setTextColor(CYAN, BLACK);
+    BRIDGE_LCD.setCursor(8, 8);
+    BRIDGE_LCD.print("MeshPDA Bridge");
+    for (int dots = 0; dots < 4; dots++)
+    {
+        BRIDGE_LCD.fillRect(8, 38, w - 16, 34, BLACK);
+        BRIDGE_LCD.setTextColor(YELLOW, BLACK);
+        BRIDGE_LCD.setCursor(8, 44);
+        BRIDGE_LCD.print("Restart");
+        for (int i = 0; i < dots; i++) BRIDGE_LCD.print(".");
+        delay(450);
+    }
+    ESP.restart();
 }
 
 static bool handleButtons()
 {
+    if (M5.BtnPWR.wasHold())
+    {
+        showRestartAnimation();
+        return true;
+    }
+
+    bool chordPressed = M5.BtnA.isPressed() && M5.BtnB.isPressed();
+    if (chordPressed)
+    {
+        if (!restartChordArmed && M5.BtnA.pressedFor(1400) && M5.BtnB.pressedFor(1400))
+        {
+            restartChordArmed = true;
+            showRestartAnimation();
+        }
+        return true;
+    }
+    restartChordArmed = false;
+
     if (M5.BtnA.wasPressed())
     {
         cycleMode();
@@ -2473,12 +2579,15 @@ static bool handleButtons()
         if (modeUsesBleTarget())
         {
             performBleScan(5);
+            requestStatusRedraw();
+            drawStatus();
         }
         else
         {
             disconnectTarget();
             lastTargetAttempt = millis();
             rememberResponse("button_reconnect_cancel");
+            requestStatusRedraw();
             drawStatus();
         }
     }

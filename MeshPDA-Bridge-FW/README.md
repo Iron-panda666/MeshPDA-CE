@@ -66,7 +66,7 @@ PDA -> Bluetooth Classic SPP/COM -> M5StickC -> Wi-Fi TCP -> Heltec V4
 
 ## Current firmware scope
 
-Version `0.2.15-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing, M5-side asynchronous BLE scan support, MeshCore TCP-frame-to-BLE-frame translation, MeshCore BLE security/passkey handling, an AppStart probe that confirms the MeshCore companion actually responds, and safer mode switching when a TCP target is unreachable.
+Version `0.2.16-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing, M5-side asynchronous BLE scan support, MeshCore TCP-frame-to-BLE-frame translation, MeshCore BLE security/passkey handling, an AppStart probe that confirms the MeshCore companion actually responds, safer mode switching when a TCP target is unreachable, synchronized PDA/M5 mode labels and throttled LCD redraws.
 
 Implemented or drafted in this milestone:
 
@@ -93,13 +93,28 @@ PDA -> Bluetooth COM/SPP -> Bridge -> TCP target
 ```text
 MeshPDA
 Bridge
-0.2.15-dev
+0.2.16-dev
 Welcome to the real world Neo...
 ```
 
 The quote rotates between several short lines on each boot/restart.
 
-9. BLE scan/GATT client draft for Meshtastic and MeshCore:
+10. Synchronized LCD mode labels:
+
+```text
+WiFi>Bridge>BLE
+BT>Bridge>BLE
+WiFi>Bridge>TCP
+BT>Bridge>TCP
+```
+
+11. LCD redraw throttling so the status dashboard only repaints when state changes. This avoids the old 2-3 second visible blink on M5StickC PLUS/PLUS2.
+
+12. Button restart shortcut: hold the power button, or hold A+B together, to show a short `Restart...` animation and reboot the bridge.
+
+13. Default PlatformIO upload speed is `460800`, chosen as a more conservative Windows USB flashing speed than the earlier `921600`.
+
+14. BLE scan/GATT client draft for Meshtastic and MeshCore:
 
 ```text
 PMB BLESCAN START 8
@@ -254,7 +269,7 @@ PMB RECONNECT
 Example response:
 
 ```text
-PMB OK fw=0.2.15-dev mode=WIFI_TCP pda=0 mesh=0 ble=0 ap=192.168.77.1 sta=0.0.0.0 target=192.168.77.2:4403 data_port=4403 cmd_port=4499 bat=87 chg=0 bat_min=42 bt=0 pda_tx=0 pda_rx=0 ble_tx=0 ble_rx=0 sec=0 auth=0 bond=0 mc_probe=idle mc_ready=0
+PMB OK fw=0.2.16-dev mode=WIFI_TCP pda=0 mesh=0 ble=0 ap=192.168.77.1 sta=0.0.0.0 target=192.168.77.2:4403 data_port=4403 cmd_port=4499 bat=87 chg=0 bat_min=42 bt=0 pda_tx=0 pda_rx=0 ble_tx=0 ble_rx=0 sec=0 auth=0 bond=0 mc_probe=idle mc_ready=0
 ```
 
 ## Build

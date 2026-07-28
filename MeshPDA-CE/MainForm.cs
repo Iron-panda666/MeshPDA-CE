@@ -12,9 +12,9 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A48";
-        private const string AppChangeTitle = "MeshCore FAV/inbox RX";
-        private const string AppBuildDate = "2026-07-18";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A49";
+        private const string AppChangeTitle = "Bridge UI stability";
+        private const string AppBuildDate = "2026-07-28";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -1894,11 +1894,10 @@ namespace MeshPDACE
                 string listTitle = "NODES (" + viewRows.Count.ToString() + "/" + nodes.Items.Count.ToString() + ")";
                 g.DrawString(listTitle, uiFontBold, titleBrush, 8, 6);
             }
-            DrawNodeToolbar(g, rect);
-
             int listWidth = GetNodeDrawWidth(rect);
             int listX = GetNodeDrawLeft(rect);
             int cardHeight = NodeCardHeight;
+            int listTop = GetNodeListTop();
             int i;
             int firstVisible = GetFirstVisibleNodeViewIndex(viewRows);
             for (i = firstVisible; i < viewRows.Count; i++)
@@ -1926,6 +1925,7 @@ namespace MeshPDACE
                 g.DrawString(activeProtocol == ProtocolMeshCore ? "Use Refresh/Demo/import." : "Use Demo or connect radio.", uiFont, blueBrush, 18, emptyTop + 30);
             }
 
+            DrawNodeToolbar(g, rect);
             DrawNodeScrollBar(g, rect);
         }
 
@@ -1949,6 +1949,12 @@ namespace MeshPDACE
             nodeToolbarPrevRect = Rectangle.Empty;
             nodeToolbarNextRect = Rectangle.Empty;
             int y = activeProtocol == ProtocolMeshCore ? 6 : (smallDisplayProfile ? 23 : 24);
+            int toolbarBandTop = activeProtocol == ProtocolMeshCore ? 0 : Math.Max(0, y - 3);
+            int toolbarBandHeight = Math.Max(0, GetNodeListTop() - toolbarBandTop);
+            if (toolbarBandHeight > 0)
+            {
+                g.FillRectangle(new SolidBrush(uiBg), 0, toolbarBandTop, rect.Width, toolbarBandHeight);
+            }
             int gap = smallDisplayProfile ? 3 : 4;
             int x = 8;
             int available = Math.Max(120, rect.Width - 16);
@@ -10520,42 +10526,44 @@ namespace MeshPDACE
             }
         }
 
-        private void HandleNodeToolbarClick(int x, int y)
+        private bool HandleNodeToolbarClick(int x, int y)
         {
             if (nodeToolbarRefreshRect.Contains(x, y))
             {
-                RefreshNodeView();
-                return;
+                SoftRefreshNodeView();
+                return true;
             }
             if (nodeToolbarSortRect.Contains(x, y))
             {
                 nodeSortMode++;
                 if (nodeSortMode > 2) nodeSortMode = 0;
                 RefreshNodeView();
-                return;
+                return true;
             }
             if (nodeToolbarFilterRect.Contains(x, y))
             {
                 nodeFilterMode++;
                 if (nodeFilterMode > 5) nodeFilterMode = 0;
                 RefreshNodeView();
-                return;
+                return true;
             }
             if (nodeToolbarCountRect.Contains(x, y))
             {
                 nodeFilterMode = 0;
                 RefreshNodeView();
-                return;
+                return true;
             }
             if (nodeToolbarPrevRect.Contains(x, y))
             {
                 ScrollNodesBy(-(nodesCanvas.Height - GetNodeListTop() - 12));
-                return;
+                return true;
             }
             if (nodeToolbarNextRect.Contains(x, y))
             {
                 ScrollNodesBy(nodesCanvas.Height - GetNodeListTop() - 12);
+                return true;
             }
+            return false;
         }
 
         private void MeshCoreHashtagClick(object sender, EventArgs e)
@@ -10704,6 +10712,12 @@ namespace MeshPDACE
             nodeListScrollOffset = 0;
             MarkNodeViewDirty();
             AppendRawLog("VIEW sort " + GetNodeSortText() + " filter " + GetNodeFilterText());
+            nodesCanvas.Invalidate();
+        }
+
+        private void SoftRefreshNodeView()
+        {
+            AppendRawLog("VIEW refresh");
             nodesCanvas.Invalidate();
         }
 

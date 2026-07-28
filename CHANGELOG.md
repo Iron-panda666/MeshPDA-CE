@@ -1,5 +1,24 @@
 # Changelog
 
+## MeshPDA-Bridge-FW 0.2.16-dev - LcdModeUiPolish
+
+Date: 2026-07-28
+
+- Synchronized the M5 LCD mode labels with the PDA app wording: `WiFi>Bridge>BLE`, `BT>Bridge>BLE`, `WiFi>Bridge>TCP` and `BT>Bridge>TCP`.
+- Added a status-signature based LCD redraw throttle so the M5 dashboard no longer blinks every few seconds when nothing changed.
+- Added a button-hold restart path with a short `Restart...` LCD animation before reboot.
+- Lowered the default PlatformIO upload speed to `460800` for more reliable Windows USB flashing attempts.
+- Kept the existing short Mode/Scan button behavior unchanged for normal operation.
+
+## MeshPDA-CE Ver. 03-A49 - BridgeUiStability
+
+Date: 2026-07-28
+
+- CONTACTS/NODE rows can no longer paint over the sticky toolbar while scrolling; the toolbar now redraws as an opaque top band.
+- The CONTACTS/NODE `Refresh` toolbar button now performs a light redraw instead of forcing a full cache rebuild and scroll reset, reducing freezes with large MeshCore contact stores.
+- Rebuilt the PDA executable metadata as `0.3.49.0` and verified the Compact Framework build after the toolbar fix.
+- A49 is paired with `MeshPDA-Bridge-FW 0.2.16-dev` for bridge LCD/mode UI stability testing.
+
 ## MeshPDA-Bridge-FW 0.2.15-dev - SafeModeSwitch
 
 Date: 2026-07-28
