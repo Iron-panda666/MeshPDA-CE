@@ -1,5 +1,20 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A51 - ResilientRuntimeLiveDebug
+
+Date: 2026-07-28
+
+- Removed another .NET Compact Framework incompatibility: the app no longer calls `Thread.IsBackground`, which is absent on some Windows Mobile 5/6 runtimes and caused a `MissingMethodException` before a transport could start.
+- Reworked transport recovery into a conservative suspend/resume state machine: application deactivation records a possible suspend, raw socket loss is detected, activation schedules an automatic reconnect, and explicit user disconnects remain respected.
+- Deferred normal MeshCore SD contact-store snapshots during large syncs instead of repeatedly writing full contact TSV files while the user is scrolling; forced save/export/shutdown still flushes the latest state.
+- Expanded RAM/session log checkpoints with CONTACTS, visible cache, node, map-tile and MeshCore command-queue counts so 350+ contact behaviour can be measured on real PDA hardware.
+- Added a live MeshCore RX/TX diagnostic block to DEV: current queued command, acknowledged command count, retry/timeout/failure counts and ages of the last TX/RX/ACK.
+- Kept MeshCore command flow one-at-a-time and made retries/timeouts visible in diagnostics rather than treating a TCP write as a mesh delivery confirmation.
+- Made KAN input/action controls reflow to the actual QVGA/VGA width and retained the compact channel-card/scroll layout.
+- Refined map cluster priority so local, room/repeater, stale and weak-signal markers keep their intended protocol colors before normal signal coloring.
+- Made the protocol chooser consume the complete client area and redraw the status dot against its actual parent background, avoiding white/foreign corners on desktop and PDA themes.
+- Rebuilt the PDA executable metadata as `0.3.51.0` and verified the release build under .NET Compact Framework 3.5 project settings.
+
 ## MeshPDA-CE Ver. 03-A50 - ContactMapKanPolish
 
 Date: 2026-07-28

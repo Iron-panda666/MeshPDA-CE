@@ -9,9 +9,9 @@ Current packages:
 
 Keep the latest three active ZIP packages in this folder. One older milestone ZIP can remain when it is useful for comparison or rollback.
 
-- `MeshPDA-CE-Ver-03-A50-ContactMapKanPolish-Portable.zip` - latest preview/test build, continues Android-like CONTACTS polish, increases contact tap zones, refines KAN row cards and cleans MAP overlay/legend behavior.
+- `MeshPDA-CE-Ver-03-A51-ResilientRuntimeLiveDebug-Portable.zip` - latest preview/test build; Compact Framework-safe transport startup, automatic reconnect recovery, deferred contact-store writes and live MeshCore RX/TX queue/ACK diagnostics.
+- `MeshPDA-CE-Ver-03-A50-ContactMapKanPolish-Portable.zip` - preview/test build, continues Android-like CONTACTS polish, increases contact tap zones, refines KAN row cards and cleans MAP overlay/legend behavior.
 - `MeshPDA-CE-Ver-03-A49-BridgeUiStability-Portable.zip` - preview/test build, keeps CONTACTS/NODE toolbar sticky during scrolling, makes Refresh lighter on large contact lists and pairs with `MeshPDA-Bridge-FW 0.2.16-dev` LCD/mode UI stability fixes.
-- `MeshPDA-CE-Ver-03-A48-MeshCoreFavInboxRx-Portable.zip` - preview/test build, adds MeshCore FAV toggle/filter/star markers, compact contact-count toolbar, periodic Public/direct inbox RX polling and MeshCore network-time based message timestamps.
 
 Contents:
 

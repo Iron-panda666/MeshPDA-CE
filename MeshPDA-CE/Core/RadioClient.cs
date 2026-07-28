@@ -33,7 +33,9 @@ namespace MeshPDACE.Core
             this.port = port;
             stopping = false;
             worker = new Thread(new ThreadStart(Run));
-            worker.IsBackground = true;
+            // Do not set Thread.IsBackground here.  Some WM 5/6 .NET CF 3.5
+            // runtimes (notably Dolphin-class devices) do not expose it and
+            // throw MissingMethodException before the transport can start.
             worker.Start();
         }
 
