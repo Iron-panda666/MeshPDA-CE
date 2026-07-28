@@ -1,5 +1,15 @@
 # Changelog
 
+## MeshPDA-Bridge-FW 0.2.15-dev - SafeModeSwitch
+
+Date: 2026-07-28
+
+- Fixed a firmware-side mode switching freeze where `WIFI_TCP` could keep trying a TCP target and make the M5 mode button feel stuck.
+- M5 button handling now runs before TCP tunnel/reconnect work, so pressing Mode can escape a bad TCP target state.
+- TCP target reconnect attempts are throttled with a longer retry interval and a short connect timeout.
+- Mode changes through the button or `PMB MODE` now close stale PDA/TCP clients and reset the TCP retry timer.
+- The firmware now defaults to `WIFI_BLE` when no saved mode exists, matching the current PDA -> Bridge -> BLE test path.
+
 ## MeshPDA-CE Ver. 03-A48 - MeshCoreFavInboxRx
 
 Date: 2026-07-18

@@ -1,10 +1,11 @@
 # MeshPDA-Bridge backlog
 
-Current firmware milestone: `0.2.14-dev`
+Current firmware milestone: `0.2.15-dev`
 
 ## Implemented in the current firmware draft
 
 - M5StickC PLUS2 / M5StickC PLUS / M5StickC PlatformIO environments.
+- Safe mode switching from bad `WIFI_TCP` states: the Mode button is handled before TCP reconnect/tunnel work, TCP target connects use a short timeout and stale clients are closed when changing mode.
 - Compact graphical LCD dashboard:
   - boot splash with rotating short startup quote,
   - status-terminal main layout,

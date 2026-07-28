@@ -444,7 +444,7 @@ static void saveConfig()
 static void loadConfig()
 {
     prefs.begin("meshpda", false);
-    uint32_t savedMode = prefs.getUInt("mode", (uint32_t)BRIDGE_MODE_WIFI_TCP);
+    uint32_t savedMode = prefs.getUInt("mode", (uint32_t)BRIDGE_MODE_WIFI_BLE);
     if (savedMode <= (uint32_t)BRIDGE_MODE_BT_BLE) bridgeMode = (BridgeMode)savedMode;
     targetIp = prefs.isKey("targetIp") ? prefs.getString("targetIp") : String(BRIDGE_DEFAULT_TARGET_IP);
     targetPort = prefs.getUShort("targetPort", BRIDGE_DEFAULT_TARGET_PORT);
@@ -1774,6 +1774,7 @@ static void handleCommand(String command, Print &client)
         saveConfig();
         closePdaClients();
         disconnectTarget();
+        lastTargetAttempt = 0;
         client.print("PMB OK mode=");
         client.println(bridgeModeToken());
         rememberResponse(String("PMB OK mode=") + bridgeModeToken());
@@ -2166,7 +2167,7 @@ static void ensureTargetTcp()
 {
     if (!modeUsesTcpTarget()) return;
     if (meshTcpClient && meshTcpClient.connected()) return;
-    if (millis() - lastTargetAttempt < 3000) return;
+    if (millis() - lastTargetAttempt < BRIDGE_TCP_RETRY_INTERVAL_MS) return;
 
     lastTargetAttempt = millis();
     if (meshTcpClient) meshTcpClient.stop();
@@ -2177,13 +2178,18 @@ static void ensureTargetTcp()
     Serial.print(":");
     Serial.println(targetPort);
 
-    if (meshTcpClient.connect(targetIp.c_str(), targetPort))
+    if (meshTcpClient.connect(targetIp.c_str(), targetPort, BRIDGE_TCP_CONNECT_TIMEOUT_MS))
     {
         meshTcpClient.setNoDelay(true);
         meshTcpClient.setTimeout(2);
         meshConnected = true;
         Serial.println("Target connected");
         drawStatus();
+    }
+    else
+    {
+        meshConnected = false;
+        Serial.println("Target connect failed");
     }
 }
 
@@ -2449,8 +2455,34 @@ static void cycleMode()
     bridgeMode = (BridgeMode)next;
     closePdaClients();
     disconnectTarget();
+    lastTargetAttempt = 0;
     saveConfig();
+    rememberResponse(String("mode_button ") + bridgeModeToken());
     drawStatus();
+}
+
+static bool handleButtons()
+{
+    if (M5.BtnA.wasPressed())
+    {
+        cycleMode();
+        return true;
+    }
+    if (M5.BtnB.wasPressed())
+    {
+        if (modeUsesBleTarget())
+        {
+            performBleScan(5);
+        }
+        else
+        {
+            disconnectTarget();
+            lastTargetAttempt = millis();
+            rememberResponse("button_reconnect_cancel");
+            drawStatus();
+        }
+    }
+    return false;
 }
 
 static void printSerialStatus()
@@ -2483,6 +2515,18 @@ void setup()
 void loop()
 {
     M5.update();
+    if (handleButtons())
+    {
+        updateConnectionFlags();
+        printSerialStatus();
+        if (millis() - lastLcdUpdate > 250)
+        {
+            drawStatus();
+            lastLcdUpdate = millis();
+        }
+        delay(1);
+        return;
+    }
 
     pollSerialCommands();
     pollStaWifi();
@@ -2493,21 +2537,6 @@ void loop()
     if (bridgeMode == BRIDGE_MODE_WIFI_TCP) tunnelWifiToTcp();
     else if (bridgeMode == BRIDGE_MODE_BT_TCP) tunnelBtToTcp();
     else if (bridgeMode == BRIDGE_MODE_WIFI_BLE) tunnelWifiToBle();
-
-    if (M5.BtnA.wasPressed()) cycleMode();
-    if (M5.BtnB.wasPressed())
-    {
-        if (modeUsesBleTarget())
-        {
-            performBleScan(5);
-        }
-        else
-        {
-            disconnectTarget();
-            lastTargetAttempt = 0;
-            drawStatus();
-        }
-    }
 
     updateConnectionFlags();
     printSerialStatus();

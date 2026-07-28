@@ -66,7 +66,7 @@ PDA -> Bluetooth Classic SPP/COM -> M5StickC -> Wi-Fi TCP -> Heltec V4
 
 ## Current firmware scope
 
-Version `0.2.14-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing, M5-side asynchronous BLE scan support, MeshCore TCP-frame-to-BLE-frame translation, MeshCore BLE security/passkey handling, and an AppStart probe that confirms the MeshCore companion actually responds.
+Version `0.2.15-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing, M5-side asynchronous BLE scan support, MeshCore TCP-frame-to-BLE-frame translation, MeshCore BLE security/passkey handling, an AppStart probe that confirms the MeshCore companion actually responds, and safer mode switching when a TCP target is unreachable.
 
 Implemented or drafted in this milestone:
 
@@ -93,7 +93,7 @@ PDA -> Bluetooth COM/SPP -> Bridge -> TCP target
 ```text
 MeshPDA
 Bridge
-0.2.14-dev
+0.2.15-dev
 Welcome to the real world Neo...
 ```
 
@@ -168,6 +168,7 @@ LCD status note:
 - `BLECONNECT` does not auto-scan; it requires a selected target from a previous scan/list selection.
 - Scan starts only after an explicit action: M5 scan button, `PMB BLESCAN START`, blocking fallback `PMB BLESCAN`, or the PDA app `BLE Scan` button.
 - Command port `4499` is one-command-per-session. Empty/stale command clients are dropped so old PDA socket probes do not block later commands.
+- `WIFI_TCP` has a short TCP connect timeout and a longer retry interval, and the Mode button is handled before TCP reconnect work. If a bad target is configured, the M5 should still be able to switch back to `WIFI_BLE`.
 
 When both a Meshtastic and MeshCore SenseCAP are powered nearby, do not rely on
 automatic first-device selection. Use the profile and target selection flow:
@@ -253,7 +254,7 @@ PMB RECONNECT
 Example response:
 
 ```text
-PMB OK fw=0.2.14-dev mode=WIFI_TCP pda=0 mesh=0 ble=0 ap=192.168.77.1 sta=0.0.0.0 target=192.168.77.2:4403 data_port=4403 cmd_port=4499 bat=87 chg=0 bat_min=42 bt=0 pda_tx=0 pda_rx=0 ble_tx=0 ble_rx=0 sec=0 auth=0 bond=0 mc_probe=idle mc_ready=0
+PMB OK fw=0.2.15-dev mode=WIFI_TCP pda=0 mesh=0 ble=0 ap=192.168.77.1 sta=0.0.0.0 target=192.168.77.2:4403 data_port=4403 cmd_port=4499 bat=87 chg=0 bat_min=42 bt=0 pda_tx=0 pda_rx=0 ble_tx=0 ble_rx=0 sec=0 auth=0 bond=0 mc_probe=idle mc_ready=0
 ```
 
 ## Build

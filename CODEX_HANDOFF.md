@@ -82,6 +82,7 @@ Latest app note:
 
 Latest bridge note:
 
+- `MeshPDA-Bridge-FW 0.2.15-dev` fixes the M5 mode-switch lockup observed when the bridge is left in `WIFI_TCP` with an unreachable TCP target. Button handling now runs before TCP reconnect/tunnel work, TCP connects use a short timeout plus longer retry interval, mode changes close stale clients and reset the retry timer, and the no-config default is `WIFI_BLE`. It was built and uploaded successfully to M5StickC PLUS2 on `COM12`.
 - `MeshPDA-Bridge-FW 0.2.14-dev` adds MeshCore BLE security/passkey handling and an AppStart probe. It returns default MeshCore BLE passkey `123456`, calls `secureConnection()`, enables MeshCore companion/NUS GATT, sends AppStart, and marks MeshCore BLE ready only after receiving `PACKET_SELF_INFO (0x05)`. `PMB STATUS` now reports `sec/auth/bond`, `mc_probe` and `mc_ready`. It was built and uploaded successfully to M5StickC PLUS2 on `COM12`.
 - `MeshPDA-Bridge-FW 0.2.13-dev` adds MeshCore-specific frame translation for `WiFi->Bridge->BLE`: PDA TCP frames (`<` + length + payload) are unwrapped before BLE/NUS writes, and BLE notifications are wrapped back as `>` + length + payload for MeshPDA-CE. Meshtastic framing is unchanged because this is gated by the selected BLE profile.
 - `MeshPDA-Bridge-FW 0.2.12-dev` adds asynchronous BLE scanning with `PMB BLESCAN START [seconds]`, `PMB BLESCAN STATUS` and `PMB BLELIST`. It was built and uploaded successfully to M5StickC PLUS2 on `COM12` using `python -m platformio run -e m5stickc_plus2 -t upload --upload-port COM12`.

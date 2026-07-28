@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 #ifndef MESH_PDA_BRIDGE_FW_VERSION
-#define MESH_PDA_BRIDGE_FW_VERSION "0.2.14-dev"
+#define MESH_PDA_BRIDGE_FW_VERSION "0.2.15-dev"
 #endif
 
 static const char *BRIDGE_NAME = "MeshPDA-Bridge";
@@ -27,6 +27,8 @@ static const uint16_t BRIDGE_DEFAULT_TARGET_PORT = 4403;
 static const char *BRIDGE_DEFAULT_TARGET_IP = "192.168.77.2";
 static const char *BRIDGE_DEFAULT_STA_SSID = "";
 static const char *BRIDGE_DEFAULT_STA_PASSWORD = "";
+static const unsigned long BRIDGE_TCP_RETRY_INTERVAL_MS = 8000;
+static const int32_t BRIDGE_TCP_CONNECT_TIMEOUT_MS = 350;
 
 enum BridgeMode
 {
