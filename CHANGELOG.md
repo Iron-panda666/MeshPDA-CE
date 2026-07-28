@@ -1,5 +1,23 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A52 - FullChooserContactDetail
+
+Date: 2026-07-28
+
+- Turned the protocol chooser into a full-client-area overlay. The MeshCore/Meshtastic hands now occupy the whole app surface during startup and normal navigation/status controls stay hidden until a protocol is chosen.
+- Made `WiFi>Bridge>BLE` the default normal connection choice for a fresh MeshCore session, with matching PDA, bridge-command and M5 dashboard labels.
+- Reworked the MeshCore contact detail into a lightweight custom canvas with its own right-side scrollbar and hardware-key scrolling. Opening a contact no longer walks every hidden ListView item in a 350+ contact list.
+- Kept `Msg`, `Fav`, `Tele` and `Map` as fixed actions while the contact data below can scroll independently.
+- Rebuilt the PDA executable metadata as `0.3.52.0` and verified the release build under .NET Compact Framework 3.5 project settings.
+
+## MeshPDA-Bridge-FW 0.2.17-dev - CanonicalModeLabels
+
+Date: 2026-07-28
+
+- Updated the reference M5StickC PLUS2 firmware version and rebuilt the `m5stickc_plus2` image successfully.
+- The dashboard uses the canonical labels `WiFi>Bridge>BLE`, `BT>Bridge>BLE`, `WiFi>Bridge>TCP` and `BT>Bridge>TCP` to match MeshPDA-CE.
+- A device that still displays `WIFI->BLE` is running an older flashed image; the 0.2.17 binary must be uploaded manually before expecting its LCD text to change.
+
 ## MeshPDA-CE Ver. 03-A51 - ResilientRuntimeLiveDebug
 
 Date: 2026-07-28

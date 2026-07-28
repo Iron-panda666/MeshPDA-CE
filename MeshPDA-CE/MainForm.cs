@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A51";
-        private const string AppChangeTitle = "Resilient runtime and live debug";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A52";
+        private const string AppChangeTitle = "Protocol chooser and contact detail";
         private const string AppBuildDate = "2026-07-28";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -27,6 +27,7 @@ namespace MeshPDACE
         private readonly Panel channelPanel = new Panel();
         private readonly Panel mapPanel = new Panel();
         private readonly Panel settingsPanel = new Panel();
+        private readonly Panel mainMenuPanel = new Panel();
         private readonly Panel overviewPanel = new Panel();
         private readonly Panel protocolChooserPanel = new Panel();
         private readonly Panel easterEggPanel = new Panel();
@@ -275,6 +276,7 @@ namespace MeshPDACE
         private NodeRecord expandedNodeRecord;
         private string nodeDetailMode = "Info";
         private int nodeListScrollOffset;
+        private int meshCoreContactDetailScrollOffset;
         private const int NodeToolbarHeight = 48;
         private const int NodeListTop = 52;
         private const int NodeCardHeight = 58;
@@ -600,7 +602,7 @@ namespace MeshPDACE
             content.BackColor = uiBg;
             Controls.Add(content);
 
-            Panel menu = new Panel();
+            Panel menu = mainMenuPanel;
             menu.Dock = DockStyle.Bottom;
             menu.Height = 44;
             menu.BackColor = uiBg;
@@ -675,6 +677,8 @@ namespace MeshPDACE
             }
             if (protocolChooserPanel.Visible)
             {
+                protocolChooserPanel.Left = 0;
+                protocolChooserPanel.Top = 0;
                 protocolChooserPanel.Width = ClientSize.Width;
                 protocolChooserPanel.Height = ClientSize.Height;
                 protocolChooserPanel.Invalidate();
@@ -708,7 +712,9 @@ namespace MeshPDACE
         {
             // Keep the chooser in the actual client area on QVGA, VGA and PC.
             // Fixed coordinates left a visible border on several WM shells.
-            protocolChooserPanel.Dock = DockStyle.Fill;
+            // The chooser is a true top-level client-area layer. It must not
+            // participate in the normal bottom-menu layout on small WM screens.
+            protocolChooserPanel.Dock = DockStyle.None;
             protocolChooserPanel.BackColor = uiBg;
             protocolChooserPanel.Paint += new PaintEventHandler(ProtocolChooserPaint);
             protocolChooserPanel.Resize += new EventHandler(ProtocolChooserResize);
@@ -876,20 +882,10 @@ namespace MeshPDACE
 
         private Rectangle CalculateProtocolGuideRect(Rectangle rect, Image image)
         {
-            int pad = smallDisplayProfile ? 1 : 6;
-            int maxW = Math.Max(40, rect.Width - pad * 2);
-            int maxH = Math.Max(40, rect.Height - pad * 2);
-            double scaleW = (double)maxW / (double)image.Width;
-            double scaleH = (double)maxH / (double)image.Height;
-            double scale = Math.Min(scaleW, scaleH);
-            if (scale > 1.0) scale = 1.0;
-            if (scale <= 0.0) scale = 1.0;
-            int w = Math.Max(40, (int)Math.Round(image.Width * scale));
-            int h = Math.Max(40, (int)Math.Round(image.Height * scale));
-            int x = rect.Left + (rect.Width - w) / 2;
-            int y = rect.Top + (rect.Height - h) / 2;
-            if (y < rect.Top + pad) y = rect.Top + pad;
-            return new Rectangle(x, y, w, h);
+            // The launcher artwork is a background on this screen. Slightly
+            // stretching it is intentional: it avoids empty side/bottom bands
+            // on the Honeywell QVGA client area and leaves two large targets.
+            return rect;
         }
 
         private void UpdateProtocolHitRects(Rectangle target)
@@ -1340,26 +1336,30 @@ namespace MeshPDACE
 
         private void PopulateConnectModes()
         {
-            int previous = GetConnectMode();
+            // A new form has no persisted user selection.  In that case the
+            // bridge BLE path is the intentional first/default mode, rather
+            // than the old Direct TCP item at index zero.
+            bool hasPrevious = connectModeBox.SelectedItem != null;
+            int previous = hasPrevious ? GetConnectMode() : 3;
             bool expert = connectExpertBox.Checked;
             connectModeBox.Items.Clear();
             if (expert)
             {
-                AddOption(connectModeBox, "WiFi->Bridge->BLE", 3);
+                AddOption(connectModeBox, "WiFi>Bridge>BLE", 3);
                 AddOption(connectModeBox, "Direct TCP", 0);
-                AddOption(connectModeBox, "WiFi->Bridge->TCP", 1);
+                AddOption(connectModeBox, "WiFi>Bridge>TCP", 1);
                 AddOption(connectModeBox, "BT COM->TCP", 2);
                 AddOption(connectModeBox, "PC/USB proxy", 4);
                 AddOption(connectModeBox, "NT/BLE proxy", 5);
-                AddOption(connectModeBox, "BT->Bridge->BLE", 6);
+                AddOption(connectModeBox, "BT>Bridge>BLE", 6);
             }
             else
             {
-                AddOption(connectModeBox, "WiFi->Bridge->BLE", 3);
-                AddOption(connectModeBox, "WiFi->TCP", 0);
-                AddOption(connectModeBox, "BT->Bridge->BLE", 6);
+                AddOption(connectModeBox, "WiFi>Bridge>BLE", 3);
+                AddOption(connectModeBox, "WiFi>TCP", 0);
+                AddOption(connectModeBox, "BT>Bridge>BLE", 6);
             }
-            if (!SelectOption(connectModeBox, previous))
+            if (!hasPrevious || !SelectOption(connectModeBox, previous))
                 SelectOption(connectModeBox, 3);
         }
 
@@ -1396,7 +1396,7 @@ namespace MeshPDACE
             y += 36;
 
             connectModeTitle.Left = 8; connectModeTitle.Top = y; connectModeTitle.Width = 222; connectModeTitle.Height = 20;
-            connectModeTitle.Text = "Direct TCP";
+            connectModeTitle.Text = "WiFi>Bridge>BLE";
             connectPanel.Controls.Add(connectModeTitle);
             y += 24;
 
@@ -2605,20 +2605,66 @@ namespace MeshPDACE
         {
             NodeRecord record = expandedNodeRecord;
             if (record == null || record.Node == null) return;
-            NodeInfo node = record.Node;
-            MeshCoreContactInfo contact = record.MeshCoreContact;
+
             int x = GetNodeDrawLeft(rect);
             int width = GetNodeDrawWidth(rect);
-            int y = 4;
+            int detailTop = GetMeshCoreContactDetailTop();
+            int detailWidth = Math.Max(100, width - 18);
+            int contentHeight = GetMeshCoreContactDetailContentHeight(record);
+            int viewportHeight = Math.Max(1, rect.Height - detailTop - 3);
+            int maxScroll = Math.Max(0, contentHeight - viewportHeight);
+            if (meshCoreContactDetailScrollOffset > maxScroll) meshCoreContactDetailScrollOffset = maxScroll;
+
+            // The individual rows are deliberately drawn as a light-weight canvas.
+            // Only this contact is drawn; no ListView item tree is built while the
+            // user is scrolling on a small PDA.
+            DrawMeshCoreContactDetailRows(g, record, x + 8, detailTop - meshCoreContactDetailScrollOffset, detailWidth - 16);
+
+            // Repaint the fixed header after the scrollable rows so a long contact
+            // cannot paint over it on QVGA.
+            g.FillRectangle(new SolidBrush(uiBg), x, 0, width, detailTop);
+            DrawMeshCoreContactDetailHeader(g, record, x, width);
+            DrawMeshCoreContactDetailScrollBar(g, rect, detailTop, contentHeight, viewportHeight, maxScroll);
+        }
+
+        private int GetMeshCoreContactHeaderHeight()
+        {
+            return smallDisplayProfile ? 72 : 84;
+        }
+
+        private int GetMeshCoreContactDetailTop()
+        {
+            return 4 + 32 + GetMeshCoreContactHeaderHeight() + 8 + 40;
+        }
+
+        private int GetMeshCoreContactDetailContentHeight(NodeRecord record)
+        {
+            if (record == null || record.Node == null) return 0;
+            NodeInfo node = record.Node;
+            int rows = 5; // Name, ID, type, last advert and route.
+            if (node.HasPosition) rows++;
+            if (record.HasBestDistance) rows++;
+            if (record.HasBestRssi) rows++;
+            if (node.HasSnr) rows++;
+            if (node.HasBatteryLevel || node.HasVoltage) rows++;
+            if (HasVisibleTelemetry(record)) rows++;
+            return rows * 20 + 2;
+        }
+
+        private void DrawMeshCoreContactDetailHeader(Graphics g, NodeRecord record, int x, int width)
+        {
+            NodeInfo node = record.Node;
+            MeshCoreContactInfo contact = record.MeshCoreContact;
             Brush titleBrush = new SolidBrush(uiText);
             Brush mutedBrush = new SolidBrush(uiMuted);
+            int y = 4;
 
             g.DrawString("<", uiLargeFont, titleBrush, x + 6, y + 3);
             g.DrawString("Contact", uiFontBold, titleBrush, x + 30, y + 9);
             g.DrawString("tap < to close", uiFont, mutedBrush, x + width - (smallDisplayProfile ? 82 : 96), y + 10);
             y += 32;
 
-            int headerH = smallDisplayProfile ? 72 : 84;
+            int headerH = GetMeshCoreContactHeaderHeight();
             Rectangle header = new Rectangle(x, y, width, headerH);
             g.FillRectangle(new SolidBrush(IsLightTheme() ? Color.White : uiPanel), header);
             g.DrawRectangle(new Pen(uiBorder), header);
@@ -2630,21 +2676,53 @@ namespace MeshPDACE
             string path = FormatRecordAge(record) + " - " + GetPathText(node);
             g.DrawString(Shorten(path, smallDisplayProfile ? 22 : 34), uiFontBold, new SolidBrush(path.ToLower().IndexOf("unknown") >= 0 ? uiYellow : uiGreen), textX, y + 52);
             y += headerH + 8;
-
             DrawMeshCoreContactActions(g, record, x + 4, y, width - 8);
-            y += 40;
+        }
 
-            DrawNodeDetailRow(g, x + 8, y, width - 16, "Name", node.DisplayName, uiText); y += 20;
-            DrawNodeDetailRow(g, x + 8, y, width - 16, "Contact ID", contact == null ? GetEntityIdText(node) : Shorten(contact.ContactId, smallDisplayProfile ? 24 : 38), uiBlue); y += 20;
-            DrawNodeDetailRow(g, x + 8, y, width - 16, "Type", GetNodeEntityKind(record), uiText); y += 20;
-            DrawNodeDetailRow(g, x + 8, y, width - 16, "Last advert", FormatRecordAge(record), uiText); y += 20;
-            DrawNodeDetailRow(g, x + 8, y, width - 16, "Route", GetPathText(node), uiText); y += 20;
-            if (node.HasPosition) { DrawNodeDetailRow(g, x + 8, y, width - 16, "Position", node.PositionText, uiGreen); y += 20; }
-            if (record.HasBestDistance) { DrawNodeDetailRow(g, x + 8, y, width - 16, "Distance", FormatDistance(record.BestDistanceMeters), uiText); y += 20; }
-            if (record.HasBestRssi) { DrawNodeDetailRow(g, x + 8, y, width - 16, "RSSI", record.BestRssi.ToString() + " dBm", SignalColor(record.BestRssi)); y += 20; }
-            if (node.HasSnr) { DrawNodeDetailRow(g, x + 8, y, width - 16, "SNR", node.SignalText, SnrColor(node.Snr)); y += 20; }
-            if (node.HasBatteryLevel || node.HasVoltage) { DrawNodeDetailRow(g, x + 8, y, width - 16, "Battery", GetBatteryText(node) + " " + node.VoltageText, BatteryColor(node)); y += 20; }
-            if (HasVisibleTelemetry(record)) DrawNodeDetailRow(g, x + 8, y, width - 16, "Telemetry", TelemetrySummary(record), uiText);
+        private void DrawMeshCoreContactDetailRows(Graphics g, NodeRecord record, int x, int y, int width)
+        {
+            NodeInfo node = record.Node;
+            MeshCoreContactInfo contact = record.MeshCoreContact;
+            DrawNodeDetailRow(g, x, y, width, "Name", node.DisplayName, uiText); y += 20;
+            DrawNodeDetailRow(g, x, y, width, "Contact ID", contact == null ? GetEntityIdText(node) : Shorten(contact.ContactId, smallDisplayProfile ? 24 : 38), uiBlue); y += 20;
+            DrawNodeDetailRow(g, x, y, width, "Type", GetNodeEntityKind(record), uiText); y += 20;
+            DrawNodeDetailRow(g, x, y, width, "Last advert", FormatRecordAge(record), uiText); y += 20;
+            DrawNodeDetailRow(g, x, y, width, "Route", GetPathText(node), uiText); y += 20;
+            if (node.HasPosition) { DrawNodeDetailRow(g, x, y, width, "Position", node.PositionText, uiGreen); y += 20; }
+            if (record.HasBestDistance) { DrawNodeDetailRow(g, x, y, width, "Distance", FormatDistance(record.BestDistanceMeters), uiText); y += 20; }
+            if (record.HasBestRssi) { DrawNodeDetailRow(g, x, y, width, "RSSI", record.BestRssi.ToString() + " dBm", SignalColor(record.BestRssi)); y += 20; }
+            if (node.HasSnr) { DrawNodeDetailRow(g, x, y, width, "SNR", node.SignalText, SnrColor(node.Snr)); y += 20; }
+            if (node.HasBatteryLevel || node.HasVoltage) { DrawNodeDetailRow(g, x, y, width, "Battery", GetBatteryText(node) + " " + node.VoltageText, BatteryColor(node)); y += 20; }
+            if (HasVisibleTelemetry(record)) DrawNodeDetailRow(g, x, y, width, "Telemetry", TelemetrySummary(record), uiText);
+        }
+
+        private void DrawMeshCoreContactDetailScrollBar(Graphics g, Rectangle rect, int detailTop, int contentHeight, int viewportHeight, int maxScroll)
+        {
+            if (maxScroll <= 0) return;
+            int x = rect.Width - 12;
+            int trackY = detailTop + 2;
+            int trackH = Math.Max(20, rect.Height - trackY - 3);
+            int thumbH = Math.Max(20, (trackH * viewportHeight) / Math.Max(1, contentHeight));
+            if (thumbH > trackH) thumbH = trackH;
+            int thumbY = trackY + ((trackH - thumbH) * meshCoreContactDetailScrollOffset) / Math.Max(1, maxScroll);
+            g.FillRectangle(new SolidBrush(IsLightTheme() ? Color.FromArgb(232, 232, 232) : uiPanel), x, trackY, 8, trackH);
+            g.DrawRectangle(new Pen(uiBorder), x, trackY, 8, trackH);
+            g.FillRectangle(new SolidBrush(uiMuted), x + 1, thumbY, 6, thumbH);
+        }
+
+        private void ScrollMeshCoreContactDetailBy(int delta)
+        {
+            if (!IsMeshCoreContactDetailOpen()) return;
+            int viewportHeight = Math.Max(1, nodesCanvas.ClientRectangle.Height - GetMeshCoreContactDetailTop() - 3);
+            int maxScroll = Math.Max(0, GetMeshCoreContactDetailContentHeight(expandedNodeRecord) - viewportHeight);
+            int next = meshCoreContactDetailScrollOffset + delta;
+            if (next < 0) next = 0;
+            if (next > maxScroll) next = maxScroll;
+            if (next != meshCoreContactDetailScrollOffset)
+            {
+                meshCoreContactDetailScrollOffset = next;
+                nodesCanvas.Invalidate();
+            }
         }
 
         private bool HasVisibleTelemetry(NodeRecord record)
@@ -2967,15 +3045,24 @@ namespace MeshPDACE
             }
             if (e.X >= listX + listWidth - 58)
             {
-                if (expandedNodeRecord == record) expandedNodeRecord = null;
-                else { expandedNodeRecord = record; nodeDetailMode = "Info"; }
-                MarkNodeViewDirty();
+                if (expandedNodeRecord == record)
+                {
+                    expandedNodeRecord = null;
+                    meshCoreContactDetailScrollOffset = 0;
+                }
+                else
+                {
+                    expandedNodeRecord = record;
+                    nodeDetailMode = "Info";
+                    meshCoreContactDetailScrollOffset = 0;
+                }
+                if (activeProtocol != ProtocolMeshCore) MarkNodeViewDirty();
             }
             else if (activeProtocol == ProtocolMeshCore)
             {
                 expandedNodeRecord = record;
                 nodeDetailMode = "Info";
-                MarkNodeViewDirty();
+                meshCoreContactDetailScrollOffset = 0;
             }
             nodesCanvas.Invalidate();
         }
@@ -2985,15 +3072,21 @@ namespace MeshPDACE
             Rectangle rect = nodesCanvas.ClientRectangle;
             int listX = GetNodeDrawLeft(rect);
             int listWidth = GetNodeDrawWidth(rect);
+            int detailTop = GetMeshCoreContactDetailTop();
+            if (x >= rect.Width - 18 && y >= detailTop)
+            {
+                ScrollMeshCoreContactDetailBy(y < rect.Height / 2 ? -72 : 72);
+                return;
+            }
             if (y < 34 || (y < 112 && x < listX + 56))
             {
                 expandedNodeRecord = null;
-                MarkNodeViewDirty();
+                meshCoreContactDetailScrollOffset = 0;
                 nodesCanvas.Invalidate();
                 return;
             }
 
-            int headerH = smallDisplayProfile ? 72 : 84;
+            int headerH = GetMeshCoreContactHeaderHeight();
             int actionY = 4 + 32 + headerH + 8;
             if (y >= actionY - 2 && y <= actionY + 32)
             {
@@ -5267,26 +5360,26 @@ namespace MeshPDACE
             return
                 "Selected app: " + protocol + "\r\n\r\n" +
                 "Normal modes\r\n" +
-                "- WiFi->Bridge->BLE: default M5 bridge path.\r\n" +
-                "- WiFi->TCP: PDA connects directly to a node/server IP.\r\n" +
-                "- BT->Bridge->BLE: planned; shown but guarded.\r\n\r\n" +
+                "- WiFi>Bridge>BLE: default M5 bridge path.\r\n" +
+                "- WiFi>TCP: PDA connects directly to a node/server IP.\r\n" +
+                "- BT>Bridge>BLE: planned; shown but guarded.\r\n\r\n" +
                 "Expert mode\r\n" +
                 "- Shows manual bridge IP, COM, upstream target and proxy options.\r\n\r\n" +
-                "1) WiFi->TCP\r\n" +
+                "1) WiFi>TCP\r\n" +
                 "- PDA connects directly to a node/server IP and port.\r\n" +
                 "- Best for Meshtastic TCP on the same Wi-Fi/LAN.\r\n\r\n" +
-                "2) WiFi->Bridge->TCP\r\n" +
+                "2) WiFi>Bridge>TCP\r\n" +
                 "- PDA joins MeshPDA-Bridge Wi-Fi AP.\r\n" +
                 "- Bridge forwards TCP to a Wi-Fi/LAN node.\r\n\r\n" +
                 "3) BT COM -> TCP\r\n" +
                 "- PDA talks to bridge as Bluetooth serial COM.\r\n" +
                 "- Bridge forwards to Wi-Fi/TCP target.\r\n" +
                 "- Planned; not stable in this build.\r\n\r\n" +
-                "4) WiFi->Bridge->BLE\r\n" +
+                "4) WiFi>Bridge>BLE\r\n" +
                 "- PDA joins MeshPDA-Bridge AP.\r\n" +
                 "- Bridge talks BLE to SenseCAP/Heltec.\r\n" +
                 "- Choose BLE profile and target before Connect.\r\n\r\n" +
-                "5) BT->Bridge->BLE\r\n" +
+                "5) BT>Bridge>BLE\r\n" +
                 "- PDA talks Bluetooth COM to bridge.\r\n" +
                 "- Bridge talks BLE to node/client.\r\n" +
                 "- Planned after BT COM backend is stable.\r\n\r\n" +
@@ -5306,16 +5399,16 @@ namespace MeshPDACE
                 "- Pick exact device from the list.\r\n" +
                 "- Press Use or BLE Conn.\r\n\r\n" +
                 "Current safe test order\r\n" +
-                "- Wi-Fi -> TCP\r\n" +
+                "- WiFi>TCP\r\n" +
                 "- PC/USB proxy\r\n" +
-                "- Wi-Fi -> BLE\r\n" +
+                "- WiFi>Bridge>BLE\r\n" +
                 "- BT COM modes last.";
         }
 
         private int GetConnectMode()
         {
             OptionItem mode = connectModeBox.SelectedItem as OptionItem;
-            return mode == null ? 0 : mode.Value;
+            return mode == null ? 3 : mode.Value;
         }
 
         private void BridgeBleProfileChanged(object sender, EventArgs e)
@@ -5368,12 +5461,12 @@ namespace MeshPDACE
             {
                 if (mode == 0)
                 {
-                    connectModeTitle.Text = "WiFi->TCP";
+                    connectModeTitle.Text = "WiFi>TCP";
                     connectModeDetails.Text = "Preferred if MeshCore companion exposes TCP.\r\nInventory sync first.\r\nPublic/direct TX is guarded and waits for protocol confirm.";
                 }
                 else if (mode == 1)
                 {
-                    connectModeTitle.Text = "Expert: WiFi->Bridge->TCP";
+                    connectModeTitle.Text = "Expert: WiFi>Bridge>TCP";
                     host.Text = bridgeIp.Text;
                     portBox.Text = bridgePort.Text;
                     connectModeDetails.Text = "PDA joins MeshPDA-Bridge AP.\r\nBridge forwards to TCP target.\r\nUse for Wi-Fi/LAN node or server.";
@@ -5398,12 +5491,12 @@ namespace MeshPDACE
                 }
                 else if (mode == 6)
                 {
-                    connectModeTitle.Text = "BT->Bridge->BLE";
+                    connectModeTitle.Text = "BT>Bridge>BLE";
                     connectModeDetails.Text = "PDA opens MeshPDA-Bridge as Bluetooth SPP/COM.\r\nBridge talks BLE to MeshCore device.\r\nPlanned after BT COM is stable.";
                 }
                 else
                 {
-                    connectModeTitle.Text = "WiFi->Bridge->BLE";
+                    connectModeTitle.Text = "WiFi>Bridge>BLE";
                     ApplyBridgeApDefaults();
                     connectModeDetails.Text = "Default bridge path.\r\nPDA joins MeshPDA-Bridge AP.\r\nBLE Scan -> pick MeshCore -> Connect.";
                 }
@@ -5412,12 +5505,12 @@ namespace MeshPDACE
 
             if (mode == 0)
             {
-                connectModeTitle.Text = "WiFi->TCP";
+                connectModeTitle.Text = "WiFi>TCP";
                 connectModeDetails.Text = "PDA connects to the same Wi-Fi/router as Heltec.\r\nTarget IP/port above is the Meshtastic radio.\r\nThis is the current working mode.";
             }
             else if (mode == 1)
             {
-                connectModeTitle.Text = "Expert: WiFi->Bridge->TCP";
+                connectModeTitle.Text = "Expert: WiFi>Bridge>TCP";
                 host.Text = bridgeIp.Text;
                 portBox.Text = bridgePort.Text;
                 connectModeDetails.Text = "PDA joins SSID MeshPDA-Bridge.\r\nOne PDA client in first FW. Bridge forwards to Heltec TCP.\r\nAP security target: WPA for hx4700, WPA2 for Honeywell.";
@@ -5429,7 +5522,7 @@ namespace MeshPDACE
             }
             else if (mode == 3)
             {
-                connectModeTitle.Text = "WiFi->Bridge->BLE";
+                connectModeTitle.Text = "WiFi>Bridge>BLE";
                 ApplyBridgeApDefaults();
                 connectModeDetails.Text = "Default bridge path.\r\nPDA joins MeshPDA-Bridge AP.\r\nBLE Scan -> pick target -> Connect.";
             }
@@ -5447,7 +5540,7 @@ namespace MeshPDACE
             }
             else
             {
-                connectModeTitle.Text = "BT->Bridge->BLE";
+                connectModeTitle.Text = "BT>Bridge>BLE";
                 connectModeDetails.Text = "PDA opens MeshPDA-Bridge as Bluetooth SPP/COM.\r\nBridge talks BLE to Meshtastic/SenseCAP.\r\nPlanned after BT COM backend is stable.";
             }
         }
@@ -5848,7 +5941,7 @@ namespace MeshPDACE
                 }
                 if (GetConnectMode() == 6)
                 {
-                    MessageBox.Show("BT COM -> BLE is not enabled in this build yet.\r\n\r\nUse Wi-Fi -> BLE:\r\n1) connect PDA to MeshPDA-Bridge Wi-Fi\r\n2) BLE Scan\r\n3) select target\r\n4) BLE Conn / Connect", "MeshPDA-CE");
+                    MessageBox.Show("BT>Bridge>BLE is not enabled in this build yet.\r\n\r\nUse WiFi>Bridge>BLE:\r\n1) connect PDA to MeshPDA-Bridge Wi-Fi\r\n2) BLE Scan\r\n3) select target\r\n4) BLE Conn / Connect", "MeshPDA-CE");
                     return;
                 }
                 if (GetConnectMode() == 3) ApplyBridgeApDefaults();
@@ -6122,7 +6215,7 @@ namespace MeshPDACE
         private string BridgeBleNotReadyText()
         {
             if (GetConnectMode() == 6)
-                return "BT COM -> BLE is not enabled in this build yet.\r\nUse Wi-Fi -> BLE for now.";
+                return "BT>Bridge>BLE is not enabled in this build yet.\r\nUse WiFi>Bridge>BLE for now.";
             if (bridgeBleDevices.SelectedItem == null)
                 return "Bridge BLE target is not selected yet.\r\n\r\nRun BLE Scan, choose the SenseCAP/Heltec target, then press BLE Conn or Connect.";
             if (bridgeMeshCoreProbe.Length > 0 && bridgeMeshCoreProbe != "-" && bridgeMeshCoreProbe != "idle")
@@ -6183,6 +6276,12 @@ namespace MeshPDACE
 
         private void ShowProtocolChooser()
         {
+            // The protocol choice is a launch screen, not an ordinary content
+            // panel.  Hide the normal PDA chrome so the artwork can use the
+            // whole client area (the Windows title/status bar remains visible).
+            overviewPanel.Visible = false;
+            mainMenuPanel.Visible = false;
+            softKeyboardPanel.Visible = false;
             protocolChooserPanel.Left = 0;
             protocolChooserPanel.Top = 0;
             protocolChooserPanel.Width = ClientSize.Width;
@@ -6196,6 +6295,11 @@ namespace MeshPDACE
         private void SelectProtocol(int protocol)
         {
             activeProtocol = protocol;
+            // The M5 bridge is the normal MeshCore path.  Apply it when the
+            // user explicitly chooses MeshCore; advanced users may still pick
+            // a different route afterwards in CONNECT.
+            if (activeProtocol == ProtocolMeshCore && !connectExpertBox.Checked)
+                SelectOption(connectModeBox, 3);
             SelectBridgeBleProfileForProtocol();
             EnsureProtocolDataFolders();
             UpdateMemoryStatus("");
@@ -6310,6 +6414,8 @@ namespace MeshPDACE
         private void ShowPanel(Panel panel)
         {
             protocolChooserPanel.Visible = false;
+            overviewPanel.Visible = true;
+            mainMenuPanel.Visible = true;
             foreach (Control control in content.Controls) control.Visible = control == panel;
             foreach (DictionaryEntry entry in menuButtonsByPanel)
             {
@@ -6865,7 +6971,7 @@ namespace MeshPDACE
                     {
                         string error = SafeExceptionText(ex);
                         AppendRawLog("MESHCORE bridge prepare exception " + error);
-                        MessageBox.Show("MeshCore Wi-Fi -> BLE prepare failed:\r\n" + error, "MeshPDA-CE");
+                        MessageBox.Show("MeshCore WiFi>Bridge>BLE prepare failed:\r\n" + error, "MeshPDA-CE");
                         ShowPanel(connectPanel);
                         return;
                     }
@@ -6877,15 +6983,15 @@ namespace MeshPDACE
                     }
                     if (StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, 4403)))
                     {
-                        AppendMeshCoreReadOnlyPlan("Wi-Fi -> BLE bridge " + host.Text.Trim() + ":" + portBox.Text.Trim());
+                        AppendMeshCoreReadOnlyPlan("WiFi>Bridge>BLE " + host.Text.Trim() + ":" + portBox.Text.Trim());
                         try { SendBridgeCommand("PMB STATUS", 2500); } catch { }
-                        status.Text = "MeshCore Wi-Fi -> BLE connected";
+                        status.Text = "MeshCore WiFi>Bridge>BLE connected";
                         UpdateOverviewStatus(status.Text);
-                        MessageBox.Show("MeshCore Wi-Fi -> BLE bridge connected.\r\n\r\nOnline guarded TX is enabled:\r\n- Public #channel text\r\n- Direct contact text\r\n- 3x retry on timeout\r\n\r\nTrace, rooms and channel writes stay guarded.", "MeshPDA-CE");
+                        MessageBox.Show("MeshCore WiFi>Bridge>BLE connected.\r\n\r\nOnline guarded TX is enabled:\r\n- Public #channel text\r\n- Direct contact text\r\n- 3x retry on timeout\r\n\r\nTrace, rooms and channel writes stay guarded.", "MeshPDA-CE");
                     }
                     else
                     {
-                        status.Text = "MeshCore Wi-Fi -> BLE data not reachable";
+                        status.Text = "MeshCore WiFi>Bridge>BLE data not reachable";
                         MessageBox.Show("BLE target may be connected, but the bridge TCP data port is not reachable yet.", "MeshPDA-CE");
                     }
                     ShowPanel(devPanel);
@@ -6919,11 +7025,11 @@ namespace MeshPDACE
                 else if (meshCoreMode == 4) route = "PC/USB proxy path";
                 else if (meshCoreMode == 5) route = "NT/BLE proxy path";
                 else if (meshCoreMode == 2) route = "BT COM -> TCP path";
-                else if (meshCoreMode == 3) route = "Wi-Fi -> BLE bridge path";
+                else if (meshCoreMode == 3) route = "WiFi>Bridge>BLE";
                 else if (meshCoreMode == 6) route = "BT COM -> BLE bridge path";
                 else route = "Bridge BLE/future path";
                 AppendMeshCoreReadOnlyPlan(route);
-                MessageBox.Show("MeshCore backend is not enabled for this route yet.\r\nSelected route: " + route + "\r\n\r\nWorking online routes now are:\r\n- WiFi->Bridge->BLE\r\n- PC/USB proxy\r\n- NT/BLE proxy\r\n\r\nPublic auto-reply is not available in normal MeshCore UI.", "MeshPDA-CE");
+                MessageBox.Show("MeshCore backend is not enabled for this route yet.\r\nSelected route: " + route + "\r\n\r\nWorking online routes now are:\r\n- WiFi>Bridge>BLE\r\n- PC/USB proxy\r\n- NT/BLE proxy\r\n\r\nPublic auto-reply is not available in normal MeshCore UI.", "MeshPDA-CE");
                 status.Text = "MeshCore route staged";
                 ShowPanel(devPanel);
                 return;
@@ -6947,7 +7053,7 @@ namespace MeshPDACE
                     {
                         string error = SafeExceptionText(ex);
                         AppendRawLog("MESHTASTIC bridge prepare exception " + error);
-                        MessageBox.Show("Wi-Fi -> BLE prepare failed:\r\n" + error, "MeshPDA-CE");
+                        MessageBox.Show("WiFi>Bridge>BLE prepare failed:\r\n" + error, "MeshPDA-CE");
                         ShowPanel(connectPanel);
                         return;
                     }
@@ -6961,7 +7067,7 @@ namespace MeshPDACE
             }
             else if (mode == 2 || mode == 6)
             {
-                MessageBox.Show("Bridge BT COM backend is planned for the next bridge milestone.\r\nFor now use Direct TCP, Wi-Fi -> TCP, PC/USB proxy or Wi-Fi -> BLE.", "MeshPDA-CE");
+                MessageBox.Show("Bridge BT COM backend is planned for the next bridge milestone.\r\nFor now use Direct TCP, WiFi>TCP, PC/USB proxy or WiFi>Bridge>BLE.", "MeshPDA-CE");
                 return;
             }
 
@@ -11095,6 +11201,9 @@ namespace MeshPDACE
         {
             if (record == null) return;
             selectedNodeRecord = record;
+            // MeshCore contacts are painted by nodesCanvas.  Touching every
+            // hidden ListViewItem here made a 350-contact detail open stall.
+            if (activeProtocol == ProtocolMeshCore) return;
             int i;
             for (i = 0; i < nodes.Items.Count; i++)
             {
@@ -13042,7 +13151,9 @@ namespace MeshPDACE
             {
                 if (activeProtocol == ProtocolMeshCore && IsMeshCoreContactDetailOpen())
                 {
-                    if (e.KeyCode == Keys.Left) { expandedNodeRecord = null; MarkNodeViewDirty(); nodesCanvas.Invalidate(); e.Handled = true; return; }
+                    if (e.KeyCode == Keys.Up) { ScrollMeshCoreContactDetailBy(-72); e.Handled = true; return; }
+                    if (e.KeyCode == Keys.Down) { ScrollMeshCoreContactDetailBy(72); e.Handled = true; return; }
+                    if (e.KeyCode == Keys.Left) { expandedNodeRecord = null; meshCoreContactDetailScrollOffset = 0; nodesCanvas.Invalidate(); e.Handled = true; return; }
                     if (e.KeyCode == Keys.Return || e.KeyCode == Keys.Right) { OpenSelectedNodeChat(); e.Handled = true; return; }
                 }
                 if (e.KeyCode == Keys.Up) { MoveNodeSelection(-1); e.Handled = true; return; }
