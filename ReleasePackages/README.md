@@ -9,9 +9,9 @@ Current packages:
 
 Keep the latest three active ZIP packages in this folder. One older milestone ZIP can remain when it is useful for comparison or rollback.
 
-- `MeshPDA-CE-Ver-03-A52-FullChooserContactDetail-Portable.zip` - latest preview/test build; full-client protocol chooser, canonical bridge mode labels and a light scrollable MeshCore contact detail for large contact stores.
+- `MeshPDA-CE-Ver-03-A54-LegacyCfLayoutFix-Portable.zip` - current preview/test build; legacy .NET CF `ThreadStart` compatibility, compact CAN/channel cleanup and safe long Contact-ID display clipping.
+- `MeshPDA-CE-Ver-03-A52-FullChooserContactDetail-Portable.zip` - full-client protocol chooser, canonical bridge mode labels and a light scrollable MeshCore contact detail for large contact stores.
 - `MeshPDA-CE-Ver-03-A51-ResilientRuntimeLiveDebug-Portable.zip` - Compact Framework-safe transport startup, automatic reconnect recovery, deferred contact-store writes and live MeshCore RX/TX queue/ACK diagnostics.
-- `MeshPDA-CE-Ver-03-A50-ContactMapKanPolish-Portable.zip` - preview/test build, continues Android-like CONTACTS polish, increases contact tap zones, refines KAN row cards and cleans MAP overlay/legend behavior.
 
 Contents:
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A54 - LegacyCfLayoutFix
+
+Date: 2026-08-05
+
+- Replaced the unavailable `ParameterizedThreadStart` path used by the MeshCore raw reader with the WM5/WM6-safe `ThreadStart` pattern. This prevents the Honeywell `MissingMethodException` seen during bridge connection.
+- Kept the reader free of `Thread.IsBackground`, another API absent on some older .NET Compact Framework 3.5 installations.
+- Restored the compact `CAN` navigation label and removed clipped MeshCore channel helper text that could paint above the first channel.
+- Made long Contact IDs safe for QVGA/VGA display by shortening their middle only. Full IDs remain unchanged in the contact store, export and routing logic.
+- Rebuilt the PDA executable metadata as `0.3.54.0` for the field-test package.
+
 ## MeshPDA-CE Ver. 03-A52 - FullChooserContactDetail
 
 Date: 2026-07-28

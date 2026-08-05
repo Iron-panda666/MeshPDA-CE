@@ -12,8 +12,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A52";
-        private const string AppChangeTitle = "Protocol chooser and contact detail";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A54";
+        private const string AppChangeTitle = "Legacy .NET CF thread compatibility";
         private const string AppBuildDate = "2026-07-28";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -193,6 +193,9 @@ namespace MeshPDACE
         private NetworkStream meshCoreRawStream;
         private System.Threading.Thread meshCoreRawThread;
         private volatile bool meshCoreRawStop;
+        private int meshCoreRawSessionId;
+        private bool meshCoreRawVerified;
+        private DateTime meshCoreRawStartedAt = DateTime.MinValue;
         private readonly ArrayList meshCoreCommandQueue = new ArrayList();
         private MeshCoreQueuedCommand meshCoreCurrentCommand;
         private volatile bool bridgeBleScanBusy;
@@ -343,7 +346,7 @@ namespace MeshPDACE
         private Point mapDragStart;
         private double mapDragStartPixelX;
         private double mapDragStartPixelY;
-        private const int MeshCoreChannelListTop = 104;
+        private const int MeshCoreChannelListTop = 76;
         private const int MeshCoreChannelRowHeight = 42;
         private readonly Hashtable mapTileCache = new Hashtable();
         private readonly ArrayList mapTileCacheOrder = new ArrayList();
@@ -498,6 +501,51 @@ namespace MeshPDACE
             }
         }
 
+        // A reader must never handle bytes belonging to a newer TCP session.
+        // Windows Mobile can keep the old read call alive briefly after Close().
+        private sealed class MeshCoreRawReadState
+        {
+            public readonly NetworkStream Stream;
+            public readonly int SessionId;
+
+            public MeshCoreRawReadState(NetworkStream stream, int sessionId)
+            {
+                Stream = stream;
+                SessionId = sessionId;
+            }
+        }
+
+        // Deliberately avoids ParameterizedThreadStart: several WM5/WM6
+        // Compact Framework installations do not implement that delegate.
+        private sealed class MeshCoreRawReader
+        {
+            private readonly MainForm owner;
+            private readonly MeshCoreRawReadState state;
+
+            public MeshCoreRawReader(MainForm form, NetworkStream stream, int sessionId)
+            {
+                owner = form;
+                state = new MeshCoreRawReadState(stream, sessionId);
+            }
+
+            public void Run()
+            {
+                if (owner != null) owner.MeshCoreRawReadLoop(state);
+            }
+        }
+
+        private sealed class MeshCoreRawDisconnectInfo
+        {
+            public readonly int SessionId;
+            public readonly string Reason;
+
+            public MeshCoreRawDisconnectInfo(int sessionId, string reason)
+            {
+                SessionId = sessionId;
+                Reason = reason == null ? "stream ended" : reason;
+            }
+        }
+
         private sealed class MeshCoreQueuedCommand
         {
             public readonly byte[] Payload;
@@ -618,7 +666,7 @@ namespace MeshPDACE
             BuildEasterEggPanel();
             Controls.Add(easterEggPanel);
 
-            string[] names = new string[] { "MAP", "MSG", "NODE", "KAN", "CON", "SET" };
+            string[] names = new string[] { "MAP", "MSG", "NODE", "CAN", "CON", "SET" };
             Panel[] panels = new Panel[] { mapPanel, chatPanel, nodesPanel, channelPanel, connectPanel, settingsPanel };
             int i;
             int menuWidth = Math.Max(44, Width / names.Length);
@@ -1810,36 +1858,31 @@ namespace MeshPDACE
             meshCoreChannelsPanel.Resize += new EventHandler(MeshCoreChannelsPanelResize);
             channelPanel.Controls.Add(meshCoreChannelsPanel);
 
-            Label title = new Label();
-            title.Left = 8; title.Top = 8; title.Width = 220; title.Height = 22;
-            title.Text = "MeshCore channels";
-            meshCoreChannelsPanel.Controls.Add(title);
-
-            meshCoreChannelInput.Left = 8; meshCoreChannelInput.Top = 36; meshCoreChannelInput.Width = 136;
+            meshCoreChannelInput.Left = 8; meshCoreChannelInput.Top = 8; meshCoreChannelInput.Width = 136;
             meshCoreChannelInput.Text = "#test";
             meshCoreChannelsPanel.Controls.Add(meshCoreChannelInput);
 
-            meshCoreChannelAdd.Left = 150; meshCoreChannelAdd.Top = 34; meshCoreChannelAdd.Width = 76; meshCoreChannelAdd.Height = 28;
+            meshCoreChannelAdd.Left = 150; meshCoreChannelAdd.Top = 6; meshCoreChannelAdd.Width = 76; meshCoreChannelAdd.Height = 28;
             meshCoreChannelAdd.Text = "Add";
             meshCoreChannelAdd.Click += new EventHandler(MeshCoreChannelAddClick);
             meshCoreChannelsPanel.Controls.Add(meshCoreChannelAdd);
 
-            meshCoreChannelUse.Left = 8; meshCoreChannelUse.Top = 70; meshCoreChannelUse.Width = 68; meshCoreChannelUse.Height = 28;
+            meshCoreChannelUse.Left = 8; meshCoreChannelUse.Top = 42; meshCoreChannelUse.Width = 68; meshCoreChannelUse.Height = 28;
             meshCoreChannelUse.Text = "Open";
             meshCoreChannelUse.Click += new EventHandler(MeshCoreChannelUseClick);
             meshCoreChannelsPanel.Controls.Add(meshCoreChannelUse);
 
-            meshCoreChannelDelete.Left = 84; meshCoreChannelDelete.Top = 70; meshCoreChannelDelete.Width = 68; meshCoreChannelDelete.Height = 28;
+            meshCoreChannelDelete.Left = 84; meshCoreChannelDelete.Top = 42; meshCoreChannelDelete.Width = 68; meshCoreChannelDelete.Height = 28;
             meshCoreChannelDelete.Text = "Delete";
             meshCoreChannelDelete.Click += new EventHandler(MeshCoreChannelDeleteClick);
             meshCoreChannelsPanel.Controls.Add(meshCoreChannelDelete);
 
-            meshCoreChannelList.Left = 8; meshCoreChannelList.Top = 106; meshCoreChannelList.Width = 220; meshCoreChannelList.Height = 132;
+            meshCoreChannelList.Left = 8; meshCoreChannelList.Top = 78; meshCoreChannelList.Width = 220; meshCoreChannelList.Height = 132;
             meshCoreChannelList.SelectedIndexChanged += new EventHandler(MeshCoreChannelSelectedIndexChanged);
             meshCoreChannelList.Visible = false;
             meshCoreChannelsPanel.Controls.Add(meshCoreChannelList);
 
-            meshCoreChannelDetails.Left = 8; meshCoreChannelDetails.Top = 246; meshCoreChannelDetails.Width = 220; meshCoreChannelDetails.Height = 82;
+            meshCoreChannelDetails.Left = 8; meshCoreChannelDetails.Top = 218; meshCoreChannelDetails.Width = 220; meshCoreChannelDetails.Height = 82;
             meshCoreChannelDetails.Text = "";
             meshCoreChannelDetails.Visible = false;
             meshCoreChannelsPanel.Controls.Add(meshCoreChannelDetails);
@@ -1864,18 +1907,18 @@ namespace MeshPDACE
             int inputWidth = width - margin * 3 - buttonWidth;
             if (inputWidth < 88) inputWidth = 88;
             meshCoreChannelInput.Left = margin;
-            meshCoreChannelInput.Top = 36;
+            meshCoreChannelInput.Top = 8;
             meshCoreChannelInput.Width = inputWidth;
             meshCoreChannelAdd.Left = meshCoreChannelInput.Right + margin;
-            meshCoreChannelAdd.Top = 34;
+            meshCoreChannelAdd.Top = 6;
             meshCoreChannelAdd.Width = buttonWidth;
             meshCoreChannelAdd.Height = 28;
             meshCoreChannelUse.Left = margin;
-            meshCoreChannelUse.Top = 70;
+            meshCoreChannelUse.Top = 42;
             meshCoreChannelUse.Width = buttonWidth;
             meshCoreChannelUse.Height = 28;
             meshCoreChannelDelete.Left = meshCoreChannelUse.Right + margin;
-            meshCoreChannelDelete.Top = 70;
+            meshCoreChannelDelete.Top = 42;
             meshCoreChannelDelete.Width = buttonWidth;
             meshCoreChannelDelete.Height = 28;
         }
@@ -2583,7 +2626,7 @@ namespace MeshPDACE
             }
 
             int rowY = y + 42;
-            DrawNodeDetailRow(g, x + 10, rowY, width - 20, activeProtocol == ProtocolMeshCore ? "Contact ID" : "Node ID", GetEntityIdText(node), uiBlue); rowY += 20;
+            DrawNodeDetailRow(g, x + 10, rowY, width - 20, activeProtocol == ProtocolMeshCore ? "Contact ID" : "Node ID", ShortenIdentifierMiddle(GetEntityIdText(node), smallDisplayProfile ? 18 : 30), uiBlue); rowY += 20;
             DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Name", node.DisplayName, uiText); rowY += 20;
             DrawNodeDetailRow(g, x + 10, rowY, width - 20, "Role", NodeRoleText(node), uiText); rowY += 20;
             DrawNodeDetailRow(g, x + 10, rowY, width - 20, activeProtocol == ProtocolMeshCore ? "Path" : "Hops", GetPathText(node), uiText); rowY += 20;
@@ -2671,10 +2714,14 @@ namespace MeshPDACE
             int avatarSize = smallDisplayProfile ? 38 : 46;
             DrawMeshCoreContactAvatar(g, record, x + 10, y + 12, avatarSize);
             int textX = x + avatarSize + 22;
-            DrawPictogramTextLine(g, ShortenPictogramText(node.DisplayName, smallDisplayProfile ? 19 : 28), textX, y + 10, uiText, uiLargeFont);
-            g.DrawString(Shorten(GetEntityIdText(node), smallDisplayProfile ? 18 : 26), uiFont, mutedBrush, textX, y + 34);
+            int textWidth = Math.Max(18, x + width - 6 - textX);
+            string displayName = ShortenPictogramText(node.DisplayName, smallDisplayProfile ? 19 : 28);
+            DrawPictogramTextLine(g, FitTextToWidth(g, displayName, uiLargeFont, textWidth), textX, y + 10, uiText, uiLargeFont);
+            string entityId = ShortenIdentifierMiddle(GetEntityIdText(node), smallDisplayProfile ? 18 : 26);
+            g.DrawString(FitTextToWidth(g, entityId, uiFont, textWidth), uiFont, mutedBrush, textX, y + 34);
             string path = FormatRecordAge(record) + " - " + GetPathText(node);
-            g.DrawString(Shorten(path, smallDisplayProfile ? 22 : 34), uiFontBold, new SolidBrush(path.ToLower().IndexOf("unknown") >= 0 ? uiYellow : uiGreen), textX, y + 52);
+            path = Shorten(path, smallDisplayProfile ? 22 : 34);
+            g.DrawString(FitTextToWidth(g, path, uiFontBold, textWidth), uiFontBold, new SolidBrush(path.ToLower().IndexOf("unknown") >= 0 ? uiYellow : uiGreen), textX, y + 52);
             y += headerH + 8;
             DrawMeshCoreContactActions(g, record, x + 4, y, width - 8);
         }
@@ -2684,7 +2731,8 @@ namespace MeshPDACE
             NodeInfo node = record.Node;
             MeshCoreContactInfo contact = record.MeshCoreContact;
             DrawNodeDetailRow(g, x, y, width, "Name", node.DisplayName, uiText); y += 20;
-            DrawNodeDetailRow(g, x, y, width, "Contact ID", contact == null ? GetEntityIdText(node) : Shorten(contact.ContactId, smallDisplayProfile ? 24 : 38), uiBlue); y += 20;
+            string contactId = contact == null ? GetEntityIdText(node) : contact.ContactId;
+            DrawNodeDetailRow(g, x, y, width, "Contact ID", ShortenIdentifierMiddle(contactId, smallDisplayProfile ? 18 : 30), uiBlue); y += 20;
             DrawNodeDetailRow(g, x, y, width, "Type", GetNodeEntityKind(record), uiText); y += 20;
             DrawNodeDetailRow(g, x, y, width, "Last advert", FormatRecordAge(record), uiText); y += 20;
             DrawNodeDetailRow(g, x, y, width, "Route", GetPathText(node), uiText); y += 20;
@@ -2715,7 +2763,12 @@ namespace MeshPDACE
             if (!IsMeshCoreContactDetailOpen()) return;
             int viewportHeight = Math.Max(1, nodesCanvas.ClientRectangle.Height - GetMeshCoreContactDetailTop() - 3);
             int maxScroll = Math.Max(0, GetMeshCoreContactDetailContentHeight(expandedNodeRecord) - viewportHeight);
-            int next = meshCoreContactDetailScrollOffset + delta;
+            ScrollMeshCoreContactDetailTo(meshCoreContactDetailScrollOffset + delta, maxScroll);
+        }
+
+        private void ScrollMeshCoreContactDetailTo(int offset, int maxScroll)
+        {
+            int next = offset;
             if (next < 0) next = 0;
             if (next > maxScroll) next = maxScroll;
             if (next != meshCoreContactDetailScrollOffset)
@@ -2814,9 +2867,12 @@ namespace MeshPDACE
             g.DrawLine(new Pen(uiBorder), x, y + 17, x + w, y + 17);
             g.DrawString(label, uiFontBold, new SolidBrush(uiText), x, y);
             string safe = value == null || value.Length == 0 ? "-" : value;
+            int minValueX = x + (smallDisplayProfile ? 76 : 92);
+            int right = x + w - 2;
+            safe = FitTextToWidth(g, safe, uiFontBold, Math.Max(16, right - minValueX));
             int valueWidth = MeasureTextWidth(g, safe, uiFontBold);
-            int valueX = x + w - valueWidth;
-            if (valueX < x + 82) valueX = x + 82;
+            int valueX = right - valueWidth;
+            if (valueX < minValueX) valueX = minValueX;
             DrawPictogramTextLine(g, safe, valueX, y, valueColor, uiFontBold);
         }
 
@@ -3075,7 +3131,31 @@ namespace MeshPDACE
             int detailTop = GetMeshCoreContactDetailTop();
             if (x >= rect.Width - 18 && y >= detailTop)
             {
-                ScrollMeshCoreContactDetailBy(y < rect.Height / 2 ? -72 : 72);
+                int contentHeight = GetMeshCoreContactDetailContentHeight(expandedNodeRecord);
+                int viewportHeight = Math.Max(1, rect.Height - detailTop - 3);
+                int maxScroll = Math.Max(0, contentHeight - viewportHeight);
+                int trackY = detailTop + 2;
+                int trackH = Math.Max(20, rect.Height - trackY - 3);
+                int thumbH = Math.Max(20, (trackH * viewportHeight) / Math.Max(1, contentHeight));
+                if (thumbH > trackH) thumbH = trackH;
+                int thumbY = trackY + ((trackH - thumbH) * meshCoreContactDetailScrollOffset) / Math.Max(1, maxScroll);
+
+                // Treat the upper and lower parts of the physical scrollbar as
+                // page-up/page-down.  On QVGA the whole scroll track is below
+                // the canvas midpoint, so comparing against the midpoint made
+                // it impossible to scroll back up with the stylus.
+                if (y < thumbY)
+                    ScrollMeshCoreContactDetailBy(-72);
+                else if (y > thumbY + thumbH)
+                    ScrollMeshCoreContactDetailBy(72);
+                else if (maxScroll > 0 && trackH > thumbH)
+                {
+                    int targetThumbY = y - (thumbH / 2);
+                    if (targetThumbY < trackY) targetThumbY = trackY;
+                    if (targetThumbY > trackY + trackH - thumbH) targetThumbY = trackY + trackH - thumbH;
+                    int target = ((targetThumbY - trackY) * maxScroll) / Math.Max(1, trackH - thumbH);
+                    ScrollMeshCoreContactDetailTo(target, maxScroll);
+                }
                 return;
             }
             if (y < 34 || (y < 112 && x < listX + 56))
@@ -4271,7 +4351,7 @@ namespace MeshPDACE
                 "License: " + AppLicense + "  Build: " + AppBuildDate;
 
             infoChanges.Text =
-                "- KAN row list + scrollbar / HW keys\r\n" +
+                "- CAN row list + scrollbar / HW keys\r\n" +
                 "- Map clusters + protocol legend\r\n" +
                 "- Clean drawn status icon, no white corners";
 
@@ -4955,18 +5035,39 @@ namespace MeshPDACE
                 int fallbackPort = mode == 4 || mode == 5 ? 4404 : 4403;
                 if (StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, fallbackPort)))
                 {
-                    status.Text = "MeshCore reconnected";
+                    // A TCP connect alone is not proof that the companion link is
+                    // usable.  The AppStart reply resets the backoff instead.
+                    status.Text = "MeshCore reconnect verifying";
                     UpdateOverviewStatus(status.Text);
-                    bridgeAutoReconnectAttempt = 0;
                     return;
                 }
             }
 
-            int delay = 3 + bridgeAutoReconnectAttempt * 3;
+            int delay = 8 + bridgeAutoReconnectAttempt * 5;
             if (delay > 30) delay = 30;
             nextBridgeAutoReconnect = DateTime.Now.AddSeconds(delay);
             bridgeAutoReconnectWanted = true;
             status.Text = "Reconnect pending " + delay.ToString() + "s";
+            UpdateOverviewStatus("RCN");
+        }
+
+        private void QueueMeshCoreBridgeReconnect(string reason, int minimumDelaySeconds)
+        {
+            if (shuttingDown || demoMode || activeProtocol != ProtocolMeshCore) return;
+
+            if (bridgeAutoReconnectWanted)
+            {
+                AppendRawLog("MESHCORE reconnect already queued " + reason);
+                return;
+            }
+
+            int delay = 8 + bridgeAutoReconnectAttempt * 5;
+            if (delay < minimumDelaySeconds) delay = minimumDelaySeconds;
+            if (delay > 30) delay = 30;
+            bridgeAutoReconnectWanted = true;
+            nextBridgeAutoReconnect = DateTime.Now.AddSeconds(delay);
+            status.Text = "Reconnect pending " + delay.ToString() + "s";
+            AppendRawLog("MESHCORE reconnect queued " + delay.ToString() + "s " + reason);
             UpdateOverviewStatus("RCN");
         }
 
@@ -6404,7 +6505,7 @@ namespace MeshPDACE
             }
             Button channelButton = menuButtonsByPanel[channelPanel] as Button;
             if (channelButton != null)
-                channelButton.Text = channelButton.Width < 68 ? "KAN" : (activeProtocol == ProtocolMeshCore ? "CHANNELS" : "CHAN");
+                channelButton.Text = channelButton.Width < 68 ? "CAN" : (activeProtocol == ProtocolMeshCore ? "CHANNELS" : "CHAN");
             Button connectButton = menuButtonsByPanel[connectPanel] as Button;
             if (connectButton != null) connectButton.Text = "CON";
             Button settingsButton = menuButtonsByPanel[settingsPanel] as Button;
@@ -6598,6 +6699,23 @@ namespace MeshPDACE
         {
             try { return (int)Math.Ceiling(graphics.MeasureString(text, font).Width); }
             catch { return text == null ? 0 : text.Length * 8; }
+        }
+
+        // Contact IDs and public keys have no natural word breaks.  Clip them
+        // by measured pixels so QVGA detail rows never paint past the canvas.
+        private static string FitTextToWidth(Graphics graphics, string text, Font font, int maxWidth)
+        {
+            if (text == null) return "";
+            if (maxWidth <= 0) return "";
+            if (MeasureTextWidth(graphics, text, font) <= maxWidth) return text;
+
+            const string suffix = "...";
+            if (MeasureTextWidth(graphics, suffix, font) >= maxWidth) return suffix;
+
+            int length = text.Length;
+            while (length > 0 && MeasureTextWidth(graphics, text.Substring(0, length) + suffix, font) > maxWidth)
+                length--;
+            return length <= 0 ? suffix : text.Substring(0, length) + suffix;
         }
 
         private static double NiceScaleMeters(double maxMeters)
@@ -7223,6 +7341,9 @@ namespace MeshPDACE
             try
             {
                 meshCoreRawStop = false;
+                meshCoreRawVerified = false;
+                meshCoreRawStartedAt = DateTime.Now;
+                int sessionId = ++meshCoreRawSessionId;
                 meshCoreRawClient = new TcpClient();
                 meshCoreRawClient.Connect(targetHost, targetPort);
                 meshCoreRawStream = meshCoreRawClient.GetStream();
@@ -7241,9 +7362,14 @@ namespace MeshPDACE
                 meshCoreLastAck = "";
                 BuildBridgeDiagnosticsText();
                 RefreshDevBridgeDiagnostics();
-                meshCoreRawThread = new System.Threading.Thread(new System.Threading.ThreadStart(MeshCoreRawReadLoop));
+                // Some Windows Mobile .NET CF 3.5 runtimes do not provide
+                // ParameterizedThreadStart or Thread.IsBackground.  Keep the
+                // reader state in a small instance object and use ThreadStart,
+                // which is available on WM5/WM6 devices.
+                MeshCoreRawReader reader = new MeshCoreRawReader(this, meshCoreRawStream, sessionId);
+                meshCoreRawThread = new System.Threading.Thread(new System.Threading.ThreadStart(reader.Run));
                 meshCoreRawThread.Start();
-                status.Text = "MeshCore connected";
+                status.Text = "MeshCore verifying link";
                 UpdateOverviewStatus(status.Text);
                 UpdateChatChannelInfo();
                 StartMeshCoreReadOnlySync();
@@ -7260,6 +7386,11 @@ namespace MeshPDACE
         private void StopMeshCoreRawSession(bool updateUi)
         {
             meshCoreRawStop = true;
+            // Invalidate any asynchronous callback from the old reader before
+            // closing the socket.  It must not tear down a newly opened session.
+            meshCoreRawSessionId++;
+            meshCoreRawVerified = false;
+            meshCoreRawStartedAt = DateTime.MinValue;
             ClearMeshCoreCommandQueue();
             try { if (meshCoreRawStream != null) meshCoreRawStream.Close(); } catch { }
             try { if (meshCoreRawClient != null) meshCoreRawClient.Close(); } catch { }
@@ -7276,14 +7407,16 @@ namespace MeshPDACE
             }
         }
 
-        private void MeshCoreRawReadLoop()
+        private void MeshCoreRawReadLoop(MeshCoreRawReadState state)
         {
+            if (state == null || state.Stream == null) return;
             byte[] buffer = new byte[256];
+            string stopReason = "stream ended";
             try
             {
-                while (!meshCoreRawStop && meshCoreRawStream != null)
+                while (!meshCoreRawStop && state.SessionId == meshCoreRawSessionId)
                 {
-                    int read = meshCoreRawStream.Read(buffer, 0, buffer.Length);
+                    int read = state.Stream.Read(buffer, 0, buffer.Length);
                     if (read <= 0) break;
                     byte[] copy = new byte[read];
                     Array.Copy(buffer, copy, read);
@@ -7296,15 +7429,16 @@ namespace MeshPDACE
             }
             catch (Exception ex)
             {
-                if (!meshCoreRawStop)
-                    try { BeginInvoke(new EventHandler(MeshCoreRawBytesReceived), new object[] { "MESHCORE raw session stopped " + ex.Message, EventArgs.Empty }); } catch { }
+                stopReason = SafeExceptionText(ex);
+                if (!meshCoreRawStop && state.SessionId == meshCoreRawSessionId)
+                    try { BeginInvoke(new EventHandler(MeshCoreRawBytesReceived), new object[] { "MESHCORE raw session stopped " + stopReason, EventArgs.Empty }); } catch { }
             }
             finally
             {
                 try
                 {
-                    if (!meshCoreRawStop)
-                        BeginInvoke(new EventHandler(MeshCoreRawDisconnected), new object[] { null, EventArgs.Empty });
+                    if (!meshCoreRawStop && state.SessionId == meshCoreRawSessionId)
+                        BeginInvoke(new EventHandler(MeshCoreRawDisconnected), new object[] { new MeshCoreRawDisconnectInfo(state.SessionId, stopReason), EventArgs.Empty });
                 }
                 catch { }
             }
@@ -7352,10 +7486,25 @@ namespace MeshPDACE
             meshCoreRequestedChannels = false;
             meshCoreInboxDrainRemaining = 8;
             nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(20);
-            AppendRawLog("MESHCORE online sync start");
+            AppendRawLog("MESHCORE handshake start");
             try
             {
-                EnqueueMeshCoreCommand(MeshCoreProtocol.CreateAppStart("MeshPDA"), "app start", 4000, null);
+                // Do not flood the companion after a reconnect.  A valid answer
+                // to AppStart proves that BLE RX works; only then request data.
+                EnqueueMeshCoreCommand(MeshCoreProtocol.CreateAppStart("MeshPDA"), "bridge handshake", 8000, null);
+            }
+            catch (Exception ex)
+            {
+                AppendRawLog("MESHCORE handshake failed " + SafeExceptionText(ex));
+            }
+        }
+
+        private void StartMeshCorePostHandshakeSync()
+        {
+            if (!meshCoreRawVerified || meshCoreRawStream == null) return;
+            AppendRawLog("MESHCORE online sync verified");
+            try
+            {
                 EnqueueMeshCoreCommand(MeshCoreProtocol.CreateDeviceQuery(), "device query", 4000, null);
                 EnqueueMeshCoreCommand(new byte[] { MeshCoreProtocol.CommandGetDeviceTime }, "device time", 3000, null);
                 EnqueueMeshCoreCommand(MeshCoreProtocol.CreateBatteryAndStorageQuery(), "battery/storage", 3000, null);
@@ -7367,7 +7516,7 @@ namespace MeshPDACE
             }
             catch (Exception ex)
             {
-                AppendRawLog("MESHCORE online sync failed " + ex.Message);
+                AppendRawLog("MESHCORE online sync queue failed " + SafeExceptionText(ex));
             }
         }
 
@@ -7452,6 +7601,18 @@ namespace MeshPDACE
                 {
                     meshCoreTimeoutCount++;
                     AppendRawLog("MESHCORE timeout cmd " + meshCoreCurrentCommand.CommandCode.ToString("X2") + FormatMeshCoreQueueLabel(meshCoreCurrentCommand));
+                    if (meshCoreCurrentCommand.CommandCode == MeshCoreProtocol.CommandAppStart && !meshCoreRawVerified)
+                    {
+                        // An unanswered handshake means the TCP path exists but
+                        // the bridge has no usable MeshCore companion RX path.
+                        // Stop here instead of timing out the whole sync queue.
+                        meshCoreCurrentCommand = null;
+                        ClearMeshCoreCommandQueue();
+                        AppendRawLog("MESHCORE handshake timeout - reconnecting later");
+                        try { StopMeshCoreRawSession(false); } catch { }
+                        QueueMeshCoreBridgeReconnect("handshake timeout", 10);
+                        return;
+                    }
                     bool retryQueued = RetryMeshCoreCurrentCommand("timeout");
                     if (meshCoreCurrentCommand.CommandCode == MeshCoreProtocol.CommandGetContacts)
                     {
@@ -7617,7 +7778,6 @@ namespace MeshPDACE
                 if (okMessage != null)
                 {
                     SetChatMessageStatus(okMessage, "SENT");
-                    AddChatLine("SYSTEM -> MeshCore: accepted");
                 }
             }
             else if (code == MeshCoreProtocol.ResponseError)
@@ -7705,14 +7865,12 @@ namespace MeshPDACE
             {
                 AppendRawLog("MESHCORE sent");
                 SetChatMessageStatus(GetMeshCoreCurrentChatMessage(), "SENT");
-                AddChatLine("SYSTEM -> MeshCore: sent accepted");
                 nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
             }
             else if (code == MeshCoreProtocol.PushSendConfirmed)
             {
                 AppendRawLog("MESHCORE ack confirmed");
                 SetChatMessageStatus(GetMeshCoreCurrentChatMessage(), "ACK");
-                AddChatLine("SYSTEM -> MeshCore: delivery ACK");
                 nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
             }
             else if (code == MeshCoreProtocol.ResponseStats)
@@ -7783,7 +7941,7 @@ namespace MeshPDACE
 
         private bool IsMeshCoreRawReady()
         {
-            return activeProtocol == ProtocolMeshCore && meshCoreRawStream != null;
+            return activeProtocol == ProtocolMeshCore && meshCoreRawStream != null && meshCoreRawVerified;
         }
 
         private bool HasPendingMeshCoreCommand(byte commandCode)
@@ -7873,7 +8031,8 @@ namespace MeshPDACE
             if (meshCoreCurrentCommand == null) return;
             if (!MeshCoreResponseCompletesCurrentCommand(responseCode, payload)) return;
 
-            AppendRawLog("MESHCORE done cmd " + meshCoreCurrentCommand.CommandCode.ToString("X2") + " resp " + responseCode.ToString("X2"));
+            MeshCoreQueuedCommand completed = meshCoreCurrentCommand;
+            AppendRawLog("MESHCORE done cmd " + completed.CommandCode.ToString("X2") + " resp " + responseCode.ToString("X2"));
             // Most Companion replies are the acknowledgement for a request even
             // when they are not the literal ResponseOk frame.  Record them here so
             // DEV can distinguish a live but quiet node from a stalled command.
@@ -7884,6 +8043,25 @@ namespace MeshPDACE
                 meshCoreLastAck = responseCode.ToString("X2");
             }
             meshCoreCurrentCommand = null;
+            if (completed.CommandCode == MeshCoreProtocol.CommandAppStart && !meshCoreRawVerified)
+            {
+                if (responseCode == MeshCoreProtocol.ResponseError)
+                {
+                    AppendRawLog("MESHCORE handshake rejected - reconnecting later");
+                    try { StopMeshCoreRawSession(false); } catch { }
+                    QueueMeshCoreBridgeReconnect("handshake rejected", 10);
+                    return;
+                }
+
+                meshCoreRawVerified = true;
+                bridgeAutoReconnectAttempt = 0;
+                bridgeAutoReconnectWanted = false;
+                status.Text = "MeshCore connected";
+                AppendRawLog("MESHCORE handshake verified");
+                UpdateOverviewStatus(status.Text);
+                UpdateChatChannelInfo();
+                StartMeshCorePostHandshakeSync();
+            }
             BuildBridgeDiagnosticsText();
             RefreshDevBridgeDiagnostics();
             PumpMeshCoreCommandQueue();
@@ -8404,15 +8582,15 @@ namespace MeshPDACE
 
         private void MeshCoreRawDisconnected(object sender, EventArgs e)
         {
+            MeshCoreRawDisconnectInfo info = sender as MeshCoreRawDisconnectInfo;
+            if (info != null && info.SessionId != meshCoreRawSessionId) return;
+            string reason = info == null ? "stream ended" : info.Reason;
             StopMeshCoreRawSession(false);
-            status.Text = "MeshCore USB proxy disconnected";
-            AppendRawLog("MESHCORE raw session disconnected");
+            status.Text = "MeshCore bridge disconnected";
+            AppendRawLog("MESHCORE raw session disconnected " + reason);
             if (!shuttingDown && activeProtocol == ProtocolMeshCore && !demoMode)
             {
-                bridgeAutoReconnectWanted = true;
-                nextBridgeAutoReconnect = DateTime.Now.AddSeconds(3);
-                bridgeAutoReconnectAttempt = 0;
-                AppendRawLog("MESHCORE reconnect queued");
+                QueueMeshCoreBridgeReconnect("raw " + reason, 8);
             }
             UpdateOverviewStatus("Disconnected");
             UpdateChatChannelInfo();
@@ -9373,11 +9551,7 @@ namespace MeshPDACE
         {
             Graphics g = e.Graphics;
             Rectangle rect = meshCoreChannelsPanel.ClientRectangle;
-            Brush titleBrush = new SolidBrush(uiText);
-            Brush mutedBrush = new SolidBrush(uiMuted);
             g.Clear(uiBg);
-            g.DrawString("CHANNELS", uiFontBold, titleBrush, 8, 8);
-            g.DrawString("Tap row, then Open or Delete.", uiFont, mutedBrush, 8, 22);
 
             DrawMeshCoreChannelRow(g, "Public", "", 0, "public room");
             int i;
@@ -9479,6 +9653,11 @@ namespace MeshPDACE
             Rectangle publicTile = MeshCoreChannelRowRect(0);
             if (publicTile.Contains(e.X, e.Y))
             {
+                if (e.X >= publicTile.Right - 38)
+                {
+                    OpenMeshCoreChannel("");
+                    return;
+                }
                 selectedMeshCoreChannel = "";
                 RefreshMeshCoreChannelDetails();
                 meshCoreChannelsPanel.Invalidate();
@@ -9490,7 +9669,13 @@ namespace MeshPDACE
                 Rectangle tile = MeshCoreChannelRowRect(i + 1);
                 if (tile.Contains(e.X, e.Y))
                 {
-                    selectedMeshCoreChannel = meshCoreHashtags[i].ToString();
+                    string tag = meshCoreHashtags[i].ToString();
+                    if (e.X >= tile.Right - 38)
+                    {
+                        OpenMeshCoreChannel(tag);
+                        return;
+                    }
+                    selectedMeshCoreChannel = tag;
                     RefreshMeshCoreChannelDetails();
                     meshCoreChannelsPanel.Invalidate();
                     return;
@@ -11458,9 +11643,12 @@ namespace MeshPDACE
                 }
 
                 string statusText = msg.Status == null ? "" : msg.Status;
-                bool tickStatus = msg.Outgoing && (statusText == "OK" || statusText == "ACK");
+                // A single drawn tick means that the local MeshCore client accepted
+                // the message.  A second tick is reserved for a later delivery ACK.
+                bool tickStatus = msg.Outgoing && (statusText == "OK" || statusText == "SENT" || statusText == "ACK");
+                string shownStatus = statusText == "ACK" ? "SENT" : statusText;
                 string timeText = msg.Time.ToString("HH:mm");
-                string meta = timeText + ((statusText.Length > 0 && !tickStatus) ? " " + statusText : "");
+                string meta = timeText + ((shownStatus.Length > 0 && (shownStatus == "SENT" || !tickStatus)) ? " " + shownStatus : "");
                 int metaWidth = MeasureTextWidth(g, meta, uiFont);
                 if (tickStatus) metaWidth += statusText == "ACK" ? 18 : 10;
                 int metaX = x + bubbleW - metaWidth - 6;
@@ -11470,7 +11658,7 @@ namespace MeshPDACE
                 g.DrawString(meta, uiFont, new SolidBrush(metaColor), metaX, metaY);
                 if (tickStatus)
                 {
-                    int tickX = metaX + MeasureTextWidth(g, timeText, uiFont) + 4;
+                    int tickX = metaX + MeasureTextWidth(g, meta, uiFont) + 4;
                     DrawChatStatusTicks(g, tickX, metaY + 7, statusText == "ACK");
                 }
             }
@@ -11662,6 +11850,21 @@ namespace MeshPDACE
             return text.Substring(0, max);
         }
 
+        // Preserve the beginning and end of long contact/public-key IDs.  The
+        // middle is less useful on a small PDA display and is replaced by dots.
+        private static string ShortenIdentifierMiddle(string text, int max)
+        {
+            if (String.IsNullOrEmpty(text)) return "-";
+            text = text.Trim();
+            if (text.Length <= max) return text;
+            if (max < 9) return Shorten(text, max);
+
+            int visible = max - 3;
+            int head = visible / 2;
+            int tail = visible - head;
+            return text.Substring(0, head) + "..." + text.Substring(text.Length - tail);
+        }
+
         private static string SafeExceptionText(Exception ex)
         {
             if (ex == null) return "Unknown error";
@@ -11675,6 +11878,16 @@ namespace MeshPDACE
                 lower.IndexOf("cannot be displayed") >= 0)
             {
                 message = "";
+            }
+            SocketException socket = ex as SocketException;
+            if (socket != null)
+            {
+                try
+                {
+                    string code = socket.ErrorCode.ToString();
+                    if (code.Length > 0) message = message + " (socket " + code + ")";
+                }
+                catch { }
             }
             if (message.Length == 0) message = "no detail available on this PDA";
             return type + ": " + message;

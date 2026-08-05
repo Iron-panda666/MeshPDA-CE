@@ -4,6 +4,8 @@ MeshPDA-CE is a lightweight Windows Mobile 5/6 client prototype for HP iPAQ hx47
 
 ## Project status
 
+Latest PDA field-test build: **MeshPDA-CE Ver. 03-A54 - LegacyCfLayoutFix**. It restores compatibility with older Windows Mobile/.NET Compact Framework 3.5 devices that do not provide `ParameterizedThreadStart`, and fixes compact channel/Contact-ID text clipping. Use the newest portable ZIP from `ReleasePackages/` when copying to a PDA.
+
 For a new Codex/Copilot session on another PC, start with [`CODEX_HANDOFF.md`](CODEX_HANDOFF.md). It summarizes the current toolchain, latest builds, hardware assumptions, known tests, and next steps.
 
 Active work is currently split into two practical parts:

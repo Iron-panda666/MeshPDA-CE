@@ -25,29 +25,30 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 Latest build at the time this handoff was written:
 
 ```text
-MeshPDA-CE Ver. 03-A52 - FullChooserContactDetail
-Executable metadata version: 0.3.52.0
+MeshPDA-CE Ver. 03-A54 - LegacyCfLayoutFix
+Executable metadata version: 0.3.54.0
 ```
 
 Important package:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A52-FullChooserContactDetail-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A54-LegacyCfLayoutFix-Portable.zip
 ```
 
-The A52 portable package includes `MeshPDACE.exe`, `MeshPDA-LinkTool.exe`, icons and `A52_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder does not need separate chooser/pictogram PNG folders. The LinkTool is a Windows helper for MeshCore BLE/USB or Meshtastic USB-to-TCP and is not a PDA executable.
+The A54 portable package includes `MeshPDACE.exe` and `A54_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder does not need separate chooser/pictogram PNG folders. MeshPDA-LinkTool remains a Windows helper and is not a PDA executable.
 
 Important folder:
 
 ```text
-ReleasePackages/MeshPDA-CE-Ver-03-A52-FullChooserContactDetail-Portable.zip
+ReleasePackages/MeshPDA-CE-Ver-03-A54-LegacyCfLayoutFix-Portable.zip
 ```
 
 Do not assume `MeshPDA-CE/bin/Release` is current after a Git pull. That folder is ignored/local build output and can contain an older executable. Use the latest ZIP under `ReleasePackages/` or rebuild/package a new version folder before copying to PDA.
 
 Latest app note:
 
-- A52 is the current PDA/UI target. The protocol chooser is an absolute full-client-area layer, rather than sharing the normal status/navigation layout. MeshCore normal connection defaults to `WiFi>Bridge>BLE`; the contact detail is now a lightweight independent scrollable canvas, so opening a contact does not select/walk hundreds of hidden ListView items. The matching M5 firmware is `0.2.17-dev`, built successfully but not yet assumed flashed on the physical M5.
+- A54 is the current PDA field-test target. It replaces the MeshCore raw reader's unavailable `ParameterizedThreadStart` invocation with WM5/WM6-compatible `ThreadStart`, avoids `Thread.IsBackground`, uses the compact `CAN` label, removes clipped channel helper text, and shortens only the display form of long contact IDs. Full contact IDs remain authoritative for route identity, persistence and export.
+- A52 remains the chooser/detail UI target. The protocol chooser is an absolute full-client-area layer, rather than sharing the normal status/navigation layout. MeshCore normal connection defaults to `WiFi>Bridge>BLE`; the contact detail is now a lightweight independent scrollable canvas, so opening a contact does not select/walk hundreds of hidden ListView items. The matching M5 firmware is `0.2.17-dev`, built successfully but not yet assumed flashed on the physical M5.
 - A51 is the prior PDA reliability/debug target. It intentionally avoids another API missing from some WM 5/6 .NET CF 3.5 runtimes (`Thread.IsBackground`), tracks a possible suspend/deactivate plus raw transport loss, and schedules conservative automatic reconnect. It adds deferred background contact-store snapshots during heavy sync, RAM/cache counts in the always-on SD log, live MeshCore queue/RX/TX/ACK/retry diagnostics, responsive KAN control reflow and map-role color/cluster refinements.
 - A50 is a PDA-side CONTACTS/MAP/KAN polish build. It keeps the A49 bridge/UI stability work, enlarges MeshCore Favorite/avatar and right-side chevron tap zones, persists telemetry-request state immediately, makes KAN rows taller and clearer, cleans MAP overlay/missing-tile wording, and relaxes MeshCore stale ageing so recently seen repeater/room/sensor map colors better match the legend.
 - A49 is a PDA + bridge UI stability build. CONTACTS/NODE scrolling no longer lets rows paint through the sticky toolbar, the toolbar `Refresh` path performs a light redraw instead of forcing a heavy cache rebuild/scroll reset, and the paired bridge firmware `0.2.16-dev` synchronizes M5 mode labels with the PDA app while throttling unchanged LCD redraws.

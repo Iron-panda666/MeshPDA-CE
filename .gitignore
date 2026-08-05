@@ -24,6 +24,8 @@ maps/
 
 # Local release/package scratch folders
 ReleasePackages/*/
+# Kept locally only after removal from the public release history.
+ReleasePackages/MeshPDA-CE-Ver-03-A50-ContactMapKanPolish-Portable.zip
 MeshPDA-CE - Ver. */
 _obsolete_builds/
 build/
