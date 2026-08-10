@@ -66,7 +66,7 @@ PDA -> Bluetooth Classic SPP/COM -> M5StickC -> Wi-Fi TCP -> Heltec V4
 
 ## Current firmware scope
 
-Version `0.2.17-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing, M5-side asynchronous BLE scan support, MeshCore TCP-frame-to-BLE-frame translation, MeshCore BLE security/passkey handling, an AppStart probe that confirms the MeshCore companion actually responds, safer mode switching when a TCP target is unreachable, synchronized PDA/M5 mode labels and throttled LCD redraws.
+Version `0.2.18-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing, M5-side asynchronous BLE scan support, MeshCore TCP-frame-to-BLE-frame translation, MeshCore BLE security/passkey handling, an AppStart probe that confirms the MeshCore companion actually responds, safer mode switching when a TCP target is unreachable, synchronized PDA/M5 mode labels, optional Joystick HAT control and throttled LCD redraws.
 
 Implemented or drafted in this milestone:
 
@@ -93,7 +93,7 @@ PDA -> Bluetooth COM/SPP -> Bridge -> TCP target
 ```text
 MeshPDA
 Bridge
-0.2.17-dev
+0.2.18-dev
 Welcome to the real world Neo...
 ```
 
@@ -108,13 +108,17 @@ WiFi>Bridge>TCP
 BT>Bridge>TCP
 ```
 
-11. LCD redraw throttling so the status dashboard only repaints when state changes. This avoids the old 2-3 second visible blink on M5StickC PLUS/PLUS2.
+11. LCD redraw throttling: the static dashboard frame is retained and only narrow dynamic status bands are repainted when state changes. This substantially reduces the old 2-3 second visible blink on M5StickC PLUS/PLUS2.
 
 12. Button restart shortcut: hold the power button, or hold A+B together, to show a short `Restart...` animation and reboot the bridge.
 
-13. Default PlatformIO upload speed is `460800`, chosen as a more conservative Windows USB flashing speed than the earlier `921600`.
+13. Optional M5StickC Joystick HAT U073 auto-detection on the Grove I2C port (`0x38`, GPIO0/GPIO26). Left/right choose the previous/next bridge mode; up/down/centre trigger the same safe secondary action as Button B.
 
-14. BLE scan/GATT client draft for Meshtastic and MeshCore:
+14. The M5Stick 18650C remains a power accessory only. The bridge reports its measurable internal M5 battery and intentionally does not invent or sum an external 18650C percentage.
+
+15. Default PlatformIO upload speed is `460800`, chosen as a more conservative Windows USB flashing speed than the earlier `921600`.
+
+16. BLE scan/GATT client draft for Meshtastic and MeshCore:
 
 ```text
 PMB BLESCAN START 8
@@ -140,7 +144,7 @@ PDA -> PMB BLELIST
 
 This lets the M5 do the long BLE scan while the PDA only makes short command requests.
 
-10. Bridge data-flow diagnostics in `PMB STATUS`:
+17. Bridge data-flow diagnostics in `PMB STATUS`:
 
 ```text
 pda_tx=<bytes> pda_rx=<bytes> ble_tx=<bytes> ble_rx=<bytes> ble_notify=<count> ble_fail=<count> ble_q=<queued>
@@ -269,7 +273,7 @@ PMB RECONNECT
 Example response:
 
 ```text
-PMB OK fw=0.2.17-dev mode=WIFI_TCP pda=0 mesh=0 ble=0 ap=192.168.77.1 sta=0.0.0.0 target=192.168.77.2:4403 data_port=4403 cmd_port=4499 bat=87 chg=0 bat_min=42 bt=0 pda_tx=0 pda_rx=0 ble_tx=0 ble_rx=0 sec=0 auth=0 bond=0 mc_probe=idle mc_ready=0
+PMB OK fw=0.2.18-dev mode=WIFI_TCP pda=0 mesh=0 ble=0 ap=192.168.77.1 sta=0.0.0.0 target=192.168.77.2:4403 data_port=4403 cmd_port=4499 bat=87 chg=0 bat_min=42 bt=0 pda_tx=0 pda_rx=0 ble_tx=0 ble_rx=0 sec=0 auth=0 bond=0 mc_probe=idle mc_ready=0
 ```
 
 ## Build

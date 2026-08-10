@@ -1,5 +1,15 @@
 # Changelog
 
+## MeshPDA-Bridge-FW 0.2.18-dev - JoystickHatQuietLcd
+
+Date: 2026-08-11
+
+- Added optional M5StickC Joystick HAT U073 auto-detection through Grove I2C (`0x38`, GPIO0/GPIO26).
+- HAT left/right selects the previous/next bridge mode; up/down/centre runs the same safe secondary action as Button B.
+- Kept the static LCD dashboard frame and repaint only narrow dynamic bands, reducing visual flashing.
+- Kept external 18650C capacity aggregation intentionally out of scope; the dashboard reports only measurable M5 battery state.
+- Verified with PlatformIO `m5stickc_plus2`: RAM 18.7%, flash 40.4%.
+
 ## MeshPDA-CE Ver. 03-A54 - LegacyCfLayoutFix
 
 Date: 2026-08-05

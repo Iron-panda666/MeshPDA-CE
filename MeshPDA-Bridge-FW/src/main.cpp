@@ -16,6 +16,7 @@
 #include <NimBLEDevice.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <Wire.h>
 #include <string.h>
 
 extern "C" {
@@ -58,7 +59,20 @@ static unsigned long lastSerialStatus = 0;
 static unsigned long lastBleScan = 0;
 static String lastLcdSignature = "";
 static bool forceLcdRedraw = true;
+static bool lcdStaticFrameDrawn = false;
+static int lcdStaticFrameWidth = 0;
+static int lcdStaticFrameHeight = 0;
 static bool restartChordArmed = false;
+
+// Optional M5StickC Joystick HAT (U073) on the Grove I2C port.
+// The bridge remains fully usable when no HAT is attached.
+static const uint8_t JOYSTICK_HAT_I2C_ADDRESS = 0x38;
+static const int JOYSTICK_HAT_SDA_PIN = 0;
+static const int JOYSTICK_HAT_SCL_PIN = 26;
+static bool joystickHatPresent = false;
+static bool joystickHatAxisLatched = false;
+static unsigned long lastJoystickPoll = 0;
+static unsigned long lastJoystickAction = 0;
 
 static uint32_t bytesPdaToMesh = 0;
 static uint32_t bytesMeshToPda = 0;
@@ -169,6 +183,32 @@ static uint8_t tcpFrameState = 0;
 
 static void drawStatus();
 static void requestStatusRedraw();
+static void cycleMode();
+static void cycleModeBack();
+static void runSecondaryAction(const char *source);
+
+static void setupJoystickHat()
+{
+    Wire.begin(JOYSTICK_HAT_SDA_PIN, JOYSTICK_HAT_SCL_PIN);
+    Wire.beginTransmission(JOYSTICK_HAT_I2C_ADDRESS);
+    joystickHatPresent = (Wire.endTransmission() == 0);
+    Serial.println(joystickHatPresent ? "Joystick HAT detected" : "Joystick HAT not detected");
+}
+
+static bool readJoystickHat(int8_t &x, int8_t &y, uint8_t &button)
+{
+    // U073 data starts at register 0x02: signed X, signed Y, button.
+    Wire.beginTransmission(JOYSTICK_HAT_I2C_ADDRESS);
+    Wire.write((uint8_t)0x02);
+    if (Wire.endTransmission(false) != 0) return false;
+
+    int received = Wire.requestFrom(JOYSTICK_HAT_I2C_ADDRESS, (uint8_t)3);
+    if (received < 3) return false;
+    x = (int8_t)Wire.read();
+    y = (int8_t)Wire.read();
+    button = (uint8_t)Wire.read();
+    return true;
+}
 
 class MeshPdaBleClientCallbacks : public NimBLEClientCallbacks
 {
@@ -347,7 +387,11 @@ static void setupM5Hardware()
     }
     BRIDGE_LCD.wakeup();
     BRIDGE_LCD.setBrightness(255);
+    setupJoystickHat();
     drawBootSplash();
+    lcdStaticFrameDrawn = false;
+    lcdStaticFrameWidth = 0;
+    lcdStaticFrameHeight = 0;
 }
 
 static const char *modeText()
@@ -553,6 +597,7 @@ static void drawStatusRow(int y, const char *label, bool ok, bool warn, const St
 {
     int w = BRIDGE_LCD.width();
     uint16_t color = statusDotColor(ok, warn);
+    BRIDGE_LCD.fillRect(3, y + 1, w - 6, 17, BLACK);
     BRIDGE_LCD.drawLine(4, y + 18, w - 5, y + 18, 0x2104);
     BRIDGE_LCD.setTextSize(1);
     BRIDGE_LCD.setTextColor(WHITE, BLACK);
@@ -1601,9 +1646,16 @@ static void drawStatus()
     int w = BRIDGE_LCD.width();
     int h = BRIDGE_LCD.height();
 
-    BRIDGE_LCD.fillScreen(BLACK);
+    bool redrawFrame = !lcdStaticFrameDrawn || lcdStaticFrameWidth != w || lcdStaticFrameHeight != h;
+    if (redrawFrame)
+    {
+        BRIDGE_LCD.fillScreen(BLACK);
+        BRIDGE_LCD.drawRect(0, 0, w, h, 0x4208);
+        lcdStaticFrameDrawn = true;
+        lcdStaticFrameWidth = w;
+        lcdStaticFrameHeight = h;
+    }
     BRIDGE_LCD.setTextSize(1);
-    BRIDGE_LCD.drawRect(0, 0, w, h, 0x4208);
     BRIDGE_LCD.fillRect(1, 1, w - 2, 18, 0x0841);
     BRIDGE_LCD.setTextColor(CYAN, 0x0841);
     BRIDGE_LCD.setCursor(6, 5);
@@ -1614,6 +1666,7 @@ static void drawStatus()
     BRIDGE_LCD.setCursor(w - 84, 5);
     printShort(bridgeBatteryText(), 13);
 
+    BRIDGE_LCD.fillRect(3, 20, w - 6, 16, BLACK);
     BRIDGE_LCD.setTextColor(WHITE, BLACK);
     BRIDGE_LCD.setCursor(8, 23);
     BRIDGE_LCD.print("AP ");
@@ -1656,6 +1709,7 @@ static void drawStatus()
     }
     drawStatusRow(98, "NODE", meshOk, meshWarn, nodeState, nodeDetail);
 
+    BRIDGE_LCD.fillRect(3, h - 32, w - 6, 16, BLACK);
     BRIDGE_LCD.setTextSize(1);
     BRIDGE_LCD.setTextColor(DARKGREY, BLACK);
     BRIDGE_LCD.setCursor(8, h - 27);
@@ -2511,15 +2565,51 @@ static void tunnelWifiToBle()
     processBleToWifi();
 }
 
-static void cycleMode()
+static void changeMode(BridgeMode nextMode, const char *source)
 {
-    int next = ((int)bridgeMode + 1) % 4;
-    bridgeMode = (BridgeMode)next;
+    bridgeMode = nextMode;
     closePdaClients();
     disconnectTarget();
     lastTargetAttempt = 0;
     saveConfig();
-    rememberResponse(String("mode_button ") + bridgeModeToken());
+    rememberResponse(String(source) + " " + bridgeModeToken());
+    requestStatusRedraw();
+    drawStatus();
+}
+
+static void cycleMode()
+{
+    changeMode((BridgeMode)(((int)bridgeMode + 1) % 4), "mode_button");
+}
+
+static void cycleModeBack()
+{
+    changeMode((BridgeMode)(((int)bridgeMode + 3) % 4), "hat_prev");
+}
+
+static void runSecondaryAction(const char *source)
+{
+    if (modeUsesBleTarget())
+    {
+        if (bleScanAsyncRunning)
+        {
+            rememberResponse(String(source) + " scan_busy");
+        }
+        else if (startBleScanAsync(5))
+        {
+            rememberResponse(String(source) + " ble_scan");
+        }
+        else
+        {
+            rememberResponse(String(source) + " scan_failed");
+        }
+    }
+    else
+    {
+        disconnectTarget();
+        lastTargetAttempt = millis();
+        rememberResponse(String(source) + " reconnect");
+    }
     requestStatusRedraw();
     drawStatus();
 }
@@ -2576,22 +2666,52 @@ static bool handleButtons()
     }
     if (M5.BtnB.wasPressed())
     {
-        if (modeUsesBleTarget())
-        {
-            performBleScan(5);
-            requestStatusRedraw();
-            drawStatus();
-        }
-        else
-        {
-            disconnectTarget();
-            lastTargetAttempt = millis();
-            rememberResponse("button_reconnect_cancel");
-            requestStatusRedraw();
-            drawStatus();
-        }
+        runSecondaryAction("button_b");
+        return true;
     }
     return false;
+}
+
+static bool handleJoystickHat()
+{
+    if (!joystickHatPresent) return false;
+    if (millis() - lastJoystickPoll < 45) return false;
+    lastJoystickPoll = millis();
+
+    int8_t x = 0;
+    int8_t y = 0;
+    uint8_t button = 1;
+    if (!readJoystickHat(x, y, button))
+    {
+        joystickHatPresent = false;
+        rememberResponse("joystick_hat_lost");
+        requestStatusRedraw();
+        return false;
+    }
+
+    bool active = x < -70 || x > 70 || y < -70 || y > 70 || button == 0;
+    if (!active)
+    {
+        joystickHatAxisLatched = false;
+        return false;
+    }
+    if (joystickHatAxisLatched || millis() - lastJoystickAction < 220) return false;
+
+    joystickHatAxisLatched = true;
+    lastJoystickAction = millis();
+    if (x < -70)
+    {
+        cycleModeBack();
+    }
+    else if (x > 70)
+    {
+        cycleMode();
+    }
+    else
+    {
+        runSecondaryAction("hat_action");
+    }
+    return true;
 }
 
 static void printSerialStatus()
@@ -2624,7 +2744,9 @@ void setup()
 void loop()
 {
     M5.update();
-    if (handleButtons())
+    bool inputHandled = handleJoystickHat();
+    if (!inputHandled) inputHandled = handleButtons();
+    if (inputHandled)
     {
         updateConnectionFlags();
         printSerialStatus();
