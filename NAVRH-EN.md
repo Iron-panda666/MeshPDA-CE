@@ -1,6 +1,6 @@
 # MeshPDA-CE project plan
 
-English development plan. `NAVRH.md` is kept identical for older links. `NAVRH-CZ.md` now redirects legacy links to this English plan.
+English-language version of the development plan. The Czech version is [`NAVRH-CZ.md`](NAVRH-CZ.md); current priorities are indexed in [`TODO.md`](TODO.md) and tracked in linked GitHub Issues.
 
 ## Project direction
 

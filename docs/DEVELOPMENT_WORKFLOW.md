@@ -1,6 +1,6 @@
 # Development workflow
 
-This is the working agreement for MeshPDA-CE. Keep repository documentation in English. In-app UI may be translated, but code comments and developer-facing files remain English.
+This is the working agreement for MeshPDA-CE. Keep developer-facing documentation and code comments in English, with one intentional exception: maintain `NAVRH-CZ.md` as the Czech-language counterpart to `NAVRH-EN.md`. In-app UI may also be translated.
 
 ## Capture and prioritize work
 

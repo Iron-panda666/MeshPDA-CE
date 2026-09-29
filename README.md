@@ -267,14 +267,14 @@ The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BL
 - `MeshPDA-Bridge-FW/` - PlatformIO firmware skeleton for the ESP32-class MeshPDA bridge.
 - `MeshPDA-CE-CF-BLE-Serial-Bridge/` - paused CF/BLE serial bridge research notes, superseded by `MeshPDA-Bridge-FW/`.
 - `docs/screenshots/` - UI screenshots and device-size reference images.
-- `NAVRH.md` / `NAVRH-EN.md` - English project plan.
+- `NAVRH-EN.md` / `NAVRH-CZ.md` - English and Czech project plans.
 - `TODO.md` - concise English priority list linked to GitHub Issues.
 - `docs/DEVELOPMENT_WORKFLOW.md` - English issue, implementation, comment, and release process.
 - `docs/MAP_DATA_SOURCES.md` - English source links, license notes, and supported-format distinctions.
 
 ## Development roadmap
 
-The old `v0.1`–`v0.6` sequence described an early Meshtastic-first prototype and is no longer the active plan. See [`TODO.md`](TODO.md) for current priorities, [`NAVRH-EN.md`](NAVRH-EN.md) for product direction, and [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) for issue, version-tag and release rules.
+The old `v0.1`–`v0.6` sequence described an early Meshtastic-first prototype and is no longer the active plan. See [`TODO.md`](TODO.md) for current priorities, [`NAVRH-EN.md`](NAVRH-EN.md) / [`NAVRH-CZ.md`](NAVRH-CZ.md) for product direction, and [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) for issue, version-tag and release rules.
 
 - Current PDA baseline: `Ver. 03-A61` / `0.3.61.0`, a test build awaiting field validation.
 - MeshCore is the primary development focus; Meshtastic remains supported with its own UI data and telemetry.

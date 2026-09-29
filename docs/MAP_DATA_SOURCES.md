@@ -22,4 +22,4 @@ OpenStreetMap map data is available under the [ODbL](https://www.openstreetmap.o
 - Show input-format compatibility before opening a download link: `raster MBTiles / XYZ / TMS` is the initial supported path; `.osm.pbf` and vector MBTiles are marked **not supported yet** unless a future renderer is added.
 - Never scrape, bulk-download, or prefetch public tile servers from MeshPDA Map Prep.
 - Store the provider name, dataset URL, license/attribution note and a user-entered download date in an optional export report. Do not claim that the app has legally certified a user's use.
-- Include the Map Prep interface in English and Czech. Keep this guide and developer documentation in English.
+- Include the Map Prep interface in English and Czech. Keep this guide and developer documentation in English; `NAVRH-CZ.md` is the maintained Czech-language planning exception.
