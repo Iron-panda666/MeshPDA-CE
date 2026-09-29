@@ -32,7 +32,7 @@ Executable metadata version: 0.3.61.0
 
 The current test build reports DEV-log startup/write errors and retries failed MeshCore contact-store saves. Protocol chooser artwork and the eight small pictograms are embedded in `MeshPDACE.exe`; MeshPDA-LinkTool remains a separate Windows helper. Release binaries and test folders under `ReleasePackages/` are ignored by Git and must be rebuilt or copied separately when moving to another PC. Verify executable metadata before deploying because `MeshPDA-CE/bin/Release` is also local build output.
 
-Project tracking now uses GitHub Issues as the durable task/bug record and the English issue forms in `.github/ISSUE_TEMPLATE/`. The initial Issues #1–#6 cover A61 device validation, Map Prep, code comments, history reconstruction, Project setup, and version tags/Releases. No Git tags or GitHub Releases exist yet. The board/milestone UI setup is still pending because the current connector does not expose those operations; see Issue #5.
+Project tracking uses GitHub Issues as the durable task/bug record and the English issue forms in `.github/ISSUE_TEMPLATE/`. The concise open-work index is [`TODO.md`](TODO.md); its current entries link to Issues #1–#11. No Git tags or GitHub Releases exist yet. The board/milestone UI setup is still pending because the current connector does not expose those operations; see Issue #5.
 
 Latest app note:
 
@@ -422,7 +422,9 @@ Do not delete user-created or historical folders without checking current disk s
 
 ## Current near-term backlog
 
-Deferred A47+ observations from real Honeywell / MeshCore testing on 2026-07-18:
+The current, prioritized work list is [`TODO.md`](TODO.md), with scope and acceptance checks in the linked GitHub Issues. Do not treat every item in this older section as active work. These A47+ observations are retained as historical technical context and must be checked against current code/device evidence before reuse. Issue [#11](https://github.com/Iron-panda666/MeshPDA-CE/issues/11) tracks their triage.
+
+Historical and deferred A47+ observations from Honeywell / MeshCore testing, beginning 2026-07-18:
 
 - A44 implemented the historical MAP/KAN/status-icon UI backlog: MeshCore `KAN` is now a compact selectable row list with a right scrollbar and HW-key navigation, `Open` explicitly jumps to `MSG`, map markers cluster at lower zoom levels, MeshCore/Meshtastic legends are protocol-specific, and the top ON/OFF/RCN indicator is drawn as a clean ellipse instead of a bitmap.
 - A43 implemented the first CONTACTS performance step: `nodesCanvas` now caches the sorted/filtered CONTACTS/NODE view and draws only the visible row range, instead of recalculating layout and walking all 350+ contacts on every paint. The code still uses `ListViewItem`/node records as the backing model, so the next deeper refactor is a lightweight `ContactRow` model plus optional SD-backed index/cache.

@@ -14,7 +14,9 @@ This is the working agreement for MeshPDA-CE. Keep repository documentation in E
 
 Maintain one GitHub Project named **MeshPDA-CE Development**. Its default view is a board grouped by `Status`; include Issue title, labels, priority and milestone. Keep Ideas and accepted work in `Backlog`, move only scoped work to `Ready`, and put hardware-dependent work in `Waiting for device test` until the named device has been used.
 
-The Project is a live work view. GitHub Issues remain the durable record of problems and decisions; do not copy the full issue descriptions into a separate TODO document.
+The Project is a live work view. GitHub Issues remain the durable record of problems and decisions. `TODO.md` is intentionally maintained as a concise, prioritized index of accepted open Issues, not as a second detailed task database. Keep its links and checkboxes synchronized when Issues are created, reprioritized, completed or deferred; a checked entry means its Issue is closed. Do not copy full issue descriptions into `TODO.md`.
+
+Pull requests are for reviewing proposed changes, not for recording TODOs. Every PR should reference the Issue it implements; use a PR when review before merge is useful or required by the work. A small direct-to-`main` change still needs an Issue when it belongs to the accepted backlog, and its `TODO.md` entry is checked only after the Issue is completed/closed.
 
 ## Implement and record changes
 
@@ -43,5 +45,5 @@ The Project is a live work view. GitHub Issues remain the durable record of prob
 - Bridge `0.2.19-dev` builds for M5StickC PLUS2 but needs physical flashing and scan validation.
 - MeshCore is the primary development focus; Meshtastic remains supported and requires regression checks.
 - No Git tags or GitHub Releases have been established yet. The changelog contains historical entries with known numbering gaps; see the history-reconstruction Issue before backfilling them.
-- Initial Issues are open: [A61 field validation #1](https://github.com/Iron-panda666/MeshPDA-CE/issues/1), [Map Prep EN/CZ and data sources #2](https://github.com/Iron-panda666/MeshPDA-CE/issues/2), [critical code comments #3](https://github.com/Iron-panda666/MeshPDA-CE/issues/3), [history reconstruction #4](https://github.com/Iron-panda666/MeshPDA-CE/issues/4), [Project/milestone setup #5](https://github.com/Iron-panda666/MeshPDA-CE/issues/5), and [version tags/Releases #6](https://github.com/Iron-panda666/MeshPDA-CE/issues/6).
+- The current accepted backlog is summarized in [`TODO.md`](../TODO.md). Open Issues #1–#11 cover field validation, Map Prep, focused comments, release history/tags, Project setup, MeshCore flow, Meshtastic telemetry, persisted settings and legacy-backlog triage.
 - The GitHub Project and first milestone are not created yet. The authenticated GitHub connector available in this environment can create Issues but not Projects/Milestones; complete setup from the signed-in GitHub UI.

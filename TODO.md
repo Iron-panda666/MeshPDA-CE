@@ -1,0 +1,27 @@
+# MeshPDA-CE TODO
+
+This is the concise, human-readable priority list. GitHub Issues hold the full task scope, discussion and acceptance checks. Keep this list synchronized when an Issue is created, reprioritized, completed or deferred; a checked box means the linked Issue is closed. The GitHub Project board is intended to show live status once it is created.
+
+Last reviewed: 2026-09-30. MeshCore is the primary development focus; Meshtastic remains supported.
+
+## Device validation
+
+- [ ] [Validate A61 logging, RAM telemetry and contact persistence on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/1)
+- [ ] [Validate MeshCore connection, messaging and map flow on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/7)
+- [ ] [Validate current bridge firmware on physical M5 hardware](https://github.com/Iron-panda666/MeshPDA-CE/issues/10)
+
+## Product work
+
+- [ ] [Build the bilingual Map Prep tool with licensed source links](https://github.com/Iron-panda666/MeshPDA-CE/issues/2)
+- [ ] [Show parsed environmental telemetry in Meshtastic node details](https://github.com/Iron-panda666/MeshPDA-CE/issues/8)
+- [ ] [Persist separate MeshCore and Meshtastic settings profiles](https://github.com/Iron-panda666/MeshPDA-CE/issues/9)
+
+## Project and release hygiene
+
+- [ ] [Add focused comments to critical code paths](https://github.com/Iron-panda666/MeshPDA-CE/issues/3)
+- [ ] [Reconstruct missing historical release entries](https://github.com/Iron-panda666/MeshPDA-CE/issues/4)
+- [ ] [Create the GitHub development board and first milestone](https://github.com/Iron-panda666/MeshPDA-CE/issues/5)
+- [ ] [Tie shipped builds to annotated tags and GitHub Releases](https://github.com/Iron-panda666/MeshPDA-CE/issues/6)
+- [ ] [Triage the legacy handoff and bridge backlog](https://github.com/Iron-panda666/MeshPDA-CE/issues/11)
+
+Do not add every design thought or completed change here. Create or update a GitHub Issue first, then add one concise linked entry when the work is accepted into the backlog. Keep experimental and conditional ideas in planning notes until they are ready to track.

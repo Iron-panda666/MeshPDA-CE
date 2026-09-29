@@ -1,6 +1,8 @@
 # MeshPDA-Bridge backlog
 
-Current firmware milestone: `0.2.15-dev`
+The current prioritized project TODO is [`../TODO.md`](../TODO.md); accepted work belongs in linked GitHub Issues. This file preserves detailed bridge implementation notes and deferred ideas. Verify each item against the current firmware before treating it as active. Physical validation of the current firmware is tracked in [Issue #10](https://github.com/Iron-panda666/MeshPDA-CE/issues/10); reconciliation of this legacy list is tracked in [Issue #11](https://github.com/Iron-panda666/MeshPDA-CE/issues/11).
+
+Historical firmware baseline recorded by this backlog: `0.2.15-dev`. The current physical validation target is `0.2.19-dev`; see Issue #10.
 
 ## Implemented in the current firmware draft
 

@@ -58,12 +58,7 @@ MeshCore contact detail and Meshtastic node detail may share layout/navigation p
 
 ## Prioritized plan
 
-1. `[SHARED]` Validate A61 on a PDA: DEV log from startup, RAM lines, contact save/load and minimize/suspend behavior.
-2. `[MESHCORE]` Validate the one-step BLE Conn flow, contact detail, map preview and return navigation with the physical bridge.
-3. `[MESHTASTIC]` Expand parsed telemetry into a readable scrollable detail and verify environmental readings against a known node.
-4. `[SHARED]` Persist settings in separate MeshCore/Meshtastic profiles; leave logging enabled until the app is stable.
-5. `[DOCS]` Add focused English comments to non-obvious protocol assumptions, state transitions, retries, and safety guards; see GitHub Issue for scope.
-6. `[TOOL]` Design a bilingual (English/Czech) Windows map-preparation helper. Include curated data-source/license links and clearly distinguish formats the tool can handle from vector formats that need a renderer.
+The live priority index is [`TODO.md`](TODO.md); each accepted item links to its GitHub Issue for scope, decisions and acceptance checks. Keep this plan focused on product direction rather than duplicating the task list.
 
 ## Map preparation tool `[TOOL]`
 
