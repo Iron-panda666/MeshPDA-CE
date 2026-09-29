@@ -1,48 +1,44 @@
 # Release packages
 
-This folder contains downloadable MeshPDA-CE ZIP packages for convenient PDA transfer.
+This index describes release artifacts prepared on the development PC. Package folders and executable binaries are ignored by source Git; a fresh clone will not contain them. Portable ZIPs and CAB installers are distributed as GitHub Release assets, not committed with source code.
 
-The ZIP packages are intentionally separate from normal source/build output folders.
-Each current ZIP can include the portable `.exe`; selected stable builds can also include a Windows Mobile `.cab` installer.
+## Current PDA package
 
-Current packages:
+- **Test:** `MeshPDA-CE-Ver-03-A61-SdLogAndContactStoreDiagnostics-Test`
+- **Version:** Ver. 03-A61 / `0.3.61.0`
+- **Contents:** portable `MeshPDACE.exe`, release README, version notes, and explanatory placeholder folders for logs, data, backup and maps.
+- **Maps:** no map tiles are included. The `maps` folder contains instructions only; users must supply licensed offline raster tiles.
+- **Validation:** A61 executable build exists; start-up logging, RAM checkpoints and contact-store retry still require validation on the PDA. No CAB is issued for this test build.
+- **Local package:** [`MeshPDA-CE-Ver-03-A61-SdLogAndContactStoreDiagnostics-Test.zip`](MeshPDA-CE-Ver-03-A61-SdLogAndContactStoreDiagnostics-Test.zip) in this checkout. It is a local release artifact, ignored by source Git, and has not been published as a GitHub Release asset.
 
-Keep the latest three active ZIP packages in this folder. One older milestone ZIP can remain when it is useful for comparison or rollback. Package folders are ignored by Git, so this index documents local/distributed artifacts and does not mean every listed binary is present in a fresh clone.
+## Previous test packages
 
-- `MeshPDA-CE-Ver-03-A61-SdLogAndContactStoreDiagnostics-Test` - test executable folder; exposes DEV log startup/write errors, retries the executable-folder path and retries failed MeshCore contact-store writes.
-- `MeshPDA-CE-Ver-03-A60-MapMarkerHoldAndLegendFixes-Test` - test executable folder; MeshCore markers display contact names, 550 ms hold works from Z12 and hit testing accounts for marker clusters; legend is centered and sized to fit.
-- `MeshPDA-CE-Ver-03-A59-MapContactPreviewBubble-Test` - test executable folder; hold a MeshCore marker for 550 ms at zoom 18 to show name, true advert age and role, then open contact detail. Closing map-opened detail returns to MAP.
-- `MeshPDA-CE-Ver-03-A58-ContactDetailHardwareNavigation-Test` - test executable folder; Up/Down scrolls the MeshCore contact detail, Left/Right selects Msg/Fav/Tele/Map, Enter activates, and Back/Escape closes.
-- `MeshPDA-CE-Ver-03-A57-AccurateMeshCoreLastAdvert-Test` - test executable folder; MeshCore `Last advert` uses the actual advert timestamp, shows `unknown` when absent, and flags future timestamps as `clock?`.
-- `MeshPDA-CE-Ver-03-A56-OneStepMeshCoreBridgeConnect-Test` - test executable folder; MeshCore `WiFi>Bridge>BLE` combines selected-target setup, bridge BLE connection and PDA TCP session startup in `BLE Conn`. The bottom `Connect` stays available as a retry/fallback.
-- `MeshPDA-CE-Ver-03-A55-BatchedStartupContactCache-Test` - test executable folder; shows the main window before loading saved MeshCore contacts, then processes 24 rows per UI timer tick and skips malformed rows. Validate cold start with a large real SD contact store on Honeywell.
-- `MeshPDA-CE-Ver-03-A54-LegacyCfLayoutFix-Portable.zip` - older preview build; legacy .NET CF `ThreadStart` compatibility, compact CAN/channel cleanup and safe long Contact-ID display clipping.
-- `MeshPDA-CE-Ver-03-A52-FullChooserContactDetail-Portable.zip` - full-client protocol chooser, canonical bridge mode labels and a light scrollable MeshCore contact detail for large contact stores.
-- `MeshPDA-CE-Ver-03-A51-ResilientRuntimeLiveDebug-Portable.zip` - Compact Framework-safe transport startup, automatic reconnect recovery, deferred contact-store writes and live MeshCore RX/TX queue/ACK diagnostics.
+These local artifacts are retained for rollback and comparison. They are not the current package:
 
-Contents:
+- `MeshPDA-CE-Ver-03-A60-MapMarkerHoldAndLegendFixes-Test`
+- `MeshPDA-CE-Ver-03-A59-MapContactPreviewBubble-Test`
+- `MeshPDA-CE-Ver-03-A58-ContactDetailHardwareNavigation-Test`
+- `MeshPDA-CE-Ver-03-A57-AccurateMeshCoreLastAdvert-Test`
+- `MeshPDA-CE-Ver-03-A56-OneStepMeshCoreBridgeConnect-Test`
+- `MeshPDA-CE-Ver-03-A55-BatchedStartupContactCache-Test`
+- Older ZIPs: A50, A51, A52 and A54; older CABs: B26, B27 and B28.
+
+## Portable ZIP structure
+
+Each current test ZIP contains:
 
 - `MeshPDACE.exe`
-- optional `MeshPDA-LinkTool.exe` universal PC helper
-- optional embedded or external visual assets; current A24+ builds embed chooser/pictogram PNGs directly into `MeshPDACE.exe`
-- optional `tools/` PC helper scripts, fallback proxies and LinkTool source/builder
-- optional matching `.ARM.CAB`
-- optional `README.md`
-- optional `CHANGELOG.md`
-- optional `SD_CARD_README.txt`
-- optional `maps/README.txt`
+- `README.txt` with copy/run instructions
+- `RELEASE_NOTES.txt` with the exact build and validation status
+- `maps/README.txt` describing the required raster tile layout, without tile data
+- placeholder `MeshPDA-CE/logs`, `data`, and `backup` trees, with short instructions
 
-Portable use: copy the extracted folder to the PDA or SD/CF card and run `MeshPDACE.exe`. This is the recommended/live mode and does not require installation.
+The user extracts the ZIP and copies the folder to the PDA or SD/CF card. Do not replace an existing `maps`, `data`, `backup` or `logs` folder containing user files. Add only missing folders and replace the executable only when the user intends to update it.
 
-PC helper use: run `MeshPDA-LinkTool.exe` on the notebook/PC to bridge MeshCore BLE, MeshCore USB or Meshtastic USB to the TCP port selected in MeshPDA-CE.
+## CAB and stable releases
 
-Installer use: copy the `.cab` to the PDA and run it from File Explorer.
+Create a CAB only after a build is stable and validated on target hardware. The GitHub Release entry must identify whether it is a test/prerelease or stable release, list the exact artifacts and tested hardware, and include the matching portable ZIP. Test builds do not get a CAB by default.
 
-Maps should normally stay on SD/CF storage. Do not put large map datasets into internal PDA memory.
+## Map preparation
 
-Since `Ver. 03-A27`, user-selected `data` and `backup` roots are automatically split into protocol folders:
-
-- `meshtastic`
-- `meshcore`
-
-Since `Ver. 03-A45`, MeshCore contacts are also cached incrementally under the `meshcore` data root. Normal portable ZIP packages still do not include large `maps/`, `data/` or `backup/` folders.
+MeshPDA-CE reads local 256×256 raster tiles in `maps/{z}/{x}/{y}.jpg` or `.png`. Do not bundle personal or licensed map datasets in the app ZIP or source repository. The proposed PC map-preparation GUI is currently at the design stage; it will accept local MBTiles or already-downloaded raster tile files, and will not bulk-download public tile servers. See [`NAVRH-CZ.md`](../NAVRH-CZ.md#nástroj-pro-přípravu-map-nástroj) for the proposed workflow.

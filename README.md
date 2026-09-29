@@ -4,7 +4,7 @@ MeshPDA-CE is a lightweight Windows Mobile 5/6 client prototype for HP iPAQ hx47
 
 ## Project status
 
-Latest PDA source/test build: **MeshPDA-CE Ver. 03-A61 - SdLogAndContactStoreDiagnostics** (metadata `0.3.61.0`). DEV logging now reports startup/write failures and retries the executable-folder path; failed MeshCore contact-store saves stay queued for retry. Release binaries under `ReleasePackages/` are local/ignored artifacts; rebuild from source or transfer the separately prepared test executable.
+Latest PDA source/test build: **MeshPDA-CE Ver. 03-A61 - SdLogAndContactStoreDiagnostics** (metadata `0.3.61.0`). DEV logging now reports startup/write failures and retries the executable-folder path; failed MeshCore contact-store saves stay queued for retry. A portable A61 folder and ZIP are prepared locally without map tiles; both are ignored by source Git. See [`ReleasePackages/README.md`](ReleasePackages/README.md) for package contents and field-validation status.
 
 For a new Codex/Copilot session on another PC, start with [`CODEX_HANDOFF.md`](CODEX_HANDOFF.md). It summarizes the current toolchain, latest builds, hardware assumptions, known tests, and next steps.
 
@@ -301,12 +301,11 @@ The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BL
 
 ## Development roadmap
 
-- `v0.1` - TCP / diagnostics prototype: IP:4403, framing, reconnect, minimal protobuf codec, MyNodeInfo/channels/node DB/config readout, DEV log.
-- `v0.2` - Chat: channels/rooms, broadcast/direct text, queue/ACK state, bounded history.
-- `v0.3` - Nodes: node list/detail, SNR/RSSI, dBm/percent/bars, battery, hops, last contact, sorting/filtering.
-- `v0.4` - Offline map: local OSM raster tiles, pan/zoom, GPS/node markers, RAM-limited tile cache.
-- `v0.5` - Device and Settings: persistent settings, device info, restart/shutdown, reconnect stability, suspend/resume behavior, CAB installer.
-- `v0.6+` - MeshCore: new transport/protocol adapter behind the shared UI and capability-based feature display.
+The old `v0.1`–`v0.6` sequence described an early Meshtastic-first prototype and is no longer the active plan. The current protocol tracks, priorities, device acceptance steps and release rules are maintained in [`NAVRH-CZ.md`](NAVRH-CZ.md) and [`NAVRH-EN.md`](NAVRH-EN.md).
+
+- Current PDA baseline: `Ver. 03-A61` / `0.3.61.0`, a test build awaiting field validation.
+- MeshCore is the primary development focus; Meshtastic remains supported with its own UI data and telemetry.
+- Current next steps: validate A61 logging/contact persistence on PDA, test the MeshCore bridge flow, preserve Meshtastic behavior, and design a local offline-map preparation tool before implementing it.
 
 ## Build notes
 
@@ -329,4 +328,4 @@ maps\
 
 ## GitHub notes
 
-Use GitHub Releases or Git LFS for large binary builds/maps if needed. The normal repository should contain source code, documentation, and small assets only.
+Source code and documentation are pushed to the repository. Portable EXE folders, ZIPs and CABs are prepared separately as GitHub Release assets; map datasets and personal logs/data are excluded. The current test package is indexed in [`ReleasePackages/README.md`](ReleasePackages/README.md). See the development plan for package contents and the stable-versus-test policy.

@@ -1,100 +1,110 @@
 # MeshPDA-CE project plan
 
-This file is the English project plan. The Czech version is kept in `NAVRH-CZ.md`.
+English version of the development plan. `NAVRH-CZ.md` is the Czech version; `NAVRH.md` is kept identical for older links.
 
-## Goal
+## Project direction
 
-MeshPDA-CE is a lightweight native client for Windows Mobile / Windows CE PDA devices.
+MeshPDA-CE is a lightweight native client for Windows Mobile / Windows CE PDAs. **MeshCore is the current primary development focus. Meshtastic remains a supported protocol** with its own features and regression checks; it is not being replaced by MeshCore.
 
-The first product line targets Meshtastic over Wi-Fi / TCP API, with MeshCore support planned later through a separate adapter layer.
-
-The output is not an Android APK. It is a portable ARM-compatible `.exe` for .NET Compact Framework 3.5, with optional CAB packaging for stable builds.
+- Current PDA test build: **A61 / 0.3.61.0**. Real-device A61 validation is still pending.
+- Bridge firmware: **0.2.19-dev**; the M5StickC PLUS2 build succeeds, but flashing and physical-device validation remain.
+- Target: ARM-compatible `.exe` for .NET Compact Framework 3.5. CAB packages are for stable, verified builds only.
 
 ## Target platform
 
-- Build baseline: Windows Mobile 6 Professional SDK.
-- Runtime goal: Windows Mobile 5 / Windows Mobile 6 / Windows CE-class PDA devices.
-- Framework: .NET Compact Framework 3.5.
-- Reference low-RAM device: HP iPAQ hx4700, VGA 480 x 640 px.
-- Practical test device: Honeywell Dolphin 6110 / WM6-class PDA.
-- RAM target: keep the working set small enough for 64 MB-class PDA devices.
-- Avoid heavy dependencies: no WebView UI, no Material UI, no SQLite, no full protobuf runtime.
+- Build baseline: Windows Mobile 6 Professional SDK; Visual Studio 2008.
+- Runtime goal: Windows Mobile 5/6 and Windows CE-class PDAs.
+- Low-RAM reference device: HP iPAQ hx4700, VGA 480 × 640.
+- Practical test device: Honeywell Dolphin 6110 / WM6.
+- Keep the working set reasonable for 64 MB-class hardware.
+- Avoid WebView, SQLite, Material UI and a full protobuf runtime.
 
-## Architecture
+## Architecture and scope
 
-1. `Transport` - TCP socket, reconnect, timeout and Meshtastic stream framing.
-2. `MeshtasticCodec` - compact protobuf reader/writer for only the fields we need.
-3. `MeshtasticAdapter` - initialization, chat, nodes, position and admin commands.
-4. `Domain` - shared models for rooms, messages, nodes, positions and device state.
-5. `Storage` - small append-only files, bounded history and user preferences.
-6. `UI` - one main form with MAP / CHAT / NODE / CON / SET panels.
+### Shared foundation `[SHARED]`
 
-Future `MeshCoreAdapter` should implement the same boundary as the Meshtastic adapter, so the UI does not need to know protocol-specific details.
+- Windows Mobile UI, hardware-key navigation, small-screen layout and low-RAM rendering.
+- Offline map engine, tile cache, pan/zoom, local-device marker and shared map controls.
+- Connection UX, connection status, logging, RAM telemetry, storage and backups.
+- Share controls and data containers only when their meaning is the same in both protocols.
 
-## Development versions
+### MeshCore `[MESHCORE]` — primary development
 
-### v0.1 - TCP / diagnostics prototype
+- Contacts and advert records, true advert age, position, path/route, favorites and local cache.
+- MeshCore-specific roles: client/contact, repeater, sensor and room server.
+- Public/direct messages, KAN/hashtag channels and connections through LinkTool or the bridge.
+- Contact detail: Contact ID, role, true advert age, path, signal/distance, available telemetry and Msg/Fav/Tele/Map actions.
+- Validate local storage and contact restoration, large-list performance, reconnect and room-server limits.
+- Room login/posting, traceroute and configuration writes remain separate protocol-validation tasks.
 
-Status: mostly implemented.
+### Meshtastic `[MESHTASTIC]` — maintenance and dedicated features
 
-- Connect to IP:4403.
-- Stream framing and reconnect.
-- Minimal protobuf codec.
-- Read MyNodeInfo, channels, node database and core configuration.
-- DEV diagnostics console and raw communication log.
+- Preserve TCP API, NodeDB, channels, position, roles, hops, administration and reconnect.
+- Node detail: Node ID, role/hardware, last heard, hops, GPS, RSSI/SNR, battery/voltage and available telemetry.
+- The parser already reads temperature, humidity, pressure, gas/IAQ, light, wind, rain, soil values, power and node statistics. The current UI summary exposes only a few selected values; a complete scrollable telemetry view is a separate task.
+- Every shared change to MAP, details, chat or connection UX must preserve the Meshtastic flow and be checked for regressions.
 
-### v0.2 - Chat
+The current `MainForm` still contains many `activeProtocol` branches; clean protocol adapters are not complete. Keep new work isolated in small steps instead of replacing working code in a broad refactor.
 
-Status: implemented as a working prototype.
+## MAP: shared rendering, separate meanings
 
-- Channel / room list.
-- Receive and send text.
-- Broadcast and direct messages.
-- Limited history.
-- Queue / ACK state and failure reporting are still future hardening work.
+- Share tiles, scale, panning, zooming, hit testing and basic rendering components.
+- Keep separate legends and map categories based on each protocol's actual data.
+- MeshCore distinguishes contact/client, local device, repeater, sensor, room server, age/signal and cluster.
+- Meshtastic distinguishes node, local device, router/repeater, old/unknown or weak node and cluster.
+- Do not encode environmental telemetry as a node role. Design weather/sensor overlays separately from the base legend.
 
-### v0.3 - Nodes
+MeshCore contact detail and Meshtastic node detail may share layout/navigation primitives, but their fields and labels remain protocol-specific.
 
-Status: active preview / UI polish phase.
+## Prioritized plan
 
-- Node overview and expandable detail.
-- RSSI/SNR, dBm, battery, hops, last contact and GPS state.
-- Sorting/filtering should stay memory-friendly and avoid duplicate data copies.
-- Current focus: custom-drawn LightCardUI for readable PDA screens.
+1. `[SHARED]` Validate A61 on a PDA: DEV log from startup, RAM lines, contact save/load and minimize/suspend behavior.
+2. `[MESHCORE]` Validate the one-step BLE Conn flow, contact detail, map preview and return navigation with the physical bridge.
+3. `[MESHTASTIC]` Expand parsed telemetry into a readable scrollable detail and verify environmental readings against a known node.
+4. `[SHARED]` Persist settings in separate MeshCore/Meshtastic profiles; leave logging enabled until the app is stable.
+5. `[TOOL]` Design, then build, a Windows desktop helper for preparing offline raster map tiles.
 
-### v0.4 - Offline map
+## Map preparation tool `[TOOL]`
 
-Status: partially implemented.
+First produce an understandable guide and validate the workflow. Start implementing the converter only after the visual design is reviewed.
 
-- Local OSM-style raster tiles from storage.
-- Pan / zoom.
-- GPS position and node markers.
-- Scale indicator and map overlay.
-- RAM-limited tile cache and a PC-side map preparation workflow remain planned.
+### First-version proposal
 
-### v0.5 - Device and Settings
+- Input: local MBTiles or an already downloaded raster XYZ/TMS folder or ZIP. Rendering vector `.pbf`/OSM data is a later phase because it needs styling and a renderer.
+- Select an area, zoom range and output folder; show estimated tile count, output size and available disk space before conversion.
+- Output matching the app: `maps/{z}/{x}/{y}.jpg` or `.png` (256 × 256 tiles).
+- Show progress, allow cancellation, validate sample tiles and write a short report with source and destination.
+- Process source files locally; do not bulk-download public map tile servers automatically.
+- Require the user to have rights to use the source and preserve required attribution/licensing.
 
-Status: partially implemented.
+## Development and completion rules
 
-- Persistent settings.
-- Device information.
-- Reconnect behavior.
-- Remote restart / shutdown controls where firmware supports them.
-- Suspend/resume stability and CAB installer workflow still need hardening.
+Before work:
 
-### v0.6+ - MeshCore
+1. Inspect branch, Git status, remote and local/ignored files. Preserve existing user changes.
+2. Tag each task `[SHARED]`, `[MESHCORE]`, `[MESHTASTIC]`, `[BRIDGE]` or `[TOOL]` and state which protocols may change.
+3. Inspect the relevant source paths and current behavior; do not repeat completed work.
 
-Status: future milestone.
+After work:
 
-- Add a new transport/protocol adapter without changing the shared UI.
-- Select network type in settings.
-- Show or hide features according to adapter capabilities.
+1. Build the affected targets. State separately what compiled and what was verified on physical PDA/M5 hardware.
+2. For a PDA version change, synchronize `MainForm.cs`, `AssemblyInfo.cs`, `Assets/MeshPDACE_version.rc/.res` and a new `CHANGELOG.md` entry.
+3. Update `README.md` for public behavior/current status, `CODEX_HANDOFF.md` for current technical state and the plan only when priorities/TODO change.
+4. Update `ReleasePackages/README.md` and prepare a complete portable folder + ZIP. Create a CAB only for a stable, device-validated build.
+5. Review the diff, stage only intended files and use an English Conventional Commit subject no longer than 72 characters.
+6. Under the established workflow, push reviewed source/docs to GitHub `main` after completion and report the commit/build result.
 
-## Map data policy
+### Portable package contents
 
-The PDA app should use offline raster tiles stored on SD/CF card or next to the executable in a `maps` folder.
+- `MeshPDACE.exe`, `README.txt`, release notes, and placeholder directories for `MeshPDA-CE/logs`, `data`, `backup` and `maps`, with short explanatory README files.
+- Do not include personal data, logs, backups or map tiles in the ZIP. Users prepare or provide their own maps.
+- Keep ZIP/EXE/CAB and large map data out of source commits. Source Git contains code and documentation; finished packages are GitHub Release assets. Mark test packages as prereleases; create a stable CAB only after field validation.
+- Never overwrite the user's `maps` folder. When deploying to a card, replace only the explicitly selected EXE/package and add missing empty directories.
+- The release index must state exact version, type (test/stable), contents, validated hardware, date and package location. Mark old builds historical instead of current.
 
-Expected structure:
+## Map data
+
+The app reads offline raster tiles from a `maps` folder beside the executable or `\Storage Card\MeshPDA-CE\maps`.
 
 ```text
 maps/
@@ -103,22 +113,16 @@ maps/
       1376.jpg
 ```
 
-The app should not bulk-download OpenStreetMap public tile servers directly.
+Application packages contain instructions only, not tile datasets. Neither the app nor the preparation tool should bulk-download public OSM tiles.
 
-## First acceptance test
+## Device acceptance
 
-On a real PDA:
+- **MeshCore:** connect the bridge, sync contacts/messages, try MAP/detail, reconnect and SD storage.
+- **Meshtastic:** connect a test node, load NodeDB/channels and verify position, messages and known telemetry values.
+- **Shared:** repeat after UI/transport changes; inspect RAM, minimize/wake behavior and confirm the user's map data is untouched.
 
-1. Connect the PDA to the same network as the Heltec V4 / Meshtastic node.
-2. Start MeshPDA-CE.
-3. Connect to the Meshtastic TCP API.
-4. Read local node information, channels and visible nodes.
-5. Display chat, node list, telemetry and offline map data.
-6. Survive Wi-Fi loss, reconnect and suspend/resume without memory growth.
+## Development environment
 
-## Confirmed development environment
-
-- Visual Studio 2008.
-- Windows Mobile 6 Professional SDK as the build baseline.
-- .NET Compact Framework 3.5 SDK.
-- Runtime compatibility target: Windows Mobile 5 and newer where practical.
+- Visual Studio 2008 / Windows Mobile 6 Professional SDK.
+- .NET Compact Framework 3.5.
+- PlatformIO for M5 firmware; record the board environment and build result.

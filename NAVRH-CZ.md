@@ -1,102 +1,110 @@
 # Plán projektu MeshPDA-CE
 
-Toto je česká verze plánu projektu. Anglická verze je v `NAVRH.md`.
+Česká verze vývojového plánu. Anglická verze je v `NAVRH-EN.md`; `NAVRH.md` je kvůli starším odkazům udržována jako její shodná kopie.
 
-## Cíl
+## Směr projektu
 
-MeshPDA-CE je lehký nativní klient pro Windows Mobile / Windows CE PDA zařízení.
+MeshPDA-CE je lehký nativní klient pro Windows Mobile / Windows CE PDA. Aktuální hlavní vývojový směr je **MeshCore**. **Meshtastic zůstává podporovaným protokolem** s vlastními funkcemi a regresní kontrolou; není odsunutý ani přejmenovaný na MeshCore.
 
-První řada cílí na Meshtastic přes Wi-Fi / TCP API. MeshCore má přijít později jako samostatný adaptér za stejným UI.
-
-Výstup není Android APK. Jde o přenositelné ARM-compatible `.exe` pro .NET Compact Framework 3.5, případně CAB balíček pro stabilní verze.
+- Aktuální PDA testovací verze: **A61 / 0.3.61.0**. Terénní ověření A61 na PDA ještě chybí.
+- Bridge firmware: **0.2.19-dev**, sestavení pro M5StickC PLUS2 prošlo; nahrání a zkouška na fyzickém M5 zbývá.
+- Cílová platforma: ARM-compatible `.exe` pro .NET Compact Framework 3.5; CAB se vydává až pro stabilní, ověřené sestavení.
 
 ## Cílová platforma
 
-- Vývojový/build základ: Windows Mobile 6 Professional SDK.
-- Runtime cíl: Windows Mobile 5 / Windows Mobile 6 / Windows CE-class PDA.
-- Framework: .NET Compact Framework 3.5.
-- Low-RAM referenční zařízení: HP iPAQ hx4700, VGA 480 x 640 px.
-- Praktické testovací zařízení: Honeywell Dolphin 6110 / WM6-class PDA.
-- RAM cíl: udržet pracovní sadu vhodnou i pro PDA s 64 MB RAM.
-- Bez těžkých závislostí: žádné WebView UI, Material UI, SQLite ani plná protobuf runtime knihovna.
+- Build základ: Windows Mobile 6 Professional SDK; Visual Studio 2008.
+- Runtime cíl: Windows Mobile 5/6 a Windows CE-class PDA.
+- Referenční zařízení s nízkou RAM: HP iPAQ hx4700, VGA 480 × 640.
+- Praktické testovací zařízení: Honeywell Dolphin 6110 / WM6.
+- Udržovat rozumnou pracovní sadu pro zařízení s 64 MB RAM.
+- Vyhýbat se WebView, SQLite, Material UI a plné protobuf runtime knihovně.
 
-## Architektura
+## Architektura a rozsah
 
-1. `Transport` - TCP socket, reconnect, timeout a Meshtastic stream framing.
-2. `MeshtasticCodec` - úsporný protobuf reader/writer jen pro používaná pole.
-3. `MeshtasticAdapter` - inicializace, chat, nodes, pozice a admin příkazy.
-4. `Domain` - společné modely rooms, messages, nodes, positions a device state.
-5. `Storage` - malé append-only soubory, omezená historie a uživatelská nastavení.
-6. `UI` - jeden hlavní formulář s panely MAP / CHAT / NODE / CON / SET.
+### Společný základ `[SPOLEČNÉ]`
 
-Budoucí `MeshCoreAdapter` má implementovat stejnou hranici jako Meshtastic adaptér, aby UI nemuselo znát detaily konkrétního protokolu.
+- Windows Mobile UI, hardware tlačítka, přístupnost na malém displeji a vykreslení s omezenou RAM.
+- Offline mapový engine, dlaždicový cache, pan/zoom, značka místního zařízení a společné mapové ovládání.
+- Připojení jako uživatelský tok, stav spojení, logování, telemetrie RAM, úložiště a záloha.
+- Sdílet ovládací prvky a datové kontejnery jen tehdy, když mají v obou protokolech stejný význam.
 
-## Vývojové verze
+### MeshCore `[MESHCORE]` — hlavní vývoj
 
-### v0.1 - TCP / diagnostický prototyp
+- Kontakty a advert záznamy, skutečný čas advertu, poloha, cesta/route, oblíbené položky a lokální cache.
+- Role specifické pro MeshCore: klient/kontakt, repeater, sensor a room server.
+- Veřejné a přímé zprávy, KAN/hashtag kanály a připojení přes LinkTool nebo bridge.
+- Detail kontaktu: Contact ID, role, stáří skutečného advertu, cesta, signál/vzdálenost, případná telemetrie a akce Msg/Fav/Tele/Map.
+- Ověřit místní uložení a obnovení kontaktů, zátěž velkých seznamů, reconnect a omezení místnosti/room serveru.
+- Room login/posting, traceroute a zápis konfigurace zůstávají oddělené úkoly vyžadující potvrzení protokolu.
 
-Status: z velké části hotovo.
+### Meshtastic `[MESHTASTIC]` — udržování a vlastní funkce
 
-- Připojení na IP:4403.
-- Stream framing a reconnect.
-- Minimální protobuf codec.
-- Načtení MyNodeInfo, kanálů, node databáze a základní konfigurace.
-- DEV diagnostická konzole a raw communication log.
+- Zachovat TCP API, NodeDB, kanály, pozice, role, hops, administraci a reconnect.
+- Detail node: Node ID, role/hardware, last heard, hops, GPS, RSSI/SNR, baterie/napětí a dostupná telemetrie.
+- Parser už čte mimo jiné teplotu, vlhkost, tlak, plyn/IAQ, osvětlení, vítr, srážky, půdní hodnoty, napájení a statistiky uzlu. Současné shrnutí v UI zobrazuje jen několik vybraných hodnot; plný přehled telemetrie je samostatný úkol.
+- Každá společná změna v MAP, detailech, chat UI nebo spojení musí zachovat Meshtastic tok a být zkontrolována na regresi.
 
-### v0.2 - Chat
+Současný `MainForm` obsahuje mnoho větví `activeProtocol`; čisté adaptéry nejsou hotové. Nové práce proto oddělujeme malými kroky a nepřepisujeme fungující protokol kvůli plošnému refaktoru.
 
-Status: funkční prototyp.
+## MAP: společné vykreslení, oddělené významy
 
-- Seznam kanálů / rooms.
-- Příjem a odesílání textu.
-- Broadcast a direct message.
-- Omezená historie.
-- Queue / ACK stav a chybové stavy jsou stále budoucí hardening.
+- Sdílet dlaždice, měřítko, posun, přiblížení, hit-testing a základní vykreslovací komponenty.
+- Udržovat dvě legendy a mapové kategorie podle skutečných dat konkrétního protokolu.
+- MeshCore rozlišuje contact/client, místní zařízení, repeater, sensor, room server, stáří/signál a shluk.
+- Meshtastic rozlišuje node, místní zařízení, router/repeater, starý/neznámý či slabý uzel a shluk.
+- Environmentální telemetrii nekódovat jako roli uzlu. Případné vrstvy počasí/sensorů navrhnout odděleně od základní legendy.
 
-### v0.3 - Nodes
+Detail kontaktu MeshCore a detail node Meshtastic mohou sdílet rozložení/ovládání, ale seznam a názvy řádků musí zůstat protokolově specifické.
 
-Status: aktivní preview / ladění UI.
+## Prioritní plán
 
-- Přehled a rozbalovací detail node.
-- RSSI/SNR, dBm, baterie, hops, poslední kontakt a GPS stav.
-- Třídění/filtrování musí zůstat paměťově úsporné bez držení dalších kopií dat.
-- Aktuální fokus: custom-drawn LightCardUI pro čitelné PDA obrazovky.
+1. `[SPOLEČNÉ]` Ověřit na PDA A61: DEV log od startu, RAM záznamy, zápis a načtení kontaktů, chování při minimalizaci/uspání.
+2. `[MESHCORE]` Ověřit nový tok BLE Conn, detail kontaktu, mapový náhled a návratové cesty na reálném bridge.
+3. `[MESHTASTIC]` Rozšířit detail telemetrie z parseru do přehledného posuvného seznamu; ověřit environmentální hodnoty na známém uzlu.
+4. `[SPOLEČNÉ]` Doplnit ukládání nastavení odděleně pro MeshCore/Meshtastic; logování zůstane zapnuté až do stabilizace.
+5. `[NÁSTROJ]` Navrhnout a následně vytvořit Windows nástroj pro lokální přípravu offline mapových dlaždic.
 
-### v0.4 - Offline mapa
+## Nástroj pro přípravu map `[NÁSTROJ]`
 
-Status: částečně hotovo.
+Nejdřív dodat srozumitelný průvodce a ověřovací nástroj pro PC; samotný převodník se začne programovat až po schválení obrazového návrhu.
 
-- Lokální OSM-style rastrové dlaždice z úložiště.
-- Pan / zoom.
-- GPS pozice a node markery.
-- Měřítko a map overlay.
-- RAM-limitovaný tile cache a PC-side workflow pro přípravu map jsou stále plán.
+### Návrh první verze
 
-### v0.5 - Device a Settings
+- Vstup: lokální MBTiles nebo již stažená rastrová XYZ/TMS složka či ZIP. Vektorové `.pbf`/OSM vykreslování je pozdější rozšíření, protože vyžaduje stylování a renderovací engine.
+- Výběr oblasti, rozsahu zoomu a výstupního adresáře; ukázat počet dlaždic, odhad velikosti a volné místo před převodem.
+- Výstup odpovídající aplikaci: `maps/{z}/{x}/{y}.jpg` nebo `.png` (dlaždice 256 × 256 px).
+- Průběh, možnost přerušení, validace několika dlaždic a krátký report s cestou a zdrojem.
+- Zpracování zdrojových souborů lokálně; žádné automatické hromadné stahování veřejných mapových serverů.
+- Uživatel musí mít oprávnění zdroj použít a dodržet jeho licenci/atribuci.
 
-Status: částečně hotovo.
+## Pravidla vývoje a dokončení práce
 
-- Trvalé nastavení po jednotlivých protokolech: automaticky ukládat změny na kartu a obnovit příslušný profil po výběru MeshCore/Meshtastic.
-- DEV log od startu aplikace a průběžná RAM telemetrie zůstávají ve výchozím stavu zapnuté. Možnost logování vypnout přidat až po stabilizaci aplikace.
-- Malá PDA vhodná nabídka vložitelných piktogramů pro chat; plnou emoji klávesnici ani celou sadu Unicode emoji zatím nebalit.
-- Informace o zařízení.
-- Reconnect chování.
-- Remote restart / shutdown tam, kde to firmware podporuje.
-- Suspend/resume stabilita a CAB installer workflow je potřeba ještě dotáhnout.
+Před prací:
 
-### v0.6+ - MeshCore
+1. Zkontrolovat větev, stav Git, remote a místní/ignorované soubory. Existující změny uživatele zachovat.
+2. Každý úkol označit `[SPOLEČNÉ]`, `[MESHCORE]`, `[MESHTASTIC]`, `[BRIDGE]` nebo `[NÁSTROJ]` a určit, které protokoly se smějí změnit.
+3. Projít příslušné zdrojové cesty a současné chování; neopakovat již dokončenou práci.
 
-Status: budoucí milník.
+Po práci:
 
-- Přidat nový transport/protokolový adaptér bez změny společného UI.
-- Přepínání typu sítě v nastavení.
-- Funkce zobrazovat/skrývat podle capabilities adaptéru.
+1. Sestavit dotčené cíle. Zvlášť uvést, co je pouze sestavené a co bylo ověřeno na fyzickém PDA/M5.
+2. Při změně PDA verze synchronizovat `MainForm.cs`, `AssemblyInfo.cs`, `Assets/MeshPDACE_version.rc/.res` a nový záznam v `CHANGELOG.md`.
+3. Aktualizovat `README.md` jen pro veřejné chování/aktuální stav, `CODEX_HANDOFF.md` pro aktuální technický stav a plán pro změnu priorit či TODO.
+4. Aktualizovat `ReleasePackages/README.md` a sestavit kompletní přenosný adresář + ZIP. CAB připravit až pro stabilní a na zařízení ověřenou verzi.
+5. Před commitem projít diff, ponechat jen zamýšlené soubory a použít anglický Conventional Commit do 72 znaků.
+6. Podle už dohodnutého postupu po dokončení práce odeslat zdroj a dokumentaci na GitHub `main`; oznámit commit a výsledek sestavení.
+
+### Obsah přenosného balíčku
+
+- `MeshPDACE.exe`, `README.txt`, poznámky k verzi a prázdné adresáře `MeshPDA-CE/logs`, `data`, `backup` a `maps` s krátkým vysvětlujícím README.
+- Do ZIP nepřidávat osobní data, logy, zálohy ani mapové dlaždice. Uživatel si dodá/připraví vlastní mapy podle návodu.
+- ZIP/EXE/CAB a velké mapy nedávat do zdrojových commitů. Zdrojový Git obsahuje kód a dokumentaci; hotové balíčky patří jako přílohy k GitHub Release. Testovací balíček označit jako prerelease, stabilní CAB až po terénním ověření.
+- Nikdy nepřepisovat uživatelovu složku `maps`; při nasazení na kartu nahradit pouze výslovně určený EXE/balíček a doplnit chybějící prázdné složky.
+- Release index musí uvádět přesnou verzi, typ (test/stable), obsah, ověřený hardware, datum a cestu k balíčku. Starší verze označit jako historické, ne jako aktuální.
 
 ## Mapové podklady
 
-PDA aplikace má používat offline rastrové dlaždice uložené na SD/CF kartě nebo vedle `.exe` ve složce `maps`.
-
-Očekávaná struktura:
+Aplikace čte offline rasterové dlaždice z `maps` vedle EXE nebo z `\Storage Card\MeshPDA-CE\maps`.
 
 ```text
 maps/
@@ -105,22 +113,16 @@ maps/
       1376.jpg
 ```
 
-Aplikace nemá hromadně stahovat veřejné OpenStreetMap tile servery.
+Balíček aplikace obsahuje pouze návod, nikoli datové dlaždice. Aplikace ani nástroj nemají hromadně stahovat veřejné OSM dlaždice.
 
-## První akceptační test
+## Akceptace na zařízení
 
-Na reálném PDA:
+- **MeshCore:** připojit bridge, načíst kontakty/zprávy, vyzkoušet MAP/detail, opětovné připojení a SD úložiště.
+- **Meshtastic:** připojit testovací uzel, načíst NodeDB/kanály, ověřit polohu, zprávy a známé telemetrické hodnoty.
+- **Společné:** opakovat po změnách UI/transportu; ověřit RAM, otočení/minimalizaci/probuzení a že vlastní mapa na kartě zůstala nedotčená.
 
-1. Připojit PDA do stejné sítě jako Heltec V4 / Meshtastic node.
-2. Spustit MeshPDA-CE.
-3. Připojit se na Meshtastic TCP API.
-4. Načíst lokální node, kanály a viditelné nody.
-5. Zobrazit chat, node list, telemetrii a offline mapu.
-6. Přežít ztrátu Wi-Fi, reconnect a suspend/resume bez růstu paměti.
+## Vývojové prostředí
 
-## Potvrzené vývojové prostředí
-
-- Visual Studio 2008.
-- Windows Mobile 6 Professional SDK jako build základ.
-- .NET Compact Framework 3.5 SDK.
-- Runtime kompatibilita: Windows Mobile 5 a novější tam, kde je to praktické.
+- Visual Studio 2008 / Windows Mobile 6 Professional SDK.
+- .NET Compact Framework 3.5.
+- PlatformIO pro firmware M5; uvádět prostředí cílové desky a výsledek sestavení.

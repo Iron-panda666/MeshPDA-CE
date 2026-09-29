@@ -5,7 +5,7 @@ It summarizes the project intent, current state, toolchain, hardware assumptions
 
 ## One sentence summary
 
-MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardware, currently focused on Meshtastic plus an online guarded MeshCore path through PC helpers or the MeshPDA-Bridge firmware.
+MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardware, currently focused on MeshCore while preserving Meshtastic as a supported protocol with its own features and regression checks.
 
 ## Current repository layout
 
@@ -14,10 +14,11 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 - `MeshPDA-Bridge-FW/` - planned ESP32-class bridge firmware skeleton; M5StickC PLUS2 / PLUS is the first reference target, not the only possible board.
 - `MeshPDA-CE-CF-BLE-Serial-Bridge/` - paused CompactFlash/BLE serial bridge research; keep as archived notes.
 - `tools/` - PC helper scripts, LinkTool source/builder, MeshCore BLE/USB proxy, monitor and Meshtastic USB/serial to TCP proxy.
-- `ReleasePackages/` - portable ZIP packages for PDA transfer/testing.
+- `ReleasePackages/` - local portable folders/ZIPs for PDA transfer/testing; see `ReleasePackages/README.md` for the current package and publish rules.
 - `CHANGELOG.md` - development history.
 - `README.md` - public-facing project summary.
 - `NAVRH*.md` - project planning documents.
+- `docs/OFFLINE_MAPS.md` - current map tile format and preparation constraints; a GUI converter is still only at design stage.
 - `maps/` - local-only map data area. Large map files are intentionally ignored and must not be committed, duplicated into build folders, or bundled into normal ZIP releases.
 
 ## Current latest local PDA build
@@ -381,10 +382,12 @@ ReleasePackages/
 
 Working convention:
 
-- keep the latest 3 active development folders,
-- keep the latest 3 active portable ZIP packages in `ReleasePackages/`,
+- prepare a complete portable folder and ZIP for each finished PDA test milestone; keep the current package clearly indexed in `ReleasePackages/README.md`,
+- keep older builds only as clearly labeled rollback/history artifacts; never call them current,
 - keep the final milestone build from the previous major development level,
 - when moving from Ver. 03 to Ver. 04, preserve the last important Ver. 03 build as milestone.
+
+The portable package contains the executable, install notes and empty data/log/backup folders with guidance. It never contains map tiles or user data. CAB is for stable, hardware-validated builds. Source Git carries code and documentation; ZIP/EXE/CAB are published as GitHub Release assets, and `.gitignore` excludes new ZIPs and package folders from source commits. Do not publish a GitHub Release asset before the user requests or approves that release.
 
 Do not delete user-created or historical folders without checking current disk state first.
 
@@ -394,7 +397,7 @@ Do not delete user-created or historical folders without checking current disk s
 - Use `apply_patch` for source edits.
 - Preserve user changes and dirty worktree state.
 - Do not use destructive Git commands.
-- Do not push to GitHub unless explicitly asked.
+- The user has asked for completed source/documentation work to be pushed to GitHub `main`; honor that standing instruction after reviewing the diff. This does not authorize publishing a binary GitHub Release, which is a separate release action.
 - When implementing, build and package a new version folder/ZIP.
 - Bump:
   - `AppDisplayName` / `AppChangeTitle` in `MainForm.cs`,
