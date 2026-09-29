@@ -96,7 +96,7 @@ Po práci:
 
 ### Obsah přenosného balíčku
 
-- `MeshPDACE.exe`, `README.txt`, poznámky k verzi a prázdné adresáře `MeshPDA-CE/logs`, `data`, `backup` a `maps` s krátkým vysvětlujícím README.
+- `MeshPDACE.exe`, `README.txt`, poznámky k verzi a prázdné adresáře `logs`, `data`, `backup` a `maps` s krátkým vysvětlujícím README. Vše je vedle sebe v cílové složce `\Storage Card\MeshPDA-CE`.
 - Do ZIP nepřidávat osobní data, logy, zálohy ani mapové dlaždice. Uživatel si dodá/připraví vlastní mapy podle návodu.
 - ZIP/EXE/CAB a velké mapy nedávat do zdrojových commitů. Zdrojový Git obsahuje kód a dokumentaci; hotové balíčky patří jako přílohy k GitHub Release. Testovací balíček označit jako prerelease, stabilní CAB až po terénním ověření.
 - Nikdy nepřepisovat uživatelovu složku `maps`; při nasazení na kartu nahradit pouze výslovně určený EXE/balíček a doplnit chybějící prázdné složky.

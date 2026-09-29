@@ -11,7 +11,7 @@ maps/
       1376.jpg
 ```
 
-Čísla znamenají `zoom/x/y`. Přípona může být `.jpg` nebo `.png`. Složku `maps` umístěte vedle `MeshPDACE.exe` nebo do `\\Storage Card\\MeshPDA-CE\\maps`.
+Čísla znamenají `zoom/x/y`. Přípona může být `.jpg` nebo `.png`. Složku `maps` umístěte vedle `MeshPDACE.exe` nebo do `\Storage Card\MeshPDA-CE\maps`.
 
 ## Připravte vlastní data
 

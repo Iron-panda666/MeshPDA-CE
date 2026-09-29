@@ -25,7 +25,7 @@ These local artifacts are retained for rollback and comparison. They are not the
 
 ## Portable ZIP structure
 
-Each current test ZIP contains:
+Each current test ZIP contains the contents of one `MeshPDA-CE` install folder. Extract it into `\Storage Card\MeshPDA-CE` (or choose another folder and configure the data paths accordingly):
 
 - `MeshPDACE.exe`
 - `README.txt` with copy/run instructions
@@ -33,7 +33,7 @@ Each current test ZIP contains:
 - `maps/README.txt` describing the required raster tile layout, without tile data
 - placeholder `MeshPDA-CE/logs`, `data`, and `backup` trees, with short instructions
 
-The user extracts the ZIP and copies the folder to the PDA or SD/CF card. Do not replace an existing `maps`, `data`, `backup` or `logs` folder containing user files. Add only missing folders and replace the executable only when the user intends to update it.
+The executable, `maps`, `logs`, `data` and `backup` folders sit side by side. Do not replace an existing `maps`, `data`, `backup` or `logs` folder containing user files. Add only missing folders and replace the executable only when the user intends to update it.
 
 ## CAB and stable releases
 

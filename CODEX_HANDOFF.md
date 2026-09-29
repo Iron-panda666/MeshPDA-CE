@@ -387,7 +387,7 @@ Working convention:
 - keep the final milestone build from the previous major development level,
 - when moving from Ver. 03 to Ver. 04, preserve the last important Ver. 03 build as milestone.
 
-The portable package contains the executable, install notes and empty data/log/backup folders with guidance. It never contains map tiles or user data. CAB is for stable, hardware-validated builds. Source Git carries code and documentation; ZIP/EXE/CAB are published as GitHub Release assets, and `.gitignore` excludes new ZIPs and package folders from source commits. Do not publish a GitHub Release asset before the user requests or approves that release.
+The portable package contains `MeshPDACE.exe` plus `maps`, `logs`, `data` and `backup` side by side, matching the default `\Storage Card\MeshPDA-CE` layout. It never contains map tiles or user data. CAB is for stable, hardware-validated builds. Source Git carries code and documentation; ZIP/EXE/CAB are published as GitHub Release assets, and `.gitignore` excludes new ZIPs and package folders from source commits. Do not publish a GitHub Release asset before the user requests or approves that release.
 
 Do not delete user-created or historical folders without checking current disk state first.
 

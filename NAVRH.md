@@ -96,7 +96,7 @@ After work:
 
 ### Portable package contents
 
-- `MeshPDACE.exe`, `README.txt`, release notes, and placeholder directories for `MeshPDA-CE/logs`, `data`, `backup` and `maps`, with short explanatory README files.
+- `MeshPDACE.exe`, `README.txt`, release notes, and placeholder directories for `logs`, `data`, `backup` and `maps`, all beside the executable in the target `\Storage Card\MeshPDA-CE` folder.
 - Do not include personal data, logs, backups or map tiles in the ZIP. Users prepare or provide their own maps.
 - Keep ZIP/EXE/CAB and large map data out of source commits. Source Git contains code and documentation; finished packages are GitHub Release assets. Mark test packages as prereleases; create a stable CAB only after field validation.
 - Never overwrite the user's `maps` folder. When deploying to a card, replace only the explicitly selected EXE/package and add missing empty directories.
