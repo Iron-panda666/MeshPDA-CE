@@ -64,7 +64,7 @@ Notes:
 - `tools/build_linktool_exe.bat` rebuilds `MeshPDA-LinkTool.exe` with PyInstaller.
 - The older individual proxy scripts are still useful for troubleshooting and compatibility, but they are no longer the recommended first path.
 - "BLE companion" describes the transport/profile; it does not mean the hardware vendor must be Nordic.
-- Since `Ver. 03-A19`, MeshCore BLE writes use "write without response" by default, with a fallback retry, because that is the mode the tested MeshCore companion link accepts on Windows.
+- MeshCore BLE writes use "write without response" by default, with a fallback retry, because that is the mode the tested MeshCore companion link accepts on Windows.
 
 Manual fallback commands:
 
@@ -97,7 +97,7 @@ Ver. 03 preview builds can show a startup chooser:
 - `Meshtastic` - current live/working path.
 - `MeshCore` - guarded live path through `MeshPDA-LinkTool` or MeshPDA-Bridge, with sync and guarded Public/direct TX.
 
-MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers. Early `Ver. 03-A03` builds were UI-only; current `Ver. 03-A61` builds have a live guarded MeshCore path through `MeshPDA-LinkTool` and/or MeshPDA-Bridge testing.
+MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers. MeshCore is a guarded live path through `MeshPDA-LinkTool` and/or the MeshPDA-Bridge.
 
 The startup chooser can use a small AI-generated original "mesh guide" artwork. The visible hands/pills are used as lightweight hit zones for protocol selection so the screen stays simple and touch-friendly on old PDA hardware.
 
@@ -109,7 +109,7 @@ MeshCore UI profile:
 - SET hides Meshtastic-only node/position/remote-radio actions, shows MeshCore `CONTACTS` and `ROOMS` planning sections, and opens connection profiles from `SET -> CONNECTION`,
 - CONNECTION prioritizes MeshCore routes as Wi-Fi TCP if available, MeshPDA-Bridge Wi-Fi, PC/USB proxy, Bridge BT COM, then BLE/future.
 
-The MeshCore backend remains guarded, but it is no longer only a placeholder. Current `Ver. 03-A61` preview status:
+The MeshCore backend remains guarded, but it is no longer only a placeholder. Current capabilities and limitations:
 
 - MeshCore BLE/USB can be bridged through `MeshPDA-LinkTool` to TCP `127.0.0.1:4404`.
 - MeshPDA-CE performs device/contact/channel/message sync over that link.
@@ -123,43 +123,15 @@ The MeshCore backend remains guarded, but it is no longer only a placeholder. Cu
 - The M5StickC PLUS2 bridge path is under active testing. `WiFi->Bridge->BLE` now has non-blocking BLE Scan, bridge data-flow diagnostics, safe PDA-friendly bridge error text for old .NET Compact Framework devices, and MeshCore BLE security/probe readiness reporting.
 - MeshCore contacts are now cached incrementally to SD/fallback storage with no duplicate contact IDs, favorites/router sidecar files, CSV/TSV export, batched large-contact import progress, unread/new-contact signalling and compact contact action buttons.
 
-In `Ver. 03-A13`, Demo mode is also protocol-aware: Meshtastic demo data remains node-based, while MeshCore demo data uses contact/repeater/room-server/sensor wording so CONTACTS does not look like renamed Meshtastic nodes.
+## Version history
 
-Since `Ver. 03-A27`, connection setup is no longer a bottom tab. Both Meshtastic and MeshCore open it from `SET -> CONNECTION`, while data and backup roots are automatically split into `meshtastic` and `meshcore` folders.
-
-Since `Ver. 03-A28`, the recommended bridge BLE flow is explicit: choose `WiFi->Bridge->BLE`, choose BLE profile (`Meshtastic` or `MeshCore`), run `BLE Scan`, select the exact target, then press `BLE Conn` or `Connect`. The app no longer relies only on the bridge firmware's saved `LAST` target when a scanned item is selected.
-
-Since `Ver. 03-A29`, bridge commands are sent directly to the M5 command port with retries. The PDA app no longer performs a separate pre-flight TCP probe before `BLE Scan`, because that probe could falsely report `Bridge command port not reachable` on older Windows Mobile / CE Wi-Fi stacks.
-
-Since `Ver. 03-A30`, MeshPDA-CE detects the real display/client area at startup and switches layout behavior automatically for QVGA/small PDA screens, VGA/hx4700-class screens and PC test windows. The protocol chooser image auto-fits the available LCD area, and CONTACTS/NODE/status/navigation drawing is more compact on Honeywell/Dolphin-class QVGA devices.
-
-Since `Ver. 03-A31`, bridge testing focuses on real data flow rather than only connection state. `WiFi->Bridge->BLE` BLE Scan runs outside the PDA UI thread, Connect closes stale sockets first, CONNECT includes `Keep PDA awake while connected`, and DEV shows bridge counters for PDA->M5, M5->PDA, BLE TX/RX and MeshCore raw TX/RX.
-
-Since `Ver. 03-A44`, the historical MAP/KAN/icon UI backlog is polished: MeshCore `KAN` uses a row list with scrollbar and hardware-key navigation, map markers can cluster when zoomed out, MeshCore and Meshtastic have separate map legends, and the top ON/OFF/RCN dot is drawn cleanly without white square bitmap corners.
-
-Since `Ver. 03-A45`, MeshCore CONTACTS has a persistent SD/fallback contact store, first lightweight `ContactRow` display cache, CSV/TSV export, batched import progress for large contact lists, unread/new-contact markers and contact detail actions for Msg/Fav/Telemetry/Map. Meshtastic also gained NodeDB diagnostics and ignores invalid `!00000000` node entries.
-
-Since `Ver. 03-A46`, MeshCore CONTACTS uses a lighter Android-like row style and opens a separate contact detail page instead of expanding heavy inline node cards. Empty filter messages no longer overlap the toolbar, selected detail tabs are readable in dark/light themes, CONNECTION defaults to `WiFi->Bridge->BLE`, the protocol chooser auto-fit is tighter on QVGA/Honeywell screens, and MeshCore map marker colors follow the protocol legend priority more closely.
-
-Since `Ver. 03-A47`, working MeshCore bridge/proxy paths are treated as online guarded TX paths rather than read-only previews. Public and direct text messages retry up to three times on timeout, `OK`/`SENT`/`ACK` responses update chat bubbles, and the top status indicator uses the open MeshCore raw session to avoid false red `OFF` while the bridge is connected.
-
-Since `Ver. 03-A48`, MeshCore CONTACTS adds a real favorite toggle/filter/count flow, compact inline contact metadata, star markers for favorites, periodic inbox polling/draining for Public/direct RX and MeshCore network-time based message timestamps.
-
-Since `Ver. 03-A49`, CONTACTS/NODE scrolling keeps the toolbar sticky without rows painting through it, the toolbar `Refresh` path performs a light redraw instead of a heavy cache rebuild, and the paired `MeshPDA-Bridge-FW 0.2.16-dev` firmware synchronizes M5 mode names with the PDA app while throttling unchanged LCD redraws.
-
-Since `Ver. 03-A50`, MeshCore CONTACTS continues the Android-like polish with larger Favorite/avatar and chevron tap zones, immediate persistence for telemetry-request state, taller KAN row cards with clearer active/selected/unread states, and cleaner MAP overlay/legend wording with less aggressive MeshCore stale color ageing.
-
-Since `Ver. 03-A51`, the PDA build avoids additional APIs missing from real Windows Mobile .NET Compact Framework runtimes, tracks possible suspend/resume and raw-socket loss for conservative automatic reconnect, batches background contact-store writes, and records live MeshCore queue/RX/TX/ACK/retry state plus RAM/cache counts in DEV logs. This is a reliability build; it does not claim that a TCP write alone confirms mesh delivery.
-
-Since `Ver. 03-A52`, the startup chooser occupies the entire MeshPDA-CE client area until a protocol is selected, normal MeshCore CONNECTION defaults to `WiFi>Bridge>BLE`, and the MeshCore contact detail uses a light custom scrollable canvas rather than walking a large hidden UI list.
-
-Since `Ver. 03-A54`, the MeshCore reader uses APIs supported by older Compact Framework runtimes, and long contact IDs are clipped only for display. A55 loads cached contacts in small batches so the main screen can appear first. A56 combines selected bridge target setup, BLE connection and PDA data connection into one MeshCore `BLE Conn` action, retaining `Connect` as a fallback. A57 uses only real advert timestamps for `Last advert`; A58 adds hardware-key navigation to contact details; A59 adds the MAP contact preview and correct return-to-MAP flow; A60 fixes marker labels and centers/fits the map legend. A61 reports DEV log path/write failures and keeps failed contact-cache writes queued for retry. These remain PDA test builds and still need real-device validation.
+For changes by PDA and bridge version, including build and device-validation notes, see [`CHANGELOG.md`](CHANGELOG.md). This README describes the current project and feature status; the changelog is the historical record.
 
 ## MeshCore safety policy
 
 MeshCore support must be conservative because public channels and test rooms can be airtime-limited.
 
-Current policy in `Ver. 03-A12`:
+Current policy:
 
 - MeshCore `ping/test` auto-reply is removed from normal MeshCore settings and remains blocked in code.
 - Public room/channel auto-responders are intentionally blocked.
@@ -186,8 +158,7 @@ Pictogram assets:
 
 MeshCore hashtag channels:
 
-- `Ver. 03-A20` includes a dedicated `KAN` bottom tab for local Public hashtag channel management and `#test` is included by default.
-- `Ver. 03-A21` keeps the `KAN` channel layer but moves it next to CONTACTS in MeshCore mode, so channels are treated as a main section instead of a hidden chat option.
+- The `KAN` channel section sits beside CONTACTS as a main MeshCore area, with `#test` included by default.
 - In MeshCore mode, add channels as text hashtags such as `#test`, `#praha` or `#abc`; they are shown as tiles.
 - The fixed `Public` tile shows only Public messages without a leading hashtag.
 - Tapping a `#channel` tile opens `MSG/Public` filtered to that hashtag, clears the tile unread count, and makes outgoing Public messages use that prefix.
