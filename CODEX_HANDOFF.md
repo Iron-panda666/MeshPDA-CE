@@ -20,35 +20,26 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 - `NAVRH*.md` - project planning documents.
 - `maps/` - local-only map data area. Large map files are intentionally ignored and must not be committed, duplicated into build folders, or bundled into normal ZIP releases.
 
-## Current latest local build
-
-Latest build at the time this handoff was written:
+## Current latest local PDA build
 
 ```text
-MeshPDA-CE Ver. 03-A54 - LegacyCfLayoutFix
-Executable metadata version: 0.3.54.0
+MeshPDA-CE Ver. 03-A61 - SdLogAndContactStoreDiagnostics
+Executable metadata version: 0.3.61.0
 ```
 
-Important package:
-
-```text
-ReleasePackages/MeshPDA-CE-Ver-03-A54-LegacyCfLayoutFix-Portable.zip
-```
-
-The A54 portable package includes `MeshPDACE.exe` and `A54_README.txt`. Protocol chooser images and pictograms are embedded in `MeshPDACE.exe`, so the portable folder does not need separate chooser/pictogram PNG folders. MeshPDA-LinkTool remains a Windows helper and is not a PDA executable.
-
-Important folder:
-
-```text
-ReleasePackages/MeshPDA-CE-Ver-03-A54-LegacyCfLayoutFix-Portable.zip
-```
-
-Do not assume `MeshPDA-CE/bin/Release` is current after a Git pull. That folder is ignored/local build output and can contain an older executable. Use the latest ZIP under `ReleasePackages/` or rebuild/package a new version folder before copying to PDA.
+The current test build reports DEV-log startup/write errors and retries failed MeshCore contact-store saves. Protocol chooser artwork and the eight small pictograms are embedded in `MeshPDACE.exe`; MeshPDA-LinkTool remains a separate Windows helper. Release binaries and test folders under `ReleasePackages/` are ignored by Git and must be rebuilt or copied separately when moving to another PC. Verify executable metadata before deploying because `MeshPDA-CE/bin/Release` is also local build output.
 
 Latest app note:
 
-- A54 is the current PDA field-test target. It replaces the MeshCore raw reader's unavailable `ParameterizedThreadStart` invocation with WM5/WM6-compatible `ThreadStart`, avoids `Thread.IsBackground`, uses the compact `CAN` label, removes clipped channel helper text, and shortens only the display form of long contact IDs. Full contact IDs remain authoritative for route identity, persistence and export.
-- A52 remains the chooser/detail UI target. The protocol chooser is an absolute full-client-area layer, rather than sharing the normal status/navigation layout. MeshCore normal connection defaults to `WiFi>Bridge>BLE`; the contact detail is now a lightweight independent scrollable canvas, so opening a contact does not select/walk hundreds of hidden ListView items. The matching M5 firmware is `0.2.18-dev`, built successfully and should be flashed to the physical M5 before testing the current joystick/LCD behaviour.
+- A61 is the current local/test build for SD storage diagnostics. DEV logging reports the actual startup/write error and retries beside the executable if the preferred SD path fails. A failed MeshCore contact-store write remains dirty and is retried rather than falsely marked saved. Validate on the PDA by checking `MeshPDA-CE\\logs` and `data\\meshcore\\meshcore-contacts.tsv`; RAM telemetry is logged at startup/sync and once per minute during normal operation. The Windows build succeeded; field validation remains outstanding.
+- A60 is the prior local/test target for hx4700 MAP feedback. MeshCore marker labels show contact names instead of role codes; a 550 ms hold opens the bubble from Z12 upward and hit testing matches visible singleton/cluster markers. Legend is centered and its box contains all entries. Validate on the device.
+- A59 is the current local/test target for MAP contact preview. In MeshCore mode at zoom 18, hold a marker for 550 ms to show name, actual advert age (`unknown` when absent) and entity role, then use `Detail contact`. Closing a detail opened from MAP returns to MAP; details opened from CONTACTS retain their own close path. Room preview is informational; login/password submission remains guarded. Validate on hx4700.
+- A58 is the current local/test target for MeshCore contact detail hardware-key navigation. Up/Down scroll within bounds, Left/Right selects and highlights Msg/Fav/Tele/Map, Enter activates that action, and Backspace/Escape closes. Stylus actions remain intact; validate on the HP iPAQ.
+- A57 is the current local/test target for truthful MeshCore contact age. `Last advert` comes only from nonzero advert epoch data; missing/invalid values render `unknown`, and timestamps more than 90 seconds in the future render `clock?`. Local import time is no longer copied into the MeshCore last-seen field. Validate with contacts whose advert times are independently known.
+- A56 is the current local/test build target for the MeshCore connection flow. In MeshCore `WiFi>Bridge>BLE`, select a scan result and press `BLE Conn` once to select it on the M5, establish BLE, open the PDA TCP data session and start sync. The redundant `Use` control is removed; bottom `Connect` remains a retry/fallback. Other protocol/mode connection behavior is retained. Validate with the Honeywell and bridge hardware.
+- A55 is the current local/test build target for Honeywell startup resilience. It shows the main form before opening the MeshCore contact TSV, then loads at most 24 rows per UI timer tick, skips malformed rows, and logs skipped/read-failure details. This is a test build; validate with a large real SD contact store on Honeywell before calling startup recovery field-proven.
+- A54 is a predecessor PDA compatibility milestone. It replaces the MeshCore raw reader's unavailable `ParameterizedThreadStart` invocation with WM5/WM6-compatible `ThreadStart`, avoids `Thread.IsBackground`, uses the compact `CAN` label, removes clipped channel helper text, and shortens only the display form of long contact IDs. Full contact IDs remain authoritative for route identity, persistence and export.
+- A52 introduced the full-client chooser, `WiFi>Bridge>BLE` MeshCore default and lightweight scrollable contact detail. The current bridge firmware source is `0.2.19-dev`; its `m5stickc_plus2` PlatformIO build succeeds, but the image still needs flashing and BLE scan validation on the physical M5.
 - A51 is the prior PDA reliability/debug target. It intentionally avoids another API missing from some WM 5/6 .NET CF 3.5 runtimes (`Thread.IsBackground`), tracks a possible suspend/deactivate plus raw transport loss, and schedules conservative automatic reconnect. It adds deferred background contact-store snapshots during heavy sync, RAM/cache counts in the always-on SD log, live MeshCore queue/RX/TX/ACK/retry diagnostics, responsive KAN control reflow and map-role color/cluster refinements.
 - A50 is a PDA-side CONTACTS/MAP/KAN polish build. It keeps the A49 bridge/UI stability work, enlarges MeshCore Favorite/avatar and right-side chevron tap zones, persists telemetry-request state immediately, makes KAN rows taller and clearer, cleans MAP overlay/missing-tile wording, and relaxes MeshCore stale ageing so recently seen repeater/room/sensor map colors better match the legend.
 - A49 is a PDA + bridge UI stability build. CONTACTS/NODE scrolling no longer lets rows paint through the sticky toolbar, the toolbar `Refresh` path performs a light redraw instead of forcing a heavy cache rebuild/scroll reset, and the paired bridge firmware `0.2.16-dev` synchronizes M5 mode labels with the PDA app while throttling unchanged LCD redraws.

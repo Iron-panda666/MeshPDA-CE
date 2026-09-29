@@ -12,9 +12,9 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A54";
-        private const string AppChangeTitle = "Legacy .NET CF thread compatibility";
-        private const string AppBuildDate = "2026-07-28";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A61";
+        private const string AppChangeTitle = "SD logging and contact-store diagnostics";
+        private const string AppBuildDate = "2026-09-29";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -69,7 +69,6 @@ namespace MeshPDACE
         private readonly ListBox bridgeBleDevices = new ListBox();
         private readonly Label bridgeBleStatus = new Label();
         private readonly Button bridgeBleScanButton = new Button();
-        private readonly Button bridgeBleUseButton = new Button();
         private readonly Button bridgeBleConnectButton = new Button();
         private readonly CheckBox connectExpertBox = new CheckBox();
         private readonly CheckBox keepAwakeConnectedBox = new CheckBox();
@@ -137,6 +136,7 @@ namespace MeshPDACE
         private readonly Timer overviewTimer = new Timer();
         private readonly Timer keepAwakeTimer = new Timer();
         private readonly Timer meshCoreCommandTimer = new Timer();
+        private readonly Timer meshCoreContactStoreLoadTimer = new Timer();
         private readonly Panel nodesCanvas = new Panel();
         private readonly ListView nodes = new ListView();
         private readonly ListBox channels = new ListBox();
@@ -237,6 +237,11 @@ namespace MeshPDACE
         private int meshCoreSyncedContacts;
         private bool meshCoreContactSyncActive;
         private bool loadingMeshCoreContactStore;
+        private StreamReader meshCoreContactStoreReader;
+        private bool meshCoreContactStoreLoadStarted;
+        private int meshCoreContactStoreLoadProcessed;
+        private int meshCoreContactStoreLoadSkipped;
+        private string meshCoreContactStoreLoadFailure = "";
         private bool meshCoreContactStoreDirty;
         private DateTime lastMeshCoreContactStoreSave = DateTime.MinValue;
         private DateTime nextMeshCoreContactStoreSave = DateTime.MinValue;
@@ -263,6 +268,7 @@ namespace MeshPDACE
         private readonly ArrayList devRawLines = new ArrayList();
         private readonly object devSessionLogLock = new object();
         private string devSessionLogFile = "";
+        private string devSessionLogFailureReason = "";
         private bool devSessionLogReady;
         private bool devSessionLogFailed;
         private readonly ArrayList savedNodeRowsBeforeDemo = new ArrayList();
@@ -280,6 +286,8 @@ namespace MeshPDACE
         private string nodeDetailMode = "Info";
         private int nodeListScrollOffset;
         private int meshCoreContactDetailScrollOffset;
+        private bool meshCoreDetailOpenedFromMap;
+        private int meshCoreContactDetailSelectedAction;
         private const int NodeToolbarHeight = 48;
         private const int NodeListTop = 52;
         private const int NodeCardHeight = 58;
@@ -343,6 +351,13 @@ namespace MeshPDACE
         private double mapCenterLat = 50.0755;
         private double mapCenterLon = 14.4378;
         private bool mapDragging;
+        private bool mapLongPressTriggered;
+        private Point mapPointerDown;
+        private Point mapPopupAnchor;
+        private NodeRecord mapPopupRecord;
+        private Rectangle mapPopupBounds = Rectangle.Empty;
+        private Rectangle mapPopupDetailButton = Rectangle.Empty;
+        private readonly System.Windows.Forms.Timer mapLongPressTimer = new System.Windows.Forms.Timer();
         private Point mapDragStart;
         private double mapDragStartPixelX;
         private double mapDragStartPixelY;
@@ -613,7 +628,7 @@ namespace MeshPDACE
             InitializeDevSessionLog();
             AppendRawLog("APP start " + AppDisplayName + " " + AppChangeTitle);
             if (devSessionLogReady) AppendRawLog("DEV log file " + devSessionLogFile);
-            else if (devSessionLogFailed) AppendRawLog("DEV log file unavailable");
+            else if (devSessionLogFailed) AppendRawLog("DEV log file unavailable: " + devSessionLogFailureReason);
             LogRamTelemetry("startup", true);
             Resize += new EventHandler(MainFormResize);
             radio.StatusChanged += new EventHandler(RadioStatusChanged);
@@ -639,9 +654,167 @@ namespace MeshPDACE
             Activated += new EventHandler(MainFormActivated);
             Deactivate += new EventHandler(MainFormDeactivated);
             EnsureDefaultMeshCoreHashtags();
-            LoadMeshCoreContacts();
             LoadMeshCoreHashtags();
             RefreshMeshCoreChannelList();
+            meshCoreContactStoreLoadTimer.Interval = 1;
+            meshCoreContactStoreLoadTimer.Tick += new EventHandler(MeshCoreContactStoreLoadTimerTick);
+            Activated += new EventHandler(MainFormShown);
+        }
+
+        private void MainFormShown(object sender, EventArgs e)
+        {
+            if (meshCoreContactStoreLoadStarted) return;
+            meshCoreContactStoreLoadStarted = true;
+            meshCoreContactStoreLoadTimer.Enabled = true;
+        }
+
+        private void MeshCoreContactStoreLoadTimerTick(object sender, EventArgs e)
+        {
+            const int RowsPerTick = 24;
+            int processedThisTick = 0;
+            if (meshCoreContactStoreReader == null)
+            {
+                string file = Path.Combine(GetDataFolderForProtocol(ProtocolMeshCore), "meshcore-contacts.tsv");
+                if (!File.Exists(file))
+                {
+                    string legacy = Path.Combine(GetBaseDataFolder(), "meshcore-contacts.tsv");
+                    if (File.Exists(legacy)) file = legacy;
+                }
+                if (!File.Exists(file))
+                {
+                    CompleteMeshCoreContactStoreLoad();
+                    return;
+                }
+                try
+                {
+                    meshCoreContactStoreReader = new StreamReader(file, System.Text.Encoding.UTF8);
+                    string header = meshCoreContactStoreReader.ReadLine();
+                    meshCoreContactStoreLoadModern = header != null && header.IndexOf("FirstSeen") >= 0;
+                    loadingMeshCoreContactStore = true;
+                    status.Text = "Loading contacts...";
+                }
+                catch (Exception ex)
+                {
+                    meshCoreContactStoreLoadFailure = ex.GetType().Name;
+                    AppendRawLogFileOnly("CONTACT store open failed " + meshCoreContactStoreLoadFailure);
+                    CompleteMeshCoreContactStoreLoad();
+                    return;
+                }
+            }
+
+            try
+            {
+                while (processedThisTick < RowsPerTick)
+                {
+                    string line = meshCoreContactStoreReader.ReadLine();
+                    if (line == null)
+                    {
+                        CompleteMeshCoreContactStoreLoad();
+                        return;
+                    }
+                    processedThisTick++;
+                    meshCoreContactStoreLoadProcessed++;
+                    if (!TryLoadMeshCoreContactStoreRow(line, meshCoreContactStoreLoadModern))
+                        meshCoreContactStoreLoadSkipped++;
+                }
+                status.Text = "Loading contacts... " + meshCoreContactIds.Count.ToString() + " (" + meshCoreContactStoreLoadSkipped.ToString() + " skipped)";
+                nodesCanvas.Invalidate();
+            }
+            catch (Exception ex)
+            {
+                meshCoreContactStoreLoadFailure = ex.GetType().Name;
+                AppendRawLogFileOnly("CONTACT store read failed at row " + meshCoreContactStoreLoadProcessed.ToString() + " " + meshCoreContactStoreLoadFailure);
+                CompleteMeshCoreContactStoreLoad();
+            }
+        }
+
+        private bool meshCoreContactStoreLoadModern;
+
+        private bool TryLoadMeshCoreContactStoreRow(string line, bool modern)
+        {
+            string[] parts;
+            try { parts = line.Split(new char[] { '\t' }); }
+            catch { return false; }
+            if (parts.Length < 7) return false;
+            try
+            {
+                MeshCoreContactInfo contact = new MeshCoreContactInfo();
+                if (modern)
+                {
+                    contact.ContactId = DecodeStore(parts[0]);
+                    contact.Alias = DecodeStore(parts[1]);
+                    if (parts.Length > 2) contact.Note = DecodeStore(parts[2]);
+                    if (parts.Length > 3) contact.RouteStatus = DecodeStore(parts[3]);
+                    if (parts.Length > 4) contact.PathSummary = DecodeStore(parts[4]);
+                    if (parts.Length > 5) contact.HardwareStatus = DecodeStore(parts[5]);
+                    if (parts.Length > 6) contact.ImportedAt = ParseDateOrMin(DecodeStore(parts[6]));
+                    if (parts.Length > 7) contact.FirstSeen = ParseDateOrMin(DecodeStore(parts[7]));
+                    if (parts.Length > 8) contact.LastSeen = ParseDateOrMin(DecodeStore(parts[8]));
+                    if (parts.Length > 9) contact.TimesSeen = ParseInt32OrZero(parts[9]);
+                    if (parts.Length > 10) contact.LastMessageAt = ParseDateOrMin(DecodeStore(parts[10]));
+                    if (parts.Length > 11) contact.LastTelemetryAt = ParseDateOrMin(DecodeStore(parts[11]));
+                    if (parts.Length > 12) contact.TelemetryRequestedAt = ParseDateOrMin(DecodeStore(parts[12]));
+                    if (parts.Length > 13) contact.UnreadCount = ParseInt32OrZero(parts[13]);
+                    if (parts.Length > 14) contact.RawPayload = DecodeStore(parts[14]);
+                    if (parts.Length > 15) contact.LastAdvert = ParseUInt32OrZero(parts[15]);
+                    if (parts.Length > 16) contact.LastModified = ParseUInt32OrZero(parts[16]);
+                    if (parts.Length > 17) contact.LatitudeI = ParseInt32OrZero(parts[17]);
+                    if (parts.Length > 18) contact.LongitudeI = ParseInt32OrZero(parts[18]);
+                    if (parts.Length > 19) contact.HasPosition = parts[19] == "1";
+                    if (parts.Length > 20) contact.AdvertType = ParseInt32OrZero(parts[20]);
+                    if (parts.Length > 21) contact.PathLength = ParseInt32OrZero(parts[21]);
+                    if (parts.Length > 22) contact.Favorite = parts[22] == "1";
+                }
+                else
+                {
+                    contact.ContactId = DecodeStore(parts[0]);
+                    contact.Alias = DecodeStore(parts[1]);
+                    contact.RouteStatus = DecodeStore(parts[2]);
+                    contact.PathSummary = DecodeStore(parts[3]);
+                    contact.HardwareStatus = DecodeStore(parts[4]);
+                    contact.ImportedAt = ParseDateOrMin(DecodeStore(parts[5]));
+                    contact.RawPayload = DecodeStore(parts[6]);
+                    if (parts.Length > 7) contact.LastAdvert = ParseUInt32OrZero(parts[7]);
+                    if (parts.Length > 8) contact.LastModified = ParseUInt32OrZero(parts[8]);
+                    if (parts.Length > 9) contact.LatitudeI = ParseInt32OrZero(parts[9]);
+                    if (parts.Length > 10) contact.LongitudeI = ParseInt32OrZero(parts[10]);
+                    if (parts.Length > 11) contact.HasPosition = parts[11] == "1";
+                    if (parts.Length > 12) contact.AdvertType = ParseInt32OrZero(parts[12]);
+                    if (parts.Length > 13) contact.PathLength = ParseInt32OrZero(parts[13]);
+                    if (parts.Length > 14) contact.Favorite = parts[14] == "1";
+                }
+                if (contact.ContactId == null || contact.ContactId.Length == 0) return false;
+                if (contact.ImportedAt == DateTime.MinValue && contact.LastAdvert > 0)
+                    contact.ImportedAt = EpochToLocal(contact.LastAdvert);
+                if (contact.FirstSeen == DateTime.MinValue && contact.ImportedAt != DateTime.MinValue)
+                    contact.FirstSeen = contact.ImportedAt;
+                contact.LastSeen = MeshCoreLastAdvertTime(contact);
+                UpsertMeshCoreContact(contact, false);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        private void CompleteMeshCoreContactStoreLoad()
+        {
+            meshCoreContactStoreLoadTimer.Enabled = false;
+            if (meshCoreContactStoreReader != null)
+            {
+                try { meshCoreContactStoreReader.Close(); } catch { }
+                meshCoreContactStoreReader = null;
+            }
+            loadingMeshCoreContactStore = false;
+            meshCoreContactStoreDirty = false;
+            meshCoreUnreadDirectCount = CountMeshCoreUnreadDirect();
+            RebuildMeshCoreContactRows();
+            string summary = "CONTACT store loaded " + meshCoreContactIds.Count.ToString() + " rows; skipped " + meshCoreContactStoreLoadSkipped.ToString();
+            if (meshCoreContactStoreLoadFailure.Length > 0) summary += "; stopped at row " + meshCoreContactStoreLoadProcessed.ToString() + " (" + meshCoreContactStoreLoadFailure + ")";
+            AppendRawLogFileOnly(summary);
+            if (meshCoreContactStoreLoadSkipped > 0 || meshCoreContactStoreLoadFailure.Length > 0)
+                status.Text = "Contacts loaded with skipped rows. See DEV log.";
+            else
+                status.Text = "Contacts loaded: " + meshCoreContactIds.Count.ToString();
+            nodesCanvas.Invalidate();
         }
 
         private void BuildUi()
@@ -1516,15 +1689,11 @@ namespace MeshPDACE
             RegisterConnectControl(connectBleControls, bridgeBleDevices);
             y += 60;
 
-            bridgeBleScanButton.Left = 8; bridgeBleScanButton.Top = y; bridgeBleScanButton.Width = 66; bridgeBleScanButton.Height = 28; bridgeBleScanButton.Text = "BLE Scan";
+            bridgeBleScanButton.Left = 8; bridgeBleScanButton.Top = y; bridgeBleScanButton.Width = 94; bridgeBleScanButton.Height = 28; bridgeBleScanButton.Text = "BLE Scan";
             bridgeBleScanButton.Click += new EventHandler(BridgeBleScanClick);
             connectPanel.Controls.Add(bridgeBleScanButton);
             RegisterConnectControl(connectBleControls, bridgeBleScanButton);
-            bridgeBleUseButton.Left = 78; bridgeBleUseButton.Top = y; bridgeBleUseButton.Width = 56; bridgeBleUseButton.Height = 28; bridgeBleUseButton.Text = "Use";
-            bridgeBleUseButton.Click += new EventHandler(BridgeBleUseClick);
-            connectPanel.Controls.Add(bridgeBleUseButton);
-            RegisterConnectControl(connectBleControls, bridgeBleUseButton);
-            bridgeBleConnectButton.Left = 140; bridgeBleConnectButton.Top = y; bridgeBleConnectButton.Width = 78; bridgeBleConnectButton.Height = 28; bridgeBleConnectButton.Text = "BLE Conn";
+            bridgeBleConnectButton.Left = 106; bridgeBleConnectButton.Top = y; bridgeBleConnectButton.Width = 112; bridgeBleConnectButton.Height = 28; bridgeBleConnectButton.Text = "BLE Conn";
             bridgeBleConnectButton.Click += new EventHandler(BridgeBleConnectClick);
             connectPanel.Controls.Add(bridgeBleConnectButton);
             RegisterConnectControl(connectBleControls, bridgeBleConnectButton);
@@ -1938,6 +2107,8 @@ namespace MeshPDACE
             mapPanel.MouseDown += new MouseEventHandler(MapPanelMouseDown);
             mapPanel.MouseMove += new MouseEventHandler(MapPanelMouseMove);
             mapPanel.MouseUp += new MouseEventHandler(MapPanelMouseUp);
+            mapLongPressTimer.Interval = 550;
+            mapLongPressTimer.Tick += new EventHandler(MapLongPressTimerTick);
 
             Button zoomIn = new Button();
             zoomIn.Left = 4; zoomIn.Top = 4; zoomIn.Width = 34; zoomIn.Height = 30; zoomIn.Text = "+";
@@ -2504,9 +2675,22 @@ namespace MeshPDACE
         private string FormatRecordAge(NodeRecord record)
         {
             if (record == null) return "-";
-            DateTime when = record.LastSeen;
+            DateTime when = record.MeshCoreContact == null ? record.LastSeen : MeshCoreLastAdvertTime(record.MeshCoreContact);
             if (nodeSortMode == 2 && record.LastMessageAt != DateTime.MinValue) when = record.LastMessageAt;
+            if (record.MeshCoreContact != null && when == DateTime.MinValue) return "unknown";
             return FormatRelativeTime(when);
+        }
+
+        private static DateTime MeshCoreLastAdvertTime(MeshCoreContactInfo contact)
+        {
+            if (contact == null || contact.LastAdvert == 0) return DateTime.MinValue;
+            return EpochToLocal(contact.LastAdvert);
+        }
+
+        private string FormatMeshCoreLastAdvertAge(MeshCoreContactInfo contact)
+        {
+            DateTime when = MeshCoreLastAdvertTime(contact);
+            return when == DateTime.MinValue ? "unknown" : FormatRelativeTime(when);
         }
 
         private string FormatRecordAgeCompact(NodeRecord record)
@@ -2520,6 +2704,7 @@ namespace MeshPDACE
         {
             if (when == DateTime.MinValue) return "-";
             TimeSpan age = GetDisplayNow().Subtract(when);
+            if (age.TotalSeconds < -90) return "clock?";
             if (age.TotalSeconds < 90) return "now";
             if (age.TotalMinutes < 60) return ((int)age.TotalMinutes).ToString() + "m ago";
             if (age.TotalHours < 24) return ((int)age.TotalHours).ToString() + "h ago";
@@ -2641,7 +2826,7 @@ namespace MeshPDACE
                 rowY += 20;
             }
             if (activeProtocol == ProtocolMeshCore)
-                DrawMeshCoreContactActions(g, record, x + 10, Math.Min(y + height - 34, rowY + 4), width - 20);
+                DrawMeshCoreContactActions(g, record, x + 10, Math.Min(y + height - 34, rowY + 4), width - 20, -1);
         }
 
         private void DrawMeshCoreContactDetailPage(Graphics g, Rectangle rect)
@@ -2704,7 +2889,7 @@ namespace MeshPDACE
 
             g.DrawString("<", uiLargeFont, titleBrush, x + 6, y + 3);
             g.DrawString("Contact", uiFontBold, titleBrush, x + 30, y + 9);
-            g.DrawString("tap < to close", uiFont, mutedBrush, x + width - (smallDisplayProfile ? 82 : 96), y + 10);
+            g.DrawString(smallDisplayProfile ? "Back: close" : "Back/Esc: close", uiFont, mutedBrush, x + width - (smallDisplayProfile ? 82 : 104), y + 10);
             y += 32;
 
             int headerH = GetMeshCoreContactHeaderHeight();
@@ -2723,7 +2908,7 @@ namespace MeshPDACE
             path = Shorten(path, smallDisplayProfile ? 22 : 34);
             g.DrawString(FitTextToWidth(g, path, uiFontBold, textWidth), uiFontBold, new SolidBrush(path.ToLower().IndexOf("unknown") >= 0 ? uiYellow : uiGreen), textX, y + 52);
             y += headerH + 8;
-            DrawMeshCoreContactActions(g, record, x + 4, y, width - 8);
+            DrawMeshCoreContactActions(g, record, x + 4, y, width - 8, meshCoreContactDetailSelectedAction);
         }
 
         private void DrawMeshCoreContactDetailRows(Graphics g, NodeRecord record, int x, int y, int width)
@@ -2734,7 +2919,7 @@ namespace MeshPDACE
             string contactId = contact == null ? GetEntityIdText(node) : contact.ContactId;
             DrawNodeDetailRow(g, x, y, width, "Contact ID", ShortenIdentifierMiddle(contactId, smallDisplayProfile ? 18 : 30), uiBlue); y += 20;
             DrawNodeDetailRow(g, x, y, width, "Type", GetNodeEntityKind(record), uiText); y += 20;
-            DrawNodeDetailRow(g, x, y, width, "Last advert", FormatRecordAge(record), uiText); y += 20;
+            DrawNodeDetailRow(g, x, y, width, "Last advert", FormatMeshCoreLastAdvertAge(contact), uiText); y += 20;
             DrawNodeDetailRow(g, x, y, width, "Route", GetPathText(node), uiText); y += 20;
             if (node.HasPosition) { DrawNodeDetailRow(g, x, y, width, "Position", node.PositionText, uiGreen); y += 20; }
             if (record.HasBestDistance) { DrawNodeDetailRow(g, x, y, width, "Distance", FormatDistance(record.BestDistanceMeters), uiText); y += 20; }
@@ -2793,14 +2978,33 @@ namespace MeshPDACE
             return Math.Min(NodeExpandedHeight - 34, rowY + 4);
         }
 
-        private void DrawMeshCoreContactActions(Graphics g, NodeRecord record, int x, int y, int width)
+        private void DrawMeshCoreContactActions(Graphics g, NodeRecord record, int x, int y, int width, int selectedAction)
         {
             int gap = smallDisplayProfile ? 3 : 5;
             int buttonW = Math.Max(42, (width - gap * 3) / 4);
-            DrawActionButton(g, x, y, buttonW, "Msg");
-            DrawActionButton(g, x + buttonW + gap, y, buttonW, record != null && record.Favorite ? "Fav*" : "Fav");
-            DrawActionButton(g, x + (buttonW + gap) * 2, y, buttonW, "Tele");
-            DrawActionButton(g, x + (buttonW + gap) * 3, y, buttonW, "Map");
+            DrawMeshCoreContactActionButton(g, x, y, buttonW, "Msg", selectedAction == 0);
+            DrawMeshCoreContactActionButton(g, x + buttonW + gap, y, buttonW, record != null && record.Favorite ? "Fav*" : "Fav", selectedAction == 1);
+            DrawMeshCoreContactActionButton(g, x + (buttonW + gap) * 2, y, buttonW, "Tele", selectedAction == 2);
+            DrawMeshCoreContactActionButton(g, x + (buttonW + gap) * 3, y, buttonW, "Map", selectedAction == 3);
+        }
+
+        private void DrawMeshCoreContactActionButton(Graphics g, int x, int y, int width, string text, bool selected)
+        {
+            if (!selected)
+            {
+                DrawActionButton(g, x, y, width, text);
+                return;
+            }
+
+            g.FillRectangle(new SolidBrush(uiBlue), x, y, width, 28);
+            g.DrawRectangle(new Pen(uiBlue), x, y, width, 28);
+            int textWidth = MeasureTextWidth(g, text, uiFontBold);
+            int textHeight;
+            try { textHeight = (int)Math.Ceiling(g.MeasureString(text, uiFontBold).Height); }
+            catch { textHeight = 14; }
+            int textX = x + Math.Max(2, (width - textWidth) / 2);
+            int textY = y + Math.Max(2, (28 - textHeight) / 2);
+            g.DrawString(text, uiFontBold, new SolidBrush(Color.White), textX, textY);
         }
 
         private void DrawInlineTab(Graphics g, int x, int y, int w, string text, bool active)
@@ -3105,12 +3309,15 @@ namespace MeshPDACE
                 {
                     expandedNodeRecord = null;
                     meshCoreContactDetailScrollOffset = 0;
+                    meshCoreContactDetailSelectedAction = 0;
                 }
                 else
                 {
                     expandedNodeRecord = record;
                     nodeDetailMode = "Info";
                     meshCoreContactDetailScrollOffset = 0;
+                    meshCoreContactDetailSelectedAction = 0;
+                    meshCoreDetailOpenedFromMap = false;
                 }
                 if (activeProtocol != ProtocolMeshCore) MarkNodeViewDirty();
             }
@@ -3119,6 +3326,8 @@ namespace MeshPDACE
                 expandedNodeRecord = record;
                 nodeDetailMode = "Info";
                 meshCoreContactDetailScrollOffset = 0;
+                meshCoreContactDetailSelectedAction = 0;
+                meshCoreDetailOpenedFromMap = false;
             }
             nodesCanvas.Invalidate();
         }
@@ -3160,9 +3369,7 @@ namespace MeshPDACE
             }
             if (y < 34 || (y < 112 && x < listX + 56))
             {
-                expandedNodeRecord = null;
-                meshCoreContactDetailScrollOffset = 0;
-                nodesCanvas.Invalidate();
+                CloseMeshCoreContactDetail();
                 return;
             }
 
@@ -3176,13 +3383,45 @@ namespace MeshPDACE
                 int localX = x - (listX + 4);
                 if (localX < 0) return;
                 int slot = localX / (buttonW + gap);
-                if (slot <= 0) OpenSelectedNodeChat();
-                else if (slot == 1) ToggleSelectedMeshCoreFavorite();
-                else if (slot == 2) RequestMeshCoreTelemetryForSelected();
-                else if (slot == 3) ShowSelectedNodeOnMap();
+                if (slot < 0 || slot > 3) return;
+                meshCoreContactDetailSelectedAction = slot;
+                ActivateMeshCoreContactDetailAction(slot);
                 nodesCanvas.Invalidate();
                 return;
             }
+        }
+
+        private void MoveMeshCoreContactDetailAction(int delta)
+        {
+            int next = meshCoreContactDetailSelectedAction + delta;
+            if (next < 0) next = 0;
+            if (next > 3) next = 3;
+            if (next != meshCoreContactDetailSelectedAction)
+            {
+                meshCoreContactDetailSelectedAction = next;
+                nodesCanvas.Invalidate();
+            }
+        }
+
+        private void ActivateMeshCoreContactDetailAction(int action)
+        {
+            if (expandedNodeRecord == null) return;
+            selectedNodeRecord = expandedNodeRecord;
+            if (action == 0) OpenSelectedNodeChat();
+            else if (action == 1) ToggleSelectedMeshCoreFavorite();
+            else if (action == 2) RequestMeshCoreTelemetryForSelected();
+            else if (action == 3) ShowSelectedNodeOnMap();
+        }
+
+        private void CloseMeshCoreContactDetail()
+        {
+            bool returnToMap = meshCoreDetailOpenedFromMap;
+            expandedNodeRecord = null;
+            meshCoreContactDetailScrollOffset = 0;
+            meshCoreContactDetailSelectedAction = 0;
+            meshCoreDetailOpenedFromMap = false;
+            if (returnToMap) ShowPanel(mapPanel);
+            else nodesCanvas.Invalidate();
         }
 
         private NodeRecord HitTestNodeCard(int y, out int index)
@@ -5498,7 +5737,8 @@ namespace MeshPDACE
                 "- Set profile to Meshtastic or MeshCore.\r\n" +
                 "- Press BLE Scan.\r\n" +
                 "- Pick exact device from the list.\r\n" +
-                "- Press Use or BLE Conn.\r\n\r\n" +
+                "- MeshCore: press BLE Conn once to start bridge and PDA sync.\r\n" +
+                "- Meshtastic: press BLE Conn, then Connect.\r\n\r\n" +
                 "Current safe test order\r\n" +
                 "- WiFi>TCP\r\n" +
                 "- PC/USB proxy\r\n" +
@@ -6042,7 +6282,7 @@ namespace MeshPDACE
                 }
                 if (GetConnectMode() == 6)
                 {
-                    MessageBox.Show("BT>Bridge>BLE is not enabled in this build yet.\r\n\r\nUse WiFi>Bridge>BLE:\r\n1) connect PDA to MeshPDA-Bridge Wi-Fi\r\n2) BLE Scan\r\n3) select target\r\n4) BLE Conn / Connect", "MeshPDA-CE");
+                    MessageBox.Show("BT>Bridge>BLE is not enabled in this build yet.\r\n\r\nUse WiFi>Bridge>BLE:\r\n1) connect PDA to MeshPDA-Bridge Wi-Fi\r\n2) BLE Scan\r\n3) select target\r\n4) MeshCore: BLE Conn once; Meshtastic: BLE Conn, then Connect", "MeshPDA-CE");
                     return;
                 }
                 if (GetConnectMode() == 3) ApplyBridgeApDefaults();
@@ -6072,7 +6312,6 @@ namespace MeshPDACE
         {
             bridgeBleScanButton.Text = scanning ? "Cancel" : "BLE Scan";
             bridgeBleScanButton.Enabled = true;
-            bridgeBleUseButton.Enabled = !scanning;
             bridgeBleConnectButton.Enabled = !scanning;
             bridgeBleDevices.Enabled = !scanning;
         }
@@ -6194,29 +6433,6 @@ namespace MeshPDACE
             ShowPanel(connectPanel);
         }
 
-        private void BridgeBleUseClick(object sender, EventArgs e)
-        {
-            BridgeBleDeviceItem item = bridgeBleDevices.SelectedItem as BridgeBleDeviceItem;
-            if (item == null)
-            {
-                MessageBox.Show("Select BLE device first. Use BLE Scan.", "MeshPDA-CE");
-                return;
-            }
-            try
-            {
-                SendBridgeCommand("PMB PROFILE " + GetBridgeBleProfileToken(), 2500);
-                string response = SendBridgeCommand("PMB BLESELECT " + item.Index.ToString(), 4000);
-                bridgeBleStatus.Text = "BLE selected: " + item.Profile + " " + item.Name;
-                MessageBox.Show(response, "MeshPDA-Bridge");
-            }
-            catch (Exception ex)
-            {
-                string error = SafeExceptionText(ex);
-                AppendRawLog("BRIDGE BLE select exception " + error);
-                MessageBox.Show("BLE target select failed:\r\n" + error, "MeshPDA-CE");
-            }
-        }
-
         private bool PrepareBridgeBleConnection()
         {
             return PrepareBridgeBleConnection(true);
@@ -6295,21 +6511,65 @@ namespace MeshPDACE
         {
             try
             {
-                bool ok = PrepareBridgeBleConnection(false);
-                if (ok)
-                {
-                    MessageBox.Show("BLE/GATT target link is OK on M5.\r\n\r\nThis is only the bridge-to-node side.\r\nPress bottom Connect to open the PDA data session and start MeshCore sync.", "MeshPDA-Bridge");
-                }
-                else
+                if (bridgeBleDevices.SelectedItem == null)
                 {
                     MessageBox.Show(BridgeBleNotReadyText(), "MeshPDA-Bridge");
+                    return;
                 }
+                if (activeProtocol != ProtocolMeshCore || GetConnectMode() != 3)
+                {
+                    bool ready = PrepareBridgeBleConnection(false);
+                    if (ready)
+                        MessageBox.Show("Bridge BLE target is connected. Press Connect to open the PDA data session.", "MeshPDA-Bridge");
+                    else
+                        MessageBox.Show(BridgeBleNotReadyText(), "MeshPDA-Bridge");
+                    return;
+                }
+                CleanTransportBeforeConnect();
+                ConnectMeshCoreBridgeBle();
             }
             catch (Exception ex)
             {
                 string error = SafeExceptionText(ex);
                 AppendRawLog("BRIDGE BLE connect exception " + error);
-                MessageBox.Show("BLE connect failed:\r\n" + error, "MeshPDA-CE");
+                MessageBox.Show("Bridge/BLE connection failed:\r\n" + error, "MeshPDA-CE");
+            }
+        }
+
+        private void ConnectMeshCoreBridgeBle()
+        {
+            host.Text = bridgeIp.Text;
+            portBox.Text = bridgePort.Text;
+            bool bridgeReady = false;
+            try { bridgeReady = PrepareBridgeBleConnection(); }
+            catch (Exception ex)
+            {
+                string error = SafeExceptionText(ex);
+                AppendRawLog("MESHCORE bridge prepare exception " + error);
+                MessageBox.Show("MeshCore WiFi>Bridge>BLE prepare failed:\r\n" + error, "MeshPDA-CE");
+                ShowPanel(connectPanel);
+                return;
+            }
+            if (!bridgeReady)
+            {
+                MessageBox.Show(BridgeBleNotReadyText(), "MeshPDA-CE");
+                ShowPanel(connectPanel);
+                return;
+            }
+            if (StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, 4403)))
+            {
+                AppendMeshCoreReadOnlyPlan("WiFi>Bridge>BLE " + host.Text.Trim() + ":" + portBox.Text.Trim());
+                try { SendBridgeCommand("PMB STATUS", 2500); } catch { }
+                status.Text = "MeshCore WiFi>Bridge>BLE connected";
+                UpdateOverviewStatus(status.Text);
+                AppendRawLog("MESHCORE bridge/BLE and PDA data session connected");
+                ShowPanel(devPanel);
+            }
+            else
+            {
+                status.Text = "MeshCore WiFi>Bridge>BLE data not reachable";
+                MessageBox.Show("BLE target is ready, but the bridge TCP data session could not start. Check the M5 data port and try Connect to retry.", "MeshPDA-CE");
+                ShowPanel(connectPanel);
             }
         }
 
@@ -6318,7 +6578,7 @@ namespace MeshPDACE
             if (GetConnectMode() == 6)
                 return "BT>Bridge>BLE is not enabled in this build yet.\r\nUse WiFi>Bridge>BLE for now.";
             if (bridgeBleDevices.SelectedItem == null)
-                return "Bridge BLE target is not selected yet.\r\n\r\nRun BLE Scan, choose the SenseCAP/Heltec target, then press BLE Conn or Connect.";
+                return "Bridge BLE target is not selected yet.\r\n\r\nRun BLE Scan, choose the SenseCAP/Heltec target, then press BLE Conn.";
             if (bridgeMeshCoreProbe.Length > 0 && bridgeMeshCoreProbe != "-" && bridgeMeshCoreProbe != "idle")
                 return "MeshCore bridge handshake did not finish.\r\n\r\nProbe: " + bridgeMeshCoreProbe +
                     "\r\nReady: " + (bridgeMeshCoreReady.Length == 0 ? "-" : bridgeMeshCoreReady) +
@@ -6535,19 +6795,29 @@ namespace MeshPDACE
         private void MapZoomInClick(object sender, EventArgs e)
         {
             if (mapZoom < 18) mapZoom++;
+            ClearMapContactPopup();
             mapPanel.Invalidate();
         }
 
         private void MapZoomOutClick(object sender, EventArgs e)
         {
             if (mapZoom > 1) mapZoom--;
+            ClearMapContactPopup();
             mapPanel.Invalidate();
         }
 
         private void MapLocateClick(object sender, EventArgs e)
         {
+            ClearMapContactPopup();
             if (CenterMapOnLocalNode()) mapPanel.Invalidate();
             else MessageBox.Show("Local node has no GPS position yet.", "MeshPDA-CE");
+        }
+
+        private void ClearMapContactPopup()
+        {
+            mapPopupRecord = null;
+            mapPopupBounds = Rectangle.Empty;
+            mapPopupDetailButton = Rectangle.Empty;
         }
 
         private void MapLegendClick(object sender, EventArgs e)
@@ -6558,14 +6828,34 @@ namespace MeshPDACE
 
         private void MapPanelMouseDown(object sender, MouseEventArgs e)
         {
+            mapLongPressTimer.Enabled = false;
+            mapLongPressTriggered = false;
+            if (!mapPopupBounds.IsEmpty)
+            {
+                if (mapPopupBounds.Contains(new Point(e.X, e.Y)))
+                {
+                    mapPointerDown = new Point(e.X, e.Y);
+                    mapDragging = false;
+                    return;
+                }
+                mapPopupRecord = null;
+                mapPopupBounds = Rectangle.Empty;
+                mapPopupDetailButton = Rectangle.Empty;
+                mapPanel.Invalidate();
+            }
             mapDragging = true;
             mapDragStart = new Point(e.X, e.Y);
+            mapPointerDown = new Point(e.X, e.Y);
             mapDragStartPixelX = LonToPixelX(mapCenterLon, mapZoom);
             mapDragStartPixelY = LatToPixelY(mapCenterLat, mapZoom);
+            if (activeProtocol == ProtocolMeshCore && mapZoom >= 12)
+                mapLongPressTimer.Enabled = true;
         }
 
         private void MapPanelMouseMove(object sender, MouseEventArgs e)
         {
+            if (mapLongPressTimer.Enabled && MapPointDistance(new Point(e.X, e.Y), mapPointerDown) > 14)
+                mapLongPressTimer.Enabled = false;
             if (!mapDragging) return;
             double centerX = mapDragStartPixelX - (e.X - mapDragStart.X);
             double centerY = mapDragStartPixelY - (e.Y - mapDragStart.Y);
@@ -6575,7 +6865,163 @@ namespace MeshPDACE
 
         private void MapPanelMouseUp(object sender, MouseEventArgs e)
         {
+            bool activateDetail = !mapPopupBounds.IsEmpty && mapPopupDetailButton.Contains(mapPointerDown) && mapPopupDetailButton.Contains(new Point(e.X, e.Y));
+            mapLongPressTimer.Enabled = false;
             mapDragging = false;
+            if (mapLongPressTriggered)
+            {
+                mapLongPressTriggered = false;
+                return;
+            }
+            if (activateDetail)
+            {
+                OpenMapContactDetail();
+                return;
+            }
+            if (!mapPopupBounds.IsEmpty && !mapPopupBounds.Contains(new Point(e.X, e.Y)))
+            {
+                mapPopupRecord = null;
+                mapPopupBounds = Rectangle.Empty;
+                mapPopupDetailButton = Rectangle.Empty;
+                mapPanel.Invalidate();
+            }
+        }
+
+        private void MapLongPressTimerTick(object sender, EventArgs e)
+        {
+            mapLongPressTimer.Enabled = false;
+            if (mapZoom < 12 || !mapDragging || activeProtocol != ProtocolMeshCore || !MapRootHasTilesCached(mapPath.Text)) return;
+            NodeRecord record = HitTestMapContact(mapPointerDown, out mapPopupAnchor);
+            if (record == null) return;
+            mapPopupRecord = record;
+            mapDragging = false;
+            mapLongPressTriggered = true;
+            mapPanel.Invalidate();
+        }
+
+        private NodeRecord HitTestMapContact(Point point, out Point markerPoint)
+        {
+            markerPoint = Point.Empty;
+            NodeRecord best = null;
+            int bestDistance = 22;
+            double centerX = LonToPixelX(mapCenterLon, mapZoom);
+            double centerY = LatToPixelY(mapCenterLat, mapZoom);
+            double topLeftX = centerX - mapPanel.ClientSize.Width / 2.0;
+            double topLeftY = centerY - mapPanel.ClientSize.Height / 2.0;
+            int clusterCell = mapZoom <= 10 ? 58 : (mapZoom <= 12 ? 44 : 32);
+            ArrayList singles = new ArrayList();
+            Hashtable buckets = new Hashtable();
+            foreach (DictionaryEntry entry in nodeItemsByNumber)
+            {
+                ListViewItem row = entry.Value as ListViewItem;
+                NodeRecord record = row == null ? null : row.Tag as NodeRecord;
+                if (record == null || record.Node == null || !record.Node.HasPosition) continue;
+                if (!showPositionOnMap.Checked) continue;
+                int x = (int)Math.Round(LonToPixelX(record.Node.LongitudeI / 10000000.0, mapZoom) - topLeftX);
+                int y = (int)Math.Round(LatToPixelY(record.Node.LatitudeI / 10000000.0, mapZoom) - topLeftY);
+                if (x < -40 || y < -20 || x > mapPanel.Width + 40 || y > mapPanel.Height + 20) continue;
+                MapMarkerInfo marker = new MapMarkerInfo();
+                marker.X = x;
+                marker.Y = y;
+                marker.Record = record;
+                bool local = localNodeInfo != null && record.Node.Number == localNodeInfo.Number;
+                if (local || mapZoom >= 14)
+                {
+                    singles.Add(marker);
+                }
+                else
+                {
+                    string key = (x / clusterCell).ToString() + ":" + (y / clusterCell).ToString();
+                    ArrayList bucket = buckets[key] as ArrayList;
+                    if (bucket == null)
+                    {
+                        bucket = new ArrayList();
+                        buckets[key] = bucket;
+                    }
+                    bucket.Add(marker);
+                }
+            }
+
+            int i;
+            for (i = 0; i < singles.Count; i++)
+            {
+                MapMarkerInfo marker = singles[i] as MapMarkerInfo;
+                ConsiderMapContactHit(marker.Record, marker.X, marker.Y, point, 22, ref best, ref bestDistance, ref markerPoint);
+            }
+            foreach (DictionaryEntry entry in buckets)
+            {
+                ArrayList bucket = entry.Value as ArrayList;
+                if (bucket == null || bucket.Count == 0) continue;
+                if (bucket.Count == 1)
+                {
+                    MapMarkerInfo marker = bucket[0] as MapMarkerInfo;
+                    ConsiderMapContactHit(marker.Record, marker.X, marker.Y, point, 22, ref best, ref bestDistance, ref markerPoint);
+                    continue;
+                }
+                int sumX = 0;
+                int sumY = 0;
+                int nearestDistance = Int32.MaxValue;
+                NodeRecord nearestRecord = null;
+                Point nearestPoint = Point.Empty;
+                for (i = 0; i < bucket.Count; i++)
+                {
+                    MapMarkerInfo member = bucket[i] as MapMarkerInfo;
+                    if (member == null) continue;
+                    sumX += member.X;
+                    sumY += member.Y;
+                    int memberDistance = MapPointDistance(point, new Point(member.X, member.Y));
+                    if (memberDistance < nearestDistance)
+                    {
+                        nearestDistance = memberDistance;
+                        nearestRecord = member.Record;
+                        nearestPoint = new Point(member.X, member.Y);
+                    }
+                }
+                int cx = sumX / bucket.Count;
+                int cy = sumY / bucket.Count;
+                ConsiderMapContactHit(nearestRecord, cx, cy, point, 22, ref best, ref bestDistance, ref markerPoint, nearestPoint);
+            }
+            return best;
+        }
+
+        private void ConsiderMapContactHit(NodeRecord record, int x, int y, Point point, int maxDistance, ref NodeRecord best, ref int bestDistance, ref Point bestPoint)
+        {
+            ConsiderMapContactHit(record, x, y, point, maxDistance, ref best, ref bestDistance, ref bestPoint, new Point(x, y));
+        }
+
+        private void ConsiderMapContactHit(NodeRecord record, int x, int y, Point point, int maxDistance, ref NodeRecord best, ref int bestDistance, ref Point bestPoint, Point selectedMarkerPoint)
+        {
+            if (record == null) return;
+            int distance = MapPointDistance(point, new Point(x, y));
+            if (distance <= maxDistance && distance < bestDistance)
+            {
+                best = record;
+                bestDistance = distance;
+                bestPoint = selectedMarkerPoint;
+            }
+        }
+
+        private static int MapPointDistance(Point a, Point b)
+        {
+            int dx = a.X - b.X;
+            int dy = a.Y - b.Y;
+            return (int)Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        private void OpenMapContactDetail()
+        {
+            if (mapPopupRecord == null || mapPopupRecord.Node == null) return;
+            selectedNodeRecord = mapPopupRecord;
+            expandedNodeRecord = mapPopupRecord;
+            nodeDetailMode = "Info";
+            meshCoreContactDetailScrollOffset = 0;
+            meshCoreContactDetailSelectedAction = 0;
+            meshCoreDetailOpenedFromMap = true;
+            mapPopupRecord = null;
+            mapPopupBounds = Rectangle.Empty;
+            mapPopupDetailButton = Rectangle.Empty;
+            ShowPanel(nodesPanel);
+            nodesCanvas.Invalidate();
         }
 
         private void MapPanelPaint(object sender, PaintEventArgs e)
@@ -6630,6 +7076,61 @@ namespace MeshPDACE
             DrawMapOverlayBox(graphics, infoBox);
             DrawMapOverlayText(graphics, info, uiMapFont, uiBlue, 9, rect.Height - 51);
             if (mapLegendVisible) DrawMapLegend(graphics, rect);
+            DrawMapContactPopup(graphics, rect);
+        }
+
+        private void DrawMapContactPopup(Graphics graphics, Rectangle rect)
+        {
+            if (mapPopupRecord == null || mapPopupRecord.Node == null) return;
+            int width = Math.Min(smallDisplayProfile ? 202 : 222, Math.Max(150, rect.Width - 16));
+            int height = 112;
+            int x = mapPopupAnchor.X + 14;
+            int y = mapPopupAnchor.Y - height - 12;
+            if (x + width > rect.Width - 4) x = mapPopupAnchor.X - width - 14;
+            if (x < 4) x = 4;
+            if (x + width > rect.Width - 4) x = Math.Max(4, rect.Width - width - 4);
+            if (y < 40) y = mapPopupAnchor.Y + 14;
+            if (y + height > rect.Height - 4) y = Math.Max(40, rect.Height - height - 4);
+            mapPopupBounds = new Rectangle(x, y, width, height);
+            mapPopupDetailButton = new Rectangle(x + 7, y + height - 31, width - 14, 24);
+
+            using (Brush shadow = new SolidBrush(Color.FromArgb(90, 90, 90)))
+            using (Brush fill = new SolidBrush(IsLightTheme() ? Color.FromArgb(250, 252, 255) : Color.FromArgb(30, 36, 46)))
+            using (Pen edge = new Pen(uiBlue, 2))
+            using (Brush text = new SolidBrush(uiText))
+            using (Brush muted = new SolidBrush(uiMuted))
+            using (Brush button = new SolidBrush(uiBlue))
+            using (Pen buttonEdge = new Pen(uiBlue))
+            using (Pen divider = new Pen(uiBorder))
+            using (Brush buttonText = new SolidBrush(Color.White))
+            {
+                graphics.FillRectangle(shadow, x + 3, y + 3, width, height);
+                graphics.FillRectangle(fill, mapPopupBounds);
+                graphics.DrawRectangle(edge, mapPopupBounds);
+                string name = FitTextToWidth(graphics, mapPopupRecord.Node.DisplayName, uiFontBold, width - 16);
+                graphics.DrawString(name, uiFontBold, text, x + 8, y + 7);
+                graphics.DrawLine(divider, x + 7, y + 27, x + width - 7, y + 27);
+                string age = "Last seen  " + GetMapContactLastSeenAge(mapPopupRecord);
+                string role = "Role  " + GetNodeEntityKind(mapPopupRecord);
+                graphics.DrawString(FitTextToWidth(graphics, age, uiFont, width - 16), uiFont, muted, x + 8, y + 33);
+                graphics.DrawString(FitTextToWidth(graphics, role, uiFont, width - 16), uiFont, muted, x + 8, y + 52);
+                graphics.FillRectangle(button, mapPopupDetailButton);
+                graphics.DrawRectangle(buttonEdge, mapPopupDetailButton);
+                string action = "Detail contact  >";
+                int actionWidth = MeasureTextWidth(graphics, action, uiFontBold);
+                graphics.DrawString(action, uiFontBold, buttonText, x + Math.Max(8, (width - actionWidth) / 2), y + height - 27);
+            }
+        }
+
+        private string GetMapContactLastSeenAge(NodeRecord record)
+        {
+            if (record == null) return "unknown";
+            if (record.MeshCoreContact != null)
+            {
+                DateTime advert = MeshCoreLastAdvertTime(record.MeshCoreContact);
+                return advert == DateTime.MinValue ? "unknown" : FormatRelativeTime(advert);
+            }
+            return record.LastSeen == DateTime.MinValue ? "unknown" : FormatRelativeTime(record.LastSeen);
         }
 
         private bool MapRootHasTilesCached(string path)
@@ -6862,7 +7363,13 @@ namespace MeshPDACE
                 marker.Color = GetMapMarkerColor(record);
                 marker.Record = record;
                 string label = node.ShortName.Length > 0 ? node.ShortName : node.DisplayName;
-                if (label.Length > 4) label = label.Substring(0, 4);
+                if (activeProtocol == ProtocolMeshCore)
+                {
+                    label = node.DisplayName == null || node.DisplayName.Length == 0 ? label : node.DisplayName;
+                    int maxLabel = mapZoom >= 15 ? 9 : 6;
+                    if (label.Length > maxLabel) label = label.Substring(0, maxLabel);
+                }
+                else if (label.Length > 4) label = label.Substring(0, 4);
                 marker.Label = label;
                 string distance = "";
                 double meters;
@@ -6982,35 +7489,38 @@ namespace MeshPDACE
 
         private void DrawMapLegend(Graphics graphics, Rectangle rect)
         {
-            int width = Math.Min(smallDisplayProfile ? 206 : 232, rect.Width - 12);
-            int height = activeProtocol == ProtocolMeshCore ? 150 : 136;
-            int x = Math.Max(4, rect.Width - width - 6);
-            int y = 40;
+            bool meshCore = activeProtocol == ProtocolMeshCore;
+            int width = Math.Min(smallDisplayProfile ? 188 : 204, rect.Width - 16);
+            int rowHeight = 15;
+            int rows = meshCore ? 8 : 6;
+            int height = 32 + rows * rowHeight;
+            int x = Math.Max(4, (rect.Width - width) / 2);
+            int y = Math.Max(4, (rect.Height - height) / 2);
+            if (y + height > rect.Height - 4) y = Math.Max(4, rect.Height - height - 4);
             Rectangle box = new Rectangle(x, y, width, height);
             DrawMapOverlayBox(graphics, box);
-            bool meshCore = activeProtocol == ProtocolMeshCore;
             string title = meshCore ? "MeshCore map" : "Meshtastic map";
             Brush text = new SolidBrush(Color.Black);
             graphics.DrawString(title, uiFontBold, text, x + 8, y + 6);
             int rowY = y + 28;
             if (meshCore)
             {
-                DrawMapLegendEntry(graphics, x + 10, rowY, uiGreen, "client/contact"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, uiBlue, "local device"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, uiYellow, "repeater"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, Color.FromArgb(0, 190, 170), "sensor"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, Color.FromArgb(160, 90, 220), "room server"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, Color.Gray, "old / stale"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, uiRed, "bad signal"); rowY += 17;
+                DrawMapLegendEntry(graphics, x + 10, rowY, uiGreen, "client/contact"); rowY += rowHeight;
+                DrawMapLegendEntry(graphics, x + 10, rowY, uiBlue, "local device"); rowY += rowHeight;
+                DrawMapLegendEntry(graphics, x + 10, rowY, uiYellow, "repeater"); rowY += rowHeight;
+                DrawMapLegendEntry(graphics, x + 10, rowY, Color.FromArgb(0, 190, 170), "sensor"); rowY += rowHeight;
+                DrawMapLegendEntry(graphics, x + 10, rowY, Color.FromArgb(160, 90, 220), "room server"); rowY += rowHeight;
+                DrawMapLegendEntry(graphics, x + 10, rowY, Color.Gray, "old / stale"); rowY += rowHeight;
+                DrawMapLegendEntry(graphics, x + 10, rowY, uiRed, "bad signal"); rowY += rowHeight;
                 DrawMapLegendEntry(graphics, x + 10, rowY, Color.Orange, "cluster / group");
             }
             else
             {
-                DrawMapLegendEntry(graphics, x + 10, rowY, uiGreen, "node"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, uiBlue, "this device"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, uiYellow, "router/repeater"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, Color.Gray, "old/unknown node"); rowY += 17;
-                DrawMapLegendEntry(graphics, x + 10, rowY, Color.Orange, "weak/stale node"); rowY += 17;
+                DrawMapLegendEntry(graphics, x + 10, rowY, uiGreen, "node"); rowY += rowHeight;
+                DrawMapLegendEntry(graphics, x + 10, rowY, uiBlue, "this device"); rowY += rowHeight;
+                DrawMapLegendEntry(graphics, x + 10, rowY, uiYellow, "router/repeater"); rowY += rowHeight;
+                DrawMapLegendEntry(graphics, x + 10, rowY, Color.Gray, "old/unknown node"); rowY += rowHeight;
+                DrawMapLegendEntry(graphics, x + 10, rowY, Color.Orange, "weak/stale node"); rowY += rowHeight;
                 DrawMapLegendEntry(graphics, x + 10, rowY, uiRed, "bad signal / cluster");
             }
         }
@@ -7019,7 +7529,7 @@ namespace MeshPDACE
         {
             graphics.FillEllipse(new SolidBrush(color), x, y + 2, 10, 10);
             graphics.DrawEllipse(new Pen(Color.White), x, y + 2, 10, 10);
-            graphics.DrawString(text, uiFontBold, new SolidBrush(Color.Black), x + 16, y - 1);
+            graphics.DrawString(text, uiFont, new SolidBrush(Color.Black), x + 14, y - 1);
         }
 
         private bool CenterMapOnLocalNode()
@@ -7081,38 +7591,7 @@ namespace MeshPDACE
                 int meshCoreMode = GetConnectMode();
                 if (meshCoreMode == 3)
                 {
-                    host.Text = bridgeIp.Text;
-                    portBox.Text = bridgePort.Text;
-                    bool bridgeReady = false;
-                    try { bridgeReady = PrepareBridgeBleConnection(); }
-                    catch (Exception ex)
-                    {
-                        string error = SafeExceptionText(ex);
-                        AppendRawLog("MESHCORE bridge prepare exception " + error);
-                        MessageBox.Show("MeshCore WiFi>Bridge>BLE prepare failed:\r\n" + error, "MeshPDA-CE");
-                        ShowPanel(connectPanel);
-                        return;
-                    }
-                    if (!bridgeReady)
-                    {
-                        MessageBox.Show(BridgeBleNotReadyText(), "MeshPDA-CE");
-                        ShowPanel(connectPanel);
-                        return;
-                    }
-                    if (StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, 4403)))
-                    {
-                        AppendMeshCoreReadOnlyPlan("WiFi>Bridge>BLE " + host.Text.Trim() + ":" + portBox.Text.Trim());
-                        try { SendBridgeCommand("PMB STATUS", 2500); } catch { }
-                        status.Text = "MeshCore WiFi>Bridge>BLE connected";
-                        UpdateOverviewStatus(status.Text);
-                        MessageBox.Show("MeshCore WiFi>Bridge>BLE connected.\r\n\r\nOnline guarded TX is enabled:\r\n- Public #channel text\r\n- Direct contact text\r\n- 3x retry on timeout\r\n\r\nTrace, rooms and channel writes stay guarded.", "MeshPDA-CE");
-                    }
-                    else
-                    {
-                        status.Text = "MeshCore WiFi>Bridge>BLE data not reachable";
-                        MessageBox.Show("BLE target may be connected, but the bridge TCP data port is not reachable yet.", "MeshPDA-CE");
-                    }
-                    ShowPanel(devPanel);
+                    ConnectMeshCoreBridgeBle();
                     return;
                 }
                 if (meshCoreMode == 4 || meshCoreMode == 5)
@@ -8575,9 +9054,9 @@ namespace MeshPDACE
 
         private static DateTime EpochToLocal(uint seconds)
         {
-            if (seconds == 0) return DateTime.Now;
+            if (seconds == 0) return DateTime.MinValue;
             try { return new DateTime(1970, 1, 1).AddSeconds(seconds).ToLocalTime(); }
-            catch { return DateTime.Now; }
+            catch { return DateTime.MinValue; }
         }
 
         private void MeshCoreRawDisconnected(object sender, EventArgs e)
@@ -10585,30 +11064,43 @@ namespace MeshPDACE
 
         private void InitializeDevSessionLog()
         {
-            try
+            string primary = GetDevSessionLogFolder();
+            string fallback = Path.Combine(GetExecutableDirectory(), "logs");
+            string[] folders = new string[] { primary, fallback };
+            int i;
+            for (i = 0; i < folders.Length; i++)
             {
-                string folder = GetDevSessionLogFolder();
-                Directory.CreateDirectory(folder);
-                devSessionLogFile = Path.Combine(folder, "dev-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
-                StreamWriter writer = new StreamWriter(devSessionLogFile, true, System.Text.Encoding.UTF8);
+                string folder = folders[i];
+                if (folder == null || folder.Length == 0) continue;
+                if (i > 0 && String.Compare(folder, folders[0], true) == 0) continue;
                 try
                 {
-                    writer.WriteLine("MeshPDA-CE DEV session log");
-                    writer.WriteLine("Start: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-                    writer.WriteLine("App: " + AppDisplayName + " - " + AppChangeTitle);
-                    writer.WriteLine("Protocol: startup default; selected protocol is logged at runtime");
-                    writer.WriteLine("Path: " + devSessionLogFile);
-                    writer.WriteLine("----");
+                    Directory.CreateDirectory(folder);
+                    devSessionLogFile = Path.Combine(folder, "dev-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
+                    StreamWriter writer = new StreamWriter(devSessionLogFile, true, System.Text.Encoding.UTF8);
+                    try
+                    {
+                        writer.WriteLine("MeshPDA-CE DEV session log");
+                        writer.WriteLine("Start: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                        writer.WriteLine("App: " + AppDisplayName + " - " + AppChangeTitle);
+                        writer.WriteLine("Protocol: startup default; selected protocol is logged at runtime");
+                        writer.WriteLine("Path: " + devSessionLogFile);
+                        writer.WriteLine("----");
+                    }
+                    finally { writer.Close(); }
+                    devSessionLogReady = true;
+                    devSessionLogFailed = false;
+                    devSessionLogFailureReason = "";
+                    return;
                 }
-                finally { writer.Close(); }
-                devSessionLogReady = true;
-                devSessionLogFailed = false;
+                catch (Exception ex)
+                {
+                    devSessionLogFailureReason = ex.GetType().Name + ": " + ex.Message;
+                }
             }
-            catch
-            {
-                devSessionLogReady = false;
-                devSessionLogFailed = true;
-            }
+            devSessionLogReady = false;
+            devSessionLogFailed = true;
+            UpdateMemoryStatus("DEV log unavailable: " + devSessionLogFailureReason);
         }
 
         private string GetDevSessionLogFolder()
@@ -10635,10 +11127,12 @@ namespace MeshPDACE
                     finally { writer.Close(); }
                 }
             }
-            catch
+            catch (Exception ex)
             {
                 devSessionLogReady = false;
                 devSessionLogFailed = true;
+                devSessionLogFailureReason = ex.GetType().Name + ": " + ex.Message;
+                UpdateMemoryStatus("DEV log write failed: " + devSessionLogFailureReason);
             }
         }
 
@@ -10881,18 +11375,17 @@ namespace MeshPDACE
                 if (contact.PathLength < 0) contact.PathLength = existing.PathLength;
                 if (existing.Favorite) contact.Favorite = true;
                 contact.FirstSeen = existing.FirstSeen;
-                contact.LastSeen = existing.LastSeen;
                 contact.TimesSeen = existing.TimesSeen;
                 contact.UnreadCount = existing.UnreadCount;
                 contact.LastMessageAt = existing.LastMessageAt;
                 contact.LastTelemetryAt = existing.LastTelemetryAt;
                 contact.TelemetryRequestedAt = existing.TelemetryRequestedAt;
             }
+            contact.LastSeen = MeshCoreLastAdvertTime(contact);
             if (contact.ImportedAt == DateTime.MinValue) contact.ImportedAt = now;
             if (contact.FirstSeen == DateTime.MinValue) contact.FirstSeen = contact.ImportedAt;
             if (!loadingMeshCoreContactStore)
             {
-                contact.LastSeen = contact.ImportedAt == DateTime.MinValue ? now : contact.ImportedAt;
                 contact.TimesSeen++;
                 if (isNew) meshCoreNewContactCount++;
             }
@@ -10907,7 +11400,7 @@ namespace MeshPDACE
             {
                 record.MeshCoreContact = contact;
                 record.Favorite = contact.Favorite;
-                record.LastSeen = contact.ImportedAt;
+                record.LastSeen = contact.LastSeen;
                 record.EntityKind = InferMeshCoreEntityKind(contact.DisplayName, contact.RawPayload, node.ShortName);
                 if (contact.LastMessageAt != DateTime.MinValue) record.LastMessageAt = contact.LastMessageAt;
                 UpdateMeshCoreContactRow(contact, node, record);
@@ -10975,11 +11468,19 @@ namespace MeshPDACE
                 if (meshCoreContactSyncActive) return;
                 if (nextMeshCoreContactStoreSave == DateTime.MinValue || DateTime.Now < nextMeshCoreContactStoreSave) return;
             }
-            SaveMeshCoreContacts();
-            meshCoreContactStoreDirty = false;
-            lastMeshCoreContactStoreSave = DateTime.Now;
-            nextMeshCoreContactStoreSave = DateTime.MinValue;
-            AppendRawLogFileOnly("CONTACT STORE saved " + meshCoreContactIds.Count.ToString() + " rows");
+            if (SaveMeshCoreContacts())
+            {
+                meshCoreContactStoreDirty = false;
+                lastMeshCoreContactStoreSave = DateTime.Now;
+                nextMeshCoreContactStoreSave = DateTime.MinValue;
+                AppendRawLogFileOnly("CONTACT STORE saved " + meshCoreContactIds.Count.ToString() + " rows");
+            }
+            else
+            {
+                meshCoreContactStoreDirty = true;
+                nextMeshCoreContactStoreSave = DateTime.Now.AddSeconds(30);
+                AppendRawLogFileOnly("CONTACT STORE save failed; retry queued");
+            }
         }
 
         private void MarkMeshCoreContactMessage(MeshCoreContactInfo contact, DateTime when, bool unread)
@@ -11304,7 +11805,7 @@ namespace MeshPDACE
             return "User";
         }
 
-        private void SaveMeshCoreContacts()
+        private bool SaveMeshCoreContacts()
         {
             try
             {
@@ -11346,10 +11847,13 @@ namespace MeshPDACE
                 finally { writer.Close(); }
                 SaveMeshCoreContactSubset(Path.Combine(GetDataFolderForProtocol(ProtocolMeshCore), "meshcore-favorites.tsv"), "favorite");
                 SaveMeshCoreContactSubset(Path.Combine(GetDataFolderForProtocol(ProtocolMeshCore), "meshcore-routers.tsv"), "router");
+                return true;
             }
             catch (Exception ex)
             {
                 UpdateMemoryStatus("Contact save failed: " + ex.Message);
+                AppendRawLogFileOnly("CONTACT STORE write failed " + ex.GetType().Name + ": " + ex.Message);
+                return false;
             }
         }
 
@@ -11400,95 +11904,6 @@ namespace MeshPDACE
                     item.Focused = selected;
                 }
                 catch { }
-            }
-        }
-
-        private void LoadMeshCoreContacts()
-        {
-            int loaded = 0;
-            try
-            {
-                string file = Path.Combine(GetDataFolderForProtocol(ProtocolMeshCore), "meshcore-contacts.tsv");
-                if (!File.Exists(file))
-                {
-                    string legacy = Path.Combine(GetBaseDataFolder(), "meshcore-contacts.tsv");
-                    if (File.Exists(legacy)) file = legacy;
-                }
-                if (!File.Exists(file)) return;
-                loadingMeshCoreContactStore = true;
-                StreamReader reader = new StreamReader(file, System.Text.Encoding.UTF8);
-                try
-                {
-                    string header = reader.ReadLine();
-                    bool modern = header != null && header.IndexOf("FirstSeen") >= 0;
-                    string line;
-                    while ((line = reader.ReadLine()) != null)
-                    {
-                        string[] parts = line.Split(new char[] { '\t' });
-                        if (parts.Length < 7) continue;
-                        MeshCoreContactInfo contact = new MeshCoreContactInfo();
-                        if (modern)
-                        {
-                            contact.ContactId = DecodeStore(parts[0]);
-                            contact.Alias = DecodeStore(parts[1]);
-                            if (parts.Length > 2) contact.Note = DecodeStore(parts[2]);
-                            if (parts.Length > 3) contact.RouteStatus = DecodeStore(parts[3]);
-                            if (parts.Length > 4) contact.PathSummary = DecodeStore(parts[4]);
-                            if (parts.Length > 5) contact.HardwareStatus = DecodeStore(parts[5]);
-                            if (parts.Length > 6) contact.ImportedAt = ParseDateOrMin(DecodeStore(parts[6]));
-                            if (parts.Length > 7) contact.FirstSeen = ParseDateOrMin(DecodeStore(parts[7]));
-                            if (parts.Length > 8) contact.LastSeen = ParseDateOrMin(DecodeStore(parts[8]));
-                            if (parts.Length > 9) contact.TimesSeen = ParseInt32OrZero(parts[9]);
-                            if (parts.Length > 10) contact.LastMessageAt = ParseDateOrMin(DecodeStore(parts[10]));
-                            if (parts.Length > 11) contact.LastTelemetryAt = ParseDateOrMin(DecodeStore(parts[11]));
-                            if (parts.Length > 12) contact.TelemetryRequestedAt = ParseDateOrMin(DecodeStore(parts[12]));
-                            if (parts.Length > 13) contact.UnreadCount = ParseInt32OrZero(parts[13]);
-                            if (parts.Length > 14) contact.RawPayload = DecodeStore(parts[14]);
-                            if (parts.Length > 15) contact.LastAdvert = ParseUInt32OrZero(parts[15]);
-                            if (parts.Length > 16) contact.LastModified = ParseUInt32OrZero(parts[16]);
-                            if (parts.Length > 17) contact.LatitudeI = ParseInt32OrZero(parts[17]);
-                            if (parts.Length > 18) contact.LongitudeI = ParseInt32OrZero(parts[18]);
-                            if (parts.Length > 19) contact.HasPosition = parts[19] == "1";
-                            if (parts.Length > 20) contact.AdvertType = ParseInt32OrZero(parts[20]);
-                            if (parts.Length > 21) contact.PathLength = ParseInt32OrZero(parts[21]);
-                            if (parts.Length > 22) contact.Favorite = parts[22] == "1";
-                        }
-                        else
-                        {
-                            contact.ContactId = DecodeStore(parts[0]);
-                            contact.Alias = DecodeStore(parts[1]);
-                            contact.RouteStatus = DecodeStore(parts[2]);
-                            contact.PathSummary = DecodeStore(parts[3]);
-                            contact.HardwareStatus = DecodeStore(parts[4]);
-                            contact.ImportedAt = ParseDateOrMin(DecodeStore(parts[5]));
-                            contact.RawPayload = DecodeStore(parts[6]);
-                            if (parts.Length > 7) contact.LastAdvert = ParseUInt32OrZero(parts[7]);
-                            if (parts.Length > 8) contact.LastModified = ParseUInt32OrZero(parts[8]);
-                            if (parts.Length > 9) contact.LatitudeI = ParseInt32OrZero(parts[9]);
-                            if (parts.Length > 10) contact.LongitudeI = ParseInt32OrZero(parts[10]);
-                            if (parts.Length > 11) contact.HasPosition = parts[11] == "1";
-                            if (parts.Length > 12) contact.AdvertType = ParseInt32OrZero(parts[12]);
-                            if (parts.Length > 13) contact.PathLength = ParseInt32OrZero(parts[13]);
-                            if (parts.Length > 14) contact.Favorite = parts[14] == "1";
-                        }
-                        if (contact.ContactId == null || contact.ContactId.Length == 0) continue;
-                        if (contact.ImportedAt == DateTime.MinValue) contact.ImportedAt = DateTime.Now;
-                        if (contact.FirstSeen == DateTime.MinValue) contact.FirstSeen = contact.ImportedAt;
-                        if (contact.LastSeen == DateTime.MinValue) contact.LastSeen = contact.ImportedAt;
-                        UpsertMeshCoreContact(contact, false);
-                        loaded++;
-                    }
-                }
-                finally { reader.Close(); }
-            }
-            catch { }
-            finally
-            {
-                loadingMeshCoreContactStore = false;
-                meshCoreContactStoreDirty = false;
-                meshCoreUnreadDirectCount = CountMeshCoreUnreadDirect();
-                RebuildMeshCoreContactRows();
-                AppendRawLogFileOnly("CONTACT store loaded " + loaded.ToString());
             }
         }
 
@@ -13304,6 +13719,12 @@ namespace MeshPDACE
 
         protected override void OnClosed(EventArgs e)
         {
+            meshCoreContactStoreLoadTimer.Enabled = false;
+            if (meshCoreContactStoreReader != null)
+            {
+                try { meshCoreContactStoreReader.Close(); } catch { }
+                meshCoreContactStoreReader = null;
+            }
             FlushMeshCoreContactStoreIfDirty();
             RestoreScreenMode();
             ClearMapTileCache();
@@ -13333,6 +13754,13 @@ namespace MeshPDACE
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
+            meshCoreContactStoreLoadTimer.Enabled = false;
+            if (meshCoreContactStoreReader != null)
+            {
+                try { meshCoreContactStoreReader.Close(); } catch { }
+                meshCoreContactStoreReader = null;
+            }
+            loadingMeshCoreContactStore = false;
             FlushMeshCoreContactStoreIfDirty();
             RestoreScreenMode();
             if (shuttingDown) radio.Stop();
@@ -13366,8 +13794,10 @@ namespace MeshPDACE
                 {
                     if (e.KeyCode == Keys.Up) { ScrollMeshCoreContactDetailBy(-72); e.Handled = true; return; }
                     if (e.KeyCode == Keys.Down) { ScrollMeshCoreContactDetailBy(72); e.Handled = true; return; }
-                    if (e.KeyCode == Keys.Left) { expandedNodeRecord = null; meshCoreContactDetailScrollOffset = 0; nodesCanvas.Invalidate(); e.Handled = true; return; }
-                    if (e.KeyCode == Keys.Return || e.KeyCode == Keys.Right) { OpenSelectedNodeChat(); e.Handled = true; return; }
+                    if (e.KeyCode == Keys.Left) { MoveMeshCoreContactDetailAction(-1); e.Handled = true; return; }
+                    if (e.KeyCode == Keys.Right) { MoveMeshCoreContactDetailAction(1); e.Handled = true; return; }
+                    if (e.KeyCode == Keys.Return) { ActivateMeshCoreContactDetailAction(meshCoreContactDetailSelectedAction); e.Handled = true; return; }
+                    if (e.KeyCode == Keys.Back || e.KeyCode == Keys.Escape) { CloseMeshCoreContactDetail(); e.Handled = true; return; }
                 }
                 if (e.KeyCode == Keys.Up) { MoveNodeSelection(-1); e.Handled = true; return; }
                 if (e.KeyCode == Keys.Down) { MoveNodeSelection(1); e.Handled = true; return; }

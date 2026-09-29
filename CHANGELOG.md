@@ -1,5 +1,80 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A61 - SdLogAndContactStoreDiagnostics
+
+Date: 2026-09-29
+
+- DEV session logging reports the actual startup/write error in the memory status, and retries the executable-folder log path if the SD log path cannot be opened.
+- A failed MeshCore contact-store write remains dirty and is retried instead of being reported as saved.
+- RAM telemetry remains enabled by default and is written at startup, sync checkpoints and at most once per minute during normal operation.
+- Settings persistence by protocol and a future user-facing logging switch are recorded in the Czech project plan; logging remains enabled in this build.
+- Test build; validate the DEV log path, RAM lines and contact TSV writes on the PDA/SD card.
+
+## MeshPDA-Bridge-FW 0.2.19-dev - SafeAsyncBleScanCompletion
+
+Date: 2026-09-29
+
+- BLE scan callbacks now only flag completion; scan-result processing and LCD/status updates return to the main loop to avoid cross-task races.
+- Added timeout and cancellation handling for asynchronous scans and block starting a scan while a BLE session is connected.
+- PlatformIO `m5stickc_plus2` build succeeded (RAM 18.7%, flash 40.4%); the firmware still needs a real-device flash/scan validation.
+
+## MeshPDA-CE Ver. 03-A60 - MapMarkerHoldAndLegendFixes
+
+Date: 2026-09-29
+
+- MeshCore map marker labels now use the contact name instead of the internal role short code (`REP`, `ROOM`, etc.).
+- A 550 ms marker hold opens the preview from zoom 12 upward, matching the zoom shown on the hx4700; hit testing follows displayed singles and cluster centers.
+- Map legend is narrower, centered in the map viewport and sized to contain every legend entry.
+- Test build; verify marker labels, hold selection and legend on the hx4700.
+
+## MeshPDA-CE Ver. 03-A59 - MapContactPreviewBubble
+
+Date: 2026-09-29
+
+- At MeshCore map zoom 18, a 550 ms stylus hold on a contact marker opens a compact preview bubble.
+- The bubble shows contact name, actual last advert age (or `unknown`) and entity role, with a `Detail contact` action.
+- Opening a contact detail from MAP returns to MAP; opening it from CONTACTS retains the CONTACTS return path.
+- Room server preview is informational and does not request a password or attempt room login.
+- Test build; validate long press, bubble placement/actions, room preview and both return paths on the HP iPAQ.
+
+## MeshPDA-CE Ver. 03-A58 - ContactDetailHardwareNavigation
+
+Date: 2026-09-29
+
+- MeshCore contact detail hardware Up/Down scrolls the detail, clamped at its top and bottom.
+- Left/Right selects Msg/Fav/Tele/Map with a visible highlight; Enter activates the selected action.
+- Backspace/Escape closes the detail; stylus action buttons keep their existing behavior.
+- Test build; validate D-pad navigation and each action on the HP iPAQ.
+
+## MeshPDA-CE Ver. 03-A57 - AccurateMeshCoreLastAdvert
+
+Date: 2026-09-29
+
+- MeshCore contact `Last advert` now comes only from the contact advert epoch timestamp.
+- Missing or invalid advert timestamps display as `unknown` instead of using local import/sync time.
+- Contact load/upsert no longer copies the local import time into the MeshCore last-seen field.
+- Future timestamps beyond clock tolerance display `clock?` rather than `now`.
+- Test build; compare a known contact advert time with the PDA display.
+
+## MeshPDA-CE Ver. 03-A56 - OneStepMeshCoreBridgeConnect
+
+Date: 2026-09-29
+
+- Removed the redundant BLE `Use` button; selecting a scan result now identifies the target.
+- In MeshCore `WiFi>Bridge>BLE` mode, `BLE Conn` selects the highlighted target, connects the M5 to it, opens the PDA TCP data session, and starts sync.
+- Kept the bottom `Connect` button as a retry/fallback; other protocol/mode flows retain their prior connection behavior.
+- Test build; validate on the Honeywell and M5 bridge before relying on the one-step flow.
+
+## MeshPDA-CE Ver. 03-A55 - BatchedStartupContactCache
+
+Date: 2026-09-29
+
+- Moved MeshCore contact TSV loading out of the form constructor so the main window appears first.
+- Load up to 24 cached contacts per UI timer tick, keeping startup responsive on low-RAM PDA devices.
+- Skip malformed contact rows and record row counts/read failures in the DEV session log.
+- Close the cache reader on form shutdown and report completion or recovery details in the status line.
+- Test build; real Honeywell cold-start testing with a large SD contact store is still required.
+
 ## MeshPDA-Bridge-FW 0.2.18-dev - JoystickHatQuietLcd
 
 Date: 2026-08-11

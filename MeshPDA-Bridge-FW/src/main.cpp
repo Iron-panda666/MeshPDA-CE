@@ -95,7 +95,12 @@ static bool bleScanAsyncFound = false;
 static uint8_t bleScanAsyncSeconds = 5;
 static unsigned long bleScanAsyncStartedAt = 0;
 static unsigned long bleScanAsyncFinishedAt = 0;
-static TaskHandle_t bleScanAsyncTaskHandle = nullptr;
+// BLEScan invokes its completion callback from the ESP32 BLE context.  That
+// callback must not touch the LCD, Wi-Fi sockets or M5 state directly: doing
+// so raced the main loop and could reboot the bridge when Scan/B/joystick was
+// pressed.  It only raises this flag; the main loop consumes the result.
+static volatile bool bleScanAsyncCallbackPending = false;
+static BLEScan *bleScanAsyncInstance = nullptr;
 
 static const char *MESHTASTIC_BLE_SERVICE_UUID = "6ba1b218-15a8-461f-9fa8-5dcae273eafd";
 static const char *MESHTASTIC_TORADIO_UUID = "f75c76d2-129e-4dad-a1dd-7866124401e7";
@@ -186,6 +191,8 @@ static void requestStatusRedraw();
 static void cycleMode();
 static void cycleModeBack();
 static void runSecondaryAction(const char *source);
+static void serviceBleScanAsync();
+static void cancelBleScanAsync(const char *reason);
 
 static void setupJoystickHat()
 {
@@ -835,41 +842,10 @@ static String bleSummary()
     return response;
 }
 
-static bool performBleScan(uint8_t seconds)
+static bool processBleScanResults(BLEScanResults &results)
 {
-    if (seconds < 2) seconds = 2;
-    if (seconds > 15) seconds = 15;
-
     clearBleScanResult();
     lastBleScan = millis();
-
-    BRIDGE_LCD.fillScreen(BLACK);
-    BRIDGE_LCD.setTextSize(1);
-    BRIDGE_LCD.setTextColor(CYAN, BLACK);
-    BRIDGE_LCD.setCursor(6, 8);
-    BRIDGE_LCD.print("BLE scan ");
-    BRIDGE_LCD.print(seconds);
-    BRIDGE_LCD.print("s...");
-    BRIDGE_LCD.setTextColor(WHITE, BLACK);
-    BRIDGE_LCD.setCursor(6, 24);
-    BRIDGE_LCD.print("Keep SenseCAP awake");
-
-    if (!startBleStack())
-    {
-        bleLastError = "ble_init_failed";
-        Serial.println(bleSummary());
-        drawStatus();
-        return false;
-    }
-
-    BLEScan *scan = BLEDevice::getScan();
-    scan->setActiveScan(true);
-    scan->setInterval(100);
-    scan->setWindow(80);
-
-    Serial.print("BLE scan start seconds=");
-    Serial.println(seconds);
-    BLEScanResults results = scan->start(seconds, false);
     bleDeviceCount = results.getCount();
 
     bool bestIsCandidate = false;
@@ -961,11 +937,38 @@ static bool performBleScan(uint8_t seconds)
         bleSelectedAddressType = BLE_ADDR_PUBLIC;
     }
     bleReady = bleConnected && bleGattReady;
-    scan->clearResults();
+    return candidateFound || bleReady;
+}
 
+static bool performBleScan(uint8_t seconds)
+{
+    if (seconds < 2) seconds = 2;
+    if (seconds > 15) seconds = 15;
+    if (bleConnected || bleGattReady)
+    {
+        bleLastError = "ble_scan_blocked_connected";
+        return false;
+    }
+    if (!startBleStack())
+    {
+        bleLastError = "ble_init_failed";
+        Serial.println(bleSummary());
+        drawStatus();
+        return false;
+    }
+
+    BLEScan *scan = BLEDevice::getScan();
+    scan->setActiveScan(true);
+    scan->setInterval(100);
+    scan->setWindow(80);
+    Serial.print("BLE scan start seconds=");
+    Serial.println(seconds);
+    BLEScanResults results = scan->start(seconds, false);
+    bool found = processBleScanResults(results);
+    scan->clearResults();
     Serial.println(bleSummary());
     drawStatus();
-    return candidateFound || bleReady;
+    return found;
 }
 
 static String bleScanAsyncStatusLine()
@@ -999,16 +1002,13 @@ static String bleScanAsyncStatusLine()
     return response;
 }
 
-static void bleScanAsyncTask(void *param)
+static void bleScanAsyncComplete(BLEScanResults results)
 {
-    (void)param;
-    bool found = performBleScan(bleScanAsyncSeconds);
-    bleScanAsyncFound = found;
-    bleScanAsyncFinishedAt = millis();
-    bleScanAsyncDone = true;
-    bleScanAsyncRunning = false;
-    bleScanAsyncTaskHandle = nullptr;
-    vTaskDelete(nullptr);
+    // This is deliberately minimal: BLE callbacks run outside the normal M5
+    // loop.  Processing result objects and drawing here caused intermittent
+    // resets when the joystick or B button triggered a scan.
+    (void)results;
+    bleScanAsyncCallbackPending = true;
 }
 
 static bool startBleScanAsync(uint8_t seconds)
@@ -1016,6 +1016,23 @@ static bool startBleScanAsync(uint8_t seconds)
     if (seconds < 2) seconds = 2;
     if (seconds > 15) seconds = 15;
     if (bleScanAsyncRunning) return false;
+    if (bleConnected || bleGattReady)
+    {
+        bleLastError = "ble_scan_blocked_connected";
+        return false;
+    }
+    if (!startBleStack())
+    {
+        bleLastError = "ble_init_failed";
+        return false;
+    }
+
+    BLEScan *scan = BLEDevice::getScan();
+    if (!scan)
+    {
+        bleLastError = "ble_scan_unavailable";
+        return false;
+    }
 
     bleScanAsyncSeconds = seconds;
     bleScanAsyncFound = false;
@@ -1023,24 +1040,79 @@ static bool startBleScanAsync(uint8_t seconds)
     bleScanAsyncStartedAt = millis();
     bleScanAsyncFinishedAt = 0;
     bleScanAsyncRunning = true;
-
-    BaseType_t created = xTaskCreate(
-        bleScanAsyncTask,
-        "pmb_ble_scan",
-        8192,
-        nullptr,
-        1,
-        &bleScanAsyncTaskHandle);
-    if (created != pdPASS)
+    bleScanAsyncCallbackPending = false;
+    bleScanAsyncInstance = scan;
+    clearBleScanResult();
+    lastBleScan = bleScanAsyncStartedAt;
+    scan->setActiveScan(true);
+    scan->setInterval(100);
+    scan->setWindow(80);
+    if (!scan->start(seconds, bleScanAsyncComplete, false))
     {
         bleScanAsyncRunning = false;
         bleScanAsyncDone = true;
         bleScanAsyncFound = false;
-        bleScanAsyncTaskHandle = nullptr;
-        bleLastError = "ble_scan_task_failed";
+        bleScanAsyncInstance = nullptr;
+        bleLastError = "ble_scan_start_failed";
         return false;
     }
+    Serial.print("BLE async scan start seconds=");
+    Serial.println(seconds);
     return true;
+}
+
+static void cancelBleScanAsync(const char *reason)
+{
+    if (!bleScanAsyncRunning) return;
+    if (bleScanAsyncInstance)
+    {
+        bleScanAsyncInstance->stop();
+        bleScanAsyncInstance->clearResults();
+    }
+    bleScanAsyncInstance = nullptr;
+    bleScanAsyncCallbackPending = false;
+    bleScanAsyncRunning = false;
+    bleScanAsyncDone = true;
+    bleScanAsyncFound = false;
+    bleScanAsyncFinishedAt = millis();
+    bleLastError = String("ble_scan_cancelled_") + (reason ? reason : "unknown");
+    Serial.println(bleLastError);
+}
+
+static void serviceBleScanAsync()
+{
+    if (!bleScanAsyncRunning) return;
+
+    // The callback normally arrives at the requested timeout.  Do not leave
+    // the UI in a permanent scan state if a BLE stack event is lost.
+    unsigned long elapsed = millis() - bleScanAsyncStartedAt;
+    if (!bleScanAsyncCallbackPending && elapsed > ((unsigned long)bleScanAsyncSeconds * 1000UL + 4000UL))
+    {
+        if (bleScanAsyncInstance) bleScanAsyncInstance->stop();
+        bleLastError = "ble_scan_timeout";
+        bleScanAsyncCallbackPending = true;
+    }
+    if (!bleScanAsyncCallbackPending) return;
+
+    BLEScan *scan = bleScanAsyncInstance;
+    bleScanAsyncCallbackPending = false;
+    bleScanAsyncRunning = false;
+    bleScanAsyncDone = true;
+    bleScanAsyncFinishedAt = millis();
+    bleScanAsyncInstance = nullptr;
+    if (scan)
+    {
+        BLEScanResults results = scan->getResults();
+        bleScanAsyncFound = processBleScanResults(results);
+        scan->clearResults();
+    }
+    else
+    {
+        bleScanAsyncFound = false;
+        bleLastError = "ble_scan_result_missing";
+    }
+    Serial.println(bleSummary());
+    requestStatusRedraw();
 }
 
 static bool enqueueBleRx(const uint8_t *data, size_t length)
@@ -1886,6 +1958,7 @@ static void handleCommand(String command, Print &client)
     if (startsWithIgnoreCase(command, "PMB MODE "))
     {
         String token = command.substring(9);
+        cancelBleScanAsync("mode_change");
         setBridgeModeFromToken(token);
         saveConfig();
         closePdaClients();
@@ -2008,16 +2081,32 @@ static void handleCommand(String command, Print &client)
             int requested = command.substring(spaceIndex + 1).toInt();
             if (requested > 0) seconds = (uint8_t)requested;
         }
-        bool found = performBleScan(seconds);
-        client.println(bleSummary());
-        client.print("PMB BLELIST count=");
-        client.print(bleScanItemCount);
-        client.print(" profile=");
-        client.println(bridgeBleProfile);
-        for (int i = 0; i < bleScanItemCount; i++) client.println(bleScanItemLine(i));
-        String scanResult = found ? String("PMB OK ble_candidate_found") : String("PMB WARN no_known_ble_candidate");
-        rememberResponse(scanResult);
-        client.println(scanResult);
+        // Legacy clients used PMB BLESCAN as a blocking request.  Do not do
+        // that on the bridge: a synchronous scan stalls Wi-Fi/LCD work and
+        // previously raced the joystick worker.  Start the same asynchronous
+        // scan used by the buttons and let the client ask BLESCAN STATUS / LIST.
+        bool started = startBleScanAsync(seconds);
+        if (started)
+        {
+            rememberResponse("PMB OK ble_scan_started");
+            client.println("PMB OK ble_scan_started");
+        }
+        else if (bleConnected || bleGattReady)
+        {
+            rememberResponse("PMB WARN ble_scan_blocked_connected");
+            client.println("PMB WARN ble_scan_blocked_connected");
+        }
+        else if (bleScanAsyncRunning)
+        {
+            rememberResponse("PMB WARN ble_scan_already_running");
+            client.println("PMB WARN ble_scan_already_running");
+        }
+        else
+        {
+            rememberResponse("PMB ERR ble_scan_start_failed");
+            client.println("PMB ERR ble_scan_start_failed");
+        }
+        client.println(bleScanAsyncStatusLine());
         return;
     }
 
@@ -2567,6 +2656,10 @@ static void tunnelWifiToBle()
 
 static void changeMode(BridgeMode nextMode, const char *source)
 {
+    // A BLE scan owns the BLE controller while it is active.  Never carry it
+    // into another mode, otherwise left/right on the joystick can race BLE
+    // cleanup against an active scan.
+    cancelBleScanAsync("mode_change");
     bridgeMode = nextMode;
     closePdaClients();
     disconnectTarget();
@@ -2601,7 +2694,10 @@ static void runSecondaryAction(const char *source)
         }
         else
         {
-            rememberResponse(String(source) + " scan_failed");
+            rememberResponse(String(source) +
+                             (bleConnected || bleGattReady
+                                  ? " scan_blocked_connected"
+                                  : " scan_failed"));
         }
     }
     else
@@ -2744,6 +2840,9 @@ void setup()
 void loop()
 {
     M5.update();
+    // Completion is intentionally handled in the main loop.  The BLE callback
+    // only sets a flag, so it never draws to the LCD or touches Wi-Fi state.
+    serviceBleScanAsync();
     bool inputHandled = handleJoystickHat();
     if (!inputHandled) inputHandled = handleButtons();
     if (inputHandled)

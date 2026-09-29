@@ -1,11 +1,11 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-[assembly: AssemblyTitle("MeshPDA-CE - Ver. 03-A54")]
-[assembly: AssemblyDescription("MeshPDA-CE - Ver. 03-A54 - Legacy .NET CF thread compatibility")]
+[assembly: AssemblyTitle("MeshPDA-CE - Ver. 03-A61")]
+[assembly: AssemblyDescription("MeshPDA-CE - Ver. 03-A61 - SD logging and contact-store diagnostics")]
 [assembly: AssemblyCompany("MeshPDA-CE contributors")]
 [assembly: AssemblyProduct("MeshPDA-CE - Ver. 03")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Jirka and MeshPDA-CE contributors")]
 [assembly: AssemblyTrademark("")]
 [assembly: ComVisible(false)]
-[assembly: AssemblyVersion("0.3.54.0")]
+[assembly: AssemblyVersion("0.3.61.0")]

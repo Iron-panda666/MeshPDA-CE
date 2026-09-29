@@ -76,7 +76,9 @@ Status: částečně hotovo.
 
 Status: částečně hotovo.
 
-- Trvalé nastavení.
+- Trvalé nastavení po jednotlivých protokolech: automaticky ukládat změny na kartu a obnovit příslušný profil po výběru MeshCore/Meshtastic.
+- DEV log od startu aplikace a průběžná RAM telemetrie zůstávají ve výchozím stavu zapnuté. Možnost logování vypnout přidat až po stabilizaci aplikace.
+- Malá PDA vhodná nabídka vložitelných piktogramů pro chat; plnou emoji klávesnici ani celou sadu Unicode emoji zatím nebalit.
 - Informace o zařízení.
 - Reconnect chování.
 - Remote restart / shutdown tam, kde to firmware podporuje.
