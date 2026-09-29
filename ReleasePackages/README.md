@@ -30,7 +30,8 @@ These local artifacts are retained for rollback and comparison. They are not the
 - **Package:** [`MeshPDA-Bridge-FW-0.2.20-dev-M5StickC-PLUS2-Test-20260930.zip`](MeshPDA-Bridge-FW-0.2.20-dev-M5StickC-PLUS2-Test-20260930.zip) contains the `.bin` and flashing instructions; the M5 package is separate from the PDA `.exe` ZIP.
 - **SHA-256:** `C4D5943289A9A611D4F3F4689573FA036075BE9CB45B0316FC180CE20074153E`.
 - **Validation:** PlatformIO build succeeded; flashed to the M5StickC PLUS2 on 2026-09-30; application-partition readback matched the binary and UART confirmed boot as `0.2.20-dev`. LCD visual confirmation, BLE scan and end-to-end transport remain pending.
-- **Distribution:** Publish the bridge ZIP as its own test/prerelease asset, separate from the PDA portable ZIP/CAB. The firmware targets the M5; the PDA ZIP contains the Windows Mobile app and its folder structure. Both are release assets, not source Git files.
+- **GitHub Release:** [MeshPDA Bridge Firmware 0.2.20-dev (Test)](https://github.com/Iron-panda666/MeshPDA-CE/releases/tag/bridge-v0.2.20-dev) is published as a private prerelease with the bridge ZIP attached. The asset SHA-256 is `E1E14F27695AAB746212E52FD289AFAD729454BDE5F9138129A8A234C43B3E3B`.
+- **Distribution:** The bridge ZIP is a separate test/prerelease asset from the PDA portable ZIP/CAB. The firmware targets the M5; the PDA ZIP contains the Windows Mobile app and its folder structure. Both are release assets, not source Git files.
 
 ## Portable ZIP structure
 
