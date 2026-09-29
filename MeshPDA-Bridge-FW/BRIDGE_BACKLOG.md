@@ -2,7 +2,7 @@
 
 The current prioritized project TODO is [`../TODO.md`](../TODO.md); accepted work belongs in linked GitHub Issues. This file preserves detailed bridge implementation notes and deferred ideas. Verify each item against the current firmware before treating it as active. Physical validation of the current firmware is tracked in [Issue #10](https://github.com/Iron-panda666/MeshPDA-CE/issues/10); reconciliation of this legacy list is tracked in [Issue #11](https://github.com/Iron-panda666/MeshPDA-CE/issues/11).
 
-Historical firmware baseline recorded by this backlog: `0.2.15-dev`. Firmware `0.2.19-dev` was flashed and application-partition readback verified on the M5StickC PLUS2 on 2026-09-30. BLE scan and end-to-end behavior still require physical validation; see Issue #10.
+Historical firmware baseline recorded by this backlog: `0.2.15-dev`. Firmware `0.2.20-dev` adds physical button-position markers to the LCD and was flashed/readback-verified on the M5StickC PLUS2 on 2026-09-30. BLE scan and end-to-end behavior still require physical validation; see Issue #10.
 
 ## Implemented in the current firmware draft
 

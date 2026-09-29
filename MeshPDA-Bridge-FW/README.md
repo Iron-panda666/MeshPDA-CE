@@ -66,7 +66,7 @@ PDA -> Bluetooth Classic SPP/COM -> M5StickC -> Wi-Fi TCP -> Heltec V4
 
 ## Current firmware scope
 
-Version `0.2.18-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing, M5-side asynchronous BLE scan support, MeshCore TCP-frame-to-BLE-frame translation, MeshCore BLE security/passkey handling, an AppStart probe that confirms the MeshCore companion actually responds, safer mode switching when a TCP target is unreachable, synchronized PDA/M5 mode labels, optional Joystick HAT control and throttled LCD redraws.
+Version `0.2.20-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing, M5-side asynchronous BLE scan support, MeshCore TCP-frame-to-BLE-frame translation, MeshCore BLE security/passkey handling, an AppStart probe that confirms the MeshCore companion actually responds, safer mode switching when a TCP target is unreachable, synchronized PDA/M5 mode labels, optional Joystick HAT control and throttled LCD redraws. The PLUS2 screen marks physical button positions with `B` in the top bar and `A` beside the LINK row; the redundant footer hint row is removed.
 
 Implemented or drafted in this milestone:
 

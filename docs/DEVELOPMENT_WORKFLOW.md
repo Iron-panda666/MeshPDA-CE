@@ -42,7 +42,7 @@ Pull requests are for reviewing proposed changes, not for recording TODOs. Every
 ## Current baseline (2026-09-30)
 
 - PDA A61 / `0.3.61.0` is a test build; logging, RAM checkpoints, contact persistence and target-device behavior still need physical validation.
-- Bridge `0.2.19-dev` builds for M5StickC PLUS2 but needs physical flashing and scan validation.
+- Bridge `0.2.20-dev` was flashed and application-partition readback verified on M5StickC PLUS2 on 2026-09-30; BLE scan, end-to-end transport and visual LCD confirmation remain pending.
 - MeshCore is the primary development focus; Meshtastic remains supported and requires regression checks.
 - No Git tags or GitHub Releases have been established yet. The changelog contains historical entries with known numbering gaps; see the history-reconstruction Issue before backfilling them.
 - The current accepted backlog is summarized in [`TODO.md`](../TODO.md). Open Issues #1–#11 cover field validation, Map Prep, focused comments, release history/tags, Project setup, MeshCore flow, Meshtastic telemetry, persisted settings and legacy-backlog triage.

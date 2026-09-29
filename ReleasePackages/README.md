@@ -23,6 +23,15 @@ These local artifacts are retained for rollback and comparison. They are not the
 - `MeshPDA-CE-Ver-03-A55-BatchedStartupContactCache-Test`
 - Older ZIPs: A50, A51, A52 and A54; older CABs: B26, B27 and B28.
 
+## Current bridge firmware
+
+- **Test:** MeshPDA-Bridge-FW `0.2.20-dev` for M5StickC PLUS2.
+- **Binary:** `MeshPDA-Bridge-FW-0.2.20-dev-M5StickC-PLUS2.bin` (application partition only; local build artifact, not committed to source Git).
+- **Package:** [`MeshPDA-Bridge-FW-0.2.20-dev-M5StickC-PLUS2-Test-20260930.zip`](MeshPDA-Bridge-FW-0.2.20-dev-M5StickC-PLUS2-Test-20260930.zip) contains the `.bin` and flashing instructions; the M5 package is separate from the PDA `.exe` ZIP.
+- **SHA-256:** `C4D5943289A9A611D4F3F4689573FA036075BE9CB45B0316FC180CE20074153E`.
+- **Validation:** PlatformIO build succeeded; flashed to the M5StickC PLUS2 on 2026-09-30; application-partition readback matched the binary and UART confirmed boot as `0.2.20-dev`. LCD visual confirmation, BLE scan and end-to-end transport remain pending.
+- **Distribution:** Publish the bridge ZIP as its own test/prerelease asset, separate from the PDA portable ZIP/CAB. The firmware targets the M5; the PDA ZIP contains the Windows Mobile app and its folder structure. Both are release assets, not source Git files.
+
 ## Portable ZIP structure
 
 Each current test ZIP contains the contents of one `MeshPDA-CE` install folder. Extract it into `\Storage Card\MeshPDA-CE` (or choose another folder and configure the data paths accordingly):

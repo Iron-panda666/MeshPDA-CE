@@ -413,6 +413,18 @@ static const char *modeText()
     }
 }
 
+static const char *modeShortText()
+{
+    switch (bridgeMode)
+    {
+    case BRIDGE_MODE_WIFI_TCP: return "WiFi>TCP";
+    case BRIDGE_MODE_BT_TCP: return "BT>TCP";
+    case BRIDGE_MODE_WIFI_BLE: return "WiFi>BLE";
+    case BRIDGE_MODE_BT_BLE: return "BT>BLE";
+    }
+    return "?";
+}
+
 static bool modeUsesTcpTarget()
 {
     return bridgeMode == BRIDGE_MODE_WIFI_TCP || bridgeMode == BRIDGE_MODE_BT_TCP;
@@ -616,7 +628,8 @@ static void drawStatusRow(int y, const char *label, bool ok, bool warn, const St
     printShort(state, 10);
     BRIDGE_LCD.setTextColor(DARKGREY, BLACK);
     BRIDGE_LCD.setCursor(122, y + 5);
-    printShort(detail, w >= 220 ? 18 : 10);
+    int detailChars = w >= 220 ? (strcmp(label, "LINK") == 0 ? 15 : 18) : 10;
+    printShort(detail, detailChars);
 }
 
 static int bridgeBatteryLevel()
@@ -1734,9 +1747,27 @@ static void drawStatus()
     BRIDGE_LCD.print("MESH");
     BRIDGE_LCD.setTextColor(GREEN, 0x0841);
     BRIDGE_LCD.print("PDA");
+    if (w >= 200)
+    {
+        // The physical B button is on the upper edge of the M5StickC PLUS2.
+        BRIDGE_LCD.setTextColor(WHITE, 0x0841);
+        BRIDGE_LCD.setCursor(w / 2 - 10, 5);
+        BRIDGE_LCD.print("B");
+    }
     BRIDGE_LCD.setTextColor(YELLOW, 0x0841);
-    BRIDGE_LCD.setCursor(w - 84, 5);
-    printShort(bridgeBatteryText(), 13);
+    if (w >= 120)
+    {
+        int batteryLevel = bridgeBatteryLevel();
+        String batteryLabel = batteryLevel < 0 ? String("BAT --") : String("BAT ") + String(batteryLevel) + "%";
+        if (batteryLevel >= 0 && bridgeIsCharging()) batteryLabel += "+";
+        BRIDGE_LCD.setCursor(w - 60, 5);
+        printShort(batteryLabel, 10);
+    }
+    else
+    {
+        BRIDGE_LCD.setCursor(w - 84, 5);
+        printShort(bridgeBatteryText(), 13);
+    }
 
     BRIDGE_LCD.fillRect(3, 20, w - 6, 16, BLACK);
     BRIDGE_LCD.setTextColor(WHITE, BLACK);
@@ -1754,8 +1785,7 @@ static void drawStatus()
     BRIDGE_LCD.setCursor(16, 44);
     BRIDGE_LCD.print("MODE ");
     BRIDGE_LCD.setTextColor(WHITE, 0x0011);
-    BRIDGE_LCD.print(modeText());
-
+    BRIDGE_LCD.print(w < 200 ? modeShortText() : modeText());
     String pdaState = pdaOk ? String("OK") : (pdaWarn ? String("WAIT") : String("OFF"));
     String pdaDetail = modeUsesWifiPda() ? (String("AP C:") + String(apStationCount)) : String("BT COM");
     if (pdaConnected) pdaDetail += " TCP";
@@ -1764,6 +1794,13 @@ static void drawStatus()
     String linkState = String("READY");
     String linkDetail = modeUsesWifiPda() ? String("CMD :") + String(BRIDGE_COMMAND_PORT) : String("SPP ") + String(BRIDGE_BT_NAME);
     drawStatusRow(79, "LINK", true, false, linkState, linkDetail);
+    if (w >= 200)
+    {
+        // The physical A button is on the right face of the M5StickC PLUS2.
+        BRIDGE_LCD.setTextColor(WHITE, BLACK);
+        BRIDGE_LCD.setCursor(w - 16, 84);
+        BRIDGE_LCD.print("A");
+    }
 
     String nodeState;
     String nodeDetail;
@@ -1781,31 +1818,11 @@ static void drawStatus()
     }
     drawStatusRow(98, "NODE", meshOk, meshWarn, nodeState, nodeDetail);
 
-    BRIDGE_LCD.fillRect(3, h - 32, w - 6, 16, BLACK);
-    BRIDGE_LCD.setTextSize(1);
-    BRIDGE_LCD.setTextColor(DARKGREY, BLACK);
-    BRIDGE_LCD.setCursor(8, h - 27);
-    if (WiFi.status() == WL_CONNECTED)
-    {
-        BRIDGE_LCD.print("STA ");
-        BRIDGE_LCD.print(WiFi.localIP());
-    }
-    else if (staSsid.length() > 0)
-    {
-        BRIDGE_LCD.print("STA connecting ");
-        printShort(staSsid, 12);
-    }
-    else
-    {
-        BRIDGE_LCD.print(modeUsesBleTarget() ? "B scan/select BLE" : "B reconnect/redraw");
-    }
-
+    // Keep the footer clear; B and A are marked beside their physical screen
+    // positions above. A separate hint row overlapped NODE on the PLUS2.
     BRIDGE_LCD.fillRect(1, h - 15, w - 2, 14, 0x0841);
     BRIDGE_LCD.setTextColor(DARKGREY, 0x0841);
     BRIDGE_LCD.setCursor(8, h - 11);
-    BRIDGE_LCD.print("A mode  B ");
-    BRIDGE_LCD.print(modeUsesBleTarget() ? "scan" : "recon");
-    BRIDGE_LCD.setCursor(w - 88, h - 11);
     BRIDGE_LCD.print("TX ");
     BRIDGE_LCD.print(bytesCompact(bytesPdaToMesh));
     BRIDGE_LCD.print(" RX ");

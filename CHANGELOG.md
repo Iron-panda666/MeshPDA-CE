@@ -1,5 +1,13 @@
 # Changelog
 
+## MeshPDA-Bridge-FW 0.2.20-dev - PhysicalButtonMarkers
+
+Date: 2026-09-30
+
+- PLUS2 LCD places `B` in the upper bar and `A` at the right edge of the LINK row, matching the physical button positions shown by the user.
+- Removed the redundant footer action hints that overlapped the compact dashboard; TX/RX counters remain in the footer.
+- PlatformIO `m5stickc_plus2` build succeeded and was flashed to the M5StickC PLUS2 on 2026-09-30. Application-partition readback exactly matches the build (SHA-256 `C4D5943289A9A611D4F3F4689573FA036075BE9CB45B0316FC180CE20074153E`); UART confirms boot as `0.2.20-dev` and Joystick HAT detection. BLE scan/end-to-end transport and visual confirmation of the new LCD labels remain pending.
+
 ## MeshPDA-CE Ver. 03-A61 - SdLogAndContactStoreDiagnostics
 
 Date: 2026-09-29
