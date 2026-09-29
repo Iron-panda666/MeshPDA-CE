@@ -16,7 +16,7 @@ Date: 2026-09-29
 
 - BLE scan callbacks now only flag completion; scan-result processing and LCD/status updates return to the main loop to avoid cross-task races.
 - Added timeout and cancellation handling for asynchronous scans and block starting a scan while a BLE session is connected.
-- PlatformIO `m5stickc_plus2` build succeeded (RAM 18.7%, flash 40.4%); the firmware still needs a real-device flash/scan validation.
+- PlatformIO `m5stickc_plus2` build succeeded (RAM 18.7%, flash 40.4%). Flashed the application partition to the M5StickC PLUS2 on 2026-09-30 and verified by readback that it matches the built binary. BLE scan and end-to-end transport validation remain pending.
 
 ## MeshPDA-CE Ver. 03-A60 - MapMarkerHoldAndLegendFixes
 
