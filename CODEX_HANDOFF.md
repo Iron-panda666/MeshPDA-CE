@@ -18,7 +18,9 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 - `CHANGELOG.md` - development history.
 - `README.md` - public-facing project summary.
 - `NAVRH*.md` - project planning documents.
-- `docs/OFFLINE_MAPS.md` - current map tile format and preparation constraints; a GUI converter is still only at design stage.
+- `docs/DEVELOPMENT_WORKFLOW.md` - English project tracking, coding, version-tag and release workflow.
+- `docs/OFFLINE_MAPS.md` and `docs/MAP_DATA_SOURCES.md` - English raster-map format, legal-source links and preparation constraints; the bilingual Map Prep GUI remains at design stage.
+- `.github/ISSUE_TEMPLATE/` - English Bug report and Feature request forms.
 - `maps/` - local-only map data area. Large map files are intentionally ignored and must not be committed, duplicated into build folders, or bundled into normal ZIP releases.
 
 ## Current latest local PDA build
@@ -29,6 +31,8 @@ Executable metadata version: 0.3.61.0
 ```
 
 The current test build reports DEV-log startup/write errors and retries failed MeshCore contact-store saves. Protocol chooser artwork and the eight small pictograms are embedded in `MeshPDACE.exe`; MeshPDA-LinkTool remains a separate Windows helper. Release binaries and test folders under `ReleasePackages/` are ignored by Git and must be rebuilt or copied separately when moving to another PC. Verify executable metadata before deploying because `MeshPDA-CE/bin/Release` is also local build output.
+
+Project tracking now uses GitHub Issues as the durable task/bug record and the English issue forms in `.github/ISSUE_TEMPLATE/`. The initial Issues #1–#6 cover A61 device validation, Map Prep, code comments, history reconstruction, Project setup, and version tags/Releases. No Git tags or GitHub Releases exist yet. The board/milestone UI setup is still pending because the current connector does not expose those operations; see Issue #5.
 
 Latest app note:
 

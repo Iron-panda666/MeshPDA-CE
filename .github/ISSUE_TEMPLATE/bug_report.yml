@@ -1,0 +1,63 @@
+name: Bug report
+description: Report a reproducible problem in MeshPDA-CE or the bridge firmware.
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report one problem per issue. Remove private contact data, passwords, keys, and unrelated log content before attaching diagnostics.
+  - type: input
+    id: version
+    attributes:
+      label: App or firmware version
+      placeholder: "PDA Ver. 03-A61 / Bridge 0.2.19-dev"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS
+      placeholder: "HP iPAQ hx4700 / Windows Mobile 6"
+    validations:
+      required: true
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Protocol or component
+      options:
+        - MeshCore
+        - Meshtastic
+        - Bridge firmware
+        - Map Prep
+        - Shared UI or storage
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the exact actions, starting from app launch if relevant.
+      placeholder: "1. Open SET..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs, photos, or other evidence
+      description: Attach files if available. Redact private identifiers and credentials.
+    validations:
+      required: false

@@ -1,6 +1,6 @@
 # MeshPDA-CE project plan
 
-English version of the development plan. `NAVRH-CZ.md` is the Czech version; `NAVRH.md` is kept identical for older links.
+English development plan. `NAVRH.md` is kept identical for older links. `NAVRH-CZ.md` now redirects legacy links to this English plan.
 
 ## Project direction
 
@@ -62,11 +62,12 @@ MeshCore contact detail and Meshtastic node detail may share layout/navigation p
 2. `[MESHCORE]` Validate the one-step BLE Conn flow, contact detail, map preview and return navigation with the physical bridge.
 3. `[MESHTASTIC]` Expand parsed telemetry into a readable scrollable detail and verify environmental readings against a known node.
 4. `[SHARED]` Persist settings in separate MeshCore/Meshtastic profiles; leave logging enabled until the app is stable.
-5. `[TOOL]` Design, then build, a Windows desktop helper for preparing offline raster map tiles.
+5. `[DOCS]` Add focused English comments to non-obvious protocol assumptions, state transitions, retries, and safety guards; see GitHub Issue for scope.
+6. `[TOOL]` Design a bilingual (English/Czech) Windows map-preparation helper. Include curated data-source/license links and clearly distinguish formats the tool can handle from vector formats that need a renderer.
 
 ## Map preparation tool `[TOOL]`
 
-First produce an understandable guide and validate the workflow. Start implementing the converter only after the visual design is reviewed.
+The current visual direction is a simple guided workflow with a possible advanced view. The tool must offer English and Czech UI strings. Keep developer docs in English. Before implementation, agree on the source/licensing panel and make the supported-format limits visible.
 
 ### First-version proposal
 
@@ -76,8 +77,13 @@ First produce an understandable guide and validate the workflow. Start implement
 - Show progress, allow cancellation, validate sample tiles and write a short report with source and destination.
 - Process source files locally; do not bulk-download public map tile servers automatically.
 - Require the user to have rights to use the source and preserve required attribution/licensing.
+- Provide a source-links panel for official data/download pages and current terms. Do not label a source universally "free/legal"; terms depend on dataset, format and intended use.
+- Keep OSM data extracts separate from rendered raster tiles. Raw `.osm.pbf` and vector MBTiles are not currently readable by MeshPDA-CE; future rendering support is a separate scope.
+- Do not fetch offline tiles from `tile.openstreetmap.org`; its current policy prohibits bulk/offline tile downloads. See [`docs/MAP_DATA_SOURCES.md`](docs/MAP_DATA_SOURCES.md) for reviewed links and compatibility notes.
 
 ## Development and completion rules
+
+Follow [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) for Issues, Project status, milestones, code-comment scope, annotated tags, and GitHub Release assets.
 
 Before work:
 

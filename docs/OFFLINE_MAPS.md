@@ -1,8 +1,8 @@
-# Příprava offline map pro MeshPDA-CE
+# Preparing offline maps for MeshPDA-CE
 
-## Co aplikace umí načíst
+## Input format supported by MeshPDA-CE
 
-MeshPDA-CE používá rastrové dlaždice o velikosti 256 × 256 px v této struktuře:
+MeshPDA-CE reads 256 × 256 raster tiles in this layout:
 
 ```text
 maps/
@@ -11,21 +11,21 @@ maps/
       1376.jpg
 ```
 
-Čísla znamenají `zoom/x/y`. Přípona může být `.jpg` nebo `.png`. Složku `maps` umístěte vedle `MeshPDACE.exe` nebo do `\Storage Card\MeshPDA-CE\maps`.
+The path means `zoom/x/y`. Files may use `.jpg` or `.png`. Put `maps` beside `MeshPDACE.exe` or under `\Storage Card\MeshPDA-CE\maps`.
 
-## Připravte vlastní data
+## Prepare your own map data
 
-1. Použijte offline mapová data, která jste si sami vytvořili nebo jejichž licence dovoluje takové použití a kopírování do PDA.
-2. Zdroj musí obsahovat rastrové dlaždice XYZ/TMS, případně MBTiles. Samotná vektorová data `.pbf` nejsou rastrové dlaždice a aplikace je přímo nezobrazí.
-3. Výsledné dlaždice musí být uspořádané do `maps/{z}/{x}/{y}.jpg` nebo `.png`.
-4. Zkopírujte složku `maps` na kartu. Zachovejte zdrojovou atribuci/licenční soubor, pokud ji poskytovatel požaduje.
-5. Začněte malou oblastí a několika úrovněmi přiblížení; vyšší zoomy mohou výrazně zvětšit potřebné místo.
+1. Use map data you created yourself or whose license permits your intended offline use and copying to the PDA.
+2. The source must contain raster XYZ/TMS tiles or raster MBTiles. Raw vector `.pbf` data is not a raster tile set and MeshPDA-CE cannot display it directly.
+3. Arrange the output as `maps/{z}/{x}/{y}.jpg` or `.png`.
+4. Copy the completed `maps` directory to the card. Preserve attribution and license files required by the provider.
+5. Start with a small area and a limited zoom range. Higher zoom levels can require much more storage.
 
-## Omezení současné distribuce
+## Current limitations
 
-- MeshPDA-CE čte připravené dlaždice, ale neobsahuje jejich převodník ani stahovač.
-- Přenosný ZIP obsahuje pouze tento návod, nikoli mapy.
-- Převod MBTiles a dávkové třídění dlaždic do použitelné struktury je plánovaný samostatný nástroj. Grafický návrh nástroje bude nejdřív předložen ke schválení.
-- Nestahujte hromadně dlaždice z veřejných serverů způsobem, který porušuje jejich podmínky nebo přetěžuje službu.
+- MeshPDA-CE reads prepared raster tiles; it has no map downloader or tile converter yet.
+- Portable application ZIPs include this guide only, not map datasets.
+- A desktop preparation tool for MBTiles and raster tile folders is planned. Its interface is at the design stage; vector rendering is a separate future capability.
+- Do not bulk-download tiles from public servers unless their current terms explicitly allow offline/prefetch use.
 
-Pokud stažený archiv nemá požadovanou strukturu, ponechte jej na PC a počkejte na převodní nástroj nebo použijte nástroj GIS, který výslovně umí exportovat rasterové XYZ dlaždice. Nezkopírujte neověřený obsah do své jediné složky s mapami.
+If an archive does not already contain the supported raster layout, keep it on the PC until a compatible conversion workflow is available. Do not copy unverified files over your only map folder.

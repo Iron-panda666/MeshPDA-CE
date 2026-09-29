@@ -1,0 +1,43 @@
+name: Feature request
+description: Propose an improvement or a new capability.
+title: "[FEATURE] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the user need and intended result. Keep implementation ideas separate from requirements where possible.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Protocol or component
+      options:
+        - MeshCore
+        - Meshtastic
+        - Bridge firmware
+        - Map Prep
+        - Shared UI or storage
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or user need
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Desired result
+      description: What should the user be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: List observable checks, including affected protocols or devices.
+    validations:
+      required: false

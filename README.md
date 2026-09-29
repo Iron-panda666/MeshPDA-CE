@@ -297,11 +297,12 @@ The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BL
 - `MeshPDA-CE-CF-BLE-Serial-Bridge/` - paused CF/BLE serial bridge research notes, superseded by `MeshPDA-Bridge-FW/`.
 - `docs/screenshots/` - UI screenshots and device-size reference images.
 - `NAVRH.md` / `NAVRH-EN.md` - English project plan.
-- `NAVRH-CZ.md` - Czech project plan.
+- `docs/DEVELOPMENT_WORKFLOW.md` - English issue, implementation, comment, and release process.
+- `docs/MAP_DATA_SOURCES.md` - English source links, license notes, and supported-format distinctions.
 
 ## Development roadmap
 
-The old `v0.1`–`v0.6` sequence described an early Meshtastic-first prototype and is no longer the active plan. The current protocol tracks, priorities, device acceptance steps and release rules are maintained in [`NAVRH-CZ.md`](NAVRH-CZ.md) and [`NAVRH-EN.md`](NAVRH-EN.md).
+The old `v0.1`–`v0.6` sequence described an early Meshtastic-first prototype and is no longer the active plan. The current protocol tracks and priorities are maintained in [`NAVRH-EN.md`](NAVRH-EN.md); the issue, version-tag and release workflow is in [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md).
 
 - Current PDA baseline: `Ver. 03-A61` / `0.3.61.0`, a test build awaiting field validation.
 - MeshCore is the primary development focus; Meshtastic remains supported with its own UI data and telemetry.
