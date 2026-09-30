@@ -4,7 +4,7 @@ MeshPDA-CE is a lightweight Windows Mobile 5/6 client prototype for HP iPAQ hx47
 
 ## Project status
 
-Latest PDA source/test build: **MeshPDA-CE Ver. 03-A61 - SdLogAndContactStoreDiagnostics** (metadata `0.3.61.0`). DEV logging now reports startup/write failures and retries the executable-folder path; failed MeshCore contact-store saves stay queued for retry. A portable A61 folder and ZIP are prepared locally without map tiles; both are ignored by source Git. See [`ReleasePackages/README.md`](ReleasePackages/README.md) for package contents and field-validation status.
+Latest PDA source/test build: **MeshPDA-CE Ver. 03-A62 - LocalGpsAndPositionPrivacy** (metadata `0.3.62.0`). POSITION settings separate GPS sampling, mesh broadcast, local map refresh and channel privacy. Local map refresh is opt-in (off by default), uses Meshtastic BLE/API NodeDB sync and does not request position broadcasts; it does transfer the full NodeDB. Privacy writes apply to every active channel. Field validation on the T1000-E/PDA is pending. See [`ReleasePackages/README.md`](ReleasePackages/README.md) for package contents and field-validation status.
 
 For a new Codex/Copilot session on another PC, start with [`CODEX_HANDOFF.md`](CODEX_HANDOFF.md). It summarizes the current toolchain, latest builds, hardware assumptions, known tests, and next steps.
 
@@ -253,7 +253,7 @@ Current bridge bring-up:
 
 - M5StickC PLUS2 / ESP32-PICO-V3-02 appears as `USB-Enhanced-SERIAL CH9102 (COM3)` on the current development PC.
 - Firmware `0.2.20-dev` was built and flashed to the M5StickC PLUS2 on 2026-09-30. Application-partition readback matched the binary, and UART confirmed the expected version and Joystick HAT detection. BLE scan and end-to-end MeshCore/Meshtastic transport still need functional testing; the changed LCD labels still need visual confirmation.
-- The current PDA test build is `Ver. 03-A61` (`0.3.61.0`). Its real-device validation status is tracked in [`ReleasePackages/README.md`](ReleasePackages/README.md); version-by-version history is in [`CHANGELOG.md`](CHANGELOG.md).
+- The current PDA test build is `Ver. 03-A62` (`0.3.62.0`). Its real-device validation status is tracked in [`ReleasePackages/README.md`](ReleasePackages/README.md); version-by-version history is in [`CHANGELOG.md`](CHANGELOG.md).
 - First real target mode: `PDA -> Wi-Fi AP MeshPDA-Bridge -> TCP target`.
 - Bluetooth Classic SPP/COM -> TCP target is visible in the bridge UI/command protocol, but guarded on the current PLUS2 firmware until BluetoothSerial startup is stable.
 - BLE modes are experimental. `Wi-Fi -> BLE` can scan/select/connect through the bridge command port using M5-side scan polling. Meshtastic and MeshCore now use separate frame translation paths, but stable end-to-end data transport still needs device-specific testing.
@@ -276,7 +276,7 @@ The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BL
 
 The old `v0.1`–`v0.6` sequence described an early Meshtastic-first prototype and is no longer the active plan. See [`TODO.md`](TODO.md) for current priorities, [`NAVRH-EN.md`](NAVRH-EN.md) / [`NAVRH-CZ.md`](NAVRH-CZ.md) for product direction, and [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) for issue, version-tag and release rules.
 
-- Current PDA baseline: `Ver. 03-A61` / `0.3.61.0`, a test build awaiting field validation.
+- Current PDA baseline: `Ver. 03-A62` / `0.3.62.0`, a test build awaiting field validation.
 - MeshCore is the primary development focus; Meshtastic remains supported with its own UI data and telemetry.
 - Current accepted work and priority order: see [`TODO.md`](TODO.md); detailed scopes and completion checks live in its linked GitHub Issues.
 

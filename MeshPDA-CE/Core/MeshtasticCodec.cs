@@ -5,7 +5,7 @@ using System.Text;
 
 namespace MeshPDACE.Core
 {
-    internal enum FromRadioKind { Unknown, MyInfo, Node, Channel, Config, ConfigComplete, Telemetry, TextMessage }
+    internal enum FromRadioKind { Unknown, MyInfo, Node, Channel, Config, ConfigComplete, Telemetry, TextMessage, AdminChannel }
 
     internal sealed class FromRadioItem
     {
@@ -20,6 +20,7 @@ namespace MeshPDACE.Core
         public RadioConfigInfo Config;
         public TelemetryInfo Telemetry;
         public string Text;
+        public byte[] SessionPasskey;
         public bool HasRssi;
         public int Rssi;
         public bool HasSnr;
@@ -117,12 +118,13 @@ namespace MeshPDACE.Core
             return EncodeAdminPacket(toNode, packetId, admin.ToArray());
         }
 
-        public static byte[] EncodeSetPositionConfig(uint toNode, uint packetId, int broadcastSecs, bool smartEnabled, bool fixedPosition, int gpsMode)
+        public static byte[] EncodeSetPositionConfig(uint toNode, uint packetId, int broadcastSecs, bool smartEnabled, bool fixedPosition, int gpsMode, int gpsUpdateInterval)
         {
             MemoryStream position = new MemoryStream(24);
             WriteVarintField(position, 1, (uint)broadcastSecs); // PositionConfig.position_broadcast_secs
             WriteBool(position, 2, smartEnabled); // PositionConfig.position_broadcast_smart_enabled
             WriteBool(position, 3, fixedPosition); // PositionConfig.fixed_position
+            WriteVarintField(position, 5, (uint)gpsUpdateInterval); // PositionConfig.gps_update_interval
             WriteVarintField(position, 13, (uint)gpsMode); // PositionConfig.gps_mode
 
             MemoryStream config = new MemoryStream(32);
@@ -163,6 +165,115 @@ namespace MeshPDACE.Core
             byte[] payload = Encoding.UTF8.GetBytes(text == null ? "" : text);
             bool direct = toNode != 0 && toNode != 0xffffffff;
             return EncodeDataPacket(toNode, packetId, 1, payload, direct); // PortNum.TEXT_MESSAGE_APP
+        }
+
+        public static byte[] EncodeGetChannel(uint toNode, uint packetId, int channelIndex)
+        {
+            MemoryStream admin = new MemoryStream(8);
+            WriteVarintField(admin, 1, (uint)(channelIndex + 1)); // get_channel_request uses index + 1.
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeSetChannel(uint toNode, uint packetId, byte[] rawChannel, byte[] sessionPasskey)
+        {
+            if (rawChannel == null || rawChannel.Length == 0) throw new ArgumentException("Channel data is unavailable.");
+            if (sessionPasskey == null || sessionPasskey.Length == 0) throw new ArgumentException("Meshtastic session passkey is unavailable.");
+            MemoryStream admin = new MemoryStream(rawChannel.Length + sessionPasskey.Length + 16);
+            WriteBytes(admin, 33, rawChannel); // AdminMessage.set_channel
+            WriteBytes(admin, 101, sessionPasskey); // Required anti-replay session key.
+            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] SetChannelPositionPrecision(byte[] rawChannel, int precisionBits)
+        {
+            byte[] settings = GetBytesField(rawChannel, 2);
+            byte[] modules = GetBytesField(settings, 7);
+            modules = ReplaceRawField(modules, 1, EncodeRawVarintField(1, (uint)precisionBits));
+            settings = ReplaceBytesField(settings, 7, modules);
+            return ReplaceBytesField(rawChannel, 2, settings);
+        }
+
+        private static byte[] GetBytesField(byte[] message, int wantedField)
+        {
+            int offset = 0;
+            while (offset < message.Length)
+            {
+                ulong tag = ReadRawVarint(message, ref offset);
+                int field = (int)(tag >> 3), wire = (int)(tag & 7);
+                if (wire == 2)
+                {
+                    int length = checked((int)ReadRawVarint(message, ref offset));
+                    if (length < 0 || offset + length > message.Length) throw new InvalidOperationException("Truncated channel protobuf field.");
+                    if (field == wantedField)
+                    {
+                        byte[] value = new byte[length];
+                        Buffer.BlockCopy(message, offset, value, 0, length);
+                        return value;
+                    }
+                    offset += length;
+                }
+                else SkipRawField(message, ref offset, wire);
+            }
+            throw new InvalidOperationException("Required channel protobuf field " + wantedField.ToString() + " is missing.");
+        }
+
+        private static byte[] ReplaceBytesField(byte[] message, int field, byte[] value)
+        {
+            MemoryStream encoded = new MemoryStream();
+            WriteBytes(encoded, field, value);
+            return ReplaceRawField(message, field, encoded.ToArray());
+        }
+
+        private static byte[] ReplaceRawField(byte[] message, int wantedField, byte[] replacement)
+        {
+            MemoryStream output = new MemoryStream(message.Length + replacement.Length + 8);
+            int offset = 0;
+            bool replaced = false;
+            while (offset < message.Length)
+            {
+                int start = offset;
+                ulong tag = ReadRawVarint(message, ref offset);
+                int field = (int)(tag >> 3), wire = (int)(tag & 7);
+                SkipRawField(message, ref offset, wire);
+                if (field == wantedField)
+                {
+                    if (!replaced) { output.Write(replacement, 0, replacement.Length); replaced = true; }
+                }
+                else output.Write(message, start, offset - start);
+            }
+            if (!replaced) output.Write(replacement, 0, replacement.Length);
+            return output.ToArray();
+        }
+
+        private static ulong ReadRawVarint(byte[] data, ref int offset)
+        {
+            ulong value = 0;
+            int shift = 0;
+            while (offset < data.Length && shift < 64)
+            {
+                byte next = data[offset++];
+                value |= (ulong)(next & 0x7f) << shift;
+                if ((next & 0x80) == 0) return value;
+                shift += 7;
+            }
+            throw new InvalidOperationException("Malformed channel protobuf varint.");
+        }
+
+        private static void SkipRawField(byte[] data, ref int offset, int wire)
+        {
+            if (wire == 0) ReadRawVarint(data, ref offset);
+            else if (wire == 1) offset += 8;
+            else if (wire == 2) offset += checked((int)ReadRawVarint(data, ref offset));
+            else if (wire == 5) offset += 4;
+            else throw new InvalidOperationException("Unsupported channel protobuf wire type.");
+            if (offset > data.Length) throw new InvalidOperationException("Truncated channel protobuf field.");
+        }
+
+        private static byte[] EncodeRawVarintField(int field, uint value)
+        {
+            MemoryStream stream = new MemoryStream(8);
+            WriteVarintField(stream, field, value);
+            return stream.ToArray();
         }
 
         public static byte[] EncodePing(uint toNode, uint packetId)
@@ -222,7 +333,9 @@ namespace MeshPDACE.Core
                 if (field == 10 && wire == 2)
                 {
                     result.Kind = FromRadioKind.Channel;
-                    result.Channel = ParseChannel(reader.ReadMessage());
+                    byte[] channelBytes = reader.ReadBytes();
+                    result.Channel = ParseChannel(new ProtoReader(channelBytes));
+                    result.Channel.RawChannelBytes = channelBytes;
                     return result;
                 }
                 reader.Skip(wire);
@@ -278,6 +391,11 @@ namespace MeshPDACE.Core
                     config.FixedPosition = reader.ReadVarint() != 0;
                     config.HasFixedPosition = true;
                 }
+                else if (field == 5 && wire == 0)
+                {
+                    config.GpsUpdateInterval = (int)reader.ReadVarint();
+                    config.HasGpsUpdateInterval = true;
+                }
                 else if (field == 13 && wire == 0)
                 {
                     config.GpsMode = (int)reader.ReadVarint();
@@ -328,7 +446,14 @@ namespace MeshPDACE.Core
                 else if (field == 12 && wire == 0) { result.Rssi = unchecked((int)reader.ReadVarint()); result.HasRssi = true; }
                 else reader.Skip(wire);
             }
-            if (packetData != null && packetData.Telemetry != null && packetData.Telemetry.HasAny)
+            if (packetData != null && packetData.Channel != null)
+            {
+                result.Kind = FromRadioKind.AdminChannel;
+                result.Number = from;
+                result.Channel = packetData.Channel;
+                result.SessionPasskey = packetData.SessionPasskey;
+            }
+            else if (packetData != null && packetData.Telemetry != null && packetData.Telemetry.HasAny)
             {
                 result.Kind = FromRadioKind.Telemetry;
                 result.Number = from;
@@ -350,6 +475,8 @@ namespace MeshPDACE.Core
         {
             public TelemetryInfo Telemetry;
             public string Text;
+            public ChannelInfo Channel;
+            public byte[] SessionPasskey;
         }
 
         private static PacketData ParsePacketData(ProtoReader reader)
@@ -365,9 +492,27 @@ namespace MeshPDACE.Core
             }
             if (payload == null) return null;
             PacketData result = new PacketData();
-            if (portnum == 67) result.Telemetry = ParseTelemetry(new ProtoReader(payload)); // TELEMETRY_APP
+            if (portnum == 6) ParseAdminChannelResponse(payload, result); // ADMIN_APP
+            else if (portnum == 67) result.Telemetry = ParseTelemetry(new ProtoReader(payload)); // TELEMETRY_APP
             else if (portnum == 1 || portnum == 7 || portnum == 32) result.Text = Encoding.UTF8.GetString(payload, 0, payload.Length);
             return result;
+        }
+
+        private static void ParseAdminChannelResponse(byte[] payload, PacketData result)
+        {
+            ProtoReader reader = new ProtoReader(payload);
+            int field, wire;
+            while (reader.ReadTag(out field, out wire))
+            {
+                if (field == 2 && wire == 2)
+                {
+                    byte[] raw = reader.ReadBytes();
+                    result.Channel = ParseChannel(new ProtoReader(raw));
+                    result.Channel.RawChannelBytes = raw;
+                }
+                else if (field == 101 && wire == 2) result.SessionPasskey = reader.ReadBytes();
+                else reader.Skip(wire);
+            }
         }
 
         private static TelemetryInfo ParseTelemetry(ProtoReader reader)

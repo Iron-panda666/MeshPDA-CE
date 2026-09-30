@@ -1,5 +1,15 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-A62 - LocalGpsAndPositionPrivacy
+
+Date: 2026-09-30
+
+- Added an independent, opt-in local map GPS refresh interval (off by default). It requests a Meshtastic NodeDB reload over the connected BLE/API bridge and does not change the LoRa position broadcast interval.
+- Added the actual Meshtastic GPS sampling interval (`gps_update_interval`) to POSITION settings and configuration readback.
+- Replaced the misleading `Exact/Reduced/Approx` control with channel privacy levels (`32` bits exact, `19/18/17/16` bits approximate, `0` disabled); writes apply to every active channel, use each channel's session passkey and preserve the full channel record.
+- The new local refresh, GPS sampling, privacy and broadcast choices persist in `position-settings.ini` beside the executable. Physical T1000-E/map-refresh and firmware compatibility validation remain pending.
+- Test build; local refresh transfers the complete NodeDB over the local API connection, so it can be slower on large node lists. It does not request position broadcasts.
+
 ## MeshPDA-Bridge-FW 0.2.20-dev - PhysicalButtonMarkers
 
 Date: 2026-09-30

@@ -41,7 +41,7 @@ Pull requests are for reviewing proposed changes, not for recording TODOs. Every
 
 ## Current baseline (2026-09-30)
 
-- PDA A61 / `0.3.61.0` is a test build; logging, RAM checkpoints, contact persistence and target-device behavior still need physical validation.
+- PDA A62 / `0.3.62.0` is a test build; local GPS refresh, privacy writes, T1000-E behavior, logging, RAM checkpoints and contact persistence still need physical validation.
 - Bridge `0.2.20-dev` was flashed and application-partition readback verified on M5StickC PLUS2 on 2026-09-30; BLE scan, end-to-end transport and visual LCD confirmation remain pending.
 - MeshCore is the primary development focus; Meshtastic remains supported and requires regression checks.
 - No Git tags or GitHub Releases have been established yet. The changelog contains historical entries with known numbering gaps; see the history-reconstruction Issue before backfilling them.

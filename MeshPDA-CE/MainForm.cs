@@ -12,9 +12,9 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A61";
-        private const string AppChangeTitle = "SD logging and contact-store diagnostics";
-        private const string AppBuildDate = "2026-09-29";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A62";
+        private const string AppChangeTitle = "Local GPS refresh and position privacy";
+        private const string AppBuildDate = "2026-09-30";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -96,6 +96,8 @@ namespace MeshPDACE
         private readonly TextBox fixedLongitude = new TextBox();
         private readonly TextBox fixedAltitude = new TextBox();
         private readonly ComboBox positionIntervalBox = new ComboBox();
+        private readonly ComboBox gpsUpdateIntervalBox = new ComboBox();
+        private readonly ComboBox localMapRefreshBox = new ComboBox();
         private readonly CheckBox smartPositionEnabled = new CheckBox();
         private readonly ComboBox positionPrecisionBox = new ComboBox();
         private readonly CheckBox showPositionOnMap = new CheckBox();
@@ -134,6 +136,7 @@ namespace MeshPDACE
         private readonly Timer autoReplyTimer = new Timer();
         private readonly Timer easterEggTimer = new Timer();
         private readonly Timer overviewTimer = new Timer();
+        private readonly Timer localGpsRefreshTimer = new Timer();
         private readonly Timer keepAwakeTimer = new Timer();
         private readonly Timer meshCoreCommandTimer = new Timer();
         private readonly Timer meshCoreContactStoreLoadTimer = new Timer();
@@ -318,6 +321,7 @@ namespace MeshPDACE
         private bool shuttingDown;
         private bool demoMode;
         private bool updatingMapDatasets;
+        private bool loadingPositionPreferences;
         private bool reconnectNoticeDismissed;
         private bool expectingRadioRestart;
         private bool screenFullScreenApplied;
@@ -625,6 +629,7 @@ namespace MeshPDACE
             TryLoadAppIcon();
             LoadPictogramImages();
             BuildUi();
+            LoadPositionPreferences();
             InitializeDevSessionLog();
             AppendRawLog("APP start " + AppDisplayName + " " + AppChangeTitle);
             if (devSessionLogReady) AppendRawLog("DEV log file " + devSessionLogFile);
@@ -645,6 +650,9 @@ namespace MeshPDACE
             overviewTimer.Interval = 30000;
             overviewTimer.Tick += new EventHandler(OverviewTimerTick);
             overviewTimer.Enabled = true;
+            localGpsRefreshTimer.Interval = 5000;
+            localGpsRefreshTimer.Tick += new EventHandler(LocalGpsRefreshTimerTick);
+            localGpsRefreshTimer.Enabled = true;
             keepAwakeTimer.Interval = 20000;
             keepAwakeTimer.Tick += new EventHandler(KeepAwakeTimerTick);
             keepAwakeTimer.Enabled = true;
@@ -3886,6 +3894,19 @@ namespace MeshPDACE
             settingsPanel.Controls.Add(positionIntervalBox);
             y += 36;
 
+            Label gpsUpdateLabel = new Label();
+            gpsUpdateLabel.Left = 8; gpsUpdateLabel.Top = y; gpsUpdateLabel.Width = 106; gpsUpdateLabel.Text = "GPS sample:";
+            settingsPanel.Controls.Add(gpsUpdateLabel);
+            gpsUpdateIntervalBox.Left = 118; gpsUpdateIntervalBox.Top = y; gpsUpdateIntervalBox.Width = 100; gpsUpdateIntervalBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(gpsUpdateIntervalBox, "30 sec", 30);
+            AddOption(gpsUpdateIntervalBox, "1 min", 60);
+            AddOption(gpsUpdateIntervalBox, "5 min", 300);
+            AddOption(gpsUpdateIntervalBox, "Boot only", 2147483647);
+            SelectOption(gpsUpdateIntervalBox, 30);
+            gpsUpdateIntervalBox.SelectedIndexChanged += new EventHandler(PositionPreferencesChanged);
+            settingsPanel.Controls.Add(gpsUpdateIntervalBox);
+            y += 36;
+
             smartPositionEnabled.Left = 8; smartPositionEnabled.Top = y; smartPositionEnabled.Width = 210; smartPositionEnabled.Height = 24;
             smartPositionEnabled.Text = "Smart position";
             smartPositionEnabled.Checked = true;
@@ -3893,20 +3914,43 @@ namespace MeshPDACE
             y += 28;
 
             Label precisionLabel = new Label();
-            precisionLabel.Left = 8; precisionLabel.Top = y; precisionLabel.Width = 100; precisionLabel.Text = "Precision:";
+            precisionLabel.Left = 8; precisionLabel.Top = y; precisionLabel.Width = 108; precisionLabel.Text = "Channel privacy:";
             settingsPanel.Controls.Add(precisionLabel);
             positionPrecisionBox.Left = 118; positionPrecisionBox.Top = y; positionPrecisionBox.Width = 100; positionPrecisionBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            AddOption(positionPrecisionBox, "Exact", 0);
-            AddOption(positionPrecisionBox, "Reduced", 1);
-            AddOption(positionPrecisionBox, "Approx", 2);
-            SelectOption(positionPrecisionBox, 0);
+            AddOption(positionPrecisionBox, "Exact", 32);
+            AddOption(positionPrecisionBox, "~50 m", 19);
+            AddOption(positionPrecisionBox, "~100 m", 18);
+            AddOption(positionPrecisionBox, "~250 m", 17);
+            AddOption(positionPrecisionBox, "~500 m", 16);
+            AddOption(positionPrecisionBox, "Off", 0);
+            SelectOption(positionPrecisionBox, 32);
+            positionPrecisionBox.SelectedIndexChanged += new EventHandler(PositionPreferencesChanged);
             settingsPanel.Controls.Add(positionPrecisionBox);
             y += 36;
+
+            Label localMapRefreshLabel = new Label();
+            localMapRefreshLabel.Left = 8; localMapRefreshLabel.Top = y; localMapRefreshLabel.Width = 106; localMapRefreshLabel.Text = "Local map GPS:";
+            settingsPanel.Controls.Add(localMapRefreshLabel);
+            localMapRefreshBox.Left = 118; localMapRefreshBox.Top = y; localMapRefreshBox.Width = 100; localMapRefreshBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(localMapRefreshBox, "Off", 0);
+            AddOption(localMapRefreshBox, "1 min", 60);
+            AddOption(localMapRefreshBox, "5 min", 300);
+            AddOption(localMapRefreshBox, "15 min", 900);
+            SelectOption(localMapRefreshBox, 0);
+            localMapRefreshBox.SelectedIndexChanged += new EventHandler(PositionPreferencesChanged);
+            settingsPanel.Controls.Add(localMapRefreshBox);
+            y += 22;
+            Label gpsRefreshNote = new Label();
+            gpsRefreshNote.Left = 8; gpsRefreshNote.Top = y; gpsRefreshNote.Width = 210; gpsRefreshNote.Height = 34;
+            gpsRefreshNote.Text = "Local BLE NodeDB reload; does not broadcast position.";
+            settingsPanel.Controls.Add(gpsRefreshNote);
+            y += 38;
 
             showPositionOnMap.Left = 8; showPositionOnMap.Top = y; showPositionOnMap.Width = 210; showPositionOnMap.Height = 24;
             showPositionOnMap.Text = "Show position on map";
             showPositionOnMap.Checked = true;
             showPositionOnMap.Click += new EventHandler(PositionLocalSettingChanged);
+            showPositionOnMap.Click += new EventHandler(PositionPreferencesChanged);
             settingsPanel.Controls.Add(showPositionOnMap);
             y += 28;
 
@@ -3919,6 +3963,8 @@ namespace MeshPDACE
             saveTrackToSd.Left = 8; saveTrackToSd.Top = y; saveTrackToSd.Width = 210; saveTrackToSd.Height = 24;
             saveTrackToSd.Text = "Save track to SD";
             settingsPanel.Controls.Add(saveTrackToSd);
+            sharePositionToMesh.Click += new EventHandler(PositionPreferencesChanged);
+            positionIntervalBox.SelectedIndexChanged += new EventHandler(PositionPreferencesChanged);
             y += 28;
 
             Button savePosition = new Button();
@@ -9856,6 +9902,8 @@ namespace MeshPDACE
             if (channel == null) return;
             if (channel.Index < 0 || channel.Index > 7) return;
             channelInfosByIndex[channel.Index] = channel;
+            if (channel.Role == 1 && channel.HasPositionPrecision)
+                SelectOption(positionPrecisionBox, channel.PositionPrecision);
             AddOrUpdateChannelRow(channel);
             ApplyChannelToChatTabs(channel);
             RefreshSelectedChannelDetails();
@@ -12974,7 +13022,7 @@ namespace MeshPDACE
                 catch { alt = 0; }
             }
 
-            DialogResult result = MessageBox.Show("Write position settings to node?", "MeshPDA-CE", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            DialogResult result = MessageBox.Show("Write GPS sampling and mesh broadcast settings to the node, then set position privacy on all active channels? Local map refresh uses BLE NodeDB reloads and does not broadcast a position. Continue?", "MeshPDA-CE", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (result != DialogResult.Yes) return;
 
             try
@@ -12983,15 +13031,118 @@ namespace MeshPDACE
                 bool noPosition = !positionEnabled.Checked || source.Value == 2;
                 int gpsMode = noPosition ? 0 : (gpsEnabled ? 1 : 0);
                 int broadcastSecs = sharePositionToMesh.Checked ? interval.Value : 0;
-                radio.ApplyPositionSettings(broadcastSecs, smartPositionEnabled.Checked, fixedMode, gpsMode, fixedMode, lat, lon, alt);
+                OptionItem gpsUpdate = gpsUpdateIntervalBox.SelectedItem as OptionItem;
+                OptionItem precision = positionPrecisionBox.SelectedItem as OptionItem;
+                if (gpsUpdate == null || precision == null) return;
+                radio.ApplyPositionSettings(broadcastSecs, smartPositionEnabled.Checked, fixedMode, gpsMode, gpsUpdate.Value, fixedMode, lat, lon, alt);
+                radio.RequestPositionPrecisionUpdate(FindActiveMeshtasticChannelIndices(), precision.Value);
+                SavePositionPreferences();
                 status.Text = "Position settings sent";
-                ShowReconnectNotice("Position settings sent. If radio restarts, MeshPDA-CE will reconnect.");
+                ShowReconnectNotice("GPS and broadcast settings sent. Privacy is being updated on active channels. Local map refresh is BLE-only.");
                 ShowPanel(devPanel);
             }
             catch (Exception ex)
             {
                 MessageBox.Show(ex.Message, "MeshPDA-CE");
             }
+        }
+
+        private int[] FindActiveMeshtasticChannelIndices()
+        {
+            ArrayList active = new ArrayList();
+            int i;
+            for (i = 0; i < 8; i++)
+            {
+                ChannelInfo channel = channelInfosByIndex[i] as ChannelInfo;
+                if (channel != null && (channel.Role == 1 || channel.Role == 2)) active.Add(i);
+            }
+            if (active.Count == 0) active.Add(0);
+            int[] result = new int[active.Count];
+            for (i = 0; i < result.Length; i++) result[i] = (int)active[i];
+            return result;
+        }
+
+        private void LocalGpsRefreshTimerTick(object sender, EventArgs e)
+        {
+            OptionItem refresh = localMapRefreshBox.SelectedItem as OptionItem;
+            if (refresh == null || refresh.Value <= 0 || !showPositionOnMap.Checked ||
+                activeProtocol != ProtocolMeshtastic || radio.Status != "Connected") return;
+            if (lastLocalGpsRefreshAt != DateTime.MinValue &&
+                DateTime.Now.Subtract(lastLocalGpsRefreshAt).TotalSeconds < refresh.Value) return;
+            try
+            {
+                radio.RequestConfig();
+                lastLocalGpsRefreshAt = DateTime.Now;
+                AppendRawLog("GPS local refresh requested over BLE; position broadcast unchanged");
+            }
+            catch (Exception ex) { AppendRawLog("GPS local refresh failed " + ex.GetType().Name); }
+        }
+
+        private DateTime lastLocalGpsRefreshAt = DateTime.MinValue;
+
+        private string PositionPreferencesPath
+        {
+            get { return Path.Combine(GetAppFolder(), "position-settings.ini"); }
+        }
+
+        private void LoadPositionPreferences()
+        {
+            loadingPositionPreferences = true;
+            try
+            {
+                string file = PositionPreferencesPath;
+                if (!File.Exists(file)) return;
+                string[] lines = File.ReadAllLines(file);
+                int i;
+                for (i = 0; i < lines.Length; i++)
+                {
+                    int split = lines[i].IndexOf('=');
+                    if (split < 1) continue;
+                    string key = lines[i].Substring(0, split).Trim();
+                    int value;
+                    string storedValue = lines[i].Substring(split + 1).Trim();
+                    if (key == "SharePositionToMesh") { bool parsed; if (bool.TryParse(storedValue, out parsed)) sharePositionToMesh.Checked = parsed; continue; }
+                    if (key == "ShowPositionOnMap") { bool parsed; if (bool.TryParse(storedValue, out parsed)) showPositionOnMap.Checked = parsed; continue; }
+                    if (!int.TryParse(storedValue, out value)) continue;
+                    if (key == "LocalMapRefresh") SelectOption(localMapRefreshBox, value);
+                    else if (key == "GpsUpdateInterval") SelectOption(gpsUpdateIntervalBox, value);
+                    else if (key == "PositionPrecision") SelectOption(positionPrecisionBox, value);
+                    else if (key == "BroadcastInterval") SelectOption(positionIntervalBox, value);
+                }
+            }
+            catch (Exception ex) { AppendRawLog("Position preferences load failed " + ex.GetType().Name); }
+            finally { loadingPositionPreferences = false; }
+        }
+
+        private void PositionPreferencesChanged(object sender, EventArgs e)
+        {
+            if (loadingPositionPreferences) return;
+            SavePositionPreferences();
+            mapPanel.Invalidate();
+        }
+
+        private void SavePositionPreferences()
+        {
+            try
+            {
+                string file = PositionPreferencesPath;
+                string folder = Path.GetDirectoryName(file);
+                if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
+                OptionItem refresh = localMapRefreshBox.SelectedItem as OptionItem;
+                OptionItem gps = gpsUpdateIntervalBox.SelectedItem as OptionItem;
+                OptionItem precision = positionPrecisionBox.SelectedItem as OptionItem;
+                OptionItem broadcast = positionIntervalBox.SelectedItem as OptionItem;
+                using (StreamWriter writer = new StreamWriter(file, false))
+                {
+                    writer.WriteLine("LocalMapRefresh=" + (refresh == null ? 0 : refresh.Value).ToString());
+                    writer.WriteLine("GpsUpdateInterval=" + (gps == null ? 30 : gps.Value).ToString());
+                    writer.WriteLine("PositionPrecision=" + (precision == null ? 32 : precision.Value).ToString());
+                    writer.WriteLine("BroadcastInterval=" + (broadcast == null ? 900 : broadcast.Value).ToString());
+                    writer.WriteLine("SharePositionToMesh=" + sharePositionToMesh.Checked.ToString());
+                    writer.WriteLine("ShowPositionOnMap=" + showPositionOnMap.Checked.ToString());
+                }
+            }
+            catch (Exception ex) { AppendRawLog("Position preferences save failed " + ex.GetType().Name); }
         }
 
         private static bool TryParseDouble(string text, out double value)
@@ -13411,6 +13562,10 @@ namespace MeshPDACE
             {
                 UpsertChannel(item.Channel);
             }
+            else if (item.Kind == FromRadioKind.AdminChannel && item.Channel != null)
+            {
+                UpsertChannel(item.Channel);
+            }
             else if (item.Kind == FromRadioKind.Config && item.Config != null)
             {
                 ApplyRadioConfigToSettings(item.Config);
@@ -13428,20 +13583,35 @@ namespace MeshPDACE
 
             if (config.HasPositionBroadcastSecs)
             {
-                positionEnabled.Checked = config.PositionBroadcastSecs > 0;
                 sharePositionToMesh.Checked = config.PositionBroadcastSecs > 0;
                 SelectNearestPositionInterval(config.PositionBroadcastSecs);
             }
+            if (config.HasGpsUpdateInterval) SelectNearestGpsUpdateInterval(config.GpsUpdateInterval);
             if (config.HasSmartPosition) smartPositionEnabled.Checked = config.SmartPosition;
-            if (config.HasFixedPosition || config.HasPositionBroadcastSecs || config.HasGpsMode)
+            if (config.HasGpsMode) positionEnabled.Checked = config.GpsMode == 1;
+            if (config.HasFixedPosition || config.HasGpsMode)
             {
                 if (config.HasFixedPosition && config.FixedPosition) SelectOption(positionSourceBox, 1);
-                else if (config.HasPositionBroadcastSecs && config.PositionBroadcastSecs == 0) SelectOption(positionSourceBox, 2);
+                else if (config.HasGpsMode && config.GpsMode != 1) SelectOption(positionSourceBox, 2);
                 else SelectOption(positionSourceBox, 0);
             }
 
             UpdateMemoryStatus("Radio config loaded " + DateTime.Now.ToString("HH:mm:ss"));
             AppendRawLog("CFG applied to SET");
+        }
+
+        private void SelectNearestGpsUpdateInterval(int seconds)
+        {
+            int[] values = new int[] { 30, 60, 300, 2147483647 };
+            int best = values[0];
+            long bestDiff = Math.Abs((long)seconds - best);
+            int i;
+            for (i = 1; i < values.Length; i++)
+            {
+                long diff = Math.Abs((long)seconds - values[i]);
+                if (diff < bestDiff) { best = values[i]; bestDiff = diff; }
+            }
+            SelectOption(gpsUpdateIntervalBox, best);
         }
 
         private void SelectNearestPositionInterval(int seconds)
@@ -13754,6 +13924,7 @@ namespace MeshPDACE
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
+            localGpsRefreshTimer.Enabled = false;
             meshCoreContactStoreLoadTimer.Enabled = false;
             if (meshCoreContactStoreReader != null)
             {

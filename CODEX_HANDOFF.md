@@ -26,17 +26,19 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 ## Current latest local PDA build
 
 ```text
-MeshPDA-CE Ver. 03-A61 - SdLogAndContactStoreDiagnostics
-Executable metadata version: 0.3.61.0
+MeshPDA-CE Ver. 03-A62 - LocalGpsAndPositionPrivacy
+Executable metadata version: 0.3.62.0
 ```
 
 The current test build reports DEV-log startup/write errors and retries failed MeshCore contact-store saves. Protocol chooser artwork and the eight small pictograms are embedded in `MeshPDACE.exe`; MeshPDA-LinkTool remains a separate Windows helper. Release binaries and test folders under `ReleasePackages/` are ignored by Git and must be rebuilt or copied separately when moving to another PC. Verify executable metadata before deploying because `MeshPDA-CE/bin/Release` is also local build output.
 
-Project tracking uses GitHub Issues as the durable task/bug record and the English issue forms in `.github/ISSUE_TEMPLATE/`. The concise open-work index is [`TODO.md`](TODO.md); its current entries link to Issues #1–#11. No Git tags or GitHub Releases exist yet. The board/milestone UI setup is still pending because the current connector does not expose those operations; see Issue #5.
+Project tracking uses GitHub Issues as the durable task/bug record and the English issue forms in `.github/ISSUE_TEMPLATE/`. The concise open-work index is [`TODO.md`](TODO.md); its current entries link to Issues #1–#12. No Git tags or GitHub Releases exist yet. The board/milestone UI setup is still pending because the current connector does not expose those operations; see Issue #5.
 
 Latest app note:
 
-- A61 is the current local/test build for SD storage diagnostics. DEV logging reports the actual startup/write error and retries beside the executable if the preferred SD path fails. A failed MeshCore contact-store write remains dirty and is retried rather than falsely marked saved. Validate on the PDA by checking `MeshPDA-CE\\logs` and `data\\meshcore\\meshcore-contacts.tsv`; RAM telemetry is logged at startup/sync and once per minute during normal operation. The Windows build succeeded; field validation remains outstanding.
+- A62 adds an opt-in local map refresh over the Meshtastic API, actual `gps_update_interval` configuration, and channel privacy levels using each channel's required Admin session passkey. Privacy writes apply to every active channel. The raw channel protobuf is preserved while only nested `position_precision` is changed. Local refresh asks for `WantConfig`, so it reloads the full NodeDB over BLE and may be slow for large databases; it does not cause a LoRa position broadcast. Selected intervals/precision are persisted in `position-settings.ini`. Build and physical T1000-E/PDA behavior still need validation.
+
+- A61 is the predecessor local/test build for SD storage diagnostics. DEV logging reports the actual startup/write error and retries beside the executable if the preferred SD path fails. A failed MeshCore contact-store write remains dirty and is retried rather than falsely marked saved. Validate on the PDA by checking `MeshPDA-CE\\logs` and `data\\meshcore\\meshcore-contacts.tsv`; RAM telemetry is logged at startup/sync and once per minute during normal operation. The Windows build succeeded; field validation remains outstanding.
 - A60 is the prior local/test target for hx4700 MAP feedback. MeshCore marker labels show contact names instead of role codes; a 550 ms hold opens the bubble from Z12 upward and hit testing matches visible singleton/cluster markers. Legend is centered and its box contains all entries. Validate on the device.
 - A59 is the current local/test target for MAP contact preview. In MeshCore mode at zoom 18, hold a marker for 550 ms to show name, actual advert age (`unknown` when absent) and entity role, then use `Detail contact`. Closing a detail opened from MAP returns to MAP; details opened from CONTACTS retain their own close path. Room preview is informational; login/password submission remains guarded. Validate on hx4700.
 - A58 is the current local/test target for MeshCore contact detail hardware-key navigation. Up/Down scroll within bounds, Left/Right selects and highlights Msg/Fav/Tele/Map, Enter activates that action, and Backspace/Escape closes. Stylus actions remain intact; validate on the HP iPAQ.

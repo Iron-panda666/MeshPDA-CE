@@ -207,6 +207,8 @@ namespace MeshPDACE
         public bool HasPositionPrecision;
         public bool Muted;
         public bool HasMuted;
+        // Keep the original protobuf intact so a precision change preserves the channel PSK.
+        public byte[] RawChannelBytes;
 
         public string RoleText
         {
@@ -361,6 +363,8 @@ namespace MeshPDACE
         public int HopLimit;
         public bool HasPositionBroadcastSecs;
         public int PositionBroadcastSecs;
+        public bool HasGpsUpdateInterval;
+        public int GpsUpdateInterval;
         public bool HasSmartPosition;
         public bool SmartPosition;
         public bool HasFixedPosition;
@@ -373,7 +377,7 @@ namespace MeshPDACE
             get
             {
                 return HasRole || HasRegion || HasModemPreset || HasHopLimit ||
-                    HasPositionBroadcastSecs || HasSmartPosition || HasFixedPosition || HasGpsMode;
+                    HasPositionBroadcastSecs || HasGpsUpdateInterval || HasSmartPosition || HasFixedPosition || HasGpsMode;
             }
         }
     }
