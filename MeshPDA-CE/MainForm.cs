@@ -5,6 +5,7 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.IO.Ports;
 using System.Windows.Forms;
 using MeshPDACE.Core;
 
@@ -12,9 +13,9 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A62";
-        private const string AppChangeTitle = "Local GPS refresh and position privacy";
-        private const string AppBuildDate = "2026-09-30";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A64";
+        private const string AppChangeTitle = "Compact map footer and BLE names";
+        private const string AppBuildDate = "2026-10-01";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -72,10 +73,12 @@ namespace MeshPDACE
         private readonly Button bridgeBleConnectButton = new Button();
         private readonly CheckBox connectExpertBox = new CheckBox();
         private readonly CheckBox keepAwakeConnectedBox = new CheckBox();
+        private int lastLaidOutConnectMode = -1;
         private readonly ArrayList connectDirectTargetControls = new ArrayList();
         private readonly ArrayList connectBridgeLinkControls = new ArrayList();
         private readonly ArrayList connectBleControls = new ArrayList();
         private readonly ArrayList connectSerialControls = new ArrayList();
+        private readonly ArrayList connectSerialBaudControls = new ArrayList();
         private readonly ArrayList connectUpstreamControls = new ArrayList();
         private readonly ArrayList connectProxyControls = new ArrayList();
         private readonly ArrayList connectBridgeStatusControls = new ArrayList();
@@ -136,6 +139,7 @@ namespace MeshPDACE
         private readonly Timer autoReplyTimer = new Timer();
         private readonly Timer easterEggTimer = new Timer();
         private readonly Timer overviewTimer = new Timer();
+        private readonly Timer ramTelemetryTimer = new Timer();
         private readonly Timer localGpsRefreshTimer = new Timer();
         private readonly Timer keepAwakeTimer = new Timer();
         private readonly Timer meshCoreCommandTimer = new Timer();
@@ -193,7 +197,10 @@ namespace MeshPDACE
         private int meshCoreChannelScrollOffset;
         private ChatMessage lastPendingTxMessage;
         private TcpClient meshCoreRawClient;
-        private NetworkStream meshCoreRawStream;
+        private Stream meshCoreRawStream;
+        private SerialPort meshCoreRawSerialPort;
+        private SerialPort bridgeBtCommandPort;
+        private readonly object bridgeBtSerialLock = new object();
         private System.Threading.Thread meshCoreRawThread;
         private volatile bool meshCoreRawStop;
         private int meshCoreRawSessionId;
@@ -206,6 +213,8 @@ namespace MeshPDACE
         private string bridgeBleScanProfile = "AUTO";
         private int bridgeBleScanMode;
         private string bridgeBleScanCommandIp = "192.168.77.1";
+        private string selectedSerialComCache = "COM3";
+        private int selectedSerialBaudCache = 115200;
         private long meshCoreRawTxBytes;
         private long meshCoreRawRxBytes;
         private long bridgePdaToM5Bytes;
@@ -524,13 +533,15 @@ namespace MeshPDACE
         // Windows Mobile can keep the old read call alive briefly after Close().
         private sealed class MeshCoreRawReadState
         {
-            public readonly NetworkStream Stream;
+            public readonly Stream Stream;
             public readonly int SessionId;
+            public readonly bool SerialPolling;
 
-            public MeshCoreRawReadState(NetworkStream stream, int sessionId)
+            public MeshCoreRawReadState(Stream stream, int sessionId, bool serialPolling)
             {
                 Stream = stream;
                 SessionId = sessionId;
+                SerialPolling = serialPolling;
             }
         }
 
@@ -541,10 +552,15 @@ namespace MeshPDACE
             private readonly MainForm owner;
             private readonly MeshCoreRawReadState state;
 
-            public MeshCoreRawReader(MainForm form, NetworkStream stream, int sessionId)
+            public MeshCoreRawReader(MainForm form, Stream stream, int sessionId)
+                : this(form, stream, sessionId, false)
+            {
+            }
+
+            public MeshCoreRawReader(MainForm form, Stream stream, int sessionId, bool serialPolling)
             {
                 owner = form;
-                state = new MeshCoreRawReadState(stream, sessionId);
+                state = new MeshCoreRawReadState(stream, sessionId, serialPolling);
             }
 
             public void Run()
@@ -626,14 +642,21 @@ namespace MeshPDACE
             MinimizeBox = false;
             AutoScroll = false;
             KeyPreview = true;
-            TryLoadAppIcon();
-            LoadPictogramImages();
-            BuildUi();
-            LoadPositionPreferences();
             InitializeDevSessionLog();
+            AppendRawLogFileOnly("APP bootstrap started");
+            AppendRawLogFileOnly("APP bootstrap stage=load icon");
+            TryLoadAppIcon();
+            AppendRawLogFileOnly("APP bootstrap stage=load pictograms");
+            LoadPictogramImages();
+            AppendRawLogFileOnly("APP bootstrap stage=build UI");
+            BuildUi();
+            AppendRawLogFileOnly("APP bootstrap stage=load settings");
+            LogStartupContext();
+            LoadPositionPreferences();
             AppendRawLog("APP start " + AppDisplayName + " " + AppChangeTitle);
             if (devSessionLogReady) AppendRawLog("DEV log file " + devSessionLogFile);
             else if (devSessionLogFailed) AppendRawLog("DEV log file unavailable: " + devSessionLogFailureReason);
+            if (devSessionLogFailed) UpdateMemoryStatus("DEV log unavailable: " + devSessionLogFailureReason);
             LogRamTelemetry("startup", true);
             Resize += new EventHandler(MainFormResize);
             radio.StatusChanged += new EventHandler(RadioStatusChanged);
@@ -650,6 +673,9 @@ namespace MeshPDACE
             overviewTimer.Interval = 30000;
             overviewTimer.Tick += new EventHandler(OverviewTimerTick);
             overviewTimer.Enabled = true;
+            ramTelemetryTimer.Interval = 15000;
+            ramTelemetryTimer.Tick += new EventHandler(RamTelemetryTimerTick);
+            ramTelemetryTimer.Enabled = true;
             localGpsRefreshTimer.Interval = 5000;
             localGpsRefreshTimer.Tick += new EventHandler(LocalGpsRefreshTimerTick);
             localGpsRefreshTimer.Enabled = true;
@@ -1554,8 +1580,9 @@ namespace MeshPDACE
             int top = connectModeTitle.Top + connectModeTitle.Height + 8;
             top = PlaceConnectGroup(connectDirectTargetControls, top, expert || directTcp);
             top = PlaceConnectGroup(connectBridgeLinkControls, top, expert);
+            top = PlaceConnectGroup(connectSerialControls, top, mode == 6 || (expert && serial));
             top = PlaceConnectGroup(connectBleControls, top, bridgeBle);
-            top = PlaceConnectGroup(connectSerialControls, top, expert && serial);
+            top = PlaceConnectGroup(connectSerialBaudControls, top, expert && serial);
             top = PlaceConnectGroup(connectUpstreamControls, top, expert && upstream);
             top = PlaceConnectGroup(connectBridgeStatusControls, top, expert);
             top = PlaceConnectGroup(connectProxyControls, top, expert && proxy);
@@ -1717,7 +1744,7 @@ namespace MeshPDACE
             btLabel.Left = 8; btLabel.Top = y; btLabel.Width = 78; btLabel.Text = "Serial COM:";
             connectPanel.Controls.Add(btLabel);
             RegisterConnectControl(connectSerialControls, btLabel);
-            bridgeComBox.Left = 90; bridgeComBox.Top = y - 2; bridgeComBox.Width = 60; bridgeComBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            bridgeComBox.Left = 90; bridgeComBox.Top = y - 2; bridgeComBox.Width = 128; bridgeComBox.DropDownStyle = ComboBoxStyle.DropDownList;
             AddOption(bridgeComBox, "COM1", 1);
             AddOption(bridgeComBox, "COM2", 2);
             AddOption(bridgeComBox, "COM3", 3);
@@ -1727,15 +1754,23 @@ namespace MeshPDACE
             AddOption(bridgeComBox, "COM7", 7);
             AddOption(bridgeComBox, "COM8", 8);
             SelectOption(bridgeComBox, 3);
+            bridgeComBox.SelectedIndexChanged += new EventHandler(SerialSettingsChanged);
             connectPanel.Controls.Add(bridgeComBox);
             RegisterConnectControl(connectSerialControls, bridgeComBox);
-            bridgeBaudBox.Left = 156; bridgeBaudBox.Top = y - 2; bridgeBaudBox.Width = 62; bridgeBaudBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            y += 30;
+
+            Label baudLabel = new Label();
+            baudLabel.Left = 8; baudLabel.Top = y; baudLabel.Width = 78; baudLabel.Text = "Serial baud:";
+            connectPanel.Controls.Add(baudLabel);
+            RegisterConnectControl(connectSerialBaudControls, baudLabel);
+            bridgeBaudBox.Left = 90; bridgeBaudBox.Top = y - 2; bridgeBaudBox.Width = 128; bridgeBaudBox.DropDownStyle = ComboBoxStyle.DropDownList;
             AddOption(bridgeBaudBox, "9600", 9600);
             AddOption(bridgeBaudBox, "38400", 38400);
             AddOption(bridgeBaudBox, "115200", 115200);
             SelectOption(bridgeBaudBox, 115200);
+            bridgeBaudBox.SelectedIndexChanged += new EventHandler(SerialSettingsChanged);
             connectPanel.Controls.Add(bridgeBaudBox);
-            RegisterConnectControl(connectSerialControls, bridgeBaudBox);
+            RegisterConnectControl(connectSerialBaudControls, bridgeBaudBox);
             y += 34;
 
             Label upstreamLabel = new Label();
@@ -4686,20 +4721,46 @@ namespace MeshPDACE
         private void LogRamTelemetry(string reason, bool visible)
         {
             string text = "RAM " + reason + " " + GetRamText() +
+                " managed_heap=" + GC.GetTotalMemory(false).ToString() +
                 " contacts=" + meshCoreContactIds.Count.ToString() +
                 " rows=" + meshCoreContactRowIds.Count.ToString() +
                 " view=" + nodeViewCache.Count.ToString() +
                 " nodes=" + nodeItemsByNumber.Count.ToString() +
                 " mcq=" + meshCoreCommandQueue.Count.ToString() +
-                " maps=" + mapTileCache.Count.ToString();
+                " maps=" + mapTileCache.Count.ToString() +
+                " raw_active=" + (meshCoreRawStream != null ? "1" : "0") +
+                " raw_tx=" + meshCoreRawTxBytes.ToString() +
+                " raw_rx=" + meshCoreRawRxBytes.ToString() +
+                " bridge_tx=" + bridgePdaToM5Bytes.ToString() +
+                " bridge_rx=" + bridgeM5ToPdaBytes.ToString();
             if (visible) AppendRawLog(text);
             else AppendRawLogFileOnly(text);
+        }
+
+        private void LogStartupContext()
+        {
+            string context = "RUNTIME";
+            // OperatingSystem.VersionString is not implemented by .NET Compact Framework
+            // on Windows Mobile; even a guarded call can fail during startup/JIT.
+            try { context += " clr=" + Environment.Version.ToString(); } catch { }
+            try { context += " app=" + System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(); } catch { }
+            try { context += " screen=" + ClientSize.Width.ToString() + "x" + ClientSize.Height.ToString(); } catch { }
+            context += " " + GetRamText().Replace("RAM: ", "ram=").Replace(" free / ", " free/").Replace(" total (", " total/").Replace("%)", "%");
+            context += " " + GetPowerText().Replace("Power: ", "pda_power=");
+            AppendRawLogFileOnly(context);
+
+            string storage = FindStorageCardPath();
+            bool storageReady = false;
+            try { storageReady = Directory.Exists(storage); } catch { }
+            AppendRawLogFileOnly("STORAGE sd_root=" + storage + " exists=" + (storageReady ? "1" : "0") +
+                " log=" + (devSessionLogReady ? "ready" : "unavailable") +
+                " disks=" + GetStorageText().Replace("\r\n", "; "));
         }
 
         private void LogRamTelemetryPeriodic(string reason)
         {
             if (DateTime.Now < nextRamTelemetryLog) return;
-            nextRamTelemetryLog = DateTime.Now.AddMinutes(1);
+            nextRamTelemetryLog = DateTime.Now.AddSeconds(15);
             LogRamTelemetry(reason, false);
         }
 
@@ -5181,6 +5242,10 @@ namespace MeshPDACE
             UpdatePdaOverview();
             MaybePollMeshCoreInbox();
             FlushMeshCoreContactStoreIfDue(false);
+        }
+
+        private void RamTelemetryTimerTick(object sender, EventArgs e)
+        {
             LogRamTelemetryPeriodic(IsTransportActive() ? "periodic connected" : "periodic");
         }
 
@@ -5308,23 +5373,36 @@ namespace MeshPDACE
             else
             {
                 int mode = GetConnectMode();
-                if (mode == 3)
+                if (mode == 6)
                 {
-                    host.Text = bridgeIp.Text;
-                    portBox.Text = bridgePort.Text;
+                    if (TryReconnectMeshCoreBridgeBtBle())
+                    {
+                        status.Text = "MeshCore Bluetooth reconnecting";
+                        UpdateOverviewStatus("RCN");
+                        bridgeAutoReconnectAttempt = 0;
+                        return;
+                    }
                 }
-                else if (mode == 4)
+                else
                 {
-                    ApplyPcUsbProxyDefaults();
-                }
-                int fallbackPort = mode == 4 || mode == 5 ? 4404 : 4403;
-                if (StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, fallbackPort)))
-                {
-                    // A TCP connect alone is not proof that the companion link is
-                    // usable.  The AppStart reply resets the backoff instead.
-                    status.Text = "MeshCore reconnect verifying";
-                    UpdateOverviewStatus(status.Text);
-                    return;
+                    if (mode == 3)
+                    {
+                        host.Text = bridgeIp.Text;
+                        portBox.Text = bridgePort.Text;
+                    }
+                    else if (mode == 4)
+                    {
+                        ApplyPcUsbProxyDefaults();
+                    }
+                    int fallbackPort = mode == 4 || mode == 5 ? 4404 : 4403;
+                    if (StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, fallbackPort)))
+                    {
+                        // A TCP connect alone is not proof that the companion link is
+                        // usable.  The AppStart reply resets the backoff instead.
+                        status.Text = "MeshCore reconnect verifying";
+                        UpdateOverviewStatus(status.Text);
+                        return;
+                    }
                 }
             }
 
@@ -5748,7 +5826,7 @@ namespace MeshPDACE
                 "Normal modes\r\n" +
                 "- WiFi>Bridge>BLE: default M5 bridge path.\r\n" +
                 "- WiFi>TCP: PDA connects directly to a node/server IP.\r\n" +
-                "- BT>Bridge>BLE: planned; shown but guarded.\r\n\r\n" +
+                "- BT>Bridge>BLE: MeshCore bridge via the paired Bluetooth SPP COM port.\r\n\r\n" +
                 "Expert mode\r\n" +
                 "- Shows manual bridge IP, COM, upstream target and proxy options.\r\n\r\n" +
                 "1) WiFi>TCP\r\n" +
@@ -5766,9 +5844,12 @@ namespace MeshPDACE
                 "- Bridge talks BLE to SenseCAP/Heltec.\r\n" +
                 "- Choose BLE profile and target before Connect.\r\n\r\n" +
                 "5) BT>Bridge>BLE\r\n" +
-                "- PDA talks Bluetooth COM to bridge.\r\n" +
-                "- Bridge talks BLE to node/client.\r\n" +
-                "- Planned after BT COM backend is stable.\r\n\r\n" +
+                "- On the M5, use its A button until the display shows BT>Bridge>BLE.\r\n" +
+                "- Pair MeshPDA-Bridge in Windows Mobile and select its outgoing SPP COM port below.\r\n" +
+                "- BLE Scan and Connect then use that same Bluetooth COM link.\r\n" +
+                "- Wi-Fi>Bridge>BLE uses the M5 Wi-Fi TCP listener; BT>Bridge>BLE uses Bluetooth Classic SPP to the PDA and BLE to the MeshCore node.\r\n\r\n" +
+                "- MeshCore raw data uses the paired Bluetooth COM stream to the M5, then BLE to the node.\r\n" +
+                "- The PDA SPP route currently carries MeshCore; Meshtastic over PDA SPP is not connected.\r\n\r\n" +
                 "6) PC/USB proxy\r\n" +
                 "- PC talks USB/COM to node and exposes local TCP.\r\n" +
                 "- Good for development and protocol tests.\r\n\r\n" +
@@ -5824,6 +5905,9 @@ namespace MeshPDACE
         private void UpdateConnectModeUi()
         {
             int mode = GetConnectMode();
+            if (mode == 6 && lastLaidOutConnectMode != 6 && GetSelectedSerialCom() == "COM3")
+                SelectOption(bridgeComBox, 4);
+            lastLaidOutConnectMode = mode;
             bool bridgeWifiTcp = mode == 1;
             bool bridgeBtTcp = mode == 2;
             bool bridgeWifiBle = mode == 3;
@@ -6165,6 +6249,131 @@ namespace MeshPDACE
             }
         }
 
+        private SerialPort OpenBridgeBtCommandPort(bool pumpUi)
+        {
+            if (bridgeBtCommandPort != null && bridgeBtCommandPort.IsOpen) return bridgeBtCommandPort;
+            string portName = GetSelectedSerialCom();
+            int baud = GetSelectedSerialBaud();
+            AppendRawLogFileOnly("BRIDGE SPP open begin port=" + portName + " baud=" + baud.ToString());
+            SerialPort port = new SerialPort(portName, baud, Parity.None, 8, StopBits.One);
+            port.Handshake = Handshake.None;
+            port.ReadTimeout = 150;
+            port.WriteTimeout = 1500;
+            port.NewLine = "\n";
+            try
+            {
+                port.Open();
+                bridgeBtCommandPort = port;
+                AppendRawLogFileOnly("BRIDGE SPP open ok port=" + portName);
+                if (pumpUi) AppendRawLog("BRIDGE SPP open " + portName + " baud=" + baud.ToString());
+                else AppendRawLogFileOnly("BRIDGE SPP open " + portName + " baud=" + baud.ToString());
+                return port;
+            }
+            catch (Exception ex)
+            {
+                AppendRawLogFileOnly("BRIDGE SPP open failed port=" + portName + " baud=" + baud.ToString() + " error=" + SafeExceptionText(ex));
+                try { port.Close(); } catch { }
+                throw;
+            }
+        }
+
+        private void CloseBridgeBtCommandPort()
+        {
+            lock (bridgeBtSerialLock)
+            {
+                try { if (bridgeBtCommandPort != null) bridgeBtCommandPort.Close(); } catch { }
+                bridgeBtCommandPort = null;
+            }
+        }
+
+        private string SendBridgeBtCommand(string command, int timeoutMs, bool pumpUi)
+        {
+            lock (bridgeBtSerialLock)
+            {
+                string portName = GetSelectedSerialCom();
+                string response = "";
+                string stage = "prepare";
+                AppendRawLogFileOnly("BRIDGE SPP command begin command=" + command + " port=" + portName + " baud=" + GetSelectedSerialBaud().ToString());
+                try
+                {
+                    stage = "open";
+                    SerialPort port = OpenBridgeBtCommandPort(pumpUi);
+                    bridgeLastCommand = command;
+                    stage = "discard-input";
+                    try { port.DiscardInBuffer(); } catch { }
+                    byte[] request = System.Text.Encoding.ASCII.GetBytes(command + "\r\n");
+                    stage = "write";
+                    port.Write(request, 0, request.Length);
+                    AppendRawLogFileOnly("BRIDGE SPP write ok command=" + command + " bytes=" + request.Length.ToString());
+                    DateTime end = DateTime.Now.AddMilliseconds(timeoutMs);
+                    DateTime lastByteAt = DateTime.MinValue;
+                    byte[] buffer = new byte[512];
+                    bool switchingToData = command == "PMB DATA START";
+                    stage = "read";
+                    while (DateTime.Now < end)
+                    {
+                        int available = 0;
+                        try { available = port.BytesToRead; } catch { }
+                        if (available > 0)
+                        {
+                            int want = available > buffer.Length ? buffer.Length : available;
+                            // DATA START changes the same port from text to
+                            // binary. Stop exactly at the reply newline, leaving
+                            // any immediately following frames for the reader.
+                            if (switchingToData) want = 1;
+                            int read = port.Read(buffer, 0, want);
+                            if (read > 0)
+                            {
+                                response += System.Text.Encoding.ASCII.GetString(buffer, 0, read);
+                                lastByteAt = DateTime.Now;
+                                if (switchingToData && buffer[read - 1] == (byte)'\n') break;
+                            }
+                        }
+                        else if (response.Length > 0 && DateTime.Now.Subtract(lastByteAt).TotalMilliseconds >= 280)
+                        {
+                            break;
+                        }
+                        if (pumpUi)
+                        {
+                            try { Application.DoEvents(); } catch { }
+                        }
+                        if (!switchingToData || available == 0) System.Threading.Thread.Sleep(20);
+                    }
+                    if (response.Length == 0) response = "PMB WARN no_response";
+                    AppendRawLogFileOnly("BRIDGE SPP read complete command=" + command + " chars=" + response.Length.ToString());
+                    bridgeLastResponse = response;
+                    if (pumpUi)
+                    {
+                        UpdateBridgeDiagnosticsFromResponse(response);
+                        AppendRawLog("BRIDGE SPP CMD " + command);
+                        AppendRawLog(Shorten(response.Replace("\r", " ").Replace("\n", " | "), 120));
+                    }
+                    else
+                    {
+                        AppendRawLogFileOnly("BRIDGE SPP CMD " + command);
+                        AppendRawLogFileOnly(Shorten(response.Replace("\r", " ").Replace("\n", " | "), 160));
+                    }
+                    return response;
+                }
+                catch (Exception ex)
+                {
+                    string detail = SafeExceptionText(ex);
+                    string error = "PMB ERR SPP " + portName + " " + detail;
+                    bridgeLastResponse = error;
+                    AppendRawLogFileOnly("BRIDGE SPP command failed stage=" + stage + " command=" + command + " port=" + portName + " error=" + detail);
+                    if (pumpUi) AppendRawLog("BRIDGE SPP " + portName + " failed " + SafeExceptionText(ex));
+                    else AppendRawLogFileOnly("BRIDGE SPP " + portName + " failed " + SafeExceptionText(ex));
+                    return error;
+                }
+            }
+        }
+
+        private string SendBridgeCommandForMode(int mode, string ip, string command, int timeoutMs, bool pumpUi)
+        {
+            if (mode == 6) return SendBridgeBtCommand(command, timeoutMs, pumpUi);
+            return SendBridgeCommandTo(ip, command, timeoutMs, pumpUi);
+        }
+
         private static string BridgeAttr(string line, string key)
         {
             if (line == null || key == null || key.Length == 0) return "";
@@ -6326,11 +6535,6 @@ namespace MeshPDACE
                     bridgeBleScanButton.Enabled = false;
                     return;
                 }
-                if (GetConnectMode() == 6)
-                {
-                    MessageBox.Show("BT>Bridge>BLE is not enabled in this build yet.\r\n\r\nUse WiFi>Bridge>BLE:\r\n1) connect PDA to MeshPDA-Bridge Wi-Fi\r\n2) BLE Scan\r\n3) select target\r\n4) MeshCore: BLE Conn once; Meshtastic: BLE Conn, then Connect", "MeshPDA-CE");
-                    return;
-                }
                 if (GetConnectMode() == 3) ApplyBridgeApDefaults();
                 bridgeBleScanProfile = GetBridgeBleProfileToken();
                 bridgeBleScanMode = GetConnectMode();
@@ -6385,15 +6589,20 @@ namespace MeshPDACE
         private void BridgeBleScanWorker()
         {
             BridgeBleScanResult result = new BridgeBleScanResult();
+            string stage = "initialize";
             try
             {
                 string commandIp = bridgeBleScanCommandIp;
+                AppendRawLogFileOnly("BRIDGE BLE scan begin mode=" + bridgeBleScanMode.ToString() + " com=" + GetSelectedSerialCom() + " profile=" + bridgeBleScanProfile);
+                stage = "profile-command";
                 SetBridgeProgressFromWorker("Bridge scan: profile...");
-                SendBridgeCommandTo(commandIp, "PMB PROFILE " + bridgeBleScanProfile, 2500, false);
+                SendBridgeCommandForMode(bridgeBleScanMode, commandIp, "PMB PROFILE " + bridgeBleScanProfile, 2500, false);
+                stage = "mode-command";
                 SetBridgeProgressFromWorker("Bridge scan: mode...");
                 if (bridgeBleScanMode == 3) SendBridgeCommandTo(commandIp, "PMB MODE WIFI_BLE", 2500, false);
+                stage = "start-command";
                 SetBridgeProgressFromWorker("Scanning... 18s");
-                string startResponse = SendBridgeCommandTo(commandIp, "PMB BLESCAN START 8", 3500, false);
+                string startResponse = SendBridgeCommandForMode(bridgeBleScanMode, commandIp, "PMB BLESCAN START 8", 3500, false);
                 if (startResponse.IndexOf("PMB ERR") >= 0 || startResponse.IndexOf("bridge_cmd_unreachable") >= 0)
                 {
                     result.Response = startResponse;
@@ -6404,6 +6613,7 @@ namespace MeshPDACE
 
                 string statusResponse = startResponse;
                 DateTime end = DateTime.Now.AddSeconds(18);
+                stage = "status-poll";
                 while (DateTime.Now < end)
                 {
                     if (bridgeBleScanCancelRequested) break;
@@ -6411,7 +6621,7 @@ namespace MeshPDACE
                     int remain = (int)Math.Ceiling(end.Subtract(DateTime.Now).TotalSeconds);
                     if (remain < 0) remain = 0;
                     SetBridgeProgressFromWorker("Scanning... " + remain.ToString() + "s");
-                    statusResponse = SendBridgeCommandTo(commandIp, "PMB BLESCAN STATUS", 3500, false);
+                    statusResponse = SendBridgeCommandForMode(bridgeBleScanMode, commandIp, "PMB BLESCAN STATUS", 3500, false);
                     if (statusResponse.IndexOf("status=done") >= 0 ||
                         statusResponse.IndexOf("status=idle") >= 0 ||
                         statusResponse.IndexOf("PMB ERR") >= 0 ||
@@ -6426,8 +6636,9 @@ namespace MeshPDACE
                 }
                 else
                 {
+                    stage = "read-list";
                     SetBridgeProgressFromWorker("Reading BLE list...");
-                    result.Response = SendBridgeCommandTo(commandIp, "PMB BLELIST", 5000, false);
+                    result.Response = SendBridgeCommandForMode(bridgeBleScanMode, commandIp, "PMB BLELIST", 5000, false);
                     if (result.Response == null || result.Response.Length == 0) result.Response = statusResponse;
                 }
                 result.Cancelled = bridgeBleScanCancelRequested;
@@ -6435,6 +6646,7 @@ namespace MeshPDACE
             catch (Exception ex)
             {
                 result.Error = SafeExceptionText(ex);
+                AppendRawLogFileOnly("BRIDGE BLE scan exception stage=" + stage + " mode=" + bridgeBleScanMode.ToString() + " com=" + GetSelectedSerialCom() + " error=" + result.Error);
             }
             try { BeginInvoke(new EventHandler(BridgeBleScanDone), new object[] { result, EventArgs.Empty }); } catch { }
         }
@@ -6471,6 +6683,14 @@ namespace MeshPDACE
                 AppendRawLog(Shorten(response.Replace("\r", " ").Replace("\n", " | "), 120));
             }
             ParseBridgeBleList(response);
+            if (bridgeBleScanMode == 6 &&
+                (response.IndexOf("PMB ERR SPP") >= 0 || response.IndexOf("PMB WARN no_response") >= 0))
+            {
+                bridgeBleStatus.Text = "Bluetooth COM command failed";
+                MessageBox.Show("Bluetooth SPP command failed:\r\n" + Shorten(response, 220) + "\r\n\r\nCheck the outgoing COM port, M5 BT>Bridge>BLE mode, pairing and SPP connection.", "MeshPDA-CE");
+                ShowPanel(connectPanel);
+                return;
+            }
             if (response.IndexOf("bridge_cmd_unreachable") >= 0)
             {
                 bridgeBleStatus.Text = "Bridge command port not reachable";
@@ -6487,28 +6707,23 @@ namespace MeshPDACE
         private bool PrepareBridgeBleConnection(bool applyBridgeMode)
         {
             int mode = GetConnectMode();
-            if (mode == 6)
-            {
-                bridgeBleStatus.Text = "BT COM -> BLE not enabled";
-                AppendRawLog("BRIDGE BT COM -> BLE blocked; backend not enabled");
-                return false;
-            }
             if (mode == 3) ApplyBridgeApDefaults();
 
             BridgeBleDeviceItem item = bridgeBleDevices.SelectedItem as BridgeBleDeviceItem;
             string connectTarget = item == null ? "LAST" : item.Index.ToString();
 
             SetBridgeProgress("Bridge 1/5: profile...");
-            string profileResponse = SendBridgeCommand("PMB PROFILE " + GetBridgeBleProfileToken(), 2500);
+            string commandIp = BridgeCommandIp();
+            string profileResponse = SendBridgeCommandForMode(mode, commandIp, "PMB PROFILE " + GetBridgeBleProfileToken(), 2500, true);
             if (profileResponse.IndexOf("bridge_cmd_unreachable") >= 0)
             {
                 bridgeBleStatus.Text = "Bridge command port not reachable";
                 return false;
             }
-            if (applyBridgeMode)
+            if (applyBridgeMode && mode == 3)
             {
                 SetBridgeProgress("Bridge 2/5: mode...");
-                string modeResponse = SendBridgeCommand("PMB MODE WIFI_BLE", 2500);
+                string modeResponse = SendBridgeCommandForMode(mode, commandIp, "PMB MODE WIFI_BLE", 2500, true);
                 if (modeResponse.IndexOf("bridge_cmd_unreachable") >= 0)
                 {
                     bridgeBleStatus.Text = "Bridge command port not reachable";
@@ -6518,7 +6733,7 @@ namespace MeshPDACE
             if (item != null)
             {
                 SetBridgeProgress("Bridge 3/5: select target...");
-                string selectResponse = SendBridgeCommand("PMB BLESELECT " + item.Index.ToString(), 4000);
+                string selectResponse = SendBridgeCommandForMode(mode, commandIp, "PMB BLESELECT " + item.Index.ToString(), 4000, true);
                 if (selectResponse.IndexOf("PMB ERR") >= 0)
                 {
                     bridgeBleStatus.Text = "BLE target select failed";
@@ -6531,8 +6746,10 @@ namespace MeshPDACE
                 bridgeBleStatus.Text = "Connecting saved BLE target...";
             }
             try { Application.DoEvents(); } catch { }
-            SetBridgeProgress("Bridge 4/5: BLE connect 9s...");
-            string response = SendBridgeCommand("PMB BLECONNECT " + connectTarget, 9000);
+            // BLE security plus the MeshCore AppStart probe run on the bridge, so keep
+            // this serial reply window longer than the bridge's complete readiness check.
+            SetBridgeProgress("Bridge 4/5: BLE connect (up to 30s)...");
+            string response = SendBridgeCommandForMode(mode, commandIp, "PMB BLECONNECT " + connectTarget, 30000, true);
             bridgeLastResponse = response;
             UpdateBridgeDiagnosticsFromResponse(response);
             bool ok = response.IndexOf("PMB OK ble_connected") >= 0;
@@ -6548,7 +6765,7 @@ namespace MeshPDACE
             {
                 try { System.Threading.Thread.Sleep(350); } catch { }
                 SetBridgeProgress("Bridge 5/5: status...");
-                try { SendBridgeCommand("PMB STATUS", 2500); } catch { }
+                try { SendBridgeCommandForMode(mode, commandIp, "PMB STATUS", 2500, true); } catch { }
             }
             return ok;
         }
@@ -6562,7 +6779,8 @@ namespace MeshPDACE
                     MessageBox.Show(BridgeBleNotReadyText(), "MeshPDA-Bridge");
                     return;
                 }
-                if (activeProtocol != ProtocolMeshCore || GetConnectMode() != 3)
+                int mode = GetConnectMode();
+                if (activeProtocol != ProtocolMeshCore || (mode != 3 && mode != 6))
                 {
                     bool ready = PrepareBridgeBleConnection(false);
                     if (ready)
@@ -6584,6 +6802,11 @@ namespace MeshPDACE
 
         private void ConnectMeshCoreBridgeBle()
         {
+            if (GetConnectMode() == 6)
+            {
+                ConnectMeshCoreBridgeBtBle();
+                return;
+            }
             host.Text = bridgeIp.Text;
             portBox.Text = bridgePort.Text;
             bool bridgeReady = false;
@@ -6619,10 +6842,88 @@ namespace MeshPDACE
             }
         }
 
+        private void SerialSettingsChanged(object sender, EventArgs e)
+        {
+            OptionItem port = bridgeComBox.SelectedItem as OptionItem;
+            if (port != null && port.Text != null && port.Text.Length > 0)
+                selectedSerialComCache = port.Text;
+            OptionItem baud = bridgeBaudBox.SelectedItem as OptionItem;
+            if (baud != null && baud.Value > 0)
+                selectedSerialBaudCache = baud.Value;
+        }
+
+        private void ConnectMeshCoreBridgeBtBle()
+        {
+            bool bridgeReady = false;
+            try { bridgeReady = PrepareBridgeBleConnection(); }
+            catch (Exception ex)
+            {
+                string error = SafeExceptionText(ex);
+                AppendRawLog("MESHCORE BT>Bridge>BLE prepare exception " + error);
+                MessageBox.Show("MeshCore Bluetooth SPP > Bridge > BLE prepare failed:\r\n" + error + "\r\n\r\nCheck that the M5 is in BT>Bridge>BLE mode and Windows Mobile has a paired outgoing SPP COM port.", "MeshPDA-CE");
+                ShowPanel(connectPanel);
+                return;
+            }
+            if (!bridgeReady)
+            {
+                MessageBox.Show(BridgeBleNotReadyText(), "MeshPDA-CE");
+                ShowPanel(connectPanel);
+                return;
+            }
+
+            string startResponse = SendBridgeBtCommand("PMB DATA START", 3500, true);
+            if (startResponse.IndexOf("PMB OK data_started") < 0)
+            {
+                AppendRawLog("MESHCORE SPP tunnel start failed " + Shorten(startResponse, 80));
+                MessageBox.Show("The M5 BLE connection is ready, but it did not start the Bluetooth data tunnel:\r\n" + Shorten(startResponse, 220), "MeshPDA-CE");
+                ShowPanel(connectPanel);
+                return;
+            }
+
+            SerialPort serialPort = bridgeBtCommandPort;
+            bridgeBtCommandPort = null;
+            if (serialPort != null && StartMeshCoreRawSerialSession(serialPort))
+            {
+                AppendMeshCoreReadOnlyPlan("BT SPP " + GetSelectedSerialCom() + " > M5 > BLE MeshCore");
+                status.Text = "MeshCore Bluetooth bridge connected";
+                UpdateOverviewStatus(status.Text);
+                AppendRawLog("MESHCORE Bluetooth SPP > M5 > MeshCore BLE data session connected");
+                ShowPanel(devPanel);
+            }
+            else
+            {
+                status.Text = "MeshCore Bluetooth stream not reachable";
+                MessageBox.Show("The M5 tunnel started, but the Bluetooth SPP data stream could not start. Check the selected COM port and try again.", "MeshPDA-CE");
+                ShowPanel(connectPanel);
+            }
+        }
+
+        private bool TryReconnectMeshCoreBridgeBtBle()
+        {
+            try
+            {
+                if (!PrepareBridgeBleConnection()) return false;
+                string response = SendBridgeBtCommand("PMB DATA START", 3500, false);
+                if (response.IndexOf("PMB OK data_started") < 0)
+                {
+                    AppendRawLogFileOnly("RECONNECT BT SPP tunnel start failed " + Shorten(response, 100));
+                    return false;
+                }
+                SerialPort port = bridgeBtCommandPort;
+                bridgeBtCommandPort = null;
+                return port != null && StartMeshCoreRawSerialSession(port);
+            }
+            catch (Exception ex)
+            {
+                AppendRawLogFileOnly("RECONNECT BT SPP failed " + SafeExceptionText(ex));
+                return false;
+            }
+        }
+
         private string BridgeBleNotReadyText()
         {
             if (GetConnectMode() == 6)
-                return "BT>Bridge>BLE is not enabled in this build yet.\r\nUse WiFi>Bridge>BLE for now.";
+                return "BT>Bridge>BLE did not become ready.\r\n\r\nCheck:\r\n- M5 display shows BT>Bridge>BLE (use its A button to cycle modes)\r\n- Windows Mobile Bluetooth is on and paired with MeshPDA-Bridge\r\n- the paired outgoing SPP COM port is selected below\r\n- the M5 is near the T1000-E and MeshCore is selected.";
             if (bridgeBleDevices.SelectedItem == null)
                 return "Bridge BLE target is not selected yet.\r\n\r\nRun BLE Scan, choose the SenseCAP/Heltec target, then press BLE Conn.";
             if (bridgeMeshCoreProbe.Length > 0 && bridgeMeshCoreProbe != "-" && bridgeMeshCoreProbe != "idle")
@@ -6643,7 +6944,7 @@ namespace MeshPDACE
                 MessageBox.Show("Direct TCP mode has no bridge. Use Scan/Test/Connect.", "MeshPDA-CE");
                 return;
             }
-            MessageBox.Show(SendBridgeCommand("PMB STATUS", 4000), "MeshPDA-Bridge");
+            MessageBox.Show(SendBridgeCommandForMode(mode, BridgeCommandIp(), "PMB STATUS", 4000, true), "MeshPDA-Bridge");
         }
 
         private void BridgeSetTargetClick(object sender, EventArgs e)
@@ -7113,14 +7414,7 @@ namespace MeshPDACE
             }
 
             DrawMapNodes(graphics, topLeftX, topLeftY);
-            DrawScaleBar(graphics, rect);
-
-            string info = "Z" + mapZoom.ToString() + " " + mapCenterLat.ToString("0.000") + "," + mapCenterLon.ToString("0.000");
-            int infoWidth = MeasureTextWidth(graphics, info, uiMapFont) + 10;
-            if (infoWidth > rect.Width - 8) infoWidth = rect.Width - 8;
-            Rectangle infoBox = new Rectangle(4, rect.Height - 54, infoWidth, 22);
-            DrawMapOverlayBox(graphics, infoBox);
-            DrawMapOverlayText(graphics, info, uiMapFont, uiBlue, 9, rect.Height - 51);
+            DrawMapBottomInfo(graphics, rect);
             if (mapLegendVisible) DrawMapLegend(graphics, rect);
             DrawMapContactPopup(graphics, rect);
         }
@@ -7130,13 +7424,15 @@ namespace MeshPDACE
             if (mapPopupRecord == null || mapPopupRecord.Node == null) return;
             int width = Math.Min(smallDisplayProfile ? 202 : 222, Math.Max(150, rect.Width - 16));
             int height = 112;
-            int x = mapPopupAnchor.X + 14;
-            int y = mapPopupAnchor.Y - height - 12;
-            if (x + width > rect.Width - 4) x = mapPopupAnchor.X - width - 14;
-            if (x < 4) x = 4;
-            if (x + width > rect.Width - 4) x = Math.Max(4, rect.Width - width - 4);
-            if (y < 40) y = mapPopupAnchor.Y + 14;
-            if (y + height > rect.Height - 4) y = Math.Max(40, rect.Height - height - 4);
+            // Keep the preview in a stable, central position. Marker-relative
+            // placement jumped between corners and could cover the map HUD.
+            int safeTop = 34;
+            int safeBottom = 40;
+            int x = Math.Max(4, (rect.Width - width) / 2);
+            int usableHeight = Math.Max(height, rect.Height - safeTop - safeBottom);
+            int y = safeTop + Math.Max(0, (usableHeight - height) / 2);
+            if (y + height > rect.Height - safeBottom)
+                y = Math.Max(4, rect.Height - safeBottom - height);
             mapPopupBounds = new Rectangle(x, y, width, height);
             mapPopupDetailButton = new Rectangle(x + 7, y + height - 31, width - 14, 24);
 
@@ -7202,27 +7498,46 @@ namespace MeshPDACE
             graphics.DrawString(hint, uiFontBold, new SolidBrush(uiMuted), x, y + 24);
         }
 
-        private void DrawScaleBar(Graphics graphics, Rectangle rect)
+        private void DrawMapBottomInfo(Graphics graphics, Rectangle rect)
         {
+            int margin = 6;
+            int gap = 6;
+            int cellWidth = Math.Max(1, Math.Min(132, (rect.Width - margin * 2 - gap) / 2));
+            int cellHeight = 30;
+            int y = Math.Max(2, rect.Height - cellHeight - 5);
+            int left = Math.Max(margin, (rect.Width - cellWidth * 2 - gap) / 2);
+            Rectangle coordinateCell = new Rectangle(left, y, cellWidth, cellHeight);
+            Rectangle scaleCell = new Rectangle(left + cellWidth + gap, y, cellWidth, cellHeight);
+            DrawMapOverlayBox(graphics, coordinateCell);
+            DrawMapOverlayBox(graphics, scaleCell);
+
+            string latitude = (mapCenterLat < 0 ? "S " : "N ") + Math.Abs(mapCenterLat).ToString("0.00000");
+            string longitude = (mapCenterLon < 0 ? "W " : "E ") + Math.Abs(mapCenterLon).ToString("0.00000");
+            using (Brush coordinateBrush = new SolidBrush(uiBlue))
+            {
+                graphics.DrawString(FitTextToWidth(graphics, latitude, uiMapFont, cellWidth - 10), uiMapFont,
+                    coordinateBrush, coordinateCell.Left + 5, coordinateCell.Top + 1);
+                graphics.DrawString(FitTextToWidth(graphics, longitude, uiMapFont, cellWidth - 10), uiMapFont,
+                    coordinateBrush, coordinateCell.Left + 5, coordinateCell.Top + 14);
+            }
+
             double metersPerPixel = 156543.03392 * Math.Cos(mapCenterLat * Math.PI / 180.0) / (1 << mapZoom);
-            int maxPixels = Math.Max(60, rect.Width / 3);
+            int maxPixels = Math.Max(24, scaleCell.Width - 24);
             double maxMeters = metersPerPixel * maxPixels;
             double scaleMeters = NiceScaleMeters(maxMeters);
-            int pixels = (int)Math.Round(scaleMeters / metersPerPixel);
-            if (pixels < 20) return;
-
-            int x = 8;
-            int y = rect.Height - 18;
+            int pixels = Math.Min(maxPixels, (int)Math.Round(scaleMeters / metersPerPixel));
+            if (pixels < 12) return;
+            string scaleText = "Z" + mapZoom.ToString() + "  " + FormatScale(scaleMeters);
+            int labelWidth = MeasureTextWidth(graphics, scaleText, uiMapFont);
+            graphics.DrawString(scaleText, uiMapFont, new SolidBrush(uiBlue),
+                scaleCell.Left + Math.Max(3, (scaleCell.Width - labelWidth) / 2), scaleCell.Top + 3);
+            int x = scaleCell.Left + (scaleCell.Width - pixels) / 2;
+            int lineY = scaleCell.Top + 23;
             Color overlayText = Color.Black;
             Pen line = new Pen(overlayText);
-            Brush textBrush = new SolidBrush(overlayText);
-            string scaleText = FormatScale(scaleMeters);
-            Rectangle scaleBox = new Rectangle(x - 3, y - 18, pixels + MeasureTextWidth(graphics, scaleText, uiMapFont) + 14, 22);
-            DrawMapOverlayBox(graphics, scaleBox);
-            graphics.DrawLine(line, x, y, x + pixels, y);
-            graphics.DrawLine(line, x, y - 4, x, y + 4);
-            graphics.DrawLine(line, x + pixels, y - 4, x + pixels, y + 4);
-            graphics.DrawString(scaleText, uiMapFont, textBrush, x + pixels + 6, y - 13);
+            graphics.DrawLine(line, x, lineY, x + pixels, lineY);
+            graphics.DrawLine(line, x, lineY - 4, x, lineY + 4);
+            graphics.DrawLine(line, x + pixels, lineY - 4, x + pixels, lineY + 4);
         }
 
         private void DrawMapOverlayBox(Graphics graphics, Rectangle box)
@@ -7635,7 +7950,7 @@ namespace MeshPDACE
             if (activeProtocol == ProtocolMeshCore)
             {
                 int meshCoreMode = GetConnectMode();
-                if (meshCoreMode == 3)
+                if (meshCoreMode == 3 || meshCoreMode == 6)
                 {
                     ConnectMeshCoreBridgeBle();
                     return;
@@ -7736,7 +8051,7 @@ namespace MeshPDACE
             try { StopMeshCoreRawSession(false); } catch { }
             try { radio.Stop(); } catch { }
             int mode = GetConnectMode();
-            if (mode == 1 || mode == 3 || mode == 6)
+            if (mode == 1 || mode == 3)
             {
                 try { SendBridgeCommand("PMB STATUS", 1200); } catch { }
             }
@@ -7832,16 +8147,12 @@ namespace MeshPDACE
 
         private string GetSelectedSerialCom()
         {
-            OptionItem item = bridgeComBox.SelectedItem as OptionItem;
-            if (item != null && item.Text != null && item.Text.Length > 0) return item.Text;
-            return "COM3";
+            return selectedSerialComCache;
         }
 
         private int GetSelectedSerialBaud()
         {
-            OptionItem item = bridgeBaudBox.SelectedItem as OptionItem;
-            if (item != null && item.Value > 0) return item.Value;
-            return 115200;
+            return selectedSerialBaudCache;
         }
 
         private static bool IsTcpOpen(string targetHost, int targetPort)
@@ -7908,6 +8219,57 @@ namespace MeshPDACE
             }
         }
 
+        private bool StartMeshCoreRawSerialSession(SerialPort serialPort)
+        {
+            StopMeshCoreRawSession(false);
+            try
+            {
+                if (serialPort == null || !serialPort.IsOpen) throw new InvalidOperationException("Bluetooth COM is not open");
+                // Command replies use a short poll timeout. An idle SPP data
+                // stream is normal and must not trigger automatic reconnect.
+                serialPort.ReadTimeout = 500;
+                meshCoreRawStop = false;
+                meshCoreRawVerified = false;
+                meshCoreRawStartedAt = DateTime.Now;
+                int sessionId = ++meshCoreRawSessionId;
+                bridgeBtCommandPort = null;
+                meshCoreRawSerialPort = serialPort;
+                meshCoreRawStream = serialPort.BaseStream;
+                meshCoreRawTxBytes = 0;
+                meshCoreRawRxBytes = 0;
+                meshCoreTxAttemptCount = 0;
+                meshCoreAckCount = 0;
+                meshCoreRetryCount = 0;
+                meshCoreTimeoutCount = 0;
+                meshCoreTxFailCount = 0;
+                meshCoreLastTxAt = DateTime.MinValue;
+                meshCoreLastRxAt = DateTime.MinValue;
+                meshCoreLastAckAt = DateTime.MinValue;
+                meshCoreLastRetryAt = DateTime.MinValue;
+                meshCoreLastTxLabel = "";
+                meshCoreLastAck = "";
+                BuildBridgeDiagnosticsText();
+                RefreshDevBridgeDiagnostics();
+                MeshCoreRawReader reader = new MeshCoreRawReader(this, meshCoreRawStream, sessionId, true);
+                meshCoreRawThread = new System.Threading.Thread(new System.Threading.ThreadStart(reader.Run));
+                meshCoreRawThread.Start();
+                status.Text = "MeshCore verifying Bluetooth SPP";
+                UpdateOverviewStatus(status.Text);
+                AppendRawLog("MESHCORE raw stream started Bluetooth SPP " + serialPort.PortName + " idle_poll=500ms");
+                UpdateChatChannelInfo();
+                StartMeshCoreReadOnlySync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppendRawLog("MESHCORE SPP stream start failed " + SafeExceptionText(ex));
+                try { if (serialPort != null) serialPort.Close(); } catch { }
+                meshCoreRawSerialPort = null;
+                StopMeshCoreRawSession(false);
+                return false;
+            }
+        }
+
         private void StopMeshCoreRawSession(bool updateUi)
         {
             meshCoreRawStop = true;
@@ -7919,14 +8281,16 @@ namespace MeshPDACE
             ClearMeshCoreCommandQueue();
             try { if (meshCoreRawStream != null) meshCoreRawStream.Close(); } catch { }
             try { if (meshCoreRawClient != null) meshCoreRawClient.Close(); } catch { }
+            try { if (meshCoreRawSerialPort != null) meshCoreRawSerialPort.Close(); } catch { }
             meshCoreRawStream = null;
             meshCoreRawClient = null;
+            meshCoreRawSerialPort = null;
             meshCoreRawThread = null;
             meshCoreRxBytes.Clear();
             if (updateUi)
             {
-                status.Text = "MeshCore USB proxy disconnected";
-                AppendRawLog("MESHCORE USB proxy disconnected");
+                status.Text = "MeshCore transport disconnected";
+                AppendRawLog("MESHCORE transport disconnected");
                 UpdateOverviewStatus("Disconnected");
                 UpdateChatChannelInfo();
             }
@@ -7941,7 +8305,19 @@ namespace MeshPDACE
             {
                 while (!meshCoreRawStop && state.SessionId == meshCoreRawSessionId)
                 {
-                    int read = state.Stream.Read(buffer, 0, buffer.Length);
+                    int read;
+                    try
+                    {
+                        read = state.Stream.Read(buffer, 0, buffer.Length);
+                    }
+                    catch (TimeoutException)
+                    {
+                        if (!state.SerialPolling) throw;
+                        // Keep protocol handshake/command deadlines on the UI
+                        // queue. A serial Read timeout only means no bytes yet.
+                        System.Threading.Thread.Sleep(10);
+                        continue;
+                    }
                     if (read <= 0) break;
                     byte[] copy = new byte[read];
                     Array.Copy(buffer, copy, read);
@@ -8697,11 +9073,16 @@ namespace MeshPDACE
             string build = CleanMeshCoreText(info.Build);
             string model = CleanMeshCoreText(info.Model);
             string version = CleanMeshCoreText(info.Version);
-            AppendRawLog("MESHCORE device " + Shorten(model, 18) + " " + Shorten(version, 12));
+            string pathHashSize = info.PathHashMode >= 0 && info.PathHashMode <= 2
+                ? (info.PathHashMode + 1).ToString() + "B" : "unknown";
+            // Log decoded public fields only: the complete response contains the BLE PIN.
+            AppendRawLog("MESHCORE device " + model + " " + version +
+                " path_hash_mode=" + info.PathHashMode.ToString() + " path_hash_size=" + pathHashSize);
             devTelemetry.Text = "MESHCORE DEVICE\r\n" + model + "\r\n" + version + "\r\nBuild " + build +
                 "\r\nFW " + info.FirmwareCode.ToString() + " contacts " + info.ContactSlots.ToString() +
                 "\r\nChannels " + meshCoreMaxChannels.ToString() +
-                (info.ClientRepeat >= 0 ? "\r\nRepeat " + info.ClientRepeat.ToString() + " path " + info.PathHashMode.ToString() : "");
+                (info.ClientRepeat >= 0 ? "\r\nRepeat " + info.ClientRepeat.ToString() : "") +
+                "\r\nDefault path hash: " + pathHashSize;
             RequestMeshCoreChannels();
         }
 
@@ -11086,10 +11467,10 @@ namespace MeshPDACE
         private void AppendRawLog(string text)
         {
             string clean = RedactSensitiveLogText(text == null ? "" : text);
-            string fileLine = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + clean;
+            string fileLine = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " [BT-BRIDGE] " + clean;
             AppendDevSessionLog(fileLine);
 
-            string uiLine = DateTime.Now.ToString("HH:mm:ss") + " " + clean;
+            string uiLine = DateTime.Now.ToString("HH:mm:ss") + " [BT-BRIDGE] " + clean;
             if (uiLine.Length > 42) uiLine = uiLine.Substring(0, 42);
             devRawLines.Add(uiLine);
             while (devRawLines.Count > 25) devRawLines.RemoveAt(0);
@@ -11106,7 +11487,7 @@ namespace MeshPDACE
         private void AppendRawLogFileOnly(string text)
         {
             string clean = RedactSensitiveLogText(text == null ? "" : text);
-            string fileLine = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + clean;
+            string fileLine = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " [BT-BRIDGE] " + clean;
             AppendDevSessionLog(fileLine);
         }
 
@@ -11188,6 +11569,7 @@ namespace MeshPDACE
         {
             if (text == null || text.Length == 0) return "";
             string lower = text.ToLower();
+            if (lower.IndexOf("pmb wifi ") >= 0) return "[redacted bridge Wi-Fi credentials]";
             if (lower.IndexOf("secret") >= 0 ||
                 ContainsSensitivePskToken(lower) ||
                 lower.IndexOf("private_key") >= 0 ||
@@ -11233,6 +11615,7 @@ namespace MeshPDACE
 
         private void UpdateMemoryStatus(string suffix)
         {
+            if (memoryStatus == null) return;
             string text = "RAM chat limit: " + GetChatRamLimit().ToString() + ". SD logs: " + (sdLoggingEnabled.Checked ? "ON" : "OFF") + ".\r\n" +
                 "Active data: " + GetProtocolStorageName(activeProtocol);
             if (suffix != null && suffix.Length > 0) text += "\r\n" + suffix;
@@ -13092,18 +13475,34 @@ namespace MeshPDACE
             {
                 string file = PositionPreferencesPath;
                 if (!File.Exists(file)) return;
-                string[] lines = File.ReadAllLines(file);
-                int i;
-                for (i = 0; i < lines.Length; i++)
+                ArrayList lines = new ArrayList();
+                using (StreamReader reader = new StreamReader(file))
                 {
-                    int split = lines[i].IndexOf('=');
+                    string line;
+                    while ((line = reader.ReadLine()) != null) lines.Add(line);
+                }
+                int i;
+                for (i = 0; i < lines.Count; i++)
+                {
+                    string line = (string)lines[i];
+                    int split = line.IndexOf('=');
                     if (split < 1) continue;
-                    string key = lines[i].Substring(0, split).Trim();
+                    string key = line.Substring(0, split).Trim();
                     int value;
-                    string storedValue = lines[i].Substring(split + 1).Trim();
-                    if (key == "SharePositionToMesh") { bool parsed; if (bool.TryParse(storedValue, out parsed)) sharePositionToMesh.Checked = parsed; continue; }
-                    if (key == "ShowPositionOnMap") { bool parsed; if (bool.TryParse(storedValue, out parsed)) showPositionOnMap.Checked = parsed; continue; }
-                    if (!int.TryParse(storedValue, out value)) continue;
+                    string storedValue = line.Substring(split + 1).Trim();
+                    if (key == "SharePositionToMesh")
+                    {
+                        if (string.Compare(storedValue, "true", true) == 0) sharePositionToMesh.Checked = true;
+                        else if (string.Compare(storedValue, "false", true) == 0) sharePositionToMesh.Checked = false;
+                        continue;
+                    }
+                    if (key == "ShowPositionOnMap")
+                    {
+                        if (string.Compare(storedValue, "true", true) == 0) showPositionOnMap.Checked = true;
+                        else if (string.Compare(storedValue, "false", true) == 0) showPositionOnMap.Checked = false;
+                        continue;
+                    }
+                    if (!TryParseInt32(storedValue, out value)) continue;
                     if (key == "LocalMapRefresh") SelectOption(localMapRefreshBox, value);
                     else if (key == "GpsUpdateInterval") SelectOption(gpsUpdateIntervalBox, value);
                     else if (key == "PositionPrecision") SelectOption(positionPrecisionBox, value);
@@ -13925,7 +14324,11 @@ namespace MeshPDACE
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
             localGpsRefreshTimer.Enabled = false;
+            ramTelemetryTimer.Enabled = false;
             meshCoreContactStoreLoadTimer.Enabled = false;
+            AppendRawLog("APP closing");
+            try { StopMeshCoreRawSession(false); } catch { }
+            CloseBridgeBtCommandPort();
             if (meshCoreContactStoreReader != null)
             {
                 try { meshCoreContactStoreReader.Close(); } catch { }

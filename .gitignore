@@ -26,8 +26,6 @@ maps/
 ReleasePackages/*/
 # New ZIP bundles are release artifacts; tracked historical ZIPs remain tracked.
 ReleasePackages/*.zip
-# Kept locally only after removal from the public release history.
-ReleasePackages/MeshPDA-CE-Ver-03-A50-ContactMapKanPolish-Portable.zip
 MeshPDA-CE - Ver. */
 _obsolete_builds/
 build/
@@ -39,6 +37,8 @@ __pycache__/
 tmp/
 .agents/
 .codex/
+.codex-remote-attachments/
+output/
 
 # OS/editor noise
 Thumbs.db

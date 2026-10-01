@@ -1,304 +1,46 @@
 # MeshPDA-CE
 
-MeshPDA-CE is a lightweight Windows Mobile 5/6 client prototype for HP iPAQ hx4700-class PDA devices.
+MeshPDA-CE is a lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class PDAs and Honeywell Dolphin devices. MeshCore is the current development focus; Meshtastic remains supported.
 
-## Project status
+## Current milestone
 
-Latest PDA source/test build: **MeshPDA-CE Ver. 03-A62 - LocalGpsAndPositionPrivacy** (metadata `0.3.62.0`). POSITION settings separate GPS sampling, mesh broadcast, local map refresh and channel privacy. Local map refresh is opt-in (off by default), uses Meshtastic BLE/API NodeDB sync and does not request position broadcasts; it does transfer the full NodeDB. Privacy writes apply to every active channel. Field validation on the T1000-E/PDA is pending. See [`ReleasePackages/README.md`](ReleasePackages/README.md) for package contents and field-validation status.
+The current PDA version is **A64** (`0.3.64.0`), paired with M5StickC PLUS2 firmware **0.2.B74**. These are separate version streams: A64 identifies the PDA app, while 0.2.B74 identifies the M5 image tested with it. The user confirmed successful field operation of the PDA Bluetooth SPP -> M5 -> MeshCore BLE path. CAB installation was not separately tested.
 
-For a new Codex/Copilot session on another PC, start with [`CODEX_HANDOFF.md`](CODEX_HANDOFF.md). It summarizes the current toolchain, latest builds, hardware assumptions, known tests, and next steps.
+Download the [A64 + M5 firmware ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A64-MeshCoreBluetoothBridge-Milestone.zip). It includes the portable PDA executable, ARM CAB, matching M5 firmware, log/data/maps/backup folder scaffolding and instructions. The package index lists the current build and retained milestones: [ReleasePackages/README.md](ReleasePackages/README.md).
 
-Active work is currently split into two practical parts:
+Temporary PDA builds B64–B74 were debugging steps leading to A64. They are summarized as history and are not maintained as a parallel release series. Retain named feature milestones and the latest three A-series packages.
 
-- `MeshPDA-CE/` - the Windows Mobile / Windows CE PDA client application.
-- `MeshPDA-Bridge-FW/` - the ESP32-class companion bridge firmware prototype, with M5StickC PLUS2 / M5StickC PLUS as the first recommended reference hardware.
-
-The older `MeshPDA-CE-CF-BLE-Serial-Bridge/` hardware concept is **paused** and kept only as archived research notes. It is superseded by `MeshPDA-Bridge-FW` because the CF card direction requires high-risk CompactFlash I/O hardware, Windows Mobile `COMx` enumeration, possible driver/CIS work, and custom PCB validation before the bridge protocol is proven.
-
-Current recommended development path:
+## Bluetooth bridge paths
 
 ```text
-PDA -> MeshPDA-CE
-    -> direct Wi-Fi TCP, PC/USB proxy, or MeshPDA-Bridge
-MeshPDA-Bridge-FW / ESP32-class bridge
-    -> Wi-Fi TCP first
-    -> Wi-Fi -> BLE bridge bring-up in progress
-    -> Bluetooth Classic SPP later
-Heltec V4 / Meshtastic
+Wi-Fi>Bridge>BLE: PDA --Wi-Fi/TCP--> M5 --NimBLE-Arduino BLE--> MeshCore node
+BT>Bridge>BLE:   PDA --Bluetooth Classic SPP--> M5 --Bluedroid BLE/GATT--> MeshCore node
 ```
 
-## PC helper tools
-
-For PC-assisted testing, the recommended helper is now `MeshPDA-LinkTool.exe`.
-It is the universal PC-side "link tool" for the current portable builds.
-
-Use it when the PDA app connects to a local TCP endpoint on the notebook/PC:
-
-```text
-MeshCore BLE companion -> MeshPDA-LinkTool -> TCP 127.0.0.1:4404 -> MeshPDA-CE
-MeshCore USB COM       -> MeshPDA-LinkTool -> TCP 127.0.0.1:4404 -> MeshPDA-CE
-Meshtastic USB COM     -> MeshPDA-LinkTool -> TCP 127.0.0.1:4403 -> MeshPDA-CE
-```
-
-Typical MeshCore BLE setup:
-
-1. Pair/connect the MeshCore device in Windows Bluetooth settings.
-2. Keep the MeshCore device awake and in mobile/BLE companion mode.
-3. Run `MeshPDA-LinkTool.exe` from the portable release folder.
-4. Select `Auto` or `MeshCore BLE`, then press `Start`.
-5. In MeshPDA-CE select `MeshCore -> SET -> CONNECTION -> NT/BLE proxy -> 127.0.0.1:4404 -> Connect`.
-
-Typical USB setup:
-
-1. Connect the Meshtastic or MeshCore device over USB.
-2. Run `MeshPDA-LinkTool.exe`.
-3. Press `Scan` to list COM ports and BLE candidates.
-4. Select `Meshtastic USB` for TCP `4403` or `MeshCore USB` for TCP `4404`.
-5. In MeshPDA-CE connect to the matching proxy mode and port.
-
-Notes:
-
-- `MeshPDA-LinkTool.exe` is bundled in current portable ZIP packages and beside `MeshPDACE.exe` in current release folders.
-- The `tools/` folder remains included for diagnostics, fallback launches and rebuilding the helper.
-- `tools/start_meshpda_linktool.bat` starts the Python/Tk version when Python dependencies are installed.
-- `tools/build_linktool_exe.bat` rebuilds `MeshPDA-LinkTool.exe` with PyInstaller.
-- The older individual proxy scripts are still useful for troubleshooting and compatibility, but they are no longer the recommended first path.
-- "BLE companion" describes the transport/profile; it does not mean the hardware vendor must be Nordic.
-- MeshCore BLE writes use "write without response" by default, with a fallback retry, because that is the mode the tested MeshCore companion link accepts on Windows.
-
-Manual fallback commands:
-
-```powershell
-python tools\meshpda_usb_tcp_proxy.py --profile meshtastic --serial COM3 --listen 127.0.0.1 --port 4403
-python tools\meshcore_ble_tcp_proxy.py --listen 127.0.0.1 --port 4404
-python tools\meshcore_readonly_probe.py --serial COM4
-```
-
-For manual USB troubleshooting, list detected COM ports with:
-
-```powershell
-python tools\meshpda_usb_tcp_proxy.py --list-ports
-```
-
-If the selected COM port is missing, the proxy reports a short setup error instead of a Python traceback.
-
-Current target:
-
-- Meshtastic remains stable; MeshCore is now a live preview path.
-- Low-RAM UI for older PDA hardware.
-- Heltec WiFi LoRa 32 V4 / Meshtastic connection over TCP API.
-- Offline raster map tiles from SD card.
-- Chat, node list, telemetry, map view, device/status/settings screens.
-
-## Protocol chooser
-
-Ver. 03 preview builds can show a startup chooser:
-
-- `Meshtastic` - current live/working path.
-- `MeshCore` - guarded live path through `MeshPDA-LinkTool` or MeshPDA-Bridge, with sync and guarded Public/direct TX.
-
-MeshCore selection changes the UI wording toward contacts, channels, repeaters and room servers. MeshCore is a guarded live path through `MeshPDA-LinkTool` and/or the MeshPDA-Bridge.
-
-The startup chooser can use a small AI-generated original "mesh guide" artwork. The visible hands/pills are used as lightweight hit zones for protocol selection so the screen stays simple and touch-friendly on old PDA hardware.
-
-MeshCore UI profile:
-
-- bottom navigation is reordered toward the MeshCore mobile-app workflow: `CONTACTS/CONT`, `KAN`, `MAP`, `MSG`, `SET`,
-- `NODE` view becomes `CONTACTS`/`CONT` depending on available width,
-- CHAT tabs become `Public`, `Contacts`, and `Rooms`,
-- SET hides Meshtastic-only node/position/remote-radio actions, shows MeshCore `CONTACTS` and `ROOMS` planning sections, and opens connection profiles from `SET -> CONNECTION`,
-- CONNECTION prioritizes MeshCore routes as Wi-Fi TCP if available, MeshPDA-Bridge Wi-Fi, PC/USB proxy, Bridge BT COM, then BLE/future.
-
-The MeshCore backend remains guarded, but it is no longer only a placeholder. Current capabilities and limitations:
-
-- MeshCore BLE/USB can be bridged through `MeshPDA-LinkTool` to TCP `127.0.0.1:4404`.
-- MeshPDA-CE performs device/contact/channel/message sync over that link.
-- Public text TX and direct contact text TX are implemented through the MeshCore app protocol, use the command queue, and show visible `1/3` to `3/3`, `SENT`, `ACK`, `TIMEOUT` or `FAIL` bubble status.
-- Public/direct RX is now polled/drained from the MeshCore inbox after sync, after push notifications and after TX. Public messages without a local hashtag are shown in Public instead of being hidden by the active `#channel` filter.
-- Incoming private/direct messages create or reuse a named private chat room.
-- Outgoing message bubbles show send time and visible TX status: retry count `1/3` to `3/3`, `FAIL` on error, or tick-style OK/ACK markers when accepted/confirmed.
-- MeshCore `device time` is used as a display/TX timestamp offset when available, so a bad PDA clock does not poison normal MeshCore message timestamps. MeshPDA-CE does not change the Windows Mobile system clock.
-- `KAN` hashtag channels are a local Public-message prefix/filter layer. Selecting `#test` shows a normal channel chat while MeshPDA-CE internally sends Public text as `#test <message>`.
-- Room login, traceroute/path discovery, hardware channel setting writes and room posting are still prepared/guarded until their payloads and replies are confirmed.
-- The M5StickC PLUS2 bridge path is under active testing. `WiFi->Bridge->BLE` now has non-blocking BLE Scan, bridge data-flow diagnostics, safe PDA-friendly bridge error text for old .NET Compact Framework devices, and MeshCore BLE security/probe readiness reporting.
-- MeshCore contacts are now cached incrementally to SD/fallback storage with no duplicate contact IDs, favorites/router sidecar files, CSV/TSV export, batched large-contact import progress, unread/new-contact signalling and compact contact action buttons.
-
-## Version history
-
-For changes by PDA and bridge version, including build and device-validation notes, see [`CHANGELOG.md`](CHANGELOG.md). This README describes the current project and feature status; the changelog is the historical record.
-
-## MeshCore safety policy
-
-MeshCore support must be conservative because public channels and test rooms can be airtime-limited.
-
-Current policy:
-
-- MeshCore `ping/test` auto-reply is removed from normal MeshCore settings and remains blocked in code.
-- Public room/channel auto-responders are intentionally blocked.
-- If a future helper ever returns, it must be hidden/guarded, private-only, opt-in and strongly rate-limited.
-- MeshCore live work should continue from the current safe base: read-only sync plus guarded public/direct text TX are working; new writes still need explicit payload confirmation.
-- DEV/raw logs redact sensitive terms such as channel secrets, PSK and private keys.
-- Sensor polling should be on-demand, cached, and limited by nearest/radius filters to protect airtime.
-- Room servers/BBS views are treated as offline capsules that are reachable only when mesh routing can reach that server.
-- Demo `CONTACTS -> Msg -> Open` creates a contact-style chat room so the future MeshCore direct-message flow can be tested safely without sending packets.
-
-MeshCore notes for future adapter work:
-
-- show My Contact / public identity QR in INFO,
-- support manual contact import first, camera QR scan later,
-- optionally use Honeywell Dolphin scanner SDK for MeshCore contact QR import, while keeping a non-Honeywell fallback,
-- display 1B/2B path hash mode as read-only information before any write support,
-- warn about nRF + LiFePO/LTO firmware/battery caveats before remote reboot or power actions.
-
-Pictogram assets:
-
-- Small contact/status pictograms under `MeshPDA-CE/Assets/Pictograms/` are sourced from the Google Noto Emoji project: https://github.com/googlefonts/noto-emoji
-- The app uses them through a local pictogram map and falls back to simple built-in GDI drawings if an asset is missing.
-- The app embeds eight small role/status pictograms and maps a limited set of text aliases and emoji code points to them for inline rendering. This is not general Unicode emoji-font support or an emoji keyboard; unsupported emoji may render as missing glyphs on Windows Mobile.
-
-MeshCore hashtag channels:
-
-- The `KAN` channel section sits beside CONTACTS as a main MeshCore area, with `#test` included by default.
-- In MeshCore mode, add channels as text hashtags such as `#test`, `#praha` or `#abc`; they are shown as tiles.
-- The fixed `Public` tile shows only Public messages without a leading hashtag.
-- Tapping a `#channel` tile opens `MSG/Public` filtered to that hashtag, clears the tile unread count, and makes outgoing Public messages use that prefix.
-- Incoming Public messages with a leading hashtag increase only the matching `#channel` tile unread count until the channel is opened.
-- With `#test` active, the chat header shows `MeshCore - #test`, the input/history show normal message text, and MeshPDA-CE internally sends `#test ahoj` over the MeshCore Public channel.
-- If the outgoing Public message already starts with `#`, MeshPDA-CE keeps that manual hashtag unchanged.
-- This is currently a UI/message-prefix layer only; it does not write MeshCore hardware channel settings yet.
-
-## Map marker legend
-
-The MAP screen uses a compact legend:
-
-- green - normal node/contact,
-- blue - local device,
-- yellow - repeater/router placeholder or weak signal,
-- purple - room server placeholder,
-- gray - old/uncertain contact,
-- red/orange - bad signal or stale position.
-
-Offline raster tiles are loaded through a small in-memory LRU cache so repeated map redraws avoid reopening the same tile files from SD/CF storage.
-
-## Build and compatibility target
-
-MeshPDA-CE is now developed and built against the **Windows Mobile 6 Professional SDK** with **.NET Compact Framework 3.5**.
-
-The runtime goal remains:
-
-```text
-Windows Mobile 5 / Windows Mobile 6 / Windows CE-class PDA devices
-```
-
-The code intentionally avoids WM6-only APIs unless a safe fallback exists. In practice:
-
-- WM6 Professional SDK is the build/development baseline.
-- WM5 compatibility is preserved where possible.
-- HP iPAQ hx4700 remains the low-RAM/VGA reference device.
-- Honeywell Dolphin 6110 / WM6-class devices are the practical test baseline.
-
-## Hardware / Wi-Fi notes
-
-MeshPDA-CE is currently developed for Windows Mobile PDA devices that can connect to the same network as the Meshtastic node, preferably with WPA2-capable Wi-Fi hardware.
-
-The HP iPAQ hx4700 is used as an important low-RAM optimization target because it has only 64 MB RAM. However, the original hx4700 Wi-Fi hardware is legacy 802.11b and should not be expected to support modern WPA2 networks reliably. For hx4700 testing, use one of these options:
-
-- compatible/open isolated 2.4 GHz test network,
-- external/CF Wi-Fi hardware with suitable Windows Mobile drivers,
-- future serial/COM bridge transport,
-- another Windows Mobile PDA with WPA2-capable Wi-Fi.
-
-In short: the UI and memory budget are optimized with hx4700-class hardware in mind, but direct Wi-Fi testing is currently better suited to PDA hardware with WPA2 support.
-
-## MeshPDA-Bridge development
-
-A companion bridge firmware is being developed under the working name `MeshPDA-Bridge`.
-
-The first recommended reference hardware is **M5StickC PLUS2** or **M5StickC PLUS**, because it already combines:
-
-- original ESP32 / ESP32-PICO-class Wi-Fi,
-- Bluetooth Classic support for the future PDA `COM` / SPP path,
-- built-in LCD,
-- built-in buttons,
-- battery and USB-C power/programming.
-
-Battery note: M5StickC PLUS2 has only a small internal battery, so it is useful as backup/short testing power. Field bridge use should assume USB-C power, a power bank, or an external battery module.
-
-This is a reference target, not a hard lock. Other hardware can be used if it matches the required bridge mode:
-
-| Hardware class | Recommended use | Notes |
-| --- | --- | --- |
-| ESP32 / ESP32-PICO board with Wi-Fi + Bluetooth Classic SPP | Full bridge target | Best for old PDA Bluetooth `COM` support plus Wi-Fi bridge mode. Display/buttons are strongly recommended. |
-| M5Stack Core/Core2, M5StickC PLUS/PLUS2, Atom-class ESP32 boards | Good candidates | Core/Core2 are larger but comfortable for development. Atom-class boards need external display/buttons if standalone status UI is wanted. |
-| ESP32-S3/C3/C6, XIAO ESP32-S3/C3 class boards | Wi-Fi/BLE-only candidate | Useful for Wi-Fi AP/TCP and future BLE work, but not suitable for old PDA Bluetooth Classic `COM` unless another BT Classic module is added. |
-| nRF52840 / XIAO nRF52840 | BLE-only candidate | Useful only for BLE experiments; not enough for the planned Wi-Fi TCP bridge by itself. |
-| RP2040 / SAMD21 / Raspberry Pi Pico 2 without extra radio | Not a standalone bridge | Can be a lab UART/USB helper, but lacks the Wi-Fi + Bluetooth combination needed here. |
-
-Compatibility rule of thumb: **for hx4700-era PDA Bluetooth COM, choose hardware with Bluetooth Classic/SPP; for Wi-Fi-only BridgeAP mode, any stable ESP32-class Wi-Fi board may be enough.**
-
-First bridge goal:
-
-- PDA connects to the bridge over Wi-Fi AP (`MeshPDA-Bridge`) or Bluetooth Classic SPP/COM.
-- Bridge connects onward to Heltec V4 / Meshtastic over Wi-Fi TCP first.
-- BLE/MeshCore bridge modes are experimental and under active bring-up.
-- PC/USB proxy mode can already be used for Meshtastic serial API testing through `tools/meshtastic_usb_tcp_proxy.py`.
-- First firmware will support one PDA client only; multi-client master/slave mode is intentionally postponed.
-- Bridge AP security target is WPA-PSK for hx4700 compatibility where possible, and WPA2-PSK for Honeywell/newer PDA devices.
-- The bridge should stay hardware-portable: keep board-specific LCD/buttons/power code behind a small hardware abstraction layer once firmware work starts.
-
-Active firmware work lives in [`MeshPDA-Bridge-FW/`](MeshPDA-Bridge-FW/).
-Beginner setup notes are being collected in [`docs/BRIDGE_SETUP_FOR_BEGINNERS.md`](docs/BRIDGE_SETUP_FOR_BEGINNERS.md).
-
-Current bridge bring-up:
-
-- M5StickC PLUS2 / ESP32-PICO-V3-02 appears as `USB-Enhanced-SERIAL CH9102 (COM3)` on the current development PC.
-- Firmware `0.2.20-dev` was built and flashed to the M5StickC PLUS2 on 2026-09-30. Application-partition readback matched the binary, and UART confirmed the expected version and Joystick HAT detection. BLE scan and end-to-end MeshCore/Meshtastic transport still need functional testing; the changed LCD labels still need visual confirmation.
-- The current PDA test build is `Ver. 03-A62` (`0.3.62.0`). Its real-device validation status is tracked in [`ReleasePackages/README.md`](ReleasePackages/README.md); version-by-version history is in [`CHANGELOG.md`](CHANGELOG.md).
-- First real target mode: `PDA -> Wi-Fi AP MeshPDA-Bridge -> TCP target`.
-- Bluetooth Classic SPP/COM -> TCP target is visible in the bridge UI/command protocol, but guarded on the current PLUS2 firmware until BluetoothSerial startup is stable.
-- BLE modes are experimental. `Wi-Fi -> BLE` can scan/select/connect through the bridge command port using M5-side scan polling. Meshtastic and MeshCore now use separate frame translation paths, but stable end-to-end data transport still needs device-specific testing.
-- Bridge-specific backlog lives in [`MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md`](MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md).
-
-The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BLE-Serial-Bridge/README.md`](MeshPDA-CE-CF-BLE-Serial-Bridge/README.md).
+The Wi-Fi route uses NimBLE-Arduino (`h2zero/NimBLE-Arduino` 1.4.x) as a compact BLE central. The BT route must provide Bluetooth Classic SPP for the PDA and BLE central/GATT for the node at the same time. `BluetoothSerial` requires Bluedroid, so that route shares Bluedroid for both Classic and BLE rather than running a second, competing Bluetooth host stack. Build the PLUS2 BT route with PlatformIO environment `m5stickc_plus2_bt_bridge`.
 
 ## Repository layout
 
-- `MeshPDA-CE/` - .NET Compact Framework 3.5 application source.
-- `MeshPDA-Bridge-FW/` - PlatformIO firmware skeleton for the ESP32-class MeshPDA bridge.
-- `MeshPDA-CE-CF-BLE-Serial-Bridge/` - paused CF/BLE serial bridge research notes, superseded by `MeshPDA-Bridge-FW/`.
-- `docs/screenshots/` - UI screenshots and device-size reference images.
-- `NAVRH-EN.md` / `NAVRH-CZ.md` - English and Czech project plans.
-- `TODO.md` - concise English priority list linked to GitHub Issues.
-- `docs/DEVELOPMENT_WORKFLOW.md` - English issue, implementation, comment, and release process.
-- `docs/MAP_DATA_SOURCES.md` - English source links, license notes, and supported-format distinctions.
+- `MeshPDA-CE/` - PDA client, .NET Compact Framework 3.5.
+- `MeshPDA-Bridge-FW/` - M5StickC PLUS/PLUS2 ESP32 firmware.
+- `ReleasePackages/` - tracked downloadable packages and their index.
+- `tools/` - PC-side serial/TCP, MeshCore and Meshtastic helpers.
+- `docs/DEVELOPMENT_SETUP.md` - setup and build steps for another Windows PC.
+- `CODEX_HANDOFF.md` - concise current-state handoff for the next work session.
+- `CHANGELOG.md` - concise milestones and historical decisions.
 
-## Development roadmap
+## Build
 
-The old `v0.1`–`v0.6` sequence described an early Meshtastic-first prototype and is no longer the active plan. See [`TODO.md`](TODO.md) for current priorities, [`NAVRH-EN.md`](NAVRH-EN.md) / [`NAVRH-CZ.md`](NAVRH-CZ.md) for product direction, and [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) for issue, version-tag and release rules.
+The PDA requires Visual Studio 2008, the Windows Mobile 6 Professional SDK and .NET Compact Framework 3.5 development tools. Modern .NET alone cannot build this legacy target. See [development setup](docs/DEVELOPMENT_SETUP.md).
 
-- Current PDA baseline: `Ver. 03-A62` / `0.3.62.0`, a test build awaiting field validation.
-- MeshCore is the primary development focus; Meshtastic remains supported with its own UI data and telemetry.
-- Current accepted work and priority order: see [`TODO.md`](TODO.md); detailed scopes and completion checks live in its linked GitHub Issues.
+M5 firmware uses PlatformIO and Arduino ESP32 core 2.0.17. Select the environment matching the bridge path; the BT environment applies repeatable diagnostics and BLE scan-name patches to its local framework package during build.
 
-## Build notes
+## Documentation
 
-The application targets .NET Compact Framework 3.5 / Windows Mobile.
+- [Release package index](ReleasePackages/README.md)
+- [Changelog](CHANGELOG.md)
+- [Development workflow](docs/DEVELOPMENT_WORKFLOW.md)
+- [Development setup](docs/DEVELOPMENT_SETUP.md)
+- [Offline maps](docs/OFFLINE_MAPS.md)
 
-Known build output folders such as `MeshPDA-CE/bin/` and `MeshPDA-CE/obj/` are intentionally ignored by Git.
-
-Offline maps are also ignored because they can be very large. Put maps on the PDA/SD card manually, for example:
-
-```text
-\Storage Card\MeshPDA-CE\maps
-```
-
-or next to the executable:
-
-```text
-MeshPDACE.exe
-maps\
-```
-
-## GitHub notes
-
-Source code and documentation are pushed to the repository. Portable EXE folders, ZIPs and CABs are prepared separately as GitHub Release assets; map datasets and personal logs/data are excluded. The current test package is indexed in [`ReleasePackages/README.md`](ReleasePackages/README.md). See the development plan for package contents and the stable-versus-test policy.
+Map tiles, private logs, contact stores and credentials do not belong in Git or release ZIPs. Package scaffolding contains instructions only.
