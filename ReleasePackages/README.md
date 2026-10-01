@@ -1,19 +1,23 @@
 # Release packages
 
-This index describes release artifacts prepared on the development PC. Package folders and executable binaries are ignored by source Git; a fresh clone will not contain them. Portable ZIPs and CAB installers are distributed as GitHub Release assets, not committed with source code.
+This index distinguishes downloadable, Git-tracked packages from local build folders. Most package scratch folders are ignored; the explicitly listed B71 test ZIP below is tracked on the experimental branch so it can be downloaded from GitHub. It is not yet on `main`.
 
-## Last packaged PDA build
+## Current downloadable PDA test package (experimental branch)
 
-- **Test:** `MeshPDA-CE-Ver-03-A63-CenteredMapContactPreview-Test`
-- **Version:** Ver. 03-A63 / `0.3.63.0`
-- **Contents:** portable `MeshPDACE.exe`, release README, version notes, photo quick-connect guide, and explanatory placeholder folders for logs, data, backup and maps.
-- **Maps:** no map tiles are included. The `maps` folder contains instructions only; users must supply licensed offline raster tiles.
-- **Validation:** A63 executable is compiled for PDA deployment; map preview placement, coordinate/scale layout, Bluetooth bridge connection and MeshCore/Meshtastic regression checks still need field validation. No CAB is issued for this test build.
-- **Local package:** [`MeshPDA-CE-Ver-03-A63-CenteredMapContactPreview-Test.zip`](MeshPDA-CE-Ver-03-A63-CenteredMapContactPreview-Test.zip) in this checkout. It is a local release artifact, ignored by source Git, and has not been published as a GitHub Release asset.
+- **ZIP:** [`MeshPDA-CE-Ver-03-B71-Experimental-BT-Bridge-Test-20261001.zip`](MeshPDA-CE-Ver-03-B71-Experimental-BT-Bridge-Test-20261001.zip)
+- **PDA:** Ver. 03-B71 / `0.3.71.0`; portable `MeshPDACE.exe` plus ARM CAB.
+- **M5:** `0.2.72-meshcore-cccd-auth`, PlatformIO environment `m5stickc_plus2_b64`, M5StickC PLUS2 application image.
+- **Preparation:** PDA `logs`, `data`, `backup`, and `maps` folders, plus M5 UART `logs`; no private logs, user data, or map tiles.
+- **Build:** PDA and M5 builds succeeded. Source commit used: `1b6b534` on `experiment/03-B64-bt-spp-diagnostics`.
+- **Validation:** B71 has not yet been checked on the PDA; CAB installation and end-to-end PDA-to-MeshCore traffic are unverified. Use the portable folder first; Wi-Fi remains the known fallback.
+
+## Package availability on `main`
+
+The GitHub `main` branch currently tracks older PDA ZIPs A51, A52 and A54, along with legacy CAB/firmware files. A61 and A63 ZIPs/folders exist only in the development PC's ignored local `ReleasePackages` directory; they are not downloadable from GitHub. A64 was not packaged. The B71 package above is available on the experimental branch linked in this repository's pull request; it becomes part of `main` only after that change is merged.
 
 ## Current experimental source build
 
-The current source branch is `experiment/03-B64-bt-spp-diagnostics`. PDA candidate B71 (`0.3.71.0`) compiles and extends the bridge BLECONNECT wait to 30 seconds. The M5 B64 environment builds firmware `0.2.72-meshcore-cccd-auth`, which was flashed to the PLUS2. B70 logs show that PDA SPP pairing and BLE scan over COM4 work, but BLECONNECT timed out at 12 seconds. B71 has not yet been checked on the PDA, and end-to-end T1000-E data flow is unverified. The A63 portable ZIP remains the last packaged PDA build; no B71 ZIP or CAB is prepared. Wi-Fi remains the fallback.
+The current source branch is `experiment/03-B64-bt-spp-diagnostics`. PDA candidate B71 (`0.3.71.0`) compiles and extends the bridge BLECONNECT wait to 30 seconds. The B71 test ZIP above includes the PDA EXE, ARM CAB, M5 firmware, and log/data folder preparation. B70 logs show that PDA SPP pairing and BLE scan over COM4 work, but BLECONNECT timed out at 12 seconds. B71 has not yet been checked on the PDA, and end-to-end T1000-E data flow is unverified. Wi-Fi remains the fallback.
 
 ## Previous test packages
 
@@ -29,7 +33,7 @@ These local artifacts are retained for rollback and comparison. They are not the
 
 ## Bridge firmware artifacts
 
-- **Current test M5:** `0.2.72-meshcore-cccd-auth` for M5StickC PLUS2. It was built and flashed; PDA pairing and BLE scan succeeded, but the B70 BLECONNECT command timed out. PDA B71 has not yet been verified on hardware, and full PDA-to-T1000-E operation remains pending.
+- **Current test M5:** `0.2.72-meshcore-cccd-auth` for M5StickC PLUS2. The image in the B71 ZIP was built successfully; the previous image with this version label had been flashed, but the current packaged rebuild was not reflashed during package preparation. PDA pairing and BLE scan succeeded, but the B70 BLECONNECT command timed out. PDA B71 has not yet been verified on hardware, and full PDA-to-T1000-E operation remains pending.
 
 - **Prior packaged test baseline:** MeshPDA-Bridge-FW `0.2.20-dev` for M5StickC PLUS2.
 - **Binary:** `MeshPDA-Bridge-FW-0.2.20-dev-M5StickC-PLUS2.bin` (application partition only; local build artifact, not committed to source Git).

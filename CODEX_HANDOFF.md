@@ -27,8 +27,8 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 ## Current builds
 
 ```text
-Packaged A-series baseline: MeshPDA-CE Ver. 03-A63 - CenteredMapContactPreview
-Packaged executable metadata: 0.3.63.0
+Latest PDA ZIP tracked on main: A54 (historical)
+Experimental test package on this branch: B71 / metadata 0.3.71.0 (ZIP includes PDA EXE, ARM CAB, M5 B64 firmware, and log/data folder scaffolding)
 Experimental branch: experiment/03-B64-bt-spp-diagnostics
 Experimental PDA candidate: Ver. 03-B71 / metadata 0.3.71.0 (compiled, not yet checked on PDA)
 Experimental bridge env: m5stickc_plus2_b64 / firmware 0.2.72-meshcore-cccd-auth
@@ -36,11 +36,11 @@ Experimental bridge env: m5stickc_plus2_b64 / firmware 0.2.72-meshcore-cccd-auth
 
 The A61 PDA log review confirmed startup logging and RAM telemetry, a successful 199-contact sync/save with unique IDs, and preserved transport across suspend/resume in that session. A63 centers the MeshCore map contact preview and places map-center coordinates and scale in equal-width bottom cards. It has compiled for PDA deployment; visual behavior and Meshtastic map layout still require device confirmation.
 
-B64 is a local experiment for MeshCore PDA Bluetooth SPP -> M5 -> BLE. It logs from the earliest application bootstrap stage, adds 15-second PDA RAM/transport snapshots and expanded M5 UART diagnostics, and builds a separate M5 PLUS2 environment with SPP enabled. Wi-Fi remains the proven fallback. The M5 B64 environment builds firmware 0.2.72-meshcore-cccd-auth; it was flashed to M5StickC PLUS2 and reports BT bridge mode. PDA B70 logs confirm pairing and BLE scan over outgoing COM4 (one node found), but BLECONNECT returned `PMB WARN no_response` after the 12-second PDA timeout. The PDA B71 candidate increases that reply wait to 30 seconds. B71 compiled, but has not yet been checked on the PDA; actual BLE connection and end-to-end T1000-E data remain unverified. B71 is available on the development PC's H: SD card and is not committed as a binary. Wi-Fi remains the fallback.
+B64 is an experiment for MeshCore PDA Bluetooth SPP -> M5 -> BLE. It logs from the earliest application bootstrap stage, adds 15-second PDA RAM/transport snapshots and expanded M5 UART diagnostics, and builds a separate M5 PLUS2 environment with SPP enabled. Wi-Fi remains the proven fallback. The M5 B64 environment builds firmware 0.2.72-meshcore-cccd-auth; an earlier image with this version label was flashed to M5StickC PLUS2. The package contains a fresh build, not reflashed during package preparation. PDA B70 logs confirm pairing and BLE scan over outgoing COM4 (one node found), but BLECONNECT returned `PMB WARN no_response` after the 12-second PDA timeout. PDA B71 increases that reply wait to 30 seconds. B71 compiles and is included in the branch's downloadable test ZIP, but has not yet been checked on the PDA; actual BLE connection and end-to-end T1000-E data remain unverified. Wi-Fi remains the fallback.
 
 Next hardware check: confirm M5 shows `BT>Bridge>BLE`, PDA pairing and outgoing COM4 are active, select `BT>Bridge>BLE` / MeshCore / COM4, scan and select the node, then press `BLE Conn` once using B71. Check whether the UI reaches BLE connected and the M5 reports `PDA OK` plus MeshCore readiness. Then press Connect and verify real traffic/counters. Record the PDA log and M5 UART at 115200 baud. Do not treat pairing, discovery or compilation alone as end-to-end validation. Reconnect/suspend behavior remain pending.
 
-Protocol chooser artwork and the eight small pictograms are embedded in `MeshPDACE.exe`; MeshPDA-LinkTool remains a separate Windows helper. Release binaries and test folders under `ReleasePackages/` are ignored by Git and must be rebuilt or copied separately when moving to another PC. Verify executable metadata before deploying because `MeshPDA-CE/bin/Release` is local build output.
+Protocol chooser artwork and the eight small pictograms are embedded in `MeshPDACE.exe`; MeshPDA-LinkTool remains a separate Windows helper. Most release scratch folders under `ReleasePackages/` are ignored, but the B71 test ZIP is explicitly tracked on this branch for notebook download. Other local builds must be rebuilt or copied separately. Verify executable metadata before deploying because `MeshPDA-CE/bin/Release` is local build output.
 
 Project tracking uses GitHub Issues as the durable task/bug record and the English issue forms in `.github/ISSUE_TEMPLATE/`. The concise open-work index is [`TODO.md`](TODO.md); current open work includes Issues #1–#14. Issue #10 tracks physical bridge validation; Issue #14 tracks measured BLE scan-time optimization. The bridge tag/release `bridge-v0.2.20-dev` exists; the PDA/bridge B64 experiment has no release tag. The board/milestone UI setup is still pending; see Issue #5.
 
@@ -400,7 +400,7 @@ Working convention:
 - keep the final milestone build from the previous major development level,
 - when moving from Ver. 03 to Ver. 04, preserve the last important Ver. 03 build as milestone.
 
-The portable package contains `MeshPDACE.exe` plus `maps`, `logs`, `data` and `backup` side by side, matching the default `\Storage Card\MeshPDA-CE` layout. It never contains map tiles or user data. CAB is for stable, hardware-validated builds. Source Git carries code and documentation; ZIP/EXE/CAB are published as GitHub Release assets, and `.gitignore` excludes new ZIPs and package folders from source commits. Do not publish a GitHub Release asset before the user requests or approves that release.
+The portable package contains `MeshPDACE.exe` plus `maps`, `logs`, `data` and `backup` side by side, matching the default `\Storage Card\MeshPDA-CE` layout. It never contains map tiles or user data. CAB is normally reserved for stable, hardware-validated builds; when the user explicitly requests a ready-to-test bundle, include a CAB clearly labeled experimental and state that installation is untested. Source Git carries code and documentation; package ZIPs are normally GitHub Release assets, but explicitly requested notebook-download packages may be tracked under `ReleasePackages/` as on the B71 experiment branch. Do not publish a GitHub Release asset before the user requests or approves that release.
 
 Do not delete user-created or historical folders without checking current disk state first.
 

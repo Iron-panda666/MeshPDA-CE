@@ -4,7 +4,7 @@ MeshPDA-CE is a lightweight Windows Mobile 5/6 client prototype for HP iPAQ hx47
 
 ## Project status
 
-Packaged A-series baseline: **MeshPDA-CE Ver. 03-A63 - CenteredMapContactPreview** (metadata `0.3.63.0`). The current experimental branch builds PDA version B71 (`0.3.71.0`) and bridge firmware `0.2.72-meshcore-cccd-auth`; B71 is not a release package.
+The current experimental branch includes a downloadable [B71 PDA + M5 test ZIP](ReleasePackages/MeshPDA-CE-Ver-03-B71-Experimental-BT-Bridge-Test-20261001.zip) (`0.3.71.0` + `0.2.72-meshcore-cccd-auth`), with an ARM CAB and log-folder preparation. It is not hardware-validated. On `main`, tracked PDA ZIPs currently stop at A54; A61 and A63 packages exist only in the development PC's ignored local folder.
 
 The B64 experiment tests MeshCore over PDA Bluetooth SPP -> M5 -> BLE and adds app/M5 diagnostics; Wi-Fi remains the proven fallback. B70 logs confirmed PDA pairing and BLE discovery over COM4, but the BLE connection command timed out without a response. B71 extends that command wait to 30 seconds; the PDA build compiles, but B71 has not yet been validated on the PDA and the end-to-end data path is not confirmed. See [`CHANGELOG.md`](CHANGELOG.md), [`CODEX_HANDOFF.md`](CODEX_HANDOFF.md) and [`ReleasePackages/README.md`](ReleasePackages/README.md) for exact evidence.
 
@@ -255,7 +255,7 @@ Current bridge bring-up:
 
 - The development PC previously identified M5StickC PLUS2 as `USB-Enhanced-SERIAL CH9102 (COM3)`; re-check the port on another computer.
 - Experimental B64 firmware `0.2.72-meshcore-cccd-auth` was built and flashed to the M5StickC PLUS2. PDA B70 paired and discovered a BLE node over outgoing COM4, but BLE connection timed out. The B71 PDA executable extends the serial command timeout to 30 seconds; that build still needs a device check.
-- The packaged PDA baseline remains `Ver. 03-A63` (`0.3.63.0`). Wi-Fi is the fallback. See [`ReleasePackages/README.md`](ReleasePackages/README.md) and [`CHANGELOG.md`](CHANGELOG.md).
+- The B71 experimental test ZIP is available on the linked development branch; the latest tracked PDA ZIP on `main` is A54. Wi-Fi remains the fallback. See [`ReleasePackages/README.md`](ReleasePackages/README.md) and [`CHANGELOG.md`](CHANGELOG.md).
 - First real target mode: `PDA -> Wi-Fi AP MeshPDA-Bridge -> TCP target`.
 - The default PLUS2 firmware keeps Bluetooth Classic SPP disabled. The B64 experiment enables it for the MeshCore PDA SPP -> M5 -> BLE path and adds UART diagnostics; hardware startup/coexistence remains unverified.
 - BLE modes are experimental. `Wi-Fi -> BLE` can scan/select/connect through the bridge command port using M5-side scan polling. Meshtastic and MeshCore now use separate frame translation paths, but stable end-to-end data transport still needs device-specific testing.
@@ -279,7 +279,7 @@ The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BL
 
 The old `v0.1`–`v0.6` sequence described an early Meshtastic-first prototype and is no longer the active plan. See [`TODO.md`](TODO.md) for current priorities, [`NAVRH-EN.md`](NAVRH-EN.md) / [`NAVRH-CZ.md`](NAVRH-CZ.md) for product direction, and [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) for issue, version-tag and release rules.
 
-- Packaged PDA baseline: `Ver. 03-A63` / `0.3.63.0`; current unverified experiment: B71 / `0.3.71.0`.
+- Current downloadable experiment: B71 / `0.3.71.0`; latest PDA ZIP tracked on `main`: A54. B71 hardware validation is pending.
 - MeshCore is the primary development focus; Meshtastic remains supported with its own UI data and telemetry.
 - Current accepted work and priority order: see [`TODO.md`](TODO.md); detailed scopes and completion checks live in its linked GitHub Issues.
 

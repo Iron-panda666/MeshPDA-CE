@@ -8,6 +8,7 @@ Date: 2026-10-01
 - B70 device logs showed PDA pairing and BLE discovery over outgoing COM4 (one MeshCore node found), but BLECONNECT returned `PMB WARN no_response` at the prior 12-second PDA timeout. B71 compiled, but has not yet been checked on the PDA; BLE readiness and end-to-end data flow remain unverified.
 - The B64 M5 environment builds `0.2.72-meshcore-cccd-auth`; that version was previously flashed to M5StickC PLUS2. The latest GAP-log privacy changes were rebuilt but not reflashed during this turn.
 - B71 synchronizes the executable Windows resource version with assembly version `0.3.71.0`. GAP diagnostics omit Bluetooth addresses and passkey/numeric-confirmation values.
+- Prepared `MeshPDA-CE-Ver-03-B71-Experimental-BT-Bridge-Test-20261001.zip` with the B71 PDA EXE, experimental ARM CAB, fresh M5 B64 firmware build, and empty log/data folder scaffolding. Both builds succeeded; PDA BLE connection and CAB installation remain unverified.
 
 ## MeshPDA-CE Ver. 03-B64 - ExperimentalBtSppDiagnostics
 

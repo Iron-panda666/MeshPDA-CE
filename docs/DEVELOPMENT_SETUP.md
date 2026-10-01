@@ -17,7 +17,7 @@ Install Visual Studio 2008, the Windows Mobile 6 Professional SDK, and .NET Comp
 & 'C:\Windows\Microsoft.NET\Framework\v3.5\MSBuild.exe' 'MeshPDA-CE\MeshPDACE.csproj' /t:Build /p:Configuration=Release /v:minimal
 ```
 
-The generated executable is local build output under `MeshPDA-CE\bin\Release`; it is intentionally excluded from source Git.
+The generated executable is local build output under `MeshPDA-CE\bin\Release`; it is normally excluded from source Git. The active B64 experiment branch also carries an explicitly requested, downloadable B71 test ZIP under `ReleasePackages/`.
 
 ## M5StickC PLUS2 bridge
 
