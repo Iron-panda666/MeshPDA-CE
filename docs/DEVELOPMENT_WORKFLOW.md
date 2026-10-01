@@ -31,19 +31,21 @@ Pull requests are for reviewing proposed changes, not for recording TODOs. Every
 
 - The PDA display version (for example `Ver. 03-A61` / `0.3.61.0`) and bridge firmware version are independent. Keep them independent in filenames and release notes.
 - A release tag identifies the exact source commit used to build that binary. Use annotated tags, for example `pda-v0.3.61` and `bridge-v0.2.19-dev`. Do not tag a version until the binary-to-commit relationship is known. Do not invent retroactive tags for incomplete historical builds.
-- Create a GitHub Release from the tag when distributing a build. Mark test builds as prereleases, attach the matching portable ZIP, list the build commit and validation status, and include a CAB only for a stable, device-validated PDA build.
-- Source Git contains source, small assets and documentation. New EXE/ZIP/CAB packages and map datasets are excluded from source commits. Keep the package index in `ReleasePackages/README.md` accurate and label older files as historical.
+- Create a GitHub Release from the tag when distributing a build. Mark test builds as prereleases, attach the matching portable ZIP, list the build commit and validation status. For this user's milestone workflow, include a CAB in the downloadable ZIP; distinguish CAB compilation from CAB installation validation.
+- Standing user instruction: after “upni/nahraj vše na Git” at a milestone, build a downloadable PDA EXE + matching M5 firmware + CAB + empty log/data/backup/maps scaffold + instructions and SHA-256 manifest. Track the complete ZIP in `ReleasePackages/` so it can be downloaded from the repo; update `ReleasePackages/README.md` and the root README in the same change. Never include personal data or map tiles.
+- Retain explicitly named feature milestones plus only the latest three A-series PDA packages. Remove superseded package ZIPs, CAB checkpoints and local scratch folders that are neither milestones nor in the latest-three set. Temporary B-series PDA identifiers are historical development steps, not a second maintained release line; the M5 firmware has its own independent identifier.
 - Push reviewed source and documentation changes to `main` under the user's standing instruction. Publishing or replacing a binary GitHub Release is a separate release action.
 
 ## Historical record
 
 `CHANGELOG.md` is the release/change history; Git commits are the detailed implementation history; tags bind a shipped version to an exact commit; GitHub Releases hold user-downloadable artifacts. If a past version cannot be tied to a particular commit or binary, record the gap as unknown rather than guessing.
 
-## Current baseline (2026-09-30)
+## Current baseline (2026-10-01)
 
-- PDA A62 / `0.3.62.0` is a test build; local GPS refresh, privacy writes, T1000-E behavior, logging, RAM checkpoints and contact persistence still need physical validation.
-- Bridge `0.2.20-dev` was flashed and application-partition readback verified on M5StickC PLUS2 on 2026-09-30; BLE scan, end-to-end transport and visual LCD confirmation remain pending.
+- Current PDA milestone is A64 / `0.3.64.0`; current field-used M5 PLUS2 image is `0.2.B74`. The user confirmed successful BT SPP -> M5 -> MeshCore BLE field operation. CAB installation has not been separately tested.
+- `Wi-Fi>Bridge>BLE` uses NimBLE-Arduino as the M5 BLE central. `BT>Bridge>BLE` uses Bluedroid for Bluetooth Classic SPP and BLE together because the SPP endpoint requires the Classic stack. Its PlatformIO environment is `m5stickc_plus2_bt_bridge`.
+- B64–B74 were temporary PDA debugging labels, now closed and summarized in `CHANGELOG.md`; do not publish them as parallel current releases.
 - MeshCore is the primary development focus; Meshtastic remains supported and requires regression checks.
-- No Git tags or GitHub Releases have been established yet. The changelog contains historical entries with known numbering gaps; see the history-reconstruction Issue before backfilling them.
-- The current accepted backlog is summarized in [`TODO.md`](../TODO.md). Open Issues #1–#11 cover field validation, Map Prep, focused comments, release history/tags, Project setup, MeshCore flow, Meshtastic telemetry, persisted settings and legacy-backlog triage.
+- M5 firmware remains independently versioned; use `pda-v0.3.64` for the A64 source-bound PDA milestone tag when publishing it.
+- The current accepted backlog is summarized in [`TODO.md`](../TODO.md). Open Issues #1–#14 cover field validation, Map Prep, focused comments, release history/tags, Project setup, MeshCore flow, Meshtastic telemetry, persisted settings, legacy backlog, bridge validation, GPS/privacy behavior, the photo guide and BLE scan performance.
 - The GitHub Project and first milestone are not created yet. The authenticated GitHub connector available in this environment can create Issues but not Projects/Milestones; complete setup from the signed-in GitHub UI.

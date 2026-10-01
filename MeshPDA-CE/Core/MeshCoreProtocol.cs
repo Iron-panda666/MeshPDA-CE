@@ -220,11 +220,14 @@ namespace MeshPDACE.Core
             info.FirmwareCode = data.Length > 1 ? data[1] : 0;
             info.ContactSlots = data.Length > 2 ? data[2] * 2 : 0;
             info.MaxChannels = data.Length > 3 ? data[3] : 0;
-            info.Build = data.Length > 20 ? ReadUtf8Z(data, 20, Math.Min(12, data.Length - 20)) : "";
-            info.Model = data.Length > 32 ? ReadUtf8Z(data, 32, Math.Min(40, data.Length - 32)) : "";
-            info.Version = data.Length > 72 ? ReadUtf8Z(data, 72, Math.Min(20, data.Length - 72)) : "";
-            info.ClientRepeat = data.Length > 92 ? data[92] : -1;
-            info.PathHashMode = data.Length > 93 ? data[93] : -1;
+            // Companion DeviceInfo: 4 header bytes + 4 PIN bytes, then
+            // build[12], manufacturer[40], version[20], repeat and hash mode.
+            // Older replies may omit trailing fields; never infer a 1B default.
+            info.Build = data.Length > 8 ? ReadUtf8Z(data, 8, Math.Min(12, data.Length - 8)) : "";
+            info.Model = data.Length > 20 ? ReadUtf8Z(data, 20, Math.Min(40, data.Length - 20)) : "";
+            info.Version = data.Length > 60 ? ReadUtf8Z(data, 60, Math.Min(20, data.Length - 60)) : "";
+            info.ClientRepeat = data.Length > 80 ? data[80] : -1;
+            info.PathHashMode = data.Length > 81 ? data[81] : -1;
             return info;
         }
 
