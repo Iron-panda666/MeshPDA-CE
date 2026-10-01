@@ -11,7 +11,7 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 
 - `MeshPDA-CE/` - main Windows Mobile / .NET Compact Framework client application.
 - `MeshPDA-CE/Core/` - Meshtastic TCP framing, minimal protobuf codec, TCP transport and radio client.
-- `MeshPDA-Bridge-FW/` - planned ESP32-class bridge firmware skeleton; M5StickC PLUS2 / PLUS is the first reference target, not the only possible board.
+- `MeshPDA-Bridge-FW/` - experimental ESP32-class bridge firmware; M5StickC PLUS2 / PLUS is the current reference target.
 - `MeshPDA-CE-CF-BLE-Serial-Bridge/` - paused CompactFlash/BLE serial bridge research; keep as archived notes.
 - `tools/` - PC helper scripts, LinkTool source/builder, MeshCore BLE/USB proxy, monitor and Meshtastic USB/serial to TCP proxy.
 - `ReleasePackages/` - local portable folders/ZIPs for PDA transfer/testing; see `ReleasePackages/README.md` for the current package and publish rules.
@@ -95,7 +95,7 @@ Latest app notes:
 - The default firmware keeps `BT COM -> BLE` guarded. Experimental B64 enables MeshCore SPP -> M5 -> BLE; PDA pairing and BLE discovery worked on COM4, but B70 BLECONNECT timed out. B71 raises the wait to 30 seconds and is awaiting a hardware check.
 - BLE PIN/password UI is still planned: the bridge should report a PIN/passkey request, then MeshPDA-CE can ask once and remember it per profile without logging secrets.
 
-Latest bridge note:
+Historical bridge implementation notes (versions 0.2.18-dev and older):
 
 - `MeshPDA-Bridge-FW 0.2.18-dev` synchronizes the M5 LCD mode names with the PDA app (`WiFi>Bridge>BLE`, `BT>Bridge>BLE`, `WiFi>Bridge>TCP`, `BT>Bridge>TCP`), retains the static LCD frame while repainting only narrow dynamic bands, adds a restart animation triggered by holding the power button or holding A+B together, and lowers the default upload speed to `460800`. It also auto-detects an optional M5StickC Joystick HAT U073 over Grove I2C (`0x38`, GPIO0/GPIO26): left/right changes mode; up/down/centre runs the safe secondary action. The external 18650C capacity is intentionally out of scope. A M5 which still displays `WIFI->BLE` is running an older flashed image; select the correct COM port/cable/boot state and upload the `0.2.18-dev` binary before expecting its screen to change.
 - `MeshPDA-Bridge-FW 0.2.15-dev` fixes the M5 mode-switch lockup observed when the bridge is left in `WIFI_TCP` with an unreachable TCP target. Button handling now runs before TCP reconnect/tunnel work, TCP connects use a short timeout plus longer retry interval, mode changes close stale clients and reset the retry timer, and the no-config default is `WIFI_BLE`. It was built and uploaded successfully to M5StickC PLUS2 on `COM12`.
@@ -310,21 +310,16 @@ Bridge firmware lives in:
 MeshPDA-Bridge-FW/
 ```
 
-Current bridge bring-up note:
+Current bridge bring-up:
 
-- M5StickC PLUS2 / ESP32-PICO-V3-02 was detected on the current PC as `USB-Enhanced-SERIAL CH9102 (COM12)`.
-- `MeshPDA-Bridge-FW` source is now at `0.2.14-dev`.
-- The last confirmed PLUS2 upload was `0.2.14-dev` on COM12 from this PC.
-- Startup shows a lightweight drawn boot splash with `MeshPDA`, `Bridge`, firmware version and a rotating short quote.
-- The normal LCD status screen is now a compact status-terminal layout: `MODE`, `PDA`, `LINK`, `NODE`, AP/client count, TX/RX counters, M5 battery status and visible AP IP.
-- BLE status no longer displays an old saved Meshtastic target as the active name when the wanted profile is MeshCore; after scan it shows the best matching MeshCore/Meshtastic candidate, and green NODE status is reserved for a real BLE/GATT connection.
-- The first useful bridge mode is:
-  - PDA Wi-Fi -> Bridge AP/data port `192.168.77.1:4403` -> TCP target.
-- Beginner bridge setup notes have started in `docs/BRIDGE_SETUP_FOR_BEGINNERS.md`; expand this into a real user manual with screenshots.
-- PDA Bluetooth Classic SPP/COM -> Bridge -> TCP target is visible in the firmware UI/command protocol, but guarded on the tested PLUS2 build. Starting `BluetoothSerial.begin()` during boot caused an ESP32 BT/coex abort, so `BRIDGE_ENABLE_BT_SPP` remains `0` by default until that is solved.
-- The bridge command/status port is `192.168.77.1:4499`.
-- BLE modes are experimental: scan/select/connect works for the tested path. Meshtastic and MeshCore now have separate frame translation paths. MeshCore now requires the 0.2.14-dev security/AppStart probe to report `mc_ready=1` before the PDA data session should be trusted.
-- See `MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md` before extending bridge work.
+- Packaged/default firmware baseline: `0.2.20-dev`; experimental B64 environment: `m5stickc_plus2_b64`, firmware `0.2.72-meshcore-cccd-auth`.
+- Firmware `0.2.72` was previously flashed to the PLUS2 and reported BT bridge mode. This turn rebuilt it after making GAP logs privacy-safe but did not reflash that rebuilt image. USB port numbers vary by PC; a prior upload used COM3.
+- The PLUS2 startup/dashboard shows firmware version, `MODE`, `PDA`, `LINK`, `NODE`, AP/client count, TX/RX counters, battery and AP IP. It supports the optional Joystick HAT and synchronized PDA/M5 mode names.
+- The first practical bridge mode remains PDA Wi-Fi -> Bridge AP/data port `192.168.77.1:4403` -> TCP target; command/status port is `192.168.77.1:4499`.
+- The default PLUS2 build keeps Bluetooth Classic SPP guarded. The experimental B64 environment enables it for PDA SPP -> M5 -> BLE and logs pairing/stack events without device addresses or PIN/passkey values.
+- PDA B70 pairing and BLE discovery worked over outgoing COM4 (one MeshCore node found), but BLECONNECT returned `PMB WARN no_response` after the 12-second PDA wait. PDA B71 extends the wait to 30 seconds and is compiled, not yet checked on the PDA. BLE readiness and end-to-end data flow are unverified.
+- MeshCore uses the MeshCore NUS service, security and AppStart readiness probe; Meshtastic and MeshCore retain separate BLE frame paths.
+- See `MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md` and Issue #10 before extending or treating the experimental transport as supported.
 
 The old CF card bridge concept is paused:
 
