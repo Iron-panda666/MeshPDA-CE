@@ -1,6 +1,6 @@
 # MeshPDA-Bridge FW
 
-Firmware project for the planned `MeshPDA-Bridge` companion device.
+Firmware project for the experimental `MeshPDA-Bridge` companion device, currently targeting M5StickC PLUS2.
 
 This is the active replacement for the paused `MeshPDA-CE-CF-BLE-Serial-Bridge` hardware concept. The firmware-first path is used because it can validate the PDA-to-bridge-to-Heltec communication model before any custom CompactFlash hardware or Windows Mobile driver work is attempted.
 
@@ -17,6 +17,12 @@ Reference prototype hardware:
 The reference board is not intended to be a hard requirement. The firmware should stay portable across ESP32-class boards by keeping board-specific LCD, button, battery and power code isolated.
 
 ## Hardware recommendation
+
+### B64 Bluetooth SPP pairing diagnostics
+
+The experimental `m5stickc_plus2_b64` environment explicitly configures the legacy pairing PIN `1234` immediately after Bluetooth starts and instruments GAP PIN requests, SSP confirmation/passkey events, authentication completion, and SPP connection events. Its pre-build script patches the installed Arduino ESP32 BluetoothSerial source; the pinned framework package is `3.20017.241212` (Arduino-ESP32 core 2.0.17). The patch is applied automatically and idempotently on B64 builds.
+
+The earlier B64 “no fixed PIN” build did **not** mean PIN-free pairing: in this Arduino core, the built-in legacy GAP handler still replied to a regular PIN request with `1234`. The current diagnostic build configures the fixed PIN after Bluetooth initialization and reports which pairing path the PDA requests and the Bluetooth stack result over USB serial at 115200 baud.
 
 The bridge has two different hardware needs:
 
@@ -64,9 +70,9 @@ Second planned topology:
 PDA -> Bluetooth Classic SPP/COM -> M5StickC -> Wi-Fi TCP -> Heltec V4
 ```
 
-## Current firmware scope
+## Packaged firmware baseline and experimental SPP build
 
-Version `0.2.20-dev` is the current practical bridge firmware draft with BLE profile/target selection, a lightweight LCD boot splash, AP IP visibility, a compact status-terminal dashboard with M5 battery status, one-shot command-port handling for PDA control, data-flow counters for Wi-Fi -> BLE testing, M5-side asynchronous BLE scan support, MeshCore TCP-frame-to-BLE-frame translation, MeshCore BLE security/passkey handling, an AppStart probe that confirms the MeshCore companion actually responds, safer mode switching when a TCP target is unreachable, synchronized PDA/M5 mode labels, optional Joystick HAT control and throttled LCD redraws. The PLUS2 screen marks physical button positions with `B` in the top bar and `A` beside the LINK row; the redundant footer hint row is removed.
+The packaged/default firmware baseline is `0.2.20-dev`, with BLE profile/target selection, LCD status, command-port handling, Wi-Fi -> BLE data counters, asynchronous BLE scanning, MeshCore frame translation/security/AppStart probe, safer mode switching, synchronized PDA/M5 labels and optional Joystick HAT control. The experimental B64 PlatformIO environment layers Bluetooth Classic SPP and pairing diagnostics onto the PLUS2 target and currently builds `0.2.72-meshcore-cccd-auth`. PDA pairing and node discovery were observed, but the B70 BLECONNECT timed out; the PDA B71 timeout extension remains unverified. Do not treat the experimental path as end-to-end working.
 
 Implemented or drafted in this milestone:
 
@@ -82,7 +88,7 @@ Implemented or drafted in this milestone:
 PDA -> Wi-Fi AP -> Bridge -> TCP target
 ```
 
-8. Bluetooth Classic SPP / BT-to-TCP path is visible in the UI and command protocol, but currently guarded on M5StickC PLUS2 until the Bluetooth stack boot crash is solved:
+8. Bluetooth Classic SPP / BT-to-TCP path is visible in the UI and command protocol. It is enabled experimentally only in `m5stickc_plus2_b64`; the default PLUS2 build keeps it guarded:
 
 ```text
 PDA -> Bluetooth COM/SPP -> Bridge -> TCP target

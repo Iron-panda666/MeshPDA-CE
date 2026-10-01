@@ -2,14 +2,18 @@
 
 This index describes release artifacts prepared on the development PC. Package folders and executable binaries are ignored by source Git; a fresh clone will not contain them. Portable ZIPs and CAB installers are distributed as GitHub Release assets, not committed with source code.
 
-## Current PDA package
+## Last packaged PDA build
 
-- **Test:** `MeshPDA-CE-Ver-03-A61-SdLogAndContactStoreDiagnostics-Test`
-- **Version:** Ver. 03-A61 / `0.3.61.0`
-- **Contents:** portable `MeshPDACE.exe`, release README, version notes, and explanatory placeholder folders for logs, data, backup and maps.
+- **Test:** `MeshPDA-CE-Ver-03-A63-CenteredMapContactPreview-Test`
+- **Version:** Ver. 03-A63 / `0.3.63.0`
+- **Contents:** portable `MeshPDACE.exe`, release README, version notes, photo quick-connect guide, and explanatory placeholder folders for logs, data, backup and maps.
 - **Maps:** no map tiles are included. The `maps` folder contains instructions only; users must supply licensed offline raster tiles.
-- **Validation:** A61 executable build exists; start-up logging, RAM checkpoints and contact-store retry still require validation on the PDA. No CAB is issued for this test build.
-- **Local package:** [`MeshPDA-CE-Ver-03-A61-SdLogAndContactStoreDiagnostics-Test.zip`](MeshPDA-CE-Ver-03-A61-SdLogAndContactStoreDiagnostics-Test.zip) in this checkout. It is a local release artifact, ignored by source Git, and has not been published as a GitHub Release asset.
+- **Validation:** A63 executable is compiled for PDA deployment; map preview placement, coordinate/scale layout, Bluetooth bridge connection and MeshCore/Meshtastic regression checks still need field validation. No CAB is issued for this test build.
+- **Local package:** [`MeshPDA-CE-Ver-03-A63-CenteredMapContactPreview-Test.zip`](MeshPDA-CE-Ver-03-A63-CenteredMapContactPreview-Test.zip) in this checkout. It is a local release artifact, ignored by source Git, and has not been published as a GitHub Release asset.
+
+## Current experimental source build
+
+The current source branch is `experiment/03-B64-bt-spp-diagnostics`. PDA candidate B71 (`0.3.71.0`) compiles and extends the bridge BLECONNECT wait to 30 seconds. The M5 B64 environment builds firmware `0.2.72-meshcore-cccd-auth`, which was flashed to the PLUS2. B70 logs show that PDA SPP pairing and BLE scan over COM4 work, but BLECONNECT timed out at 12 seconds. B71 has not yet been checked on the PDA, and end-to-end T1000-E data flow is unverified. The A63 portable ZIP remains the last packaged PDA build; no B71 ZIP or CAB is prepared. Wi-Fi remains the fallback.
 
 ## Previous test packages
 
@@ -23,9 +27,11 @@ These local artifacts are retained for rollback and comparison. They are not the
 - `MeshPDA-CE-Ver-03-A55-BatchedStartupContactCache-Test`
 - Older ZIPs: A50, A51, A52 and A54; older CABs: B26, B27 and B28.
 
-## Current bridge firmware
+## Bridge firmware artifacts
 
-- **Test:** MeshPDA-Bridge-FW `0.2.20-dev` for M5StickC PLUS2.
+- **Current test M5:** `0.2.72-meshcore-cccd-auth` for M5StickC PLUS2. It was built and flashed; PDA pairing and BLE scan succeeded, but the B70 BLECONNECT command timed out. PDA B71 has not yet been verified on hardware, and full PDA-to-T1000-E operation remains pending.
+
+- **Prior packaged test baseline:** MeshPDA-Bridge-FW `0.2.20-dev` for M5StickC PLUS2.
 - **Binary:** `MeshPDA-Bridge-FW-0.2.20-dev-M5StickC-PLUS2.bin` (application partition only; local build artifact, not committed to source Git).
 - **Package:** [`MeshPDA-Bridge-FW-0.2.20-dev-M5StickC-PLUS2-Test-20260930.zip`](MeshPDA-Bridge-FW-0.2.20-dev-M5StickC-PLUS2-Test-20260930.zip) contains the `.bin` and flashing instructions; the M5 package is separate from the PDA `.exe` ZIP.
 - **SHA-256:** `C4D5943289A9A611D4F3F4689573FA036075BE9CB45B0316FC180CE20074153E`.
@@ -40,6 +46,7 @@ Each current test ZIP contains the contents of one `MeshPDA-CE` install folder. 
 - `MeshPDACE.exe`
 - `README.txt` with copy/run instructions
 - `RELEASE_NOTES.txt` with the exact build and validation status
+- `QUICK_CONNECT_GUIDE.pdf` with LCD-only photos for Wi-Fi Bridge BLE setup
 - `maps/README.txt` describing the required raster tile layout, without tile data
 - placeholder `MeshPDA-CE/logs`, `data`, and `backup` trees, with short instructions
 

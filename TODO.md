@@ -2,7 +2,7 @@
 
 This is the concise, human-readable priority list. GitHub Issues hold the full task scope, discussion and acceptance checks. Keep this list synchronized when an Issue is created, reprioritized, completed or deferred; a checked box means the linked Issue is closed. The GitHub Project board is intended to show live status once it is created.
 
-Last reviewed: 2026-09-30. MeshCore is the primary development focus; Meshtastic remains supported.
+Last reviewed: 2026-10-01. MeshCore is the primary development focus; Meshtastic remains supported.
 
 ## Device validation
 
@@ -16,6 +16,11 @@ Last reviewed: 2026-09-30. MeshCore is the primary development focus; Meshtastic
 - [ ] [Show parsed environmental telemetry in Meshtastic node details](https://github.com/Iron-panda666/MeshPDA-CE/issues/8)
 - [ ] [Persist separate MeshCore and Meshtastic settings profiles](https://github.com/Iron-panda666/MeshPDA-CE/issues/9)
 - [ ] [Add local-only T1000-E GPS updates and position privacy controls](https://github.com/Iron-panda666/MeshPDA-CE/issues/12)
+- [ ] [Reduce BLE discovery time without losing reliability](https://github.com/Iron-panda666/MeshPDA-CE/issues/14)
+
+## Documentation
+
+- [ ] [Rewrite the MeshPDA-CE photo connection guide](https://github.com/Iron-panda666/MeshPDA-CE/issues/13)
 
 ## Project and release hygiene
 

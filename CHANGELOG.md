@@ -1,5 +1,30 @@
 # Changelog
 
+## MeshPDA-CE Ver. 03-B64 - ExperimentalBtSppDiagnostics
+
+Date: 2026-09-30
+
+- Current PDA test candidate is B71 (`0.3.71.0`). It extends the BT SPP bridge BLECONNECT reply wait to 30 seconds because the bridge performs BLE security and a MeshCore AppStart readiness probe before replying. B70 device logs showed COM4 pairing and BLE scan working, but BLECONNECT returned `PMB WARN no_response` at the previous 12-second timeout. B71 still needs a hardware check.
+- The B64 M5 test environment builds firmware `0.2.72-meshcore-cccd-auth`; an unsupported BLE client timeout API experiment was reverted. Do not treat the PDA-to-node data path as working until B71 completes BLE connect and real data exchange on hardware.
+- B71 synchronizes the executable's Windows resource version metadata with assembly version `0.3.71.0`. GAP diagnostics omit Bluetooth addresses and passkey/numeric-confirmation values.
+- Isolated on branch `experiment/03-B64-bt-spp-diagnostics`; the A-series stable line remains the baseline.
+- Adds an experimental MeshCore data path from PDA Bluetooth SPP through the M5 bridge to a BLE companion. Wi-Fi remains the primary path.
+- Expands PDA logs from process startup, including runtime/display and physical/managed RAM, contact/cache counts, transport counters and 15-second snapshots. Bridge commands containing Wi-Fi credentials are redacted.
+- Adds B64 M5 UART diagnostics for reset reason, heap/PSRAM headroom, SPP/BLE state, battery, command/transport counters and errors; heartbeat interval is 15 seconds. Capture over USB serial at 115200 baud.
+- B64 firmware `0.2.68-b64-fixedpin-gapdiag` explicitly configures legacy PIN `1234` immediately after Bluetooth starts and instruments GAP PIN, SSP, passkey and authentication-result events. PlatformIO applies a reproducible, idempotent source patch to the pinned Arduino ESP32 framework during B64 builds.
+- The earlier “no fixed PIN” experiment did not disable PIN prompting: Arduino ESP32 core 2.0.17 still automatically answers legacy PIN requests with `1234`. The current build both configures that PIN explicitly and logs the PDA's pairing path and stack result.
+- B64 `0.2.67` exposed an Arduino-ESP32 2.0.17 assertion when `setPin()` ran before `begin()`; `0.2.68` moves PIN configuration immediately after `begin()`.
+- Firmware `0.2.72-meshcore-cccd-auth` builds and was flashed to M5StickC PLUS2. PDA pairing and BLE scan were observed, but B70 BLECONNECT timed out. The compiled B71 PDA candidate is not yet hardware-verified; BLE coexistence and end-to-end T1000-E messaging remain unverified.
+
+## MeshPDA-CE Ver. 03-A63 - CenteredMapContactPreview
+
+Date: 2026-09-30
+
+- MeshCore map contact preview now stays centered in the map viewport instead of jumping around the tapped marker.
+- The map center coordinates and scale now occupy equal-width cards along the bottom edge; latitude and longitude are split into readable rows.
+- Updated the PDA-to-MeshCore-bridge connection guide with the A60/A61 one-button BLE flow and Meshtastic fallback sequence.
+- Field validation on the hx4700 and Honeywell PDA remains pending.
+
 ## MeshPDA-CE Ver. 03-A62 - LocalGpsAndPositionPrivacy
 
 Date: 2026-09-30

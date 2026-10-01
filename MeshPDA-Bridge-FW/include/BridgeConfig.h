@@ -16,6 +16,10 @@ static const char *BRIDGE_BT_PIN = "1234";
 #define BRIDGE_ENABLE_BT_SPP 0
 #endif
 
+#ifndef MESH_PDA_B64_DIAGNOSTICS
+#define MESH_PDA_B64_DIAGNOSTICS 0
+#endif
+
 static const uint8_t BRIDGE_AP_IP_1 = 192;
 static const uint8_t BRIDGE_AP_IP_2 = 168;
 static const uint8_t BRIDGE_AP_IP_3 = 77;

@@ -39,11 +39,11 @@ Pull requests are for reviewing proposed changes, not for recording TODOs. Every
 
 `CHANGELOG.md` is the release/change history; Git commits are the detailed implementation history; tags bind a shipped version to an exact commit; GitHub Releases hold user-downloadable artifacts. If a past version cannot be tied to a particular commit or binary, record the gap as unknown rather than guessing.
 
-## Current baseline (2026-09-30)
+## Current baseline (2026-10-01)
 
-- PDA A62 / `0.3.62.0` is a test build; local GPS refresh, privacy writes, T1000-E behavior, logging, RAM checkpoints and contact persistence still need physical validation.
-- Bridge `0.2.20-dev` was flashed and application-partition readback verified on M5StickC PLUS2 on 2026-09-30; BLE scan, end-to-end transport and visual LCD confirmation remain pending.
+- Packaged PDA baseline is A63 / `0.3.63.0`; the active experimental branch has PDA candidate B71 / `0.3.71.0` (compiled, not yet tested on device).
+- Bridge `0.2.20-dev` remains the packaged/default firmware baseline. The experimental B64 environment builds `0.2.72-meshcore-cccd-auth`; B70 PDA logs confirmed pairing and BLE scan over COM4 but BLECONNECT timed out. B71 increases the PDA wait to 30 seconds; verify on hardware before claiming end-to-end operation.
 - MeshCore is the primary development focus; Meshtastic remains supported and requires regression checks.
-- No Git tags or GitHub Releases have been established yet. The changelog contains historical entries with known numbering gaps; see the history-reconstruction Issue before backfilling them.
-- The current accepted backlog is summarized in [`TODO.md`](../TODO.md). Open Issues #1–#11 cover field validation, Map Prep, focused comments, release history/tags, Project setup, MeshCore flow, Meshtastic telemetry, persisted settings and legacy-backlog triage.
+- Bridge tag/release `bridge-v0.2.20-dev` exists; do not tag unverified B71 or experimental firmware until each binary is tied to its exact source commit. Historical numbering gaps remain tracked in Issue #4.
+- The current accepted backlog is summarized in [`TODO.md`](../TODO.md). Open Issues #1–#14 cover field validation, Map Prep, focused comments, release history/tags, Project setup, MeshCore flow, Meshtastic telemetry, persisted settings, legacy backlog, bridge validation, GPS/privacy behavior, the photo guide and BLE scan performance.
 - The GitHub Project and first milestone are not created yet. The authenticated GitHub connector available in this environment can create Issues but not Projects/Milestones; complete setup from the signed-in GitHub UI.

@@ -1,8 +1,8 @@
 1 ICON "MeshPDACE_icon_simple_32.ico"
 
 1 VERSIONINFO
- FILEVERSION 0,3,60,0
- PRODUCTVERSION 0,3,60,0
+ FILEVERSION 0,3,71,0
+ PRODUCTVERSION 0,3,71,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x4L
@@ -15,13 +15,13 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "MeshPDA-CE contributors\0"
             VALUE "FileDescription", "MeshPDA-CE portable Windows Mobile client\0"
-            VALUE "FileVersion", "0.3.62.0\0"
+            VALUE "FileVersion", "0.3.71.0\0"
             VALUE "InternalName", "MeshPDACE\0"
             VALUE "LegalCopyright", "Copyright (c) 2026 Jirka and MeshPDA-CE contributors\0"
             VALUE "OriginalFilename", "MeshPDACE.exe\0"
             VALUE "ProductName", "MeshPDA-CE Ver. 03\0"
-            VALUE "ProductVersion", "0.3.62.0\0"
-            VALUE "Comments", "Low-RAM Windows Mobile client. A61 reports SD DEV log failures and retries failed MeshCore contact-store saves. Created with Codex AI assistance.\0"
+            VALUE "ProductVersion", "0.3.71.0\0"
+            VALUE "Comments", "Experimental B64: MeshCore Bluetooth SPP via M5 BLE; Wi-Fi remains primary; hardware validation pending. Created with Codex AI assistance.\0"
         END
     END
     BLOCK "VarFileInfo"

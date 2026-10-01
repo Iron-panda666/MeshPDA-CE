@@ -12,12 +12,30 @@
 
 #if BRIDGE_ENABLE_BT_SPP
 #include <BluetoothSerial.h>
-#endif
+#include <esp_bt.h>
+#include <BLEDevice.h>
+#include <BLESecurity.h>
+#else
 #include <NimBLEDevice.h>
+#endif
 #include <Preferences.h>
 #include <WiFi.h>
 #include <Wire.h>
 #include <string.h>
+
+#if BRIDGE_ENABLE_BT_SPP
+using NimBLEClient = BLEClient;
+using NimBLERemoteCharacteristic = BLERemoteCharacteristic;
+using NimBLERemoteService = BLERemoteService;
+using NimBLEAddress = BLEAddress;
+#define NimBLEDevice BLEDevice
+#define BLE_ADDR_PUBLIC BLE_ADDR_TYPE_PUBLIC
+#endif
+
+#if MESH_PDA_B64_DIAGNOSTICS
+#include <esp_system.h>
+#include <esp_heap_caps.h>
+#endif
 
 extern "C" {
 #include <esp_wifi.h>
@@ -47,6 +65,20 @@ static String staSsid = BRIDGE_DEFAULT_STA_SSID;
 static String staPassword = BRIDGE_DEFAULT_STA_PASSWORD;
 
 static bool btSppStarted = false;
+static bool btRawTunnelActive = false;
+static String btCommandLine = "";
+static bool lastBtClientConnected = false;
+static uint32_t bytesBtControlRx = 0;
+static uint32_t btAuthSuccessCount = 0;
+static uint32_t btAuthFailureCount = 0;
+static bool btAuthResultSeen = false;
+static bool btLastAuthSucceeded = false;
+// Bluetooth callbacks run on the BT task. Defer heap-using diagnostics to loop().
+static volatile bool btAuthDiagPending = false;
+static volatile bool btSppOpenDiagPending = false;
+static volatile bool btSppCloseDiagPending = false;
+static volatile int btSppOpenStatus = 0;
+static volatile int btSppCloseStatus = 0;
 static bool pdaWifiAssociated = false;
 static bool pdaConnected = false;
 static bool meshConnected = false;
@@ -56,7 +88,9 @@ static unsigned long lastLcdUpdate = 0;
 static unsigned long lastTargetAttempt = 0;
 static unsigned long lastStaAttempt = 0;
 static unsigned long lastSerialStatus = 0;
+static unsigned long lastB64Heartbeat = 0;
 static unsigned long lastBleScan = 0;
+static unsigned long lastApStationPoll = 0;
 static String lastLcdSignature = "";
 static bool forceLcdRedraw = true;
 static bool lcdStaticFrameDrawn = false;
@@ -122,6 +156,8 @@ static bool bleSecurityRequested = false;
 static bool bleSecurityOk = false;
 static bool bleSecurityAuthenticated = false;
 static bool bleSecurityBonded = false;
+static volatile bool bleAuthDiagPending = false;
+static volatile bool bleDisconnectDiagPending = false;
 static bool meshCoreProbeOk = false;
 static bool meshCoreProbeAttempted = false;
 static String bridgeBleProfile = "AUTO";
@@ -193,6 +229,63 @@ static void cycleModeBack();
 static void runSecondaryAction(const char *source);
 static void serviceBleScanAsync();
 static void cancelBleScanAsync(const char *reason);
+static String bridgeModeToken();
+
+static void b64Diag(const char *event, const String &detail = String())
+{
+#if MESH_PDA_B64_DIAGNOSTICS
+    Serial.printf("[B64] ms=%lu event=%s mode=%s heap=%u heap_min=%u psram=%u psram_min=%u",
+                  (unsigned long)millis(),
+                  event == nullptr ? "-" : event,
+                  bridgeModeToken(),
+                  (unsigned int)ESP.getFreeHeap(),
+                  (unsigned int)esp_get_minimum_free_heap_size(),
+                  (unsigned int)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+                  (unsigned int)heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM));
+    if (detail.length() > 0)
+    {
+        Serial.print(" detail=");
+        Serial.print(detail);
+    }
+    Serial.println();
+    Serial.flush();
+#else
+    (void)event;
+    (void)detail;
+#endif
+}
+
+#if BRIDGE_ENABLE_BT_SPP
+static void onBtAuthComplete(boolean success)
+{
+    btAuthResultSeen = true;
+    btLastAuthSucceeded = success;
+    if (success) ++btAuthSuccessCount;
+    else ++btAuthFailureCount;
+    // Avoid heap statistics and temporary Strings in the Bluedroid callback.
+    btAuthDiagPending = true;
+}
+
+static void onBtSppEvent(esp_spp_cb_event_t event, esp_spp_cb_param_t *param)
+{
+    if (param == nullptr) return;
+    switch (event)
+    {
+    case ESP_SPP_START_EVT:
+        break;
+    case ESP_SPP_SRV_OPEN_EVT:
+        btSppOpenStatus = (int)param->srv_open.status;
+        btSppOpenDiagPending = true;
+        break;
+    case ESP_SPP_CLOSE_EVT:
+        btSppCloseStatus = (int)param->close.status;
+        btSppCloseDiagPending = true;
+        break;
+    default:
+        break;
+    }
+}
+#endif
 
 static void setupJoystickHat()
 {
@@ -217,6 +310,7 @@ static bool readJoystickHat(int8_t &x, int8_t &y, uint8_t &button)
     return true;
 }
 
+#if !BRIDGE_ENABLE_BT_SPP
 class MeshPdaBleClientCallbacks : public NimBLEClientCallbacks
 {
 public:
@@ -229,6 +323,7 @@ public:
         meshCoreProbeOk = false;
         meshCoreProbeStatus = "disconnected";
         bleLastError = "ble_disconnected";
+        b64Diag("ble_link", "disconnect callback");
         tcpFrameState = 0;
         tcpFrameLength = 0;
         tcpFrameIndex = 0;
@@ -239,16 +334,15 @@ public:
         bleSecurityRequested = true;
         bleLastError = "";
         meshCoreProbeStatus = "passkey";
-        Serial.print("BLE passkey requested; returning MeshCore PIN ");
-        Serial.println(MESHCORE_BLE_PASSKEY);
+        b64Diag("ble_security", "passkey requested; configured response supplied (value hidden)");
         return MESHCORE_BLE_PASSKEY;
     }
 
     bool onConfirmPIN(uint32_t pin)
     {
         bleSecurityRequested = true;
-        Serial.print("BLE confirm PIN ");
-        Serial.println(pin);
+        (void)pin;
+        b64Diag("ble_security", "peer confirmation requested (value hidden)");
         return true;
     }
 
@@ -278,8 +372,40 @@ public:
         }
     }
 };
+#else
+class MeshPdaBleClientCallbacks : public BLEClientCallbacks
+{
+public:
+    void onConnect(BLEClient *client) { (void)client; }
+    void onDisconnect(BLEClient *client)
+    {
+        (void)client;
+        bleDisconnectDiagPending = true;
+    }
+};
+#endif
 
+#if BRIDGE_ENABLE_BT_SPP
+class MeshPdaBluedroidSecurityCallbacks : public BLESecurityCallbacks
+{
+public:
+    uint32_t onPassKeyRequest() { return MESHCORE_BLE_PASSKEY; }
+    void onPassKeyNotify(uint32_t pass_key) { (void)pass_key; }
+    bool onSecurityRequest() { return true; }
+    bool onConfirmPIN(uint32_t pin) { (void)pin; return true; }
+    void onAuthenticationComplete(esp_ble_auth_cmpl_t result)
+    {
+        bleSecurityOk = result.success;
+        bleSecurityAuthenticated = result.success;
+        bleSecurityBonded = result.success;
+        bleAuthDiagPending = true;
+    }
+};
+static MeshPdaBluedroidSecurityCallbacks bleSecurityCallbacks;
 static MeshPdaBleClientCallbacks bleClientCallbacks;
+#else
+static MeshPdaBleClientCallbacks bleClientCallbacks;
+#endif
 
 static const char *apSecurityText()
 {
@@ -695,15 +821,27 @@ static bool startBleStack()
 {
     if (bleStackStarted) return true;
 
+    b64Diag("ble_stack", "init begin");
     Serial.println("BLE init");
     BLEDevice::init(BRIDGE_NAME);
     BLEDevice::setPower(ESP_PWR_LVL_P9);
+#if BRIDGE_ENABLE_BT_SPP
+    static BLESecurity security;
+    security.setAuthenticationMode(ESP_LE_AUTH_REQ_SC_MITM_BOND);
+    security.setCapability(ESP_IO_CAP_IN);
+    security.setStaticPIN(MESHCORE_BLE_PASSKEY);
+    security.setInitEncryptionKey(ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK);
+    security.setRespEncryptionKey(ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK);
+    BLEDevice::setSecurityCallbacks(&bleSecurityCallbacks);
+#else
     BLEDevice::setSecurityAuth(true, true, true);
     BLEDevice::setSecurityIOCap(ESP_IO_CAP_IN);
     BLEDevice::setSecurityPasskey(MESHCORE_BLE_PASSKEY);
     BLEDevice::setSecurityInitKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
     BLEDevice::setSecurityRespKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
+#endif
     bleStackStarted = true;
+    b64Diag("ble_stack", "init complete");
     return true;
 }
 
@@ -867,7 +1005,11 @@ static bool processBleScanResults(BLEScanResults &results)
         BLEAdvertisedDevice device = results.getDevice(i);
         String name = device.haveName() ? String(device.getName().c_str()) : String("");
         String address = String(device.getAddress().toString().c_str());
+#if BRIDGE_ENABLE_BT_SPP
+        uint8_t addressType = (uint8_t)device.getAddressType();
+#else
         uint8_t addressType = device.getAddress().getType();
+#endif
         String services = advertisedServices(device);
         int rssi = device.getRSSI();
         String profile = profileFromBleDevice(name, services);
@@ -1069,6 +1211,7 @@ static bool startBleScanAsync(uint8_t seconds)
         bleLastError = "ble_scan_start_failed";
         return false;
     }
+    b64Diag("ble_scan", String("async start seconds=") + String(seconds));
     Serial.print("BLE async scan start seconds=");
     Serial.println(seconds);
     return true;
@@ -1124,6 +1267,8 @@ static void serviceBleScanAsync()
         bleScanAsyncFound = false;
         bleLastError = "ble_scan_result_missing";
     }
+    b64Diag("ble_scan", String("async complete found=") + (bleScanAsyncFound ? "1" : "0") +
+            " count=" + String(bleScanItemCount) + " err=" + bleLastError);
     Serial.println(bleSummary());
     requestStatusRedraw();
 }
@@ -1263,22 +1408,65 @@ static bool subscribeBle(NimBLERemoteCharacteristic *characteristic, const char 
         bleLastError = String(label) + "_missing";
         return false;
     }
-    if (characteristic->canNotify() && characteristic->subscribe(true, onBleNotify))
+#if BRIDGE_ENABLE_BT_SPP
+    if (characteristic->canNotify())
+    {
+        BLERemoteDescriptor *cccd = characteristic->getDescriptor(BLEUUID((uint16_t)0x2902));
+        if (!cccd)
+        {
+            bleLastError = String(label) + "_cccd_missing";
+            Serial.println("MeshCore BLE TX has no CCCD descriptor");
+            return false;
+        }
+        cccd->setAuth(ESP_GATT_AUTH_REQ_MITM);
+        Serial.printf("MeshCore BLE TX CCCD handle=%u auth=MITM\n", cccd->getHandle());
+        characteristic->registerForNotify(onBleNotify, true);
         return true;
-    if (characteristic->canIndicate() && characteristic->subscribe(false, onBleNotify))
+    }
+    if (characteristic->canIndicate())
+    {
+        characteristic->registerForNotify(onBleNotify, false);
         return true;
+    }
+#else
+    if (characteristic->canNotify() && characteristic->subscribe(true, onBleNotify)) return true;
+    if (characteristic->canIndicate() && characteristic->subscribe(false, onBleNotify)) return true;
+#endif
     bleLastError = String(label) + "_subscribe_failed";
     return false;
 }
 
-static bool writeBle(NimBLERemoteCharacteristic *characteristic, const uint8_t *data, size_t length, const char *label)
+static bool writeBle(NimBLERemoteCharacteristic *characteristic, const uint8_t *data, size_t length, const char *label, bool preferWriteResponse = false)
 {
     if (!characteristic || !data || length == 0) return false;
     bool ok = false;
-    if (characteristic->canWriteNoResponse())
-        ok = characteristic->writeValue(data, length, false);
-    else if (characteristic->canWrite())
+    if (preferWriteResponse && characteristic->canWrite())
+#if BRIDGE_ENABLE_BT_SPP
+    {
+        characteristic->writeValue(const_cast<uint8_t *>(data), length, true);
+        ok = true;
+    }
+#else
         ok = characteristic->writeValue(data, length, true);
+#endif
+    else if (characteristic->canWriteNoResponse())
+#if BRIDGE_ENABLE_BT_SPP
+    {
+        characteristic->writeValue(const_cast<uint8_t *>(data), length, false);
+        ok = true;
+    }
+#else
+        ok = characteristic->writeValue(data, length, false);
+#endif
+    else if (characteristic->canWrite())
+#if BRIDGE_ENABLE_BT_SPP
+    {
+        characteristic->writeValue(const_cast<uint8_t *>(data), length, true);
+        ok = true;
+    }
+#else
+        ok = characteristic->writeValue(data, length, true);
+#endif
     else
         bleLastError = String(label) + "_not_writable";
 
@@ -1303,13 +1491,30 @@ static bool secureMeshCoreConnection()
     bleSecurityBonded = false;
     meshCoreProbeStatus = "securing";
 
+#if BRIDGE_ENABLE_BT_SPP
+    BLEAddress peer = bleClient->getPeerAddress();
+    esp_err_t requestResult = esp_ble_set_encryption(*peer.getNative(), ESP_BLE_SEC_ENCRYPT_MITM);
+    unsigned long started = millis();
+    while (!bleAuthDiagPending && millis() - started < 8000UL) delay(25);
+    bool ok = (requestResult == ESP_OK) && bleSecurityOk;
+    bleAuthDiagPending = false;
+    if (!ok)
+    {
+        bleLastError = requestResult == ESP_OK ? "meshcore_secure_timeout" : "meshcore_secure_request_failed";
+        meshCoreProbeStatus = "secure_failed";
+        return false;
+    }
+#else
     bool ok = bleClient->secureConnection();
+#endif
     if (!ok)
     {
         bleLastError = "meshcore_secure_failed";
         meshCoreProbeStatus = "secure_failed";
+#if !BRIDGE_ENABLE_BT_SPP
         Serial.print("MeshCore secureConnection failed err=");
         Serial.println(bleClient->getLastError());
+#endif
         return false;
     }
 
@@ -1334,18 +1539,19 @@ static bool runMeshCoreCompanionProbe()
 
     static const uint8_t appStartProbe[] = {
         0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        'M', 'e', 's', 'h', 'P', 'D', 'A', 'B'
+        'M', 'e', 's', 'h', 'P', 'D', 'A'
     };
 
     resetBleRxQueue();
-    if (!writeBle(bleNusRx, appStartProbe, sizeof(appStartProbe), "meshcore_probe"))
+    Serial.println("MeshCore AppStart probe write with response");
+    if (!writeBle(bleNusRx, appStartProbe, sizeof(appStartProbe), "meshcore_probe", true))
     {
         bleLastError = "meshcore_probe_write_failed";
         meshCoreProbeStatus = "probe_write_failed";
         return false;
     }
 
-    unsigned long endAt = millis() + 2500;
+    unsigned long endAt = millis() + 5000;
     while ((long)(millis() - endAt) < 0)
     {
         uint8_t data[256];
@@ -1563,8 +1769,16 @@ static bool prepareMeshCoreGatt()
         return false;
     }
 
+    Serial.printf("MeshCore GATT RX write=%d no_rsp=%d; TX notify=%d indicate=%d\n",
+                  bleNusRx->canWrite() ? 1 : 0,
+                  bleNusRx->canWriteNoResponse() ? 1 : 0,
+                  bleNusTx->canNotify() ? 1 : 0,
+                  bleNusTx->canIndicate() ? 1 : 0);
+
     if (!subscribeBle(bleNusTx, "meshcore_nus_tx"))
         return false;
+
+    Serial.println("MeshCore GATT TX subscription configured");
 
     return true;
 }
@@ -1578,6 +1792,7 @@ static bool connectBleTarget(String requested)
     if (!chooseBleTarget(requested, profile, address, addressType))
     {
         bleLastError = "ble_target_not_selected";
+        b64Diag("ble_connect", "target not selected");
         Serial.println(bleSummary());
         drawStatus();
         return false;
@@ -1599,13 +1814,21 @@ static bool connectBleTarget(String requested)
     if (!bleClient)
     {
         bleClient = NimBLEDevice::createClient();
+#if BRIDGE_ENABLE_BT_SPP
+        bleClient->setClientCallbacks(&bleClientCallbacks);
+#else
         bleClient->setClientCallbacks(&bleClientCallbacks, false);
-        bleClient->setConnectTimeout(8);
+#endif
     }
 
     NimBLEDevice::setMTU(247);
+#if BRIDGE_ENABLE_BT_SPP
+    NimBLEAddress nimAddress(std::string(address.c_str()));
+#else
     NimBLEAddress nimAddress(std::string(address.c_str()), addressType);
+#endif
 
+    b64Diag("ble_connect", String("begin profile=") + profile + " addr_type=" + String(addressType));
     Serial.print("BLE connect profile=");
     Serial.print(profile);
     Serial.print(" addr=");
@@ -1613,9 +1836,14 @@ static bool connectBleTarget(String requested)
     Serial.print(" type=");
     Serial.println(addressType);
 
+#if BRIDGE_ENABLE_BT_SPP
+    if (!bleClient->connect(nimAddress, (esp_ble_addr_type_t)addressType))
+#else
     if (!bleClient->connect(nimAddress))
+#endif
     {
         bleLastError = "ble_connect_failed";
+        b64Diag("ble_connect", "gatt link failed");
         resetBleConnectionState();
         Serial.println(bleSummary());
         drawStatus();
@@ -1664,6 +1892,8 @@ static bool connectBleTarget(String requested)
         meshCoreProbeAttempted = failedProbeAttempted;
     }
 
+    b64Diag("ble_connect", String("complete ready=") + (bleReady ? "1" : "0") +
+            " gatt=" + (bleGattReady ? "1" : "0") + " probe=" + meshCoreProbeStatus + " err=" + bleLastError);
     Serial.println(bleSummary());
     drawStatus();
     return ok;
@@ -1772,12 +2002,25 @@ static void drawStatus()
     BRIDGE_LCD.fillRect(3, 20, w - 6, 16, BLACK);
     BRIDGE_LCD.setTextColor(WHITE, BLACK);
     BRIDGE_LCD.setCursor(8, 23);
-    BRIDGE_LCD.print("AP ");
-    BRIDGE_LCD.setTextColor(CYAN, BLACK);
-    BRIDGE_LCD.print(WiFi.softAPIP());
-    BRIDGE_LCD.setTextColor(DARKGREY, BLACK);
-    BRIDGE_LCD.print(" :");
-    BRIDGE_LCD.print(BRIDGE_DATA_PORT);
+    if (modeUsesBtPda())
+    {
+        // The AP address is irrelevant in BT bridge modes; show the legacy
+        // pairing credential where it is useful during PDA setup.
+        BRIDGE_LCD.setTextColor(CYAN, BLACK);
+        BRIDGE_LCD.print("BT SPP");
+        BRIDGE_LCD.setTextColor(WHITE, BLACK);
+        BRIDGE_LCD.print("  PIN ");
+        BRIDGE_LCD.print(BRIDGE_BT_PIN);
+    }
+    else
+    {
+        BRIDGE_LCD.print("AP ");
+        BRIDGE_LCD.setTextColor(CYAN, BLACK);
+        BRIDGE_LCD.print(WiFi.softAPIP());
+        BRIDGE_LCD.setTextColor(DARKGREY, BLACK);
+        BRIDGE_LCD.print(" :");
+        BRIDGE_LCD.print(BRIDGE_DATA_PORT);
+    }
 
     BRIDGE_LCD.fillRoundRect(8, 38, w - 16, 18, 5, 0x0011);
     BRIDGE_LCD.drawRoundRect(8, 38, w - 16, 18, 5, CYAN);
@@ -1867,6 +2110,18 @@ static String statusResponse()
     response += String(bridgeBatteryMinutesEstimate());
     response += " bt=";
     response += btSppStarted ? "1" : "0";
+#if MESH_PDA_B64_DIAGNOSTICS && BRIDGE_ENABLE_BT_SPP
+    response += " bt_client=";
+    response += btSppStarted && SerialBT.hasClient() ? "1" : "0";
+    response += " bt_data=";
+    response += btRawTunnelActive ? "1" : "0";
+    response += " bt_auth_ok=";
+    response += String(btAuthSuccessCount);
+    response += " bt_auth_fail=";
+    response += String(btAuthFailureCount);
+    response += " bt_auth_last=";
+    response += !btAuthResultSeen ? "none" : (btLastAuthSucceeded ? "success" : "failed");
+#endif
     response += " pda_tx=";
     response += String(bytesPdaToMesh);
     response += " pda_rx=";
@@ -1939,7 +2194,9 @@ static void handleCommand(String command, Print &client)
 {
     command.trim();
     if (command.length() == 0) return;
-    lastCommandText = compactForStatus(command, 64);
+    bool commandHasCredentials = startsWithIgnoreCase(command, "PMB WIFI ");
+    lastCommandText = commandHasCredentials ? String("PMB WIFI [redacted]") : compactForStatus(command, 64);
+    b64Diag("command", lastCommandText);
     rememberResponse("pending");
 
     if (startsWithIgnoreCase(command, "PMB STATUS") || startsWithIgnoreCase(command, "STATUS"))
@@ -1947,6 +2204,35 @@ static void handleCommand(String command, Print &client)
         rememberResponse("status");
         client.println(statusResponse());
         return;
+    }
+
+    if (startsWithIgnoreCase(command, "PMB DATA START"))
+    {
+#if BRIDGE_ENABLE_BT_SPP
+        if (!modeUsesBtPda() || !btSppStarted || !SerialBT.hasClient())
+        {
+            rememberResponse("PMB ERR bt_client_missing");
+            client.println("PMB ERR bt_client_missing");
+            return;
+        }
+        if (!modeUsesBleTarget() || !bleConnected || !bleGattReady ||
+            (bleConnectedProfile == "MESHCORE" && !meshCoreProbeOk))
+        {
+            rememberResponse("PMB ERR ble_target_not_ready");
+            client.println("PMB ERR ble_target_not_ready");
+            return;
+        }
+        client.println("PMB OK data_started");
+        SerialBT.flush();
+        btRawTunnelActive = true;
+        btCommandLine = "";
+        b64Diag("bt_data", String("tunnel start profile=") + bleConnectedProfile);
+        return;
+#else
+        rememberResponse("PMB ERR spp_disabled");
+        client.println("PMB ERR spp_disabled");
+        return;
+#endif
     }
 
     if (startsWithIgnoreCase(command, "PMB TARGET "))
@@ -2302,9 +2588,31 @@ static void pollStaWifi()
 static void setupBluetooth()
 {
 #if BRIDGE_ENABLE_BT_SPP
+    if (btSppStarted)
+    {
+        b64Diag("bt_spp", "already started");
+        return;
+    }
+    b64Diag("bt_spp", "BluetoothSerial.begin begin");
+    Serial.flush();
+    SerialBT.onAuthComplete(onBtAuthComplete);
+    SerialBT.register_callback(onBtSppEvent);
     btSppStarted = SerialBT.begin(BRIDGE_BT_NAME);
-    if (btSppStarted) SerialBT.setPin(BRIDGE_BT_PIN);
+    if (btSppStarted)
+    {
+        // The ESP32 BT controller crashes in its PHY modem-sleep path on this
+        // BT+BLE bridge configuration. Keep the controller awake; call only
+        // after BluetoothSerial.begin() has enabled the controller.
+        const esp_err_t btSleepDisableResult = esp_bt_sleep_disable();
+        b64Diag("bt_spp", String("controller sleep disabled result=") + String((int)btSleepDisableResult));
+        // On Arduino-ESP32 2.0.17 setPin() checks Bluetooth readiness; calling it before begin()
+        // waits on an uninitialized event group and asserts. After begin(), it applies immediately.
+        const bool btPinConfigured = SerialBT.setPin(BRIDGE_BT_PIN);
+        b64Diag("bt_spp", String("legacy fixed PIN configured=") + (btPinConfigured ? "1" : "0"));
+        b64Diag("bt_spp", "explicit legacy PIN enabled; GAP PIN requests are instrumented");
+    }
     SerialBT.setTimeout(2);
+    b64Diag("bt_spp", String("BluetoothSerial.begin complete started=") + (btSppStarted ? "1" : "0"));
 #else
     btSppStarted = false;
 #endif
@@ -2333,8 +2641,22 @@ static void updateConnectionFlags()
     bool oldPda = pdaConnected;
     bool oldMesh = meshConnected;
 
-    apStationCount = WiFi.softAPgetStationNum();
-    pdaWifiAssociated = apStationCount > 0;
+    // The SoftAP station query allocates internally. Poll only when Wi-Fi is
+    // the selected PDA transport, and avoid doing it on every tight loop pass.
+    if (modeUsesWifiPda())
+    {
+        if (millis() - lastApStationPoll >= 1000)
+        {
+            lastApStationPoll = millis();
+            apStationCount = WiFi.softAPgetStationNum();
+        }
+        pdaWifiAssociated = apStationCount > 0;
+    }
+    else
+    {
+        apStationCount = 0;
+        pdaWifiAssociated = false;
+    }
 
     if (modeUsesWifiPda()) pdaConnected = pdaWifiClient && pdaWifiClient.connected();
 #if BRIDGE_ENABLE_BT_SPP
@@ -2354,6 +2676,96 @@ static void updateConnectionFlags()
     {
         drawStatus();
     }
+    if (oldPda != pdaConnected)
+        b64Diag("pda_link", pdaConnected ? "connected" : "disconnected");
+    if (oldWifiAssociated != pdaWifiAssociated || oldStationCount != apStationCount)
+        b64Diag("wifi_ap", String("clients=") + String(apStationCount));
+    if (oldMesh != meshConnected)
+        b64Diag("tcp_target", meshConnected ? "connected" : "disconnected");
+
+#if BRIDGE_ENABLE_BT_SPP
+    if (btAuthDiagPending)
+    {
+        btAuthDiagPending = false;
+        b64Diag("bt_auth", btLastAuthSucceeded ? "authentication success" : "authentication failed");
+    }
+    if (btSppOpenDiagPending)
+    {
+        btSppOpenDiagPending = false;
+        b64Diag("bt_spp_open", String("incoming status=") + String((int)btSppOpenStatus));
+    }
+    if (btSppCloseDiagPending)
+    {
+        btSppCloseDiagPending = false;
+        b64Diag("bt_spp_close", String("status=") + String((int)btSppCloseStatus));
+    }
+    bool btClientConnected = btSppStarted && SerialBT.hasClient();
+    if (btClientConnected != lastBtClientConnected)
+    {
+        lastBtClientConnected = btClientConnected;
+        b64Diag("bt_spp", btClientConnected ? "client connected" : "client disconnected");
+        if (!btClientConnected)
+        {
+            btRawTunnelActive = false;
+            btCommandLine = "";
+        }
+    }
+    if (bleAuthDiagPending)
+    {
+        bleAuthDiagPending = false;
+        b64Diag("ble_security", bleSecurityOk ? "authentication success" : "authentication failed");
+    }
+    if (bleDisconnectDiagPending)
+    {
+        bleDisconnectDiagPending = false;
+        bleConnected = false;
+        bleGattReady = false;
+        bleReady = false;
+        meshCoreProbeOk = false;
+        meshCoreProbeStatus = "disconnected";
+        bleLastError = "ble_disconnected";
+        bleConnectedName = "";
+        bleConnectedProfile = "";
+        bleConnectedAddress = "";
+        resetBleRxQueue();
+        b64Diag("ble_link", "disconnect");
+    }
+#endif
+}
+
+static void pollBtCommands()
+{
+#if BRIDGE_ENABLE_BT_SPP
+    if (!modeUsesBtPda() || !btSppStarted || !SerialBT.hasClient() || btRawTunnelActive) return;
+    while (SerialBT.available() > 0)
+    {
+        char c = (char)SerialBT.read();
+        bytesBtControlRx++;
+        if (c == '\r') continue;
+        if (c == '\n')
+        {
+            btCommandLine.trim();
+            if (btCommandLine.length() > 0)
+            {
+                String command = btCommandLine;
+                btCommandLine = "";
+                bool secretCommand = startsWithIgnoreCase(command, "PMB WIFI ");
+                b64Diag("bt_command", secretCommand ? "PMB WIFI [redacted]" : compactForStatus(command, 56));
+                handleCommand(command, SerialBT);
+                SerialBT.flush();
+                if (btRawTunnelActive) return;
+            }
+            continue;
+        }
+        if (btCommandLine.length() < 120) btCommandLine += c;
+        else
+        {
+            btCommandLine = "";
+            SerialBT.println("PMB ERR serial_line_too_long");
+            b64Diag("bt_command", "line too long; discarded");
+        }
+    }
+#endif
 }
 
 static void pollSerialCommands()
@@ -2485,9 +2897,19 @@ static bool sendMeshCoreTcpFrame(Print &dst, const uint8_t *data, size_t length)
     return true;
 }
 
-static void processBleToWifi()
+static Print *pdaDataOutput()
 {
-    if (!(pdaWifiClient && pdaWifiClient.connected())) return;
+    if (modeUsesWifiPda() && pdaWifiClient && pdaWifiClient.connected()) return &pdaWifiClient;
+#if BRIDGE_ENABLE_BT_SPP
+    if (modeUsesBtPda() && btSppStarted && SerialBT.hasClient() && btRawTunnelActive) return &SerialBT;
+#endif
+    return nullptr;
+}
+
+static void processBleToPda()
+{
+    Print *output = pdaDataOutput();
+    if (!output) return;
 
     uint8_t data[256];
     size_t length = 0;
@@ -2495,13 +2917,13 @@ static void processBleToWifi()
     {
         if (bleConnectedProfile == "MESHTASTIC")
         {
-            sendMeshtasticStreamFrame(pdaWifiClient, data, length);
+            sendMeshtasticStreamFrame(*output, data, length);
             bytesMeshToPda += (uint32_t)(length + 4);
             lastPdaTxAt = millis();
         }
         else
         {
-            sendMeshCoreTcpFrame(pdaWifiClient, data, length);
+            sendMeshCoreTcpFrame(*output, data, length);
             bytesMeshToPda += (uint32_t)(length + 3);
             lastPdaTxAt = millis();
         }
@@ -2549,11 +2971,11 @@ static void sendMeshtasticPayloadToBle(const uint8_t *data, size_t length)
     }
 }
 
-static void processWifiMeshtasticToBle()
+static void processPdaMeshtasticToBle(Stream &input)
 {
-    while (pdaWifiClient.available() > 0)
+    while (input.available() > 0)
     {
-        uint8_t b = (uint8_t)pdaWifiClient.read();
+        uint8_t b = (uint8_t)input.read();
         switch (tcpFrameState)
         {
         case 0:
@@ -2594,12 +3016,12 @@ static void processWifiMeshtasticToBle()
     }
 }
 
-static void processWifiMeshCoreToBle()
+static void processPdaMeshCoreToBle(Stream &input)
 {
     if (!bleNusRx || !bleConnected || !bleGattReady) return;
-    while (pdaWifiClient.available() > 0)
+    while (input.available() > 0)
     {
-        uint8_t b = (uint8_t)pdaWifiClient.read();
+        uint8_t b = (uint8_t)input.read();
         switch (tcpFrameState)
         {
         case 0:
@@ -2629,7 +3051,14 @@ static void processWifiMeshCoreToBle()
                 bool ok = false;
                 bool countedByWriteBle = false;
                 if (bleNusRx && bleNusRx->canWrite())
+#if BRIDGE_ENABLE_BT_SPP
+                {
+                    bleNusRx->writeValue(tcpFrameBuffer, tcpFrameLength, true);
+                    ok = true;
+                }
+#else
                     ok = bleNusRx->writeValue(tcpFrameBuffer, tcpFrameLength, true);
+#endif
                 if (!ok)
                 {
                     ok = writeBle(bleNusRx, tcpFrameBuffer, tcpFrameLength, "meshcore_nus_rx");
@@ -2666,9 +3095,21 @@ static void tunnelWifiToBle()
     if (!(pdaWifiClient && pdaWifiClient.connected())) return;
     if (!bleConnected || !bleGattReady) return;
 
-    if (bleConnectedProfile == "MESHTASTIC") processWifiMeshtasticToBle();
-    else if (bleConnectedProfile == "MESHCORE" && meshCoreProbeOk) processWifiMeshCoreToBle();
-    processBleToWifi();
+    if (bleConnectedProfile == "MESHTASTIC") processPdaMeshtasticToBle(pdaWifiClient);
+    else if (bleConnectedProfile == "MESHCORE" && meshCoreProbeOk) processPdaMeshCoreToBle(pdaWifiClient);
+    processBleToPda();
+}
+
+static void tunnelBtToBle()
+{
+#if BRIDGE_ENABLE_BT_SPP
+    if (!btSppStarted || !SerialBT.hasClient() || !btRawTunnelActive) return;
+    if (!bleConnected || !bleGattReady) return;
+
+    if (bleConnectedProfile == "MESHTASTIC") processPdaMeshtasticToBle(SerialBT);
+    else if (bleConnectedProfile == "MESHCORE" && meshCoreProbeOk) processPdaMeshCoreToBle(SerialBT);
+    processBleToPda();
+#endif
 }
 
 static void changeMode(BridgeMode nextMode, const char *source)
@@ -2678,10 +3119,17 @@ static void changeMode(BridgeMode nextMode, const char *source)
     // cleanup against an active scan.
     cancelBleScanAsync("mode_change");
     bridgeMode = nextMode;
+    btRawTunnelActive = false;
+    btCommandLine = "";
     closePdaClients();
     disconnectTarget();
     lastTargetAttempt = 0;
     saveConfig();
+    b64Diag("mode", String("changed source=") + (source ? source : "unknown"));
+#if MESH_PDA_B64_DIAGNOSTICS
+    if (modeUsesBleTarget() && !bleStackStarted) startBleStack();
+#endif
+    if (modeUsesBtPda()) setupBluetooth();
     rememberResponse(String(source) + " " + bridgeModeToken());
     requestStatusRedraw();
     drawStatus();
@@ -2834,23 +3282,71 @@ static void printSerialStatus()
     Serial.println(statusResponse());
 }
 
+static void printB64Heartbeat()
+{
+#if MESH_PDA_B64_DIAGNOSTICS
+    if (millis() - lastB64Heartbeat < 15000UL) return;
+    lastB64Heartbeat = millis();
+    String detail = String("pda=") + (pdaConnected ? "1" : "0") +
+                    " ble=" + (bleConnected ? "1" : "0") +
+                    " gatt=" + (bleGattReady ? "1" : "0") +
+                    " profile=" + bleConnectedProfile +
+                    " ap_clients=" + String(apStationCount) +
+                    " ap_channel=" + String(WiFi.channel()) +
+                    " pda_tx=" + String(bytesPdaToMesh) +
+                    " pda_rx=" + String(bytesMeshToPda) +
+                    " ble_tx=" + String(bytesBleTx) +
+                    " ble_rx=" + String(bytesBleRx) +
+                    " ble_notify=" + String(bleNotifyCount) +
+                    " ble_write_fail=" + String(bleWriteFailCount) +
+                    " queue=" + String(bleRxQueueCount) +
+                    " bt_started=" + (btSppStarted ? "1" : "0") +
+                    " bt_client=" + (btSppStarted && SerialBT.hasClient() ? "1" : "0") +
+                    " bt_data=" + (btRawTunnelActive ? "1" : "0") +
+                    " bt_auth_ok=" + String(btAuthSuccessCount) +
+                    " bt_auth_fail=" + String(btAuthFailureCount) +
+                    " bt_auth_last=" + (!btAuthResultSeen ? String("none") : (btLastAuthSucceeded ? String("success") : String("failed"))) +
+                    " bt_cmd_rx=" + String(bytesBtControlRx) +
+                    " battery=" + String(bridgeBatteryLevel()) +
+                    " battery_min=" + String(bridgeBatteryMinutesEstimate()) +
+                    " charging=" + (bridgeIsCharging() ? "1" : "0") +
+                    " err=" + compactForStatus(bleLastError, 28) +
+                    " last_cmd=" + compactForStatus(lastCommandText, 24) +
+                    " last_rsp=" + compactForStatus(lastResponseText, 24);
+    b64Diag("heartbeat", detail);
+#endif
+}
+
 void setup()
 {
     Serial.begin(115200);
     delay(150);
+#if MESH_PDA_B64_DIAGNOSTICS
+    b64Diag("boot", String("entry reset_reason=") + String((int)esp_reset_reason()));
+#else
+    b64Diag("boot", "entry");
+#endif
+    b64Diag("hardware", "initializing M5 display and buttons");
     setupM5Hardware();
+    b64Diag("hardware", "M5 initialization complete");
 
+    b64Diag("config", "preferences load begin");
     loadConfig();
+    b64Diag("config", String("preferences load complete mode=") + bridgeModeToken());
     if (modeUsesBleTarget())
     {
         startBleStack();
     }
+    b64Diag("wifi", "setup begin");
     setupWifi();
-    setupBluetooth();
+    b64Diag("wifi", "setup complete");
+    if (modeUsesBtPda()) setupBluetooth();
+    else b64Diag("bt_spp", "not started; WiFi is current PDA transport");
     drawStatus();
 
     Serial.println();
     Serial.println("MeshPDA-Bridge FW boot");
+    b64Diag("boot", "setup complete");
     Serial.println(statusResponse());
 }
 
@@ -2876,6 +3372,7 @@ void loop()
     }
 
     pollSerialCommands();
+    pollBtCommands();
     pollStaWifi();
     pollCommandServer();
     acceptPdaWifiClient();
@@ -2884,9 +3381,11 @@ void loop()
     if (bridgeMode == BRIDGE_MODE_WIFI_TCP) tunnelWifiToTcp();
     else if (bridgeMode == BRIDGE_MODE_BT_TCP) tunnelBtToTcp();
     else if (bridgeMode == BRIDGE_MODE_WIFI_BLE) tunnelWifiToBle();
+    else if (bridgeMode == BRIDGE_MODE_BT_BLE) tunnelBtToBle();
 
     updateConnectionFlags();
     printSerialStatus();
+    printB64Heartbeat();
 
     if (millis() - lastLcdUpdate > 2500)
     {

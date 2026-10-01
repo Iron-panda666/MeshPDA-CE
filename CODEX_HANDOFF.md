@@ -19,26 +19,38 @@ MeshPDA-CE is a lightweight Windows Mobile / Windows CE client for old PDA hardw
 - `README.md` - public-facing project summary.
 - `NAVRH*.md` - project planning documents.
 - `docs/DEVELOPMENT_WORKFLOW.md` - English project tracking, coding, version-tag and release workflow.
+- `docs/DEVELOPMENT_SETUP.md` - Windows/VS2008/PlatformIO setup for continuing work on another PC.
 - `docs/OFFLINE_MAPS.md` and `docs/MAP_DATA_SOURCES.md` - English raster-map format, legal-source links and preparation constraints; the bilingual Map Prep GUI remains at design stage.
 - `.github/ISSUE_TEMPLATE/` - English Bug report and Feature request forms.
 - `maps/` - local-only map data area. Large map files are intentionally ignored and must not be committed, duplicated into build folders, or bundled into normal ZIP releases.
 
-## Current latest local PDA build
+## Current builds
 
 ```text
-MeshPDA-CE Ver. 03-A62 - LocalGpsAndPositionPrivacy
-Executable metadata version: 0.3.62.0
+Packaged A-series baseline: MeshPDA-CE Ver. 03-A63 - CenteredMapContactPreview
+Packaged executable metadata: 0.3.63.0
+Experimental branch: experiment/03-B64-bt-spp-diagnostics
+Experimental PDA candidate: Ver. 03-B71 / metadata 0.3.71.0 (compiled, not yet checked on PDA)
+Experimental bridge env: m5stickc_plus2_b64 / firmware 0.2.72-meshcore-cccd-auth
 ```
 
-The current test build reports DEV-log startup/write errors and retries failed MeshCore contact-store saves. Protocol chooser artwork and the eight small pictograms are embedded in `MeshPDACE.exe`; MeshPDA-LinkTool remains a separate Windows helper. Release binaries and test folders under `ReleasePackages/` are ignored by Git and must be rebuilt or copied separately when moving to another PC. Verify executable metadata before deploying because `MeshPDA-CE/bin/Release` is also local build output.
+The A61 PDA log review confirmed startup logging and RAM telemetry, a successful 199-contact sync/save with unique IDs, and preserved transport across suspend/resume in that session. A63 centers the MeshCore map contact preview and places map-center coordinates and scale in equal-width bottom cards. It has compiled for PDA deployment; visual behavior and Meshtastic map layout still require device confirmation.
 
-Project tracking uses GitHub Issues as the durable task/bug record and the English issue forms in `.github/ISSUE_TEMPLATE/`. The concise open-work index is [`TODO.md`](TODO.md); its current entries link to Issues #1–#12. No Git tags or GitHub Releases exist yet. The board/milestone UI setup is still pending because the current connector does not expose those operations; see Issue #5.
+B64 is a local experiment for MeshCore PDA Bluetooth SPP -> M5 -> BLE. It logs from the earliest application bootstrap stage, adds 15-second PDA RAM/transport snapshots and expanded M5 UART diagnostics, and builds a separate M5 PLUS2 environment with SPP enabled. Wi-Fi remains the proven fallback. The M5 B64 environment builds firmware 0.2.72-meshcore-cccd-auth; it was flashed to M5StickC PLUS2 and reports BT bridge mode. PDA B70 logs confirm pairing and BLE scan over outgoing COM4 (one node found), but BLECONNECT returned `PMB WARN no_response` after the 12-second PDA timeout. The PDA B71 candidate increases that reply wait to 30 seconds. B71 compiled, but has not yet been checked on the PDA; actual BLE connection and end-to-end T1000-E data remain unverified. B71 is available on the development PC's H: SD card and is not committed as a binary. Wi-Fi remains the fallback.
 
-Latest app note:
+Next hardware check: confirm M5 shows `BT>Bridge>BLE`, PDA pairing and outgoing COM4 are active, select `BT>Bridge>BLE` / MeshCore / COM4, scan and select the node, then press `BLE Conn` once using B71. Check whether the UI reaches BLE connected and the M5 reports `PDA OK` plus MeshCore readiness. Then press Connect and verify real traffic/counters. Record the PDA log and M5 UART at 115200 baud. Do not treat pairing, discovery or compilation alone as end-to-end validation. Reconnect/suspend behavior remain pending.
+
+Protocol chooser artwork and the eight small pictograms are embedded in `MeshPDACE.exe`; MeshPDA-LinkTool remains a separate Windows helper. Release binaries and test folders under `ReleasePackages/` are ignored by Git and must be rebuilt or copied separately when moving to another PC. Verify executable metadata before deploying because `MeshPDA-CE/bin/Release` is local build output.
+
+Project tracking uses GitHub Issues as the durable task/bug record and the English issue forms in `.github/ISSUE_TEMPLATE/`. The concise open-work index is [`TODO.md`](TODO.md); current open work includes Issues #1–#14. Issue #10 tracks physical bridge validation; Issue #14 tracks measured BLE scan-time optimization. The bridge tag/release `bridge-v0.2.20-dev` exists; the PDA/bridge B64 experiment has no release tag. The board/milestone UI setup is still pending; see Issue #5.
+
+Latest app notes:
+
+- A63 centers the MeshCore map contact preview and puts map center coordinates and scale in equal-width bottom cards. It does not change MeshCore packet handling or Meshtastic-specific settings. The shared map layout still needs field review in both protocols.
 
 - A62 adds an opt-in local map refresh over the Meshtastic API, actual `gps_update_interval` configuration, and channel privacy levels using each channel's required Admin session passkey. Privacy writes apply to every active channel. The raw channel protobuf is preserved while only nested `position_precision` is changed. Local refresh asks for `WantConfig`, so it reloads the full NodeDB over BLE and may be slow for large databases; it does not cause a LoRa position broadcast. Selected intervals/precision are persisted in `position-settings.ini`. Build and physical T1000-E/PDA behavior still need validation.
 
-- A61 is the predecessor local/test build for SD storage diagnostics. DEV logging reports the actual startup/write error and retries beside the executable if the preferred SD path fails. A failed MeshCore contact-store write remains dirty and is retried rather than falsely marked saved. Validate on the PDA by checking `MeshPDA-CE\\logs` and `data\\meshcore\\meshcore-contacts.tsv`; RAM telemetry is logged at startup/sync and once per minute during normal operation. The Windows build succeeded; field validation remains outstanding.
+- A61 is the predecessor local/test build for SD storage diagnostics. The reviewed PDA session logged normally and saved/synced 199 unique MeshCore contacts; RAM telemetry was present at startup/sync and during normal operation. The reviewed session preserved the transport across suspend/resume without reconnect. This validates that session only; it does not validate A62's GPS/privacy controls.
 - A60 is the prior local/test target for hx4700 MAP feedback. MeshCore marker labels show contact names instead of role codes; a 550 ms hold opens the bubble from Z12 upward and hit testing matches visible singleton/cluster markers. Legend is centered and its box contains all entries. Validate on the device.
 - A59 is the current local/test target for MAP contact preview. In MeshCore mode at zoom 18, hold a marker for 550 ms to show name, actual advert age (`unknown` when absent) and entity role, then use `Detail contact`. Closing a detail opened from MAP returns to MAP; details opened from CONTACTS retain their own close path. Room preview is informational; login/password submission remains guarded. Validate on hx4700.
 - A58 is the current local/test target for MeshCore contact detail hardware-key navigation. Up/Down scroll within bounds, Left/Right selects and highlights Msg/Fav/Tele/Map, Enter activates that action, and Backspace/Escape closes. Stylus actions remain intact; validate on the HP iPAQ.
@@ -80,7 +92,7 @@ Latest app note:
 - A23 adds CONNECT-side BLE profile and target selection for MeshPDA-Bridge.
 - `Wi-Fi -> BLE` can now run bridge commands for profile, scan, select and connect before the data port is opened.
 - The intended two-device workflow is: choose app/protocol, choose BLE profile, scan, select exact SenseCAP/Heltec, then connect.
-- `BT COM -> BLE` remains visible but guarded until Bluetooth Classic SPP on the M5StickC PLUS2 is stable.
+- The default firmware keeps `BT COM -> BLE` guarded. Experimental B64 enables MeshCore SPP -> M5 -> BLE; PDA pairing and BLE discovery worked on COM4, but B70 BLECONNECT timed out. B71 raises the wait to 30 seconds and is awaiting a hardware check.
 - BLE PIN/password UI is still planned: the bridge should report a PIN/passkey request, then MeshPDA-CE can ask once and remember it per profile without logging secrets.
 
 Latest bridge note:
@@ -117,7 +129,7 @@ Known working command on the current development PC:
 
 ```powershell
 & 'C:\Program Files\Microsoft SDKs\Windows\v6.0A\Bin\RC.Exe' /fo 'MeshPDA-CE\Assets\MeshPDACE_version.res' 'MeshPDA-CE\Assets\MeshPDACE_version.rc'
-& 'C:\Windows\Microsoft.NET\Framework\v3.5\MSBuild.exe' 'MeshPDA-CE\MeshPDACE.csproj' /t:Clean`;Build /p:Configuration=Release /v:minimal
+& 'C:\Windows\Microsoft.NET\Framework\v3.5\MSBuild.exe' 'MeshPDA-CE\MeshPDACE.csproj' /t:Build /p:Configuration=Release /v:minimal
 ```
 
 Notes:

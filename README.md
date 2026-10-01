@@ -4,7 +4,9 @@ MeshPDA-CE is a lightweight Windows Mobile 5/6 client prototype for HP iPAQ hx47
 
 ## Project status
 
-Latest PDA source/test build: **MeshPDA-CE Ver. 03-A62 - LocalGpsAndPositionPrivacy** (metadata `0.3.62.0`). POSITION settings separate GPS sampling, mesh broadcast, local map refresh and channel privacy. Local map refresh is opt-in (off by default), uses Meshtastic BLE/API NodeDB sync and does not request position broadcasts; it does transfer the full NodeDB. Privacy writes apply to every active channel. Field validation on the T1000-E/PDA is pending. See [`ReleasePackages/README.md`](ReleasePackages/README.md) for package contents and field-validation status.
+Packaged A-series baseline: **MeshPDA-CE Ver. 03-A63 - CenteredMapContactPreview** (metadata `0.3.63.0`). The current experimental branch builds PDA version B71 (`0.3.71.0`) and bridge firmware `0.2.72-meshcore-cccd-auth`; B71 is not a release package.
+
+The B64 experiment tests MeshCore over PDA Bluetooth SPP -> M5 -> BLE and adds app/M5 diagnostics; Wi-Fi remains the proven fallback. B70 logs confirmed PDA pairing and BLE discovery over COM4, but the BLE connection command timed out without a response. B71 extends that command wait to 30 seconds; the PDA build compiles, but B71 has not yet been validated on the PDA and the end-to-end data path is not confirmed. See [`CHANGELOG.md`](CHANGELOG.md), [`CODEX_HANDOFF.md`](CODEX_HANDOFF.md) and [`ReleasePackages/README.md`](ReleasePackages/README.md) for exact evidence.
 
 For a new Codex/Copilot session on another PC, start with [`CODEX_HANDOFF.md`](CODEX_HANDOFF.md). It summarizes the current toolchain, latest builds, hardware assumptions, known tests, and next steps.
 
@@ -23,7 +25,7 @@ PDA -> MeshPDA-CE
 MeshPDA-Bridge-FW / ESP32-class bridge
     -> Wi-Fi TCP first
     -> Wi-Fi -> BLE bridge bring-up in progress
-    -> Bluetooth Classic SPP later
+    -> Bluetooth Classic SPP is being evaluated in the B64 experiment
 Heltec V4 / Meshtastic
 ```
 
@@ -251,11 +253,11 @@ Beginner setup notes are being collected in [`docs/BRIDGE_SETUP_FOR_BEGINNERS.md
 
 Current bridge bring-up:
 
-- M5StickC PLUS2 / ESP32-PICO-V3-02 appears as `USB-Enhanced-SERIAL CH9102 (COM3)` on the current development PC.
-- Firmware `0.2.20-dev` was built and flashed to the M5StickC PLUS2 on 2026-09-30. Application-partition readback matched the binary, and UART confirmed the expected version and Joystick HAT detection. BLE scan and end-to-end MeshCore/Meshtastic transport still need functional testing; the changed LCD labels still need visual confirmation.
-- The current PDA test build is `Ver. 03-A62` (`0.3.62.0`). Its real-device validation status is tracked in [`ReleasePackages/README.md`](ReleasePackages/README.md); version-by-version history is in [`CHANGELOG.md`](CHANGELOG.md).
+- The development PC previously identified M5StickC PLUS2 as `USB-Enhanced-SERIAL CH9102 (COM3)`; re-check the port on another computer.
+- Experimental B64 firmware `0.2.72-meshcore-cccd-auth` was built and flashed to the M5StickC PLUS2. PDA B70 paired and discovered a BLE node over outgoing COM4, but BLE connection timed out. The B71 PDA executable extends the serial command timeout to 30 seconds; that build still needs a device check.
+- The packaged PDA baseline remains `Ver. 03-A63` (`0.3.63.0`). Wi-Fi is the fallback. See [`ReleasePackages/README.md`](ReleasePackages/README.md) and [`CHANGELOG.md`](CHANGELOG.md).
 - First real target mode: `PDA -> Wi-Fi AP MeshPDA-Bridge -> TCP target`.
-- Bluetooth Classic SPP/COM -> TCP target is visible in the bridge UI/command protocol, but guarded on the current PLUS2 firmware until BluetoothSerial startup is stable.
+- The default PLUS2 firmware keeps Bluetooth Classic SPP disabled. The B64 experiment enables it for the MeshCore PDA SPP -> M5 -> BLE path and adds UART diagnostics; hardware startup/coexistence remains unverified.
 - BLE modes are experimental. `Wi-Fi -> BLE` can scan/select/connect through the bridge command port using M5-side scan polling. Meshtastic and MeshCore now use separate frame translation paths, but stable end-to-end data transport still needs device-specific testing.
 - Bridge-specific backlog lives in [`MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md`](MeshPDA-Bridge-FW/BRIDGE_BACKLOG.md).
 
@@ -270,13 +272,14 @@ The old CF/BLE Serial Bridge folder is marked as paused here: [`MeshPDA-CE-CF-BL
 - `NAVRH-EN.md` / `NAVRH-CZ.md` - English and Czech project plans.
 - `TODO.md` - concise English priority list linked to GitHub Issues.
 - `docs/DEVELOPMENT_WORKFLOW.md` - English issue, implementation, comment, and release process.
+- `docs/DEVELOPMENT_SETUP.md` - Windows build prerequisites and commands for continuing on another PC.
 - `docs/MAP_DATA_SOURCES.md` - English source links, license notes, and supported-format distinctions.
 
 ## Development roadmap
 
 The old `v0.1`–`v0.6` sequence described an early Meshtastic-first prototype and is no longer the active plan. See [`TODO.md`](TODO.md) for current priorities, [`NAVRH-EN.md`](NAVRH-EN.md) / [`NAVRH-CZ.md`](NAVRH-CZ.md) for product direction, and [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) for issue, version-tag and release rules.
 
-- Current PDA baseline: `Ver. 03-A62` / `0.3.62.0`, a test build awaiting field validation.
+- Packaged PDA baseline: `Ver. 03-A63` / `0.3.63.0`; current unverified experiment: B71 / `0.3.71.0`.
 - MeshCore is the primary development focus; Meshtastic remains supported with its own UI data and telemetry.
 - Current accepted work and priority order: see [`TODO.md`](TODO.md); detailed scopes and completion checks live in its linked GitHub Issues.
 
