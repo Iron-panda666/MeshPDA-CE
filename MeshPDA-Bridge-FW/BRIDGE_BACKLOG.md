@@ -1,31 +1,34 @@
 # Bridge development status
 
-The current release index is [`../ReleasePackages/README.md`](../ReleasePackages/README.md), the active project TODO is [`../TODO.md`](../TODO.md), and concise version history is in [`../CHANGELOG.md`](../CHANGELOG.md). This file records only current implementation and remaining work; the superseded B-series debugging notes are kept in Git history.
+The accepted work index is [`../TODO.md`](../TODO.md), the release inventory is [`../ReleasePackages/README.md`](../ReleasePackages/README.md), and chronological changes belong in [`../CHANGELOG.md`](../CHANGELOG.md). This file records current implementation and remaining work only; obsolete B-series debugging notes remain in Git history.
 
-## Current field milestone
+## Current paired build
 
-- PDA application: A64 (`0.3.64.0`).
-- M5StickC PLUS2 image paired with it: `0.2.B74` (independent firmware numbering).
-- User-confirmed route: PDA Bluetooth Classic SPP -> M5 -> BLE MeshCore companion.
-- CAB was built, but installation from CAB was not separately verified.
-- Wi-Fi > Bridge > BLE remains a separate NimBLE-Arduino path. BT > Bridge > BLE uses Bluedroid for both Classic SPP and BLE GATT because the PDA side requires Classic Bluetooth; separate hosts would compete for the ESP32 controller.
+- Shared PDA and M5 PLUS2 test package identifier: `A78`; complete tracked ZIP in ReleasePackages. Source is anchored by `meshpdace-A78`.
+- PDA metadata: `03-A78` / `0.3.78.0`.
+- M5 display and status response: `A78` in both Wi-Fi/NimBLE and BT/Bluedroid builds.
+- PDA, both firmware builds and CAB compile. SD preparation is copied and hash-verified; actual M5 deployment and validation are recorded in `../CODEX_HANDOFF.md`. A76 remains the retained pair with a user-confirmed Wi-Fi connection/data/UI check.
+- The CAB compiles but has not been separately installed on the PDA.
 
-## Current firmware interfaces
+## Implemented bridge paths
 
-- PlatformIO `m5stickc_plus2`: Wi-Fi TCP bridge with BLE central using NimBLE-Arduino 1.4.x.
-- PlatformIO `m5stickc_plus2_bt_bridge`: Bluetooth Classic SPP plus Bluedroid BLE central/GATT.
-- PDA data endpoint: Wi-Fi mode `192.168.77.1:4403`; command/status endpoint `192.168.77.1:4499`.
-- M5 LCD shows PDA/link/node state, selected mode and TX/RX counters; `B SCAN` and `A MODE` hints appear in the footer.
-- BT bridge supports MeshCore scan, connect, companion handshake, contact/message synchronization and bridge status. A64 bundle and checksums are in `ReleasePackages/`.
+- `m5stickc_plus2`: Wi-Fi TCP bridge and BLE central using NimBLE-Arduino 1.4.x.
+- `m5stickc_plus2_bt_bridge`: Bluetooth Classic SPP to the PDA and BLE central/GATT to a MeshCore node, both using Bluedroid.
+- BT SPP is enabled in the BT environment. MeshCore scan/connect, companion handshake, contact/message synchronization, and bridge status are implemented.
+- The M5 LCD reports PDA/link/node stages, selected mode, TX/RX counters, and `B SCAN` / `A MODE` footer hints.
+- Wi-Fi data/command endpoints are `192.168.77.1:4403` and `192.168.77.1:4499`.
+- BLE data uses a protected 32-frame queue and explicit rejection/reset counters. PDA forwarding preserves partial write offsets and reports completed frames/failures; the app drains inbox messages only after completing the preceding request.
 
 ## Remaining work
 
-- Validate CAB installation on the target PDA separately from the portable EXE path.
-- Continue physical checks for long-running reconnects and session recovery; record PDA and M5 logs before diagnosing a regression.
-- Keep testing the independent Wi-Fi/NimBLE and Bluetooth/Bluedroid routes when either is changed.
-- Validate other bridge modes/protocols explicitly before describing them as supported; do not extrapolate MeshCore BT results to Meshtastic or BT_TCP.
-- Improve app-side low-impact bridge status visibility and setup documentation as new work is accepted into `TODO.md`/GitHub Issues.
+- Fix stale node clock usage ([#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18)) and real node-channel creation ([#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)); neither is fixed in A78.
 
-## Safe packaging rule
+- Field-check the paired A78 builds with fresh incoming Public/#praha messages; compare M5 drop/write counters and PDA parsed/displayed messages. Compilation or socket acceptance alone does not prove delivery.
+- Test CAB installation on the target PDA separately from the portable EXE path.
+- Continue physical checks for long-running reconnects and session recovery; retain sanitized PDA/M5 logs for regressions.
+- Test Wi-Fi/NimBLE independently when that path changes. Do not extrapolate MeshCore BT results to Meshtastic or BT_TCP.
+- Improve low-impact bridge status visibility and setup documentation through accepted GitHub Issues.
 
-Publish only named feature milestones and the latest three A-series packages. Do not maintain temporary B-series PDA images as another release line. Keep the PDA A-series and M5 firmware version streams independent, and state which exact M5 image is in each bundle. On a Git milestone upload, build and inspect PDA EXE, CAB, M5 firmware and ZIP; include empty logs/data/maps/backup scaffolds, hashes, and honest hardware-validation notes.
+## Version and packaging rule
+
+Use one shared `A##` release identifier for the paired PDA and M5. PDA assembly/file metadata encodes the ID as `0.3.##.0`; the M5 displays/reports `A##`. B-series builds were unstable internal debug experiments and are not release artifacts. Publish the PDA EXE, M5 image, CAB, instructions, scaffold folders and hashes together; retain named milestones plus only the latest three A-series packages.

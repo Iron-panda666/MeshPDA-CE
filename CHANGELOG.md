@@ -1,35 +1,81 @@
 # Changelog
 
-## MeshPDA-CE Ver. 03-A64 / M5 Bridge 0.2.B74 - MeshCoreBluetoothBridgeMilestone
+This file is the concise, chronological record of releases and pending changes. Detailed implementation history is in Git; downloadable artifacts and their validation state are listed in [`ReleasePackages/README.md`](ReleasePackages/README.md).
 
-Date: 2026-10-01
+## Unreleased
 
-- PDA version is `03-A64` / `0.3.64.0`; M5 PLUS2 firmware is independently `0.2.B74`.
-- Closes the temporary B64–B74 investigation as one milestone: PDA Bluetooth Classic SPP -> M5 -> BLE MeshCore companion. The user confirmed successful field operation.
-- Retains B74 scan-response name merging, M5 `B SCAN` / `A MODE` footer hints, compact map GPS/scale cells and corrected MeshCore DeviceInfo path-hash readback.
-- `Wi-Fi>Bridge>BLE` uses NimBLE-Arduino for its BLE central. `BT>Bridge>BLE` uses Bluedroid for both Classic SPP and BLE GATT because the PDA endpoint requires the Classic stack; separate NimBLE and Bluedroid hosts would compete for the ESP32 Bluetooth controller.
-- The distributable ZIP includes PDA executable, ARM CAB, matching M5 firmware, empty log/data/map/backup scaffolding, instructions and checksums. CAB installation was not separately field-tested.
+- Confirmed pending defects: stale node clock affects chat timestamps ([#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18)); CAN Add creates a shortcut without configuring the node ([#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)).
+- Fresh incoming channel-message delivery, prolonged stability, BT A78 and CAB installation remain hardware validation tasks.
 
-## B64-B74 PDA investigation (historical, closed)
+## A78 - Checked packet forwarding and inbox drain
 
-Temporary B64–B74 PDA builds diagnosed Bluetooth pairing, scan/connect readiness, SPP idle reads, MTU/notification framing, MeshCore DeviceInfo decoding, scan-response names and compact UI layout. The sequence included failed and intermediate builds before the successful field configuration. These version labels are retained as history only; A64 is the maintained PDA milestone. Firmware keeps its independent M5 image identifier.
+Date: 2026-10-03
 
-## Earlier retained milestones
+- Protect the M5 BLE receive queue across callback/main-loop access and enlarge it from four to 32 complete frames. Count overflow, oversized notifications and frames intentionally cleared on session reset; do not silently overwrite older packets or forward truncated payloads.
+- Retain each outgoing frame and its accepted offset across partial/blocked writes. Wi-Fi forwarding uses nonblocking socket sends; a failed stream is closed before another packet can be mixed into it. Count accepted transport bytes, completed frames, partial writes, retries, failures and aborted frames. Transport acceptance is not a PDA application acknowledgement.
+- Complete the PDA inbox request before requesting the next message. Continue bounded inbox batches after one second until the node reports an empty inbox. Add receive/parse counters to DEV and the session-close log.
+- Preserve A77 channel-slot routing and the working BLE PIN/security/bond configuration. Pair PDA `03-A78` / `0.3.78.0` with M5 `A78`.
+- PDA, both M5 variants and ARM CAB compile; a local ZIP includes EXE, CAB, both application firmware images, scaffold folders and hashes. SD artifacts were copied and hash-verified, preserving maps and 13 existing log/data/backup files. Matching Wi-Fi A78 was flashed on M5 through COM3 with written-image hash verification; UART confirms its version and a subsequent live PDA connection. The user reports online; 338 complete frames were accepted by TCP with zero queue rejection/write failure counters during initial exchange. Incoming-message delivery, UI stability, BT mode and CAB installation remain unvalidated; The complete A78 test ZIP is now tracked in ReleasePackages with an exact source/build record; hardware validation is still limited as above.
 
-### Ver. 03-A63 - CenteredMapContactPreview
+## A77 - MeshCore node channel routing
 
-Centered the MeshCore contact preview on the map viewport and made map coordinate/scale cards more readable.
+Date: 2026-10-03
 
-### Ver. 03-A61 - SdLogAndContactStoreDiagnostics
+- Retain the actual node channel index with received and outgoing messages. Previously reception ignored that index and sending always used Public slot 0, merely prefixing a selected hashtag to the text.
+- Use loaded node channel slots for outgoing routing and incoming chat filtering; resolve names and unread badges when channel info arrives after a queued message. Preserve message text, including any manually typed hashtag.
+- Show unavailable saved shortcuts as `not on node` and reject sends through an unloaded, unconfigured or ambiguous channel selection.
+- Add command-code/channel-index UART diagnostics for M5 TCP-to-BLE writes without logging channel secrets or message text. Pair PDA `03-A77` / `0.3.77.0` with M5 `A77`.
+- PDA, both M5 variants and CAB build successfully; a local ZIP is prepared. On 2026-10-03 the portable PDA EXE/CAB/firmware preparation was copied to SD with hash verification, preserving user maps/logs/data/backup; matching Wi-Fi A77 was flashed on M5 and confirmed over UART. The user reported online and UART confirmed initial data/channel exchange; channel-message delivery, BT variant and CAB installation remain unvalidated. A77 is retained as a historical test ZIP; A76 is retained as the previous successful connection/UI pair. These local binaries lack verified Git source identities; no historical tags are invented.
+- During the live A76 capture, the node repeatedly returned `0A` (no more messages), with no decoded channel-message `08`/`11` or message-waiting `83` frame. The routing defect does not by itself explain absent Public reception; verify a fresh incoming message from another node before claiming delivery is fixed.
 
-Improved PDA SD logging and contact-store save/retry diagnostics; the reviewed session synced and saved 199 unique contacts.
+## A76 - Direct IP bridge connection
 
-### Ver. 03-A54 - LegacyCfLayoutFix
+Date: 2026-10-02
 
-Fixed legacy Compact Framework layout behavior for Windows Mobile devices.
+- Connect numeric IP addresses through the `TcpClient.Connect(IPAddress, port)` overload. The .NET Compact Framework 3.5 string overload performs a reverse DNS lookup even for a numeric IP; PDA command connections took about 12 seconds and the data connect exceeded the six-second deadline.
+- Apply the shared helper to bridge commands, connection probes, MeshCore data sessions and Meshtastic TCP. Hostnames retain DNS resolution; background connection and the six-second deadline remain.
+- Log the data connection target, phase and elapsed time to distinguish DNS/connect/setup failures.
+- Pair PDA metadata `03-A76` / `0.3.76.0` with M5 identifier `A76`. Both M5 environments and the PDA compile; the CAB builds.
+- On 2026-10-03, a Wi-Fi A76 hardware attempt transferred data in both directions and the user confirmed contacts/channels loaded, ON held and menus responded smoothly. Long-duration stability, message delivery, reconnect/exit, BT mode and CAB installation still need checks. The historical A76 pair is retained as a rollback ZIP; its exact Git source commit is unknown.
 
-### Ver. 03-A52 - FullChooserContactDetail
+## A75 - Non-blocking MeshCore bridge reconnect
 
-Added the full-client chooser and lightweight scrollable contact detail view.
+Date: 2026-10-02
 
-Earlier implementation detail remains in Git history; `ReleasePackages/README.md` lists which historic downloads are retained.
+- Keep the PDA and M5 release identifier paired as **A75** (`03-A75` / `0.3.75.0` on the PDA; `A75` on M5).
+- Move MeshCore TCP connects off the PDA UI thread and stop waiting after six seconds. This prevents a disconnected bridge/reconnect from blocking the Windows Mobile interface for the operating system's long socket timeout.
+- Build and package both M5StickC PLUS2 firmware paths: Wi-Fi>Bridge>BLE (NimBLE-Arduino) and BT>Bridge>BLE (Bluedroid).
+- PDA and both M5 firmware builds compile. Hardware flashing/field validation of the A75 pair, and CAB installation, remain unverified.
+
+## A74 - MeshCore Bluetooth bridge milestone
+
+Date: 2026-10-02
+
+- Use the same public milestone identifier, **A74**, for the PDA app and paired M5 firmware. The PDA assembly metadata is `0.3.74.0`; the M5 reports `A74`.
+- Package the PDA portable EXE and ARM CAB with the M5StickC PLUS2 BT>Bridge>BLE firmware, instructions, checksums, and empty folders for logs, data, maps, and backups.
+- Explain the two bridge stacks: Wi-Fi>Bridge>BLE uses NimBLE-Arduino; BT>Bridge>BLE uses Bluedroid for Bluetooth Classic SPP and BLE/GATT.
+- Rebuilds completed for the PDA and M5 firmware. The preceding debug image was used during the reported field connection; the rebuilt A74 image still needs to be flashed for a version-matched hardware check. CAB installation is also unverified.
+
+## B-series debug history (not released)
+
+Temporary B64–B74 builds were internal debugging steps and are not published packages or a supported version line. They exposed Windows Mobile/.NET Compact Framework API incompatibilities that could stop the PDA app at startup, along with Bluetooth SPP readiness/timeouts and BLE notification/framing problems. A-series milestones are the supported release identifiers; detailed debug commits remain in Git history.
+
+## Earlier history
+
+### A63 - Centered map contact preview
+
+Centered the MeshCore contact preview in the map viewport and improved the coordinate and scale cards.
+
+### A61 - SD logs and contact-store diagnostics
+
+Improved PDA SD logging and contact-store save/retry diagnostics; a reviewed session synced and saved 199 unique contacts.
+
+### A54 - Legacy Compact Framework layout fix
+
+Fixed Compact Framework layout behavior on Windows Mobile devices.
+
+### A52 - Full chooser and contact details
+
+Added the full-client chooser and a lightweight scrollable contact-detail view.
+
+The release index lists the retained downloads. Older implementation detail remains in Git history.

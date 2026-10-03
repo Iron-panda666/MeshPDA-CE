@@ -15,7 +15,7 @@ namespace MeshPDACE.Core
         {
             Close();
             client = new TcpClient();
-            client.Connect(host, port);
+            TcpConnection.Connect(client, host, port);
             stream = client.GetStream();
         }
 

@@ -6,9 +6,9 @@ English-language version of the development plan. The Czech version is [`NAVRH-C
 
 MeshPDA-CE is a lightweight native client for Windows Mobile / Windows CE PDAs. **MeshCore is the current primary development focus. Meshtastic remains a supported protocol** with its own features and regression checks; it is not being replaced by MeshCore.
 
-- Current PDA test build: **A61 / 0.3.61.0**. Real-device A61 validation is still pending.
-- Bridge firmware: **0.2.19-dev**; the M5StickC PLUS2 build succeeds, but flashing and physical-device validation remain.
-- Target: ARM-compatible `.exe` for .NET Compact Framework 3.5. CAB packages are for stable, verified builds only.
+- Current paired test build: **A78 / 0.3.78.0** on PDA, **A78** on M5. Wi-Fi connected on hardware; fresh incoming messages and prolonged stability remain pending.
+- Both PLUS2 firmware variants compile. BT A78 and CAB installation remain untested; A76 retains the previous user-confirmed Wi-Fi connection/UI pair.
+- Target: ARM-compatible `.exe` for .NET Compact Framework 3.5. Include CAB in each paired ZIP and state installation validation separately.
 
 ## Target platform
 
@@ -74,11 +74,11 @@ The current visual direction is a simple guided workflow with a possible advance
 - Require the user to have rights to use the source and preserve required attribution/licensing.
 - Provide a source-links panel for official data/download pages and current terms. Do not label a source universally "free/legal"; terms depend on dataset, format and intended use.
 - Keep OSM data extracts separate from rendered raster tiles. Raw `.osm.pbf` and vector MBTiles are not currently readable by MeshPDA-CE; future rendering support is a separate scope.
-- Do not fetch offline tiles from `tile.openstreetmap.org`; its current policy prohibits bulk/offline tile downloads. See [`docs/MAP_DATA_SOURCES.md`](docs/MAP_DATA_SOURCES.md) for reviewed links and compatibility notes.
+- Do not fetch offline tiles from `tile.openstreetmap.org`; its current policy prohibits bulk/offline tile downloads. See [`docs/user-guides/MAP_DATA_SOURCES.md`](docs/user-guides/MAP_DATA_SOURCES.md) for reviewed links and compatibility notes.
 
 ## Development and completion rules
 
-Follow [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) for Issues, Project status, milestones, code-comment scope, annotated tags, and GitHub Release assets.
+Follow [`docs/development/WORKFLOW.md`](docs/development/WORKFLOW.md) for Issues, Project status, milestones, code-comment scope, annotated tags, and GitHub Release assets.
 
 Before work:
 
@@ -91,7 +91,7 @@ After work:
 1. Build the affected targets. State separately what compiled and what was verified on physical PDA/M5 hardware.
 2. For a PDA version change, synchronize `MainForm.cs`, `AssemblyInfo.cs`, `Assets/MeshPDACE_version.rc/.res` and a new `CHANGELOG.md` entry.
 3. Update `README.md` for public behavior/current status, `CODEX_HANDOFF.md` for current technical state and the plan only when priorities/TODO change.
-4. Update `ReleasePackages/README.md` and prepare a complete portable folder + ZIP. Create a CAB only for a stable, device-validated build.
+4. Update `ReleasePackages/README.md` and prepare a complete portable folder + ZIP. Include the ARM CAB in each complete paired ZIP; mark installation validation separately from compilation.
 5. Review the diff, stage only intended files and use an English Conventional Commit subject no longer than 72 characters.
 6. Under the established workflow, push reviewed source/docs to GitHub `main` after completion and report the commit/build result.
 
@@ -99,7 +99,7 @@ After work:
 
 - `MeshPDACE.exe`, `README.txt`, release notes, and placeholder directories for `logs`, `data`, `backup` and `maps`, all beside the executable in the target `\Storage Card\MeshPDA-CE` folder.
 - Do not include personal data, logs, backups or map tiles in the ZIP. Users prepare or provide their own maps.
-- Keep ZIP/EXE/CAB and large map data out of source commits. Source Git contains code and documentation; finished packages are GitHub Release assets. Mark test packages as prereleases; create a stable CAB only after field validation.
+- On each requested Git publication, compile the matching PDA EXE, both M5 alternatives and ARM CAB into a tracked versioned ZIP in ReleasePackages with empty maps/log/data/backup folders, instructions, source/build identity and hashes. Keep private data and map tiles out. GitHub Release publication is separate. Retain named milestones A52/A54/A74 plus latest builds A76/A77/A78; label test validation honestly.
 - Never overwrite the user's `maps` folder. When deploying to a card, replace only the explicitly selected EXE/package and add missing empty directories.
 - The release index must state exact version, type (test/stable), contents, validated hardware, date and package location. Mark old builds historical instead of current.
 

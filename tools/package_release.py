@@ -1,0 +1,94 @@
+"""Package only named release artifacts; never copy runtime data from an SD card."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import zipfile
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", required=True)
+    parser.add_argument("--artifact-root", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--source-commit")
+    parser.add_argument("--build-record", type=Path)
+    parser.add_argument("--validation", required=True)
+    args = parser.parse_args()
+    if not re.fullmatch(r"A\d+", args.version):
+        parser.error("Only public A-series identifiers may be packaged")
+    if args.source_commit and not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
+        parser.error("source-commit must be a complete Git commit ID")
+    version = args.version
+    root = args.artifact_root.resolve()
+    payloads = {}
+    names = ["MeshPDACE.exe", f"MeshPDA-CE/CAB/MeshPDA-CE-{version}.ARM.CAB"]
+    for mode in ("WiFi-Bridge-BLE", "BT-Bridge-BLE"):
+        names.append(f"MeshPDA-CE/firmware/{mode}/MeshPDA-Bridge-FW-{version}-M5StickC-PLUS2-{mode}.bin")
+    for name in names:
+        payloads[name] = (root / name).read_bytes()
+        if not payloads[name]:
+            raise ValueError(f"Empty release artifact: {name}")
+    # The Windows version resource is stored as UTF-16 text in the EXE.
+    number = int(version[1:])
+    if f"0.3.{number}.0".encode("utf-16-le") not in payloads["MeshPDACE.exe"]:
+        raise ValueError("PDA file version does not match the package identifier")
+    for name in names[2:]:
+        if (version + "\0").encode("ascii") not in payloads[name]:
+            raise ValueError(f"Firmware identifier missing from {name}")
+
+    repo = Path(__file__).resolve().parent.parent
+    changelog = (repo / "CHANGELOG.md").read_text(encoding="utf-8-sig")
+    match = re.search(rf"^## (?:Unreleased - )?{version} - .*?(?=^## |\Z)", changelog, re.M | re.S)
+    if not match:
+        raise ValueError(f"Missing changelog section for {version}")
+    payloads[f"MeshPDA-CE/RELEASE_NOTES-{version}.txt"] = match.group().strip().encode("utf-8")
+    readme = f"""MeshPDA-CE {version} - paired test build
+PDA: 03-{version} / 0.3.{number}.0. Both M5StickC PLUS2 alternatives report {version}.
+Validation: {args.validation}
+
+Portable installation: extract the ZIP to the SD root. Start MeshPDACE.exe there;
+keep MeshPDA-CE and maps beside it. Preserve existing maps, logs, data and backup
+when updating. No personal files or map tiles are included.
+Alternatively install MeshPDA-CE/CAB/MeshPDA-CE-{version}.ARM.CAB to Program Files.
+CAB installation remains unvalidated. Do not run both copies of the application.
+
+Choose ONE M5 firmware variant. WiFi-Bridge-BLE uses NimBLE; BT-Bridge-BLE uses
+Bluedroid for Classic SPP and BLE. Each BIN is an application image at 0x10000,
+not a merged full-flash image. Prefer PlatformIO upload from the matching source
+to include the matching bootloader and partitions. Do not erase NVS/bonds.
+See https://github.com/Iron-panda666/MeshPDA-CE/blob/main/docs/user-guides/BRIDGE_SETUP.md
+
+Source commit: {args.source_commit or 'Unknown for this historical local build; no tag invented'}
+BUILD_RECORD.json identifies inputs; SHA256SUMS.txt covers all packaged files.
+Compilation and node command acceptance do not prove reception by another node.
+"""
+    payloads[f"MeshPDA-CE/README-{version}.txt"] = readme.encode("utf-8")
+    record = json.loads(args.build_record.read_text(encoding="utf-8-sig")) if args.build_record else {}
+    record.update(version=version, source_commit=args.source_commit,
+                  validation=args.validation, artifact_sha256={name: hashlib.sha256(payloads[name]).hexdigest() for name in names})
+    payloads["MeshPDA-CE/BUILD_RECORD.json"] = (json.dumps(record, indent=2, ensure_ascii=True) + "\n").encode("utf-8")
+    manifest = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(payloads.items()))
+    payloads["MeshPDA-CE/SHA256SUMS.txt"] = manifest.encode("ascii")
+    folders = ["maps", "MeshPDA-CE/logs", "MeshPDA-CE/data", "MeshPDA-CE/backup", "MeshPDA-CE/firmware/logs"]
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.output.exists():
+        raise FileExistsError(f"Refusing to replace an existing package: {args.output}")
+    with zipfile.ZipFile(args.output, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in sorted(payloads.items()):
+            archive.writestr(name, data)
+        for folder in folders:
+            archive.writestr(folder + "/", b"")
+    # Inspect the actual archive before reporting success.
+    with zipfile.ZipFile(args.output) as archive:
+        if archive.testzip() is not None:
+            raise ValueError("Package CRC verification failed")
+        for name, data in payloads.items():
+            if archive.read(name) != data:
+                raise ValueError(f"Package bytes differ: {name}")
+    print(f"{hashlib.sha256(args.output.read_bytes()).hexdigest()}  {args.output.name}")
+
+
+if __name__ == "__main__":
+    main()

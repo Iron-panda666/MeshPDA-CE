@@ -6,9 +6,9 @@
 
 MeshPDA-CE je lehký nativní klient pro Windows Mobile / Windows CE PDA. Aktuální hlavní vývojový směr je **MeshCore**. **Meshtastic zůstává podporovaným protokolem** s vlastními funkcemi a regresní kontrolou; není odsunutý ani přejmenovaný na MeshCore.
 
-- Aktuální PDA testovací verze: **A61 / 0.3.61.0**. Terénní ověření A61 na PDA ještě chybí.
-- Bridge firmware: **0.2.19-dev**, sestavení pro M5StickC PLUS2 prošlo; nahrání a zkouška na fyzickém M5 zbývá.
-- Cílová platforma: ARM-compatible `.exe` pro .NET Compact Framework 3.5; CAB se vydává až pro stabilní, ověřené sestavení.
+- Aktuální párová testovací verze: **A78 / 0.3.78.0** na PDA, **A78** na M5. Wi-Fi spojení na zařízení proběhlo; čerstvé příchozí zprávy a dlouhodobá stabilita zbývají.
+- Obě varianty PLUS2 se sestaví. BT A78 a instalace CAB zůstávají neověřené; A76 je předchozí verze s uživatelem potvrzeným Wi-Fi připojením a svižným UI.
+- Cílová platforma: ARM-compatible `.exe` pro .NET Compact Framework 3.5; CAB patří do kompletního párového ZIP; ověření instalace se uvádí zvlášť od kompilace.
 
 ## Cílová platforma
 
@@ -74,7 +74,7 @@ Nejdřív dodat srozumitelný průvodce a ověřovací nástroj pro PC; samotný
 - Uživatel musí mít oprávnění zdroj použít a dodržet jeho licenci/atribuci.
 - Nabídnout odkazy na oficiální stránky poskytovatelů a jejich licenční podmínky; kompatibilitu vstupního formátu ukázat před stažením.
 - `.osm.pbf` a vektorové MBTiles aplikace přímo nezobrazí; vyžadují samostatné vykreslení do rastru.
-- Nestahovat offline dlaždice hromadně ze standardního serveru `tile.openstreetmap.org`; viz [pravidla zdrojů a licencí](docs/MAP_DATA_SOURCES.md).
+- Nestahovat offline dlaždice hromadně ze standardního serveru `tile.openstreetmap.org`; viz [pravidla zdrojů a licencí](docs/user-guides/MAP_DATA_SOURCES.md).
 
 Rozhraní nástroje bude anglicky a česky; ostatní vývojářská dokumentace zůstává anglicky.
 
@@ -93,7 +93,7 @@ Po práci:
 1. Sestavit dotčené cíle. Zvlášť uvést, co je pouze sestavené a co bylo ověřeno na fyzickém PDA/M5.
 2. Při změně PDA verze synchronizovat `MainForm.cs`, `AssemblyInfo.cs`, `Assets/MeshPDACE_version.rc/.res` a nový záznam v `CHANGELOG.md`.
 3. Aktualizovat `README.md` jen pro veřejné chování/aktuální stav, `CODEX_HANDOFF.md` pro aktuální technický stav a plán pro změnu priorit či TODO.
-4. Aktualizovat `ReleasePackages/README.md` a sestavit kompletní přenosný adresář + ZIP. CAB připravit až pro stabilní a na zařízení ověřenou verzi.
+4. Aktualizovat `ReleasePackages/README.md` a sestavit kompletní přenosný adresář + ZIP. Připravit také ARM CAB a odděleně uvést, zda byla ověřena jeho instalace.
 5. Před commitem projít diff, ponechat jen zamýšlené soubory a použít anglický Conventional Commit do 72 znaků.
 6. Podle už dohodnutého postupu po dokončení práce odeslat zdroj a dokumentaci na GitHub `main`; oznámit commit a výsledek sestavení.
 
@@ -101,7 +101,7 @@ Po práci:
 
 - `MeshPDACE.exe`, `README.txt`, poznámky k verzi a prázdné adresáře `MeshPDA-CE/logs`, `data`, `backup` a `maps` s krátkým vysvětlujícím README.
 - Do ZIP nepřidávat osobní data, logy, zálohy ani mapové dlaždice. Uživatel si dodá/připraví vlastní mapy podle návodu.
-- ZIP/EXE/CAB a velké mapy nedávat do zdrojových commitů. Zdrojový Git obsahuje kód a dokumentaci; hotové balíčky patří jako přílohy k GitHub Release. Testovací balíček označit jako prerelease, stabilní CAB až po terénním ověření.
+- Při požadovaném nahrání na Git sestavit PDA EXE, obě varianty M5 a ARM CAB do verzovaného ZIP v ReleasePackages: prázdné maps/logs/data/backup, návod, identita zdroje/sestavení a kontrolní součty. Osobní data a dlaždice map nebalit. GitHub Release je samostatná akce. Uchovat milníky A52/A54/A74 a poslední sestavení A76/A77/A78; ověření testovací verze uvést pravdivě.
 - Nikdy nepřepisovat uživatelovu složku `maps`; při nasazení na kartu nahradit pouze výslovně určený EXE/balíček a doplnit chybějící prázdné složky.
 - Release index musí uvádět přesnou verzi, typ (test/stable), obsah, ověřený hardware, datum a cestu k balíčku. Starší verze označit jako historické, ne jako aktuální.
 

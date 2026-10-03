@@ -13,9 +13,9 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A64";
-        private const string AppChangeTitle = "Compact map footer and BLE names";
-        private const string AppBuildDate = "2026-10-01";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A78";
+        private const string AppChangeTitle = "MeshCore packet forwarding and inbox drain";
+        private const string AppBuildDate = "2026-10-03";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -204,6 +204,8 @@ namespace MeshPDACE
         private System.Threading.Thread meshCoreRawThread;
         private volatile bool meshCoreRawStop;
         private int meshCoreRawSessionId;
+        private volatile bool meshCoreRawConnectBusy;
+        private MeshCoreRawConnectRequest meshCoreRawConnectRequest;
         private bool meshCoreRawVerified;
         private DateTime meshCoreRawStartedAt = DateTime.MinValue;
         private readonly ArrayList meshCoreCommandQueue = new ArrayList();
@@ -217,10 +219,22 @@ namespace MeshPDACE
         private int selectedSerialBaudCache = 115200;
         private long meshCoreRawTxBytes;
         private long meshCoreRawRxBytes;
+        private long meshCoreParsedRxFrames;
+        private long meshCoreParsedChannelMessages;
+        private long meshCoreParsedDirectMessages;
+        private long meshCoreMessageParseErrors;
         private long bridgePdaToM5Bytes;
         private long bridgeM5ToPdaBytes;
         private long bridgeBleTxBytes;
         private long bridgeBleRxBytes;
+        private long bridgeBleRxDropped = -1;
+        private long bridgeBleRxOversized = -1;
+        private long bridgeBleRxCleared = -1;
+        private long bridgePdaForwardedFrames = -1;
+        private long bridgePdaPartialWrites = -1;
+        private long bridgePdaWriteFailures = -1;
+        private long bridgePdaAbortedFrames = -1;
+        private long bridgePdaPendingBytes = -1;
         private string bridgeBleSecure = "";
         private string bridgeBleAuth = "";
         private string bridgeBleBond = "";
@@ -277,6 +291,7 @@ namespace MeshPDACE
         private string meshCoreLastAck = "";
         private int meshCoreMaxChannels = 8;
         private bool meshCoreRequestedChannels;
+        private int meshCoreLoadedChannelMask;
         private readonly ArrayList devRawLines = new ArrayList();
         private readonly object devSessionLogLock = new object();
         private string devSessionLogFile = "";
@@ -545,6 +560,30 @@ namespace MeshPDACE
             }
         }
 
+        private sealed class MeshCoreRawConnectRequest
+        {
+            public readonly int SessionId;
+            public readonly string Host;
+            public readonly int Port;
+            public readonly string Purpose;
+            public readonly DateTime StartedAt;
+            public volatile bool Cancelled;
+            public volatile bool Finished;
+            public volatile string Stage = "queued";
+            public TcpClient Client;
+            public Stream Stream;
+            public Exception Error;
+
+            public MeshCoreRawConnectRequest(int sessionId, string host, int port, string purpose)
+            {
+                SessionId = sessionId;
+                Host = host;
+                Port = port;
+                Purpose = purpose;
+                StartedAt = DateTime.Now;
+            }
+        }
+
         // Deliberately avoids ParameterizedThreadStart: several WM5/WM6
         // Compact Framework installations do not implement that delegate.
         private sealed class MeshCoreRawReader
@@ -619,6 +658,7 @@ namespace MeshPDACE
             public uint PeerNode;
             public string Status;
             public string ChannelTag;
+            public int MeshCoreChannelIndex = -1;
         }
 
         private sealed class ChannelStats
@@ -5395,12 +5435,10 @@ namespace MeshPDACE
                         ApplyPcUsbProxyDefaults();
                     }
                     int fallbackPort = mode == 4 || mode == 5 ? 4404 : 4403;
-                    if (StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, fallbackPort)))
+                    if (StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, fallbackPort), "reconnect"))
                     {
-                        // A TCP connect alone is not proof that the companion link is
-                        // usable.  The AppStart reply resets the backoff instead.
-                        status.Text = "MeshCore reconnect verifying";
-                        UpdateOverviewStatus(status.Text);
+                        // TCP connect runs off the UI thread. The AppStart reply,
+                        // not the socket alone, verifies the companion link.
                         return;
                     }
                 }
@@ -6161,7 +6199,7 @@ namespace MeshPDACE
                     {
                         try { if (client != null) client.Close(); } catch { }
                         client = new TcpClient();
-                        client.Connect(ip, 4499);
+                        TcpConnection.Connect(client, ip, 4499);
                         try { client.ReceiveTimeout = 350; } catch { }
                         NetworkStream stream = client.GetStream();
                         byte[] request = System.Text.Encoding.ASCII.GetBytes(command + "\n");
@@ -6407,6 +6445,11 @@ namespace MeshPDACE
             return text.Substring(0, max - 3) + "...";
         }
 
+        private static string BridgeCounterText(long value)
+        {
+            return value < 0 ? "-" : value.ToString();
+        }
+
         private void UpdateBridgeDiagnosticsFromResponse(string response)
         {
             if (response == null) response = "";
@@ -6420,6 +6463,14 @@ namespace MeshPDACE
                 bridgeM5ToPdaBytes = ParseLongOrKeep(BridgeAttr(line, "pda_rx"), bridgeM5ToPdaBytes);
                 bridgeBleTxBytes = ParseLongOrKeep(BridgeAttr(line, "ble_tx"), bridgeBleTxBytes);
                 bridgeBleRxBytes = ParseLongOrKeep(BridgeAttr(line, "ble_rx"), bridgeBleRxBytes);
+                bridgeBleRxDropped = ParseLongOrKeep(BridgeAttr(line, "ble_rx_drop"), bridgeBleRxDropped);
+                bridgeBleRxOversized = ParseLongOrKeep(BridgeAttr(line, "ble_rx_large"), bridgeBleRxOversized);
+                bridgeBleRxCleared = ParseLongOrKeep(BridgeAttr(line, "ble_rx_clear"), bridgeBleRxCleared);
+                bridgePdaForwardedFrames = ParseLongOrKeep(BridgeAttr(line, "pda_frames"), bridgePdaForwardedFrames);
+                bridgePdaPartialWrites = ParseLongOrKeep(BridgeAttr(line, "pda_partial"), bridgePdaPartialWrites);
+                bridgePdaWriteFailures = ParseLongOrKeep(BridgeAttr(line, "pda_write_fail"), bridgePdaWriteFailures);
+                bridgePdaAbortedFrames = ParseLongOrKeep(BridgeAttr(line, "pda_tx_abort"), bridgePdaAbortedFrames);
+                bridgePdaPendingBytes = ParseLongOrKeep(BridgeAttr(line, "pda_pending"), bridgePdaPendingBytes);
                 string sec = BridgeAttr(line, "sec");
                 string auth = BridgeAttr(line, "auth");
                 string bond = BridgeAttr(line, "bond");
@@ -6449,6 +6500,14 @@ namespace MeshPDACE
                 "M5->PDA: " + bridgeM5ToPdaBytes.ToString() + " B\r\n" +
                 "BLE TX/RX: " + bridgeBleTxBytes.ToString() + " / " + bridgeBleRxBytes.ToString() + " B\r\n" +
                 "MC raw TX/RX: " + meshCoreRawTxBytes.ToString() + " / " + meshCoreRawRxBytes.ToString() + " B\r\n" +
+                "MC RX frames/ch/DM/invalid: " + meshCoreParsedRxFrames.ToString() + " / " +
+                meshCoreParsedChannelMessages.ToString() + " / " + meshCoreParsedDirectMessages.ToString() + " / " +
+                meshCoreMessageParseErrors.ToString() + "\r\n" +
+                "M5 RX drop/large/reset: " + BridgeCounterText(bridgeBleRxDropped) + " / " +
+                BridgeCounterText(bridgeBleRxOversized) + " / " + BridgeCounterText(bridgeBleRxCleared) + "\r\n" +
+                "M5 frames/partial/fail/abort: " + BridgeCounterText(bridgePdaForwardedFrames) + " / " +
+                BridgeCounterText(bridgePdaPartialWrites) + " / " + BridgeCounterText(bridgePdaWriteFailures) + " / " +
+                BridgeCounterText(bridgePdaAbortedFrames) + " pending=" + BridgeCounterText(bridgePdaPendingBytes) + " B\r\n" +
                 "MC probe: " + (bridgeMeshCoreProbe.Length == 0 ? "-" : bridgeMeshCoreProbe) +
                 " ready=" + (bridgeMeshCoreReady.Length == 0 ? "-" : bridgeMeshCoreReady) + "\r\n" +
                 "BLE sec/auth/bond: " + (bridgeBleSecure.Length == 0 ? "-" : bridgeBleSecure) +
@@ -6825,20 +6884,18 @@ namespace MeshPDACE
                 ShowPanel(connectPanel);
                 return;
             }
-            if (StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, 4403)))
-            {
-                AppendMeshCoreReadOnlyPlan("WiFi>Bridge>BLE " + host.Text.Trim() + ":" + portBox.Text.Trim());
-                try { SendBridgeCommand("PMB STATUS", 2500); } catch { }
-                status.Text = "MeshCore WiFi>Bridge>BLE connected";
-                UpdateOverviewStatus(status.Text);
-                AppendRawLog("MESHCORE bridge/BLE and PDA data session connected");
-                ShowPanel(devPanel);
-            }
-            else
+            if (!StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, 4403), "bridge"))
             {
                 status.Text = "MeshCore WiFi>Bridge>BLE data not reachable";
                 MessageBox.Show("BLE target is ready, but the bridge TCP data session could not start. Check the M5 data port and try Connect to retry.", "MeshPDA-CE");
                 ShowPanel(connectPanel);
+            }
+            else
+            {
+                status.Text = "MeshCore bridge data connecting...";
+                UpdateOverviewStatus("RCN");
+                SetBridgeProgress("Bridge data: connecting...");
+                ShowPanel(devPanel);
             }
         }
 
@@ -7959,20 +8016,16 @@ namespace MeshPDACE
                 {
                     ApplyPcUsbProxyDefaults();
                     if (meshCoreMode == 4) EnsurePcUsbProxyRunning();
-                    if (StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, 4404)))
-                    {
-                        string path = meshCoreMode == 5 ? "NT/BLE proxy -> " : "PC/USB proxy " + GetSelectedSerialCom() + " -> ";
-                        AppendMeshCoreReadOnlyPlan(path + host.Text.Trim() + ":" + portBox.Text.Trim());
-                        AppendRawLog("MESHCORE proxy session connected");
-                        status.Text = "MeshCore proxy connected";
-                        UpdateOverviewStatus(status.Text);
-                        MessageBox.Show("MeshCore proxy connected.\r\n\r\nPath:\r\n" + path + host.Text.Trim() + ":" + portBox.Text.Trim() + "\r\n\r\nOnline guarded TX is enabled for Public and Direct messages.", "MeshPDA-CE");
-                    }
-                    else
+                    if (!StartMeshCoreRawSession(host.Text.Trim(), ParsePortOrDefault(portBox.Text, 4404), "proxy"))
                     {
                         AppendRawLog("MESHCORE proxy not reachable");
                         status.Text = "MeshCore proxy not reachable";
                         MessageBox.Show("MeshCore proxy is not reachable yet.\r\nFor NT/BLE start tools\\start_meshcore_ble_proxy.bat first.", "MeshPDA-CE");
+                    }
+                    else
+                    {
+                        status.Text = "MeshCore proxy connecting...";
+                        UpdateOverviewStatus("RCN");
                     }
                     ShowPanel(devPanel);
                     return;
@@ -8161,7 +8214,7 @@ namespace MeshPDACE
             try
             {
                 client = new TcpClient();
-                client.Connect(targetHost, targetPort);
+                TcpConnection.Connect(client, targetHost, targetPort);
                 return true;
             }
             catch { return false; }
@@ -8171,20 +8224,111 @@ namespace MeshPDACE
             }
         }
 
-        private bool StartMeshCoreRawSession(string targetHost, int targetPort)
+        private bool StartMeshCoreRawSession(string targetHost, int targetPort, string purpose)
         {
+            if (meshCoreRawConnectBusy) return false;
+            if (targetHost == null || targetHost.Trim().Length == 0 || targetPort < 1 || targetPort > 65535)
+                return false;
+
             StopMeshCoreRawSession(false);
+            meshCoreRawStop = false;
+            meshCoreRawVerified = false;
+            meshCoreRawStartedAt = DateTime.Now;
+            MeshCoreRawConnectRequest request = new MeshCoreRawConnectRequest(++meshCoreRawSessionId, targetHost.Trim(), targetPort, purpose);
+            meshCoreRawConnectRequest = request;
+            meshCoreRawConnectBusy = true;
+            try
+            {
+                // A failed bridge can leave Connect blocked in WinSock for nearly
+                // a minute. Do DNS/connect off the UI thread and cap each attempt.
+                System.Threading.Thread connector = new System.Threading.Thread(new System.Threading.ThreadStart(delegate
+                {
+                    try
+                    {
+                        request.Stage = "create-client";
+                        request.Client = new TcpClient();
+                        request.Stage = "tcp-connect";
+                        TcpConnection.Connect(request.Client, request.Host, request.Port);
+                        if (request.Cancelled) throw new InvalidOperationException("connect cancelled");
+                        request.Stage = "get-stream";
+                        request.Stream = request.Client.GetStream();
+                        request.Stage = "connected";
+                    }
+                    catch (Exception ex)
+                    {
+                        request.Error = ex;
+                        try { if (request.Client != null) request.Client.Close(); } catch { }
+                    }
+                    request.Finished = true;
+
+                    if (request.Cancelled || shuttingDown) return;
+                    try
+                    {
+                        BeginInvoke(new EventHandler(MeshCoreRawConnectCompleted), new object[] { request, EventArgs.Empty });
+                    }
+                    catch { try { if (request.Client != null) request.Client.Close(); } catch { } }
+                }));
+                connector.Start();
+                System.Threading.Thread timeoutWatcher = new System.Threading.Thread(new System.Threading.ThreadStart(delegate
+                {
+                    int waitedMs = 0;
+                    while (waitedMs < 6000 && !request.Finished && !request.Cancelled && !shuttingDown)
+                    {
+                        System.Threading.Thread.Sleep(200);
+                        waitedMs += 200;
+                    }
+                    if (request.Finished || request.Cancelled || shuttingDown) return;
+                    try { BeginInvoke(new EventHandler(MeshCoreRawConnectTimedOut), new object[] { request, EventArgs.Empty }); }
+                    catch { try { if (request.Client != null) request.Client.Close(); } catch { } }
+                }));
+                timeoutWatcher.Start();
+                AppendRawLog("MESHCORE TCP connect started " + request.Host + ":" + request.Port.ToString() + " purpose=" + purpose);
+                status.Text = "MeshCore data connecting...";
+                UpdateOverviewStatus("RCN");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                meshCoreRawConnectRequest = null;
+                meshCoreRawConnectBusy = false;
+                AppendRawLog("MESHCORE raw connect start failed " + SafeExceptionText(ex));
+                StopMeshCoreRawSession(false);
+                return false;
+            }
+        }
+
+        private void MeshCoreRawConnectCompleted(object sender, EventArgs e)
+        {
+            MeshCoreRawConnectRequest request = sender as MeshCoreRawConnectRequest;
+            if (request == null) return;
+            if (!object.ReferenceEquals(request, meshCoreRawConnectRequest) || request.Cancelled || request.SessionId != meshCoreRawSessionId || shuttingDown)
+            {
+                try { if (request.Client != null) request.Client.Close(); } catch { }
+                return;
+            }
+
+            meshCoreRawConnectRequest = null;
+            meshCoreRawConnectBusy = false;
+            if (request.Error != null || request.Client == null || request.Stream == null)
+            {
+                string error = request.Error == null ? "no TCP stream returned" : SafeExceptionText(request.Error);
+                try { if (request.Client != null) request.Client.Close(); } catch { }
+                HandleMeshCoreRawConnectFailure(request, error);
+                return;
+            }
+
             try
             {
                 meshCoreRawStop = false;
-                meshCoreRawVerified = false;
+                meshCoreRawClient = request.Client;
+                meshCoreRawStream = request.Stream;
                 meshCoreRawStartedAt = DateTime.Now;
-                int sessionId = ++meshCoreRawSessionId;
-                meshCoreRawClient = new TcpClient();
-                meshCoreRawClient.Connect(targetHost, targetPort);
-                meshCoreRawStream = meshCoreRawClient.GetStream();
                 meshCoreRawTxBytes = 0;
                 meshCoreRawRxBytes = 0;
+                meshCoreParsedRxFrames = 0;
+                meshCoreParsedChannelMessages = 0;
+                meshCoreParsedDirectMessages = 0;
+                meshCoreMessageParseErrors = 0;
                 meshCoreTxAttemptCount = 0;
                 meshCoreAckCount = 0;
                 meshCoreRetryCount = 0;
@@ -8198,24 +8342,95 @@ namespace MeshPDACE
                 meshCoreLastAck = "";
                 BuildBridgeDiagnosticsText();
                 RefreshDevBridgeDiagnostics();
-                // Some Windows Mobile .NET CF 3.5 runtimes do not provide
-                // ParameterizedThreadStart or Thread.IsBackground.  Keep the
-                // reader state in a small instance object and use ThreadStart,
-                // which is available on WM5/WM6 devices.
-                MeshCoreRawReader reader = new MeshCoreRawReader(this, meshCoreRawStream, sessionId);
+                // Keep the read loop isolated from the UI and from later sessions.
+                MeshCoreRawReader reader = new MeshCoreRawReader(this, meshCoreRawStream, request.SessionId);
                 meshCoreRawThread = new System.Threading.Thread(new System.Threading.ThreadStart(reader.Run));
                 meshCoreRawThread.Start();
-                status.Text = "MeshCore verifying link";
-                UpdateOverviewStatus(status.Text);
+                AppendRawLog("MESHCORE TCP stream connected " + request.Host + ":" + request.Port.ToString() + " elapsed_ms=" + ((int)DateTime.Now.Subtract(request.StartedAt).TotalMilliseconds).ToString());
                 UpdateChatChannelInfo();
                 StartMeshCoreReadOnlySync();
-                return true;
+
+                if (request.Purpose == "reconnect")
+                {
+                    status.Text = "MeshCore reconnect verifying";
+                    UpdateOverviewStatus("RCN");
+                }
+                else if (request.Purpose == "bridge")
+                {
+                    AppendMeshCoreReadOnlyPlan("WiFi>Bridge>BLE " + request.Host + ":" + request.Port.ToString());
+                    status.Text = "MeshCore WiFi>Bridge>BLE connected";
+                    UpdateOverviewStatus(status.Text);
+                    AppendRawLog("MESHCORE bridge/BLE and PDA data session connected");
+                    ShowPanel(devPanel);
+                }
+                else
+                {
+                    int mode = GetConnectMode();
+                    string path = mode == 5 ? "NT/BLE proxy -> " : "PC/USB proxy " + GetSelectedSerialCom() + " -> ";
+                    AppendMeshCoreReadOnlyPlan(path + request.Host + ":" + request.Port.ToString());
+                    AppendRawLog("MESHCORE proxy session connected");
+                    status.Text = "MeshCore proxy connected";
+                    UpdateOverviewStatus(status.Text);
+                    MessageBox.Show("MeshCore proxy connected.\r\n\r\nPath:\r\n" + path + request.Host + ":" + request.Port.ToString() + "\r\n\r\nOnline guarded TX is enabled for Public and Direct messages.", "MeshPDA-CE");
+                    ShowPanel(devPanel);
+                }
             }
             catch (Exception ex)
             {
-                AppendRawLog("MESHCORE raw connect failed " + SafeExceptionText(ex));
+                AppendRawLog("MESHCORE raw session setup failed " + SafeExceptionText(ex));
                 StopMeshCoreRawSession(false);
-                return false;
+                if (request.Purpose == "reconnect")
+                {
+                    bridgeAutoReconnectWanted = true;
+                    nextBridgeAutoReconnect = DateTime.Now.AddSeconds(15);
+                    status.Text = "Reconnect pending 15s";
+                    UpdateOverviewStatus("RCN");
+                }
+                else
+                {
+                    MessageBox.Show("MeshCore data session could not be started.\r\n" + SafeExceptionText(ex), "MeshPDA-CE");
+                }
+            }
+        }
+
+        private void MeshCoreRawConnectTimedOut(object sender, EventArgs e)
+        {
+            MeshCoreRawConnectRequest request = sender as MeshCoreRawConnectRequest;
+            if (request == null || !object.ReferenceEquals(request, meshCoreRawConnectRequest)) return;
+            request.Cancelled = true;
+            request.Error = new TimeoutException("TCP connect timed out after 6 seconds at " + request.Host + ":" + request.Port.ToString() + " stage=" + request.Stage);
+            meshCoreRawConnectRequest = null;
+            meshCoreRawConnectBusy = false;
+            try { if (request.Client != null) request.Client.Close(); } catch { }
+            HandleMeshCoreRawConnectFailure(request, SafeExceptionText(request.Error));
+        }
+
+        private void HandleMeshCoreRawConnectFailure(MeshCoreRawConnectRequest request, string error)
+        {
+            AppendRawLog("MESHCORE raw connect failed target=" + request.Host + ":" + request.Port.ToString() + " stage=" + request.Stage + " elapsed_ms=" + ((int)DateTime.Now.Subtract(request.StartedAt).TotalMilliseconds).ToString() + " " + error);
+            if (request.Purpose == "reconnect")
+            {
+                int delay = 8 + bridgeAutoReconnectAttempt * 5;
+                if (delay > 30) delay = 30;
+                nextBridgeAutoReconnect = DateTime.Now.AddSeconds(delay);
+                bridgeAutoReconnectWanted = true;
+                status.Text = "Reconnect pending " + delay.ToString() + "s";
+                UpdateOverviewStatus("RCN");
+            }
+            else if (request.Purpose == "bridge")
+            {
+                status.Text = "MeshCore WiFi>Bridge>BLE connection failed";
+                UpdateOverviewStatus(status.Text);
+                MessageBox.Show("BLE target is ready, but the bridge TCP data session could not start. Check the M5 data port and try Connect again.\r\n\r\n" + error, "MeshPDA-CE");
+                ShowPanel(connectPanel);
+            }
+            else
+            {
+                AppendRawLog("MESHCORE proxy not reachable " + error);
+                status.Text = "MeshCore proxy connection failed";
+                UpdateOverviewStatus(status.Text);
+                MessageBox.Show("MeshCore proxy is not reachable yet.\r\nFor NT/BLE start tools\\start_meshcore_ble_proxy.bat first.\r\n\r\n" + error, "MeshPDA-CE");
+                ShowPanel(devPanel);
             }
         }
 
@@ -8237,6 +8452,10 @@ namespace MeshPDACE
                 meshCoreRawStream = serialPort.BaseStream;
                 meshCoreRawTxBytes = 0;
                 meshCoreRawRxBytes = 0;
+                meshCoreParsedRxFrames = 0;
+                meshCoreParsedChannelMessages = 0;
+                meshCoreParsedDirectMessages = 0;
+                meshCoreMessageParseErrors = 0;
                 meshCoreTxAttemptCount = 0;
                 meshCoreAckCount = 0;
                 meshCoreRetryCount = 0;
@@ -8272,7 +8491,19 @@ namespace MeshPDACE
 
         private void StopMeshCoreRawSession(bool updateUi)
         {
+            if (meshCoreRawStream != null)
+                AppendRawLog("MESHCORE RX summary bytes=" + meshCoreRawRxBytes.ToString() +
+                    " frames=" + meshCoreParsedRxFrames.ToString() + " channel=" + meshCoreParsedChannelMessages.ToString() +
+                    " direct=" + meshCoreParsedDirectMessages.ToString() + " invalid=" + meshCoreMessageParseErrors.ToString());
             meshCoreRawStop = true;
+            MeshCoreRawConnectRequest connecting = meshCoreRawConnectRequest;
+            meshCoreRawConnectRequest = null;
+            meshCoreRawConnectBusy = false;
+            if (connecting != null)
+            {
+                connecting.Cancelled = true;
+                try { if (connecting.Client != null) connecting.Client.Close(); } catch { }
+            }
             // Invalidate any asynchronous callback from the old reader before
             // closing the socket.  It must not tear down a newly opened session.
             meshCoreRawSessionId++;
@@ -8385,6 +8616,7 @@ namespace MeshPDACE
             meshCoreContactRawLogCounter = 0;
             meshCoreRawRxLogCounter = 0;
             meshCoreRequestedChannels = false;
+            meshCoreLoadedChannelMask = 0;
             meshCoreInboxDrainRemaining = 8;
             nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(20);
             AppendRawLog("MESHCORE handshake start");
@@ -8667,6 +8899,7 @@ namespace MeshPDACE
         private void ParseMeshCorePayload(byte[] payload)
         {
             if (payload == null || payload.Length == 0) return;
+            meshCoreParsedRxFrames++;
             int code = payload[0];
             if (meshCoreCurrentCommand != null) meshCoreCurrentCommand.LastActivityAt = DateTime.Now;
             if (code == MeshCoreProtocol.ResponseOk)
@@ -8784,7 +9017,6 @@ namespace MeshPDACE
                 code == MeshCoreProtocol.ResponseChannelMessageV3)
             {
                 ParseMeshCoreMessage(payload);
-                OnMeshCoreMessageReceivedFromInbox();
             }
             else if (code == MeshCoreProtocol.PushPathUpdated)
             {
@@ -8882,7 +9114,9 @@ namespace MeshPDACE
             if (meshCoreInboxDrainRemaining > 0)
                 EnqueueMeshCoreInboxPoll("more");
             else
-                nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(15);
+                // Yield after a bounded batch, then continue draining. Waiting
+                // 15-20 seconds here lets the node's small inbox fill up.
+                nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(1);
         }
 
         private void MaybePollMeshCoreInbox()
@@ -8944,6 +9178,16 @@ namespace MeshPDACE
                 meshCoreLastAck = responseCode.ToString("X2");
             }
             meshCoreCurrentCommand = null;
+            if (completed.CommandCode == MeshCoreProtocol.CommandSyncNextMessage &&
+                (responseCode == MeshCoreProtocol.ResponseContactMessage ||
+                 responseCode == MeshCoreProtocol.ResponseChannelMessage ||
+                 responseCode == MeshCoreProtocol.ResponseContactMessageV3 ||
+                 responseCode == MeshCoreProtocol.ResponseChannelMessageV3))
+            {
+                // Release the completed command before checking for a pending
+                // inbox poll. Previously the next poll suppressed itself here.
+                OnMeshCoreMessageReceivedFromInbox();
+            }
             if (completed.CommandCode == MeshCoreProtocol.CommandAppStart && !meshCoreRawVerified)
             {
                 if (responseCode == MeshCoreProtocol.ResponseError)
@@ -9119,32 +9363,72 @@ namespace MeshPDACE
         {
             MeshCoreChannelDetails details = MeshCoreProtocol.ParseChannelInfo(data);
             if (details == null) return;
+            if (details.Index < 0 || details.Index >= MeshCoreChannelReadLimit)
+            {
+                AppendRawLog("MESHCORE ignored channel info index " + details.Index.ToString());
+                return;
+            }
+            string previousTag = GetMeshCoreChannelTag(details.Index);
             ChannelInfo channel = new ChannelInfo();
             channel.Index = details.Index;
             channel.Name = CleanMeshCoreText(details.Name);
             channel.HasPskLength = true;
             channel.PskLength = details.SecretLength;
             channel.Role = channel.Name.Length == 0 && channel.PskLength == 0 ? 0 : (channel.Index == 0 ? 1 : 2);
+            meshCoreLoadedChannelMask |= 1 << channel.Index;
             UpsertChannel(channel);
+            if (channel.Index != MeshCoreProtocol.PublicChannelIndex && channel.Role != 0)
+                AddMeshCoreHashtagValue(GetMeshCoreChannelTag(channel.Index));
+            string resolvedTag = GetMeshCoreChannelTag(channel.Index);
+            if (String.Compare(previousTag, resolvedTag, true) != 0)
+            {
+                int unread = GetMeshCoreChannelUnread(previousTag);
+                SetMeshCoreChannelUnread(previousTag, 0);
+                SetMeshCoreChannelUnread(resolvedTag, GetMeshCoreChannelUnread(resolvedTag) + unread);
+            }
+            // A queued message can arrive before the channel-info response.
+            // Retain its numeric slot and resolve the display name when known.
+            int i;
+            for (i = 0; i < chatHistory.Count; i++)
+            {
+                ChatMessage stored = chatHistory[i] as ChatMessage;
+                if (stored != null && stored.MeshCoreChannelIndex == channel.Index)
+                    stored.ChannelTag = GetMeshCoreChannelTag(channel.Index);
+            }
+            RefreshMeshCoreChannelList();
+            meshCoreChannelsPanel.Invalidate();
+            chatCanvas.Invalidate();
             AppendRawLog("MESHCORE channel " + channel.Index.ToString() + " " + Shorten(channel.Name, 16) + " " + channel.KeyText);
         }
 
         private void ParseMeshCoreMessage(byte[] data)
         {
             MeshCoreMessageFrame msg = MeshCoreProtocol.ParseMessage(data);
-            if (msg == null) return;
+            if (msg == null)
+            {
+                meshCoreMessageParseErrors++;
+                AppendRawLog("MESHCORE invalid message frame len=" + (data == null ? "0" : data.Length.ToString()));
+                return;
+            }
             if (msg.IsChannel)
             {
+                if (msg.ChannelIndex < 0 || msg.ChannelIndex >= MeshCoreChannelReadLimit)
+                {
+                    meshCoreMessageParseErrors++;
+                    AppendRawLog("MESHCORE ignored message channel index " + msg.ChannelIndex.ToString());
+                    return;
+                }
                 string text = CleanMeshCoreText(msg.Text);
                 if (text.Length == 0) text = "message payload " + data.Length.ToString() + " bytes";
                 DateTime msgTime = msg.Timestamp != 0 ? EpochToLocal(msg.Timestamp) : GetDisplayNow();
-                AddChatLine("MeshCore -> Public: " + text, 0, false, msgTime);
+                AddChatLine("MeshCore -> " + GetMeshCoreChannelDisplayName(msg.ChannelIndex) + ": " + text, 0, false, msgTime, msg.ChannelIndex);
+                meshCoreParsedChannelMessages++;
                 if (activeChatTab != 0)
                 {
                     meshCoreUnreadPublicCount++;
                     overviewNodes.Text = GetOverviewCountText();
                 }
-                AppendRawLog("MESHCORE public msg ch" + msg.ChannelIndex.ToString() + " " + MeshCoreProtocol.MessageRouteStatus(msg.PathLength));
+                AppendRawLog("MESHCORE channel msg ch" + msg.ChannelIndex.ToString() + " " + GetMeshCoreChannelDisplayName(msg.ChannelIndex) + " " + MeshCoreProtocol.MessageRouteStatus(msg.PathLength));
                 return;
             }
 
@@ -9174,6 +9458,7 @@ namespace MeshPDACE
                 meshCoreUnreadDirectCount++;
                 overviewNodes.Text = GetOverviewCountText();
             }
+            meshCoreParsedDirectMessages++;
             AppendRawLog("MESHCORE direct msg " + prefix + " " + MeshCoreProtocol.MessageRouteStatus(msg.PathLength));
         }
 
@@ -10385,11 +10670,14 @@ namespace MeshPDACE
             string selected = SelectedMeshCoreHashtag();
             if (selected.Length == 0)
             {
-                meshCoreChannelDetails.Text = "Public  ACTIVE\r\n\r\nMSG shows Public messages without #.\r\nOpen #test or another tile to send #channel text.";
+                meshCoreChannelDetails.Text = "Public\r\n\r\nMessages are sent to and received from Public on your node. Select another channel to open its chat.";
                 return;
             }
             string active = String.Compare(selected, meshCorePublicHashtag, true) == 0 ? "ACTIVE" : "tap Use to activate";
-            meshCoreChannelDetails.Text = selected + "  " + active + "\r\n\r\nMSG/Public will send:\r\n" + selected + " <text>\r\n\r\nManual #tag at message start is kept.";
+            int channelIndex = FindMeshCoreChannelIndex(selected);
+            meshCoreChannelDetails.Text = selected + "  " + active + (channelIndex < 0
+                ? "\r\n\r\nThis saved shortcut is not configured on the connected node. Add the channel using your node's client before sending."
+                : "\r\n\r\nMessages use this channel on your node. Message text is kept as typed.");
             meshCoreChannelsPanel.Invalidate();
         }
 
@@ -10466,7 +10754,7 @@ namespace MeshPDACE
             for (i = 0; i < meshCoreHashtags.Count; i++)
             {
                 string tag = meshCoreHashtags[i].ToString();
-                DrawMeshCoreChannelRow(g, tag, tag, i + 1, "hashtag");
+                DrawMeshCoreChannelRow(g, tag, tag, i + 1, "node channel");
             }
             DrawMeshCoreChannelScrollBar(g, rect);
         }
@@ -10484,7 +10772,7 @@ namespace MeshPDACE
             string display = label.Length == 0 ? "Public" : label;
             if (tag.Length > 0 && display[0] != '#') display = "#" + display;
             g.DrawString(Shorten(display, smallDisplayProfile ? 18 : 28), uiFontBold, mainBrush, tile.Left + 8, tile.Top + 5);
-            string hint = active ? "ACTIVE" : (selected ? "selected" : subtitle);
+            string hint = FindMeshCoreChannelIndex(tag) < 0 ? "not on node" : (active ? "ACTIVE" : (selected ? "selected" : subtitle));
             string subLine = hint;
             if (tag.Length > 0) subLine = hint + " - " + Shorten(tag, smallDisplayProfile ? 18 : 28);
             g.DrawString(Shorten(subLine, smallDisplayProfile ? 28 : 44), uiFont, subBrush, tile.Left + 8, tile.Top + 24);
@@ -11150,8 +11438,11 @@ namespace MeshPDACE
                 throw new InvalidOperationException("MeshCore proxy is not connected.");
             if (activeChatTab == 0 || directChatNode == 0)
             {
-                string outgoing = ApplyMeshCorePublicHashtag(text);
-                ChatMessage sent = AddOutgoingChatLine("ME -> Public: " + outgoing, 0, false, "QUEUED");
+                int channelIndex = RequireMeshCoreChannelIndex(meshCorePublicHashtag);
+                string outgoing = text == null ? "" : text.Trim();
+                ChatMessage sent = AddChatLine("ME -> " + GetMeshCoreChannelDisplayName(channelIndex) + ": " + outgoing, 0, false, DateTime.MinValue, channelIndex);
+                SetChatMessageStatus(sent, "QUEUED");
+                lastPendingTxMessage = sent;
                 SendMeshCorePublicText(outgoing, sent);
                 return true;
             }
@@ -11173,8 +11464,10 @@ namespace MeshPDACE
         private void SendMeshCorePublicText(string text, ChatMessage message)
         {
             byte[] textBytes = System.Text.Encoding.UTF8.GetBytes(text);
-            byte[] payload = MeshCoreProtocol.CreatePublicText(text, MeshCoreProtocol.PublicChannelIndex, GetMeshCoreTransmitUnixTime());
-            EnqueueMeshCoreCommand(payload, "public tx " + textBytes.Length.ToString() + "B", 7000, message, 3);
+            int channelIndex = message != null && message.MeshCoreChannelIndex >= 0
+                ? message.MeshCoreChannelIndex : RequireMeshCoreChannelIndex(meshCorePublicHashtag);
+            byte[] payload = MeshCoreProtocol.CreatePublicText(text, channelIndex, GetMeshCoreTransmitUnixTime());
+            EnqueueMeshCoreCommand(payload, "channel tx ch" + channelIndex.ToString() + " " + textBytes.Length.ToString() + "B", 7000, message, 3);
             nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
         }
 
@@ -11374,6 +11667,11 @@ namespace MeshPDACE
 
         private ChatMessage AddChatLine(string text, uint peerNode, bool hasPeerNode, DateTime when)
         {
+            return AddChatLine(text, peerNode, hasPeerNode, when, -1);
+        }
+
+        private ChatMessage AddChatLine(string text, uint peerNode, bool hasPeerNode, DateTime when, int meshCoreChannelIndex)
+        {
             string rawText = text == null ? "" : text;
             ChatMessage message = new ChatMessage();
             message.Time = when == DateTime.MinValue ? GetDisplayNow() : when;
@@ -11385,6 +11683,8 @@ namespace MeshPDACE
             message.HasPeerNode = hasPeerNode;
             message.PeerNode = peerNode;
             if (hasPeerNode) message.Direct = true;
+            message.MeshCoreChannelIndex = meshCoreChannelIndex;
+            if (meshCoreChannelIndex >= 0) message.Direct = false;
             if (message.Outgoing) message.Status = "OK";
             int colon = message.Text.IndexOf(": ");
             if (colon > 0 && colon < 48)
@@ -11392,12 +11692,14 @@ namespace MeshPDACE
                 message.From = message.Text.Substring(0, colon);
                 message.Text = message.Text.Substring(colon + 2);
             }
-            message.ChannelTag = ExtractLeadingHashtag(message.Text);
+            // Network channel identity comes from the frame, never from text.
+            message.ChannelTag = meshCoreChannelIndex >= 0 ? GetMeshCoreChannelTag(meshCoreChannelIndex) : ExtractLeadingHashtag(message.Text);
             if (activeProtocol == ProtocolMeshCore && !message.Direct)
             {
-                if (message.ChannelTag.Length > 0) AddMeshCoreHashtagValue(message.ChannelTag);
+                if (message.ChannelTag.Length > 0 && (meshCoreChannelIndex < 0 || GetLoadedMeshCoreChannel(meshCoreChannelIndex) != null))
+                    AddMeshCoreHashtagValue(message.ChannelTag);
                 if (!message.Outgoing) IncrementMeshCoreChannelUnread(message.ChannelTag);
-                if (message.ChannelTag.Length > 0)
+                if (message.ChannelTag.Length > 0 && meshCoreChannelIndex < 0)
                 {
                     string displayText = RemoveLeadingHashtagForDisplay(message.Text, message.ChannelTag);
                     if (displayText.Length > 0) message.Text = displayText;
@@ -12140,14 +12442,53 @@ namespace MeshPDACE
             return "#" + sb.ToString();
         }
 
-        private string ApplyMeshCorePublicHashtag(string text)
+        private ChannelInfo GetLoadedMeshCoreChannel(int channelIndex)
         {
-            if (text == null) return "";
-            text = text.Trim();
-            if (text.Length == 0) return "";
-            if (text[0] == '#') return text;
-            if (meshCorePublicHashtag == null || meshCorePublicHashtag.Length == 0) return text;
-            return meshCorePublicHashtag + " " + text;
+            if (channelIndex < 0 || channelIndex >= MeshCoreChannelReadLimit) return null;
+            if ((meshCoreLoadedChannelMask & (1 << channelIndex)) == 0) return null;
+            return channelInfosByIndex[channelIndex] as ChannelInfo;
+        }
+
+        private string GetMeshCoreChannelTag(int channelIndex)
+        {
+            if (channelIndex == MeshCoreProtocol.PublicChannelIndex) return "";
+            ChannelInfo channel = GetLoadedMeshCoreChannel(channelIndex);
+            string tag = channel == null ? "" : NormalizeMeshCoreHashtag(channel.Name);
+            return tag.Length > 0 ? tag : "#channel-" + channelIndex.ToString();
+        }
+
+        private string GetMeshCoreChannelDisplayName(int channelIndex)
+        {
+            ChannelInfo channel = GetLoadedMeshCoreChannel(channelIndex);
+            if (channel != null && channel.Name != null && channel.Name.Length > 0) return channel.Name;
+            return channelIndex == MeshCoreProtocol.PublicChannelIndex ? "Public" : "Channel " + channelIndex.ToString();
+        }
+
+        private int FindMeshCoreChannelIndex(string tag)
+        {
+            tag = NormalizeMeshCoreHashtag(tag);
+            if (tag.Length == 0 || tag == "#public") return MeshCoreProtocol.PublicChannelIndex;
+            int match = -1;
+            int i;
+            for (i = 1; i < MeshCoreChannelReadLimit; i++)
+            {
+                ChannelInfo channel = GetLoadedMeshCoreChannel(i);
+                if (channel == null || channel.Role == 0) continue;
+                if (String.Compare(GetMeshCoreChannelTag(i), tag, true) != 0) continue;
+                if (match >= 0) return -1; // Do not route ambiguous names to an arbitrary slot.
+                match = i;
+            }
+            return match;
+        }
+
+        private int RequireMeshCoreChannelIndex(string tag)
+        {
+            int index = FindMeshCoreChannelIndex(tag);
+            if (index < 0) throw new InvalidOperationException("The selected channel is not configured or has an ambiguous name on the connected node. Select a configured channel in CAN.");
+            ChannelInfo channel = GetLoadedMeshCoreChannel(index);
+            if (channel == null || channel.Role == 0)
+                throw new InvalidOperationException("This channel has not been loaded from the connected node. Wait for channel sync before sending.");
+            return index;
         }
 
         private string ExtractLeadingHashtag(string text)
@@ -12665,7 +13006,12 @@ namespace MeshPDACE
                 if (msg.Direct) return false;
                 string active = NormalizeMeshCoreHashtag(meshCorePublicHashtag);
                 string tag = NormalizeMeshCoreHashtag(msg.ChannelTag);
-                if (active.Length == 0 || active == "#public" || active == "public") return true;
+                if (msg.MeshCoreChannelIndex >= 0)
+                {
+                    int selectedChannelIndex = FindMeshCoreChannelIndex(active);
+                    return selectedChannelIndex >= 0 ? msg.MeshCoreChannelIndex == selectedChannelIndex : String.Compare(tag, active, true) == 0;
+                }
+                if (active.Length == 0 || active == "#public") return tag.Length == 0;
                 if (tag.Length == 0) return true;
                 return String.Compare(tag, active, true) == 0;
             }

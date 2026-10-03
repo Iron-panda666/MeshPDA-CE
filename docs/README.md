@@ -1,0 +1,17 @@
+# Documentation index
+
+## Using MeshPDA-CE
+
+- [PDA and bridge setup](user-guides/BRIDGE_SETUP.md)
+- [Preparing offline maps](user-guides/OFFLINE_MAPS.md)
+- [Map data sources and licensing](user-guides/MAP_DATA_SOURCES.md)
+- [QVGA/VGA screenshots](screenshots/README.md)
+
+## Developing MeshPDA-CE
+
+- [Windows build setup](development/SETUP.md)
+- [Development, issue, version, and release workflow](development/WORKFLOW.md)
+- [Current release and download inventory](../ReleasePackages/README.md)
+- [Chronological release history](../CHANGELOG.md)
+
+Product capabilities and current version are summarized in the [root README](../README.md). The open task list is a short index of accepted [GitHub Issues](../TODO.md); the detailed task scope remains in each Issue.

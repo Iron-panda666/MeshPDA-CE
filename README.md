@@ -1,46 +1,42 @@
 # MeshPDA-CE
 
-MeshPDA-CE is a lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class PDAs and Honeywell Dolphin devices. MeshCore is the current development focus; Meshtastic remains supported.
+MeshPDA-CE is a lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class PDAs and Honeywell Dolphin devices. It supports MeshCore and Meshtastic, with current development focused on MeshCore.
 
-## Current milestone
+## Current paired build
 
-The current PDA version is **A64** (`0.3.64.0`), paired with M5StickC PLUS2 firmware **0.2.B74**. These are separate version streams: A64 identifies the PDA app, while 0.2.B74 identifies the M5 image tested with it. The user confirmed successful field operation of the PDA Bluetooth SPP -> M5 -> MeshCore BLE path. CAB installation was not separately tested.
+**A78** is the current paired test build for the PDA and M5StickC PLUS2 bridge. The PDA assembly/file version is `0.3.78.0`; both M5 firmware paths report `A78`.
 
-Download the [A64 + M5 firmware ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A64-MeshCoreBluetoothBridge-Milestone.zip). It includes the portable PDA executable, ARM CAB, matching M5 firmware, log/data/maps/backup folder scaffolding and instructions. The package index lists the current build and retained milestones: [ReleasePackages/README.md](ReleasePackages/README.md).
+- [Download the complete A78 ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A78-PacketForwardingInboxDrain.zip): portable EXE, ARM CAB, both M5 firmware variants, instructions, source/build record, checksums, and empty maps/log/data/backup folders.
+- See [release inventory and validation notes](ReleasePackages/README.md).
+- Temporary `B##` builds were internal debug experiments. They are not published as releases; `CHANGELOG.md` keeps only a short summary of the failure classes.
 
-Temporary PDA builds B64–B74 were debugging steps leading to A64. They are summarized as history and are not maintained as a parallel release series. Retain named feature milestones and the latest three A-series packages.
+PDA, both firmware variants and CAB compile. The Wi-Fi A78 source has been flashed and connected to the PDA; the user reports online. Fresh incoming channel messages and prolonged UI/reconnect stability still need hardware validation. BT A78 and CAB installation are untested. A76 is retained as the previous pair with a user-confirmed Wi-Fi connection, loaded contacts/channels and responsive menus.
 
-## Bluetooth bridge paths
+Known pending defects: [stale node time affects chat timestamps](https://github.com/Iron-panda666/MeshPDA-CE/issues/18), and [CAN Add creates a local shortcut rather than configuring a node channel](https://github.com/Iron-panda666/MeshPDA-CE/issues/19). Configure new channels using the mobile client, disconnect it, then reconnect the PDA to reload them. Node command acceptance does not prove delivery to another radio.
+
+## Bridge architecture
 
 ```text
 Wi-Fi>Bridge>BLE: PDA --Wi-Fi/TCP--> M5 --NimBLE-Arduino BLE--> MeshCore node
 BT>Bridge>BLE:   PDA --Bluetooth Classic SPP--> M5 --Bluedroid BLE/GATT--> MeshCore node
 ```
 
-The Wi-Fi route uses NimBLE-Arduino (`h2zero/NimBLE-Arduino` 1.4.x) as a compact BLE central. The BT route must provide Bluetooth Classic SPP for the PDA and BLE central/GATT for the node at the same time. `BluetoothSerial` requires Bluedroid, so that route shares Bluedroid for both Classic and BLE rather than running a second, competing Bluetooth host stack. Build the PLUS2 BT route with PlatformIO environment `m5stickc_plus2_bt_bridge`.
-
-## Repository layout
-
-- `MeshPDA-CE/` - PDA client, .NET Compact Framework 3.5.
-- `MeshPDA-Bridge-FW/` - M5StickC PLUS/PLUS2 ESP32 firmware.
-- `ReleasePackages/` - tracked downloadable packages and their index.
-- `tools/` - PC-side serial/TCP, MeshCore and Meshtastic helpers.
-- `docs/DEVELOPMENT_SETUP.md` - setup and build steps for another Windows PC.
-- `CODEX_HANDOFF.md` - concise current-state handoff for the next work session.
-- `CHANGELOG.md` - concise milestones and historical decisions.
-
-## Build
-
-The PDA requires Visual Studio 2008, the Windows Mobile 6 Professional SDK and .NET Compact Framework 3.5 development tools. Modern .NET alone cannot build this legacy target. See [development setup](docs/DEVELOPMENT_SETUP.md).
-
-M5 firmware uses PlatformIO and Arduino ESP32 core 2.0.17. Select the environment matching the bridge path; the BT environment applies repeatable diagnostics and BLE scan-name patches to its local framework package during build.
+The Wi-Fi route uses NimBLE-Arduino (`h2zero/NimBLE-Arduino` 1.4.x) as a compact BLE central. The BT route needs Bluetooth Classic SPP for the PDA and BLE central/GATT for the node at the same time. Arduino `BluetoothSerial` requires Bluedroid, so that route uses Bluedroid for both roles instead of running two host stacks on the ESP32 controller.
 
 ## Documentation
 
-- [Release package index](ReleasePackages/README.md)
+- [Documentation index](docs/README.md)
 - [Changelog](CHANGELOG.md)
-- [Development workflow](docs/DEVELOPMENT_WORKFLOW.md)
-- [Development setup](docs/DEVELOPMENT_SETUP.md)
-- [Offline maps](docs/OFFLINE_MAPS.md)
+- [Release packages](ReleasePackages/README.md)
+- [Development setup](docs/development/SETUP.md)
+- [Development workflow](docs/development/WORKFLOW.md)
 
-Map tiles, private logs, contact stores and credentials do not belong in Git or release ZIPs. Package scaffolding contains instructions only.
+## Repository layout
+
+- `MeshPDA-CE/` - Windows Mobile PDA application targeting .NET Compact Framework 3.5.
+- `MeshPDA-Bridge-FW/` - ESP32 firmware for M5StickC PLUS and PLUS2.
+- `ReleasePackages/` - current and retained downloadable milestones.
+- `docs/user-guides/` - PDA/bridge and offline-map instructions.
+- `docs/development/` - local setup and contribution/release workflow.
+
+Map tiles, private logs, contact stores, credentials, and other personal data are not included in Git or release packages.

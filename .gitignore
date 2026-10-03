@@ -24,8 +24,12 @@ maps/
 
 # Local release/package scratch folders
 ReleasePackages/*/
-# New ZIP bundles are release artifacts; tracked historical ZIPs remain tracked.
+# Only the retained public A-series bundles belong in Git.
 ReleasePackages/*.zip
+!ReleasePackages/MeshPDA-CE-Ver-03-A74-MeshCoreBluetoothBridge-Milestone.zip
+!ReleasePackages/MeshPDA-CE-Ver-03-A76-DirectIpBridgeConnection.zip
+!ReleasePackages/MeshPDA-CE-Ver-03-A77-NodeChannelRouting.zip
+!ReleasePackages/MeshPDA-CE-Ver-03-A78-PacketForwardingInboxDrain.zip
 MeshPDA-CE - Ver. */
 _obsolete_builds/
 build/
