@@ -19,7 +19,7 @@ The environment pins Arduino ESP32 core 2.0.17 and runs `scripts/instrument_bt_g
 
 ## Version and device status
 
-The A78 PDA/M5 test pair and checksums are listed in the [release index](../ReleasePackages/README.md). Both variants compile; Wi-Fi A78 was flashed and a live PDA session observed. Fresh incoming messages, prolonged stability, BT A78 and CAB installation remain unverified. The package records the exact source commit and pinned build inputs; see `../tools/build_release.ps1`.
+The A78 PDA/M5 test pair and checksums are listed in the [release index](../ReleasePackages/README.md). Both variants compile; an earlier Wi-Fi A78 build was flashed and a live PDA session observed. The public rebuild has new hashes and is not deployed. Fresh incoming messages, prolonged stability, BT A78 and CAB installation remain unverified. The package records the exact source commit and pinned build inputs; see `../tools/build_release.ps1`.
 
 For UART logging, use 115200 baud and the assigned COM port. Disable DTR/RTS if possible to avoid resetting the M5 when opening the monitor. Close the monitor before flashing. Remove addresses, contact/node data, passkeys and Wi-Fi credentials from logs before sharing.
 

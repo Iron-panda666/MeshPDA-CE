@@ -1,47 +1,59 @@
 # Release packages
 
-## Current package
+## Current paired test build: A78
 
-**A64 is the current PDA milestone.** It is paired with M5 firmware `0.2.B74`; the devices keep independent version numbers.
-
-- [Download MeshPDA-CE A64 + M5 0.2.B74](MeshPDA-CE-Ver-03-A64-MeshCoreBluetoothBridge-Milestone.zip)
-- PDA: `0.3.64.0`, portable executable and ARM CAB.
-- M5StickC PLUS2: `0.2.B74`, BT>Bridge>BLE firmware.
-- The ZIP includes a PDA folder scaffold (`logs`, `data`, `backup`, `maps`), M5 UART log folder, flashing notes, release notes and SHA-256 manifest.
-- Validation: the user confirmed successful field operation of this version. PDA portable app and M5 firmware were used together. CAB was built for distribution; CAB installation was not separately field-tested.
-- ZIP SHA-256: `EA2CFC04FEF8C2A2DD16D5B14302639DEDD94E4D8EDDB4D0BE906283B1524E9A`.
-- Included M5 field image SHA-256: `76BE853982050A3F2B2223688BAC4B3972D7045818E615BF7BCF401291840A69`.
-
-## Why the two bridge paths use different Bluetooth stacks
-
-`Wi-Fi>Bridge>BLE` keeps Wi-Fi on the M5 and uses **NimBLE-Arduino** (`h2zero/NimBLE-Arduino` 1.4.x) as its BLE central. This smaller BLE stack suits the Wi-Fi bridge's original operating mode.
-
-`BT>Bridge>BLE` must serve the PDA's **Bluetooth Classic SPP** connection and be a BLE central to the MeshCore node at the same time. The ESP32 Arduino build uses Bluedroid for Classic Bluetooth (`BluetoothSerial`) and shares that Bluedroid host for BLE scanning and GATT. NimBLE-Arduino cannot provide the Classic SPP side, so the BT bridge uses Bluedroid for both Bluetooth roles instead of running two competing Bluetooth host stacks. The paths select separate PlatformIO environments; the BT environment is `m5stickc_plus2_bt_bridge`.
+- [Download the complete A78 ZIP](MeshPDA-CE-Ver-03-A78-PacketForwardingInboxDrain.zip).
+- PDA: `03-A78`, assembly/file version `0.3.78.0`; root portable EXE and ARM CAB.
+- M5StickC PLUS2: `A78`, separate WiFi-Bridge-BLE and BT-Bridge-BLE application images.
+- Contents: instructions, release notes, source/build record, SHA-256 manifest, empty maps/log/data/backup folders and M5 UART-log folder.
+- Exact current source anchor: annotated tag `meshpdace-A78`. The embedded `BUILD_RECORD.json` records the source commit and build input hashes. The packaging commit on `main` adds the ZIP after the source commit used for compilation.
+- PDA, both M5 variants and CAB compile. An earlier Wi-Fi A78 build was flashed and a live PDA data session observed; the user reports online. The public rebuild has new binary hashes and has not been deployed. Fresh incoming channel messages, prolonged stability, BT mode and CAB installation remain pending. Compilation and transport acceptance are not confirmation of mesh delivery.
+- Known defects remain: [stale node clock](https://github.com/Iron-panda666/MeshPDA-CE/issues/18) and [CAN Add only creates a local shortcut](https://github.com/Iron-panda666/MeshPDA-CE/issues/19).
 
 ## Retained downloads
 
-Keep the two feature milestones and the latest three A-series packages. Older B-numbered work was the investigation history that led to A64; it is not a maintained release line.
+Retain designated milestones A52/A54/A74 plus the latest three A-series builds A76/A77/A78. B-series debug builds are never published. A61/A63/A75 packages are superseded; their concise history remains in CHANGELOG and older tracked artifacts remain in Git history.
 
-| PDA package | Why retained | M5 firmware |
-|---|---|---|
-| [A52 Full chooser and contact detail](MeshPDA-CE-Ver-03-A52-FullChooserContactDetail-Portable.zip) | UI architecture milestone | — |
-| [A54 Legacy CF layout fix](MeshPDA-CE-Ver-03-A54-LegacyCfLayoutFix-Portable.zip) | Windows Mobile compatibility milestone | — |
-| [A61 SD log and contact store diagnostics](MeshPDA-CE-Ver-03-A61-SdLogAndContactStoreDiagnostics-Test.zip) | Latest-three history | — |
-| [A63 Centered map contact preview](MeshPDA-CE-Ver-03-A63-CenteredMapContactPreview-Test.zip) | Latest-three history | — |
-| [A64 MeshCore Bluetooth bridge](MeshPDA-CE-Ver-03-A64-MeshCoreBluetoothBridge-Milestone.zip) | Current validated milestone | `0.2.B74` |
+| Package | Retention and validation |
+|---|---|
+| [A52 - Full chooser/contact detail](MeshPDA-CE-Ver-03-A52-FullChooserContactDetail-Portable.zip) | Historical UI milestone; original portable package |
+| [A54 - Legacy CF layout](MeshPDA-CE-Ver-03-A54-LegacyCfLayoutFix-Portable.zip) | Historical compatibility milestone; original portable package |
+| [A74 - MeshCore Bluetooth bridge](MeshPDA-CE-Ver-03-A74-MeshCoreBluetoothBridge-Milestone.zip) | Named bridge milestone, replaces the former A64 package label; rebuilt paired hardware/CAB check pending |
+| [A76 - Direct IP bridge connection](MeshPDA-CE-Ver-03-A76-DirectIpBridgeConnection.zip) | Previous Wi-Fi pair with user-confirmed contacts/channels, steady ON and responsive menus; historical local binaries without verified Git commit |
+| [A77 - Node channel routing](MeshPDA-CE-Ver-03-A77-NodeChannelRouting.zip) | Retained test build; Wi-Fi connection and initial sync observed; fresh message delivery pending; historical local binaries without verified Git commit |
+| [A78 - Packet forwarding/inbox drain](MeshPDA-CE-Ver-03-A78-PacketForwardingInboxDrain.zip) | Current test build; exact tagged source/build record; validation limits above |
 
-The latest-three set advances with each new A-series PDA milestone. Keep only those three plus explicitly designated milestones. Do not maintain B-series PDA packages as parallel downloads; historical source commits remain in Git.
+A76-A78 bundles contain both firmware alternatives. Historical A74 contains the BT image; A52/A54 are older PDA-only packages. A74's CAB was corrected on 2026-10-03: it contained an A64 EXE despite its filename. It now contains the identical preserved portable A74 EXE. A76/A77 CABs were also repackaged from their preserved EXEs and byte-checked; their portable EXEs/firmware are unchanged. Do not infer matching firmware or source tags for earlier incomplete packages. CAB compilation is distinct from installation validation. GitHub Release publication is a separate action; the complete ZIPs are tracked here for direct repository download.
 
-## B-series development history
+The [package SHA-256 manifest](SHA256SUMS.txt) covers all six retained ZIPs. Each paired ZIP also contains checksums of its individual files.
 
-The temporary B64–B74 PDA labels were used while investigating PDA SPP, pairing, BLE scan/connect, MeshCore readiness and payload framing. Those experiments surfaced several runtime and compatibility failures before the successful field build. They are one closed development episode, not a supported release branch. The final PDA executable is published as A64; M5 firmware keeps its independent `0.2.B74` identifier to match the image tested on the device.
+## Installation and safe updates
 
-## Package contents and safe updates
+For A76-A78, extract the ZIP to the SD root:
 
-Each portable package provides `MeshPDACE.exe`, `maps/README.txt`, `logs/README.txt`, `data/README.txt` and `backup/README.txt`. The A64 bundle also includes the matching M5 image and UART-log scaffold, the CAB, release notes, flashing guidance and checksums. No private logs, contact databases or map tiles are included.
+```text
+MeshPDACE.exe
+maps/                           # user-supplied raster tiles
+MeshPDA-CE/
+  logs/  data/  backup/
+  CAB/MeshPDA-CE-A78.ARM.CAB
+  firmware/WiFi-Bridge-BLE/...bin
+  firmware/BT-Bridge-BLE/...bin
+  firmware/logs/
+  README-A78.txt  RELEASE_NOTES-A78.txt
+  BUILD_RECORD.json  SHA256SUMS.txt
+```
 
-Extract the portable application into `\Storage Card\MeshPDA-CE` (or another chosen folder). When updating an existing PDA installation, keep its `maps`, `logs`, `data` and `backup` folders; replace only the executable as appropriate.
+Start the root EXE for a portable installation, or install the CAB to Program Files. Do not run both app copies. Preserve populated maps/logs/data/backup during updates. Packages never include personal logs, contact databases, channel keys, identity backups or map tiles.
 
-## Map data
+Choose one M5 variant. BIN files are application images at offset `0x10000`, not merged full-flash images. Prefer PlatformIO upload from the matching source including the matching bootloader and partitions; preserve NVS/bonds. See [bridge setup](../docs/user-guides/BRIDGE_SETUP.md).
 
-MeshPDA-CE reads local 256 x 256 raster tiles from `maps/{z}/{x}/{y}.jpg` or `.png`. Map datasets are not bundled. See [offline maps](../docs/OFFLINE_MAPS.md) and [map data sources](../docs/MAP_DATA_SOURCES.md).
+## Why the two Bluetooth stacks differ
+
+Wi-Fi>Bridge>BLE uses NimBLE-Arduino as its BLE central. BT>Bridge>BLE needs Classic SPP to the PDA and BLE/GATT to the node simultaneously. Arduino BluetoothSerial requires Bluedroid, so BT mode uses Bluedroid for both roles on the shared ESP32 controller. It does not start independent NimBLE and Bluedroid hosts.
+
+## History and offline maps
+
+`CHANGELOG.md` is the concise chronological history; Git retains implementation details; `CODEX_HANDOFF.md` records engineering state and pending work. Both PDA and M5 share `A##`; PDA metadata encodes it as `0.3.##.0`. Internal B64-B74 failure classes are summarized in the [changelog](../CHANGELOG.md).
+
+Offline maps use 256 x 256 raster tiles in `maps/{z}/{x}/{y}.jpg` or `.png`. Datasets are not bundled. See [offline maps](../docs/user-guides/OFFLINE_MAPS.md) and [map sources](../docs/user-guides/MAP_DATA_SOURCES.md).

@@ -15,7 +15,9 @@ Date: 2026-10-03
 - Retain each outgoing frame and its accepted offset across partial/blocked writes. Wi-Fi forwarding uses nonblocking socket sends; a failed stream is closed before another packet can be mixed into it. Count accepted transport bytes, completed frames, partial writes, retries, failures and aborted frames. Transport acceptance is not a PDA application acknowledgement.
 - Complete the PDA inbox request before requesting the next message. Continue bounded inbox batches after one second until the node reports an empty inbox. Add receive/parse counters to DEV and the session-close log.
 - Preserve A77 channel-slot routing and the working BLE PIN/security/bond configuration. Pair PDA `03-A78` / `0.3.78.0` with M5 `A78`.
-- PDA, both M5 variants and ARM CAB compile; a local ZIP includes EXE, CAB, both application firmware images, scaffold folders and hashes. SD artifacts were copied and hash-verified, preserving maps and 13 existing log/data/backup files. Matching Wi-Fi A78 was flashed on M5 through COM3 with written-image hash verification; UART confirms its version and a subsequent live PDA connection. The user reports online; 338 complete frames were accepted by TCP with zero queue rejection/write failure counters during initial exchange. Incoming-message delivery, UI stability, BT mode and CAB installation remain unvalidated; The complete A78 test ZIP is now tracked in ReleasePackages with an exact source/build record; hardware validation is still limited as above.
+- PDA, both M5 variants and ARM CAB compile; the complete tracked ZIP includes EXE, CAB, both application firmware images, scaffold folders, hashes and build record. SD artifacts were copied and hash-verified, preserving maps and 13 existing log/data/backup files. Matching Wi-Fi A78 was flashed on M5 through COM3 with written-image hash verification; UART confirms its version and a subsequent live PDA connection. The user reports online; 338 complete frames were accepted by TCP with zero queue rejection/write failure counters during initial exchange. Incoming-message delivery, UI stability, BT mode and CAB installation remain unvalidated. The complete A78 test ZIP is now tracked in ReleasePackages with an exact source/build record; hardware validation is still limited as above.
+
+- Publication rebuild: both PLUS2 environments, PDA and CAB compile from source commit `78fd9240f67bdc4f454201b71ecf10e34378086e`, tagged `meshpdace-A78`. Pin the existing Wi-Fi display dependency (M5GFX 0.2.25) for notebook builds; BT now also uses that version instead of the previously resolved 0.2.31. Rebuilt binary hashes differ from the earlier deployed A78 artifacts; this Git publication does not update SD/M5. CAB extraction confirms the identical portable EXE; installation remains pending.
 
 ## A77 - MeshCore node channel routing
 
@@ -55,6 +57,8 @@ Date: 2026-10-02
 - Package the PDA portable EXE and ARM CAB with the M5StickC PLUS2 BT>Bridge>BLE firmware, instructions, checksums, and empty folders for logs, data, maps, and backups.
 - Explain the two bridge stacks: Wi-Fi>Bridge>BLE uses NimBLE-Arduino; BT>Bridge>BLE uses Bluedroid for Bluetooth Classic SPP and BLE/GATT.
 - Rebuilds completed for the PDA and M5 firmware. The preceding debug image was used during the reported field connection; the rebuilt A74 image still needs to be flashed for a version-matched hardware check. CAB installation is also unverified.
+
+- Packaging correction (2026-10-03): A74 CAB originally contained an A64 EXE. Rebuild it from the preserved portable A74 EXE and verify extracted bytes match. A74 portable EXE/BT firmware are unchanged; A76/A77 CABs are similarly repackaged from their respective original EXEs. Do not invent historical source tags.
 
 ## B-series debug history (not released)
 
