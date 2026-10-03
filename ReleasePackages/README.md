@@ -3,6 +3,7 @@
 ## Current paired test build: A78
 
 - [Download the complete A78 ZIP](MeshPDA-CE-Ver-03-A78-PacketForwardingInboxDrain.zip).
+- This repository is private. Use the signed-in GitHub file page's download button; an anonymous raw URL returns 404. Actual authenticated A78 retrieval and SHA-256 match were verified on 2026-10-03.
 - PDA: `03-A78`, assembly/file version `0.3.78.0`; root portable EXE and ARM CAB.
 - M5StickC PLUS2: `A78`, separate WiFi-Bridge-BLE and BT-Bridge-BLE application images.
 - Contents: instructions, release notes, source/build record, SHA-256 manifest, empty maps/log/data/backup folders and M5 UART-log folder.
