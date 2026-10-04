@@ -36,7 +36,9 @@ References: [Windows CE GetSystemTime](https://learn.microsoft.com/en-us/previou
 
 ## Chat times
 
-Messages remain appended in reception order; no sender-time sorting is introduced. Incoming channel/DM bubbles show PDA reception time as the primary timestamp, with `sent HH:mm` as the sender's informational timestamp. New local send/error bubbles use PDA local time. Old sender stamps are not rewritten. Contact last-message activity uses reception time.
+User clarification, 2026-10-04: displayed times of messages from other people were correct; the incorrect times belonged to our own messages. Do not replace correct remote timestamps with PDA receipt times as a clock repair.
+
+Incoming channel/DM bubbles show the sender's timestamp, falling back to PDA receipt time only when no sender timestamp is present. New local send/error bubbles use PDA local time, and outgoing protocol timestamps use native PDA UTC without adding the stale node offset. Messages remain appended in reception order; no sender-time sorting is introduced. PDA receipt time remains separate internal metadata and contact last-message activity uses it. Old sender stamps are not rewritten.
 
 ## M5 BM8563
 

@@ -13258,10 +13258,12 @@ namespace MeshPDACE
                 string statusText = msg.Status == null ? "" : msg.Status;
                 bool tickStatus = msg.Outgoing && (statusText == "OK" || statusText == "SENT" || statusText == "ACK");
                 string shownStatus = statusText == "ACK" ? "SENT" : statusText;
-                string meta = msg.Time.ToString("HH:mm") +
+                // Remote sender timestamps were correct; retain them for display.
+                // msg.Time still records PDA receipt time; chat order stays append order.
+                DateTime shownTime = !msg.Outgoing && msg.SenderTime != DateTime.MinValue
+                    ? msg.SenderTime : msg.Time;
+                string meta = shownTime.ToString("HH:mm") +
                     ((shownStatus.Length > 0 && (shownStatus == "SENT" || !tickStatus)) ? " " + shownStatus : "");
-                if (!msg.Outgoing && msg.SenderTime != DateTime.MinValue)
-                    meta += " sent " + msg.SenderTime.ToString("HH:mm");
                 int metaWidth = MeasureTextWidth(g, meta, uiFont);
                 if (tickStatus) metaWidth += statusText == "ACK" ? 18 : 10;
                 ArrayList lines = WrapChatText(msg.Text, 24);
