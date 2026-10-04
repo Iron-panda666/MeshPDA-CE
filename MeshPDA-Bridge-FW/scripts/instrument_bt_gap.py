@@ -227,3 +227,20 @@ if scan_marker not in scan_source:
         raise RuntimeError("BLEScan name-merge patch could not find unique duplicate block")
     scan_path.write_text(scan_source.replace(old, new, 1), encoding="utf-8")
 print("[BT-BRIDGE] Bluedroid scan-response name merge enabled in " + str(scan_path))
+
+# Arduino 2.0.17's CONNECT handler can run before OPEN assigns m_conn_id and
+# then skips MTU exchange. Let this application issue it after connect()
+# returns. The build flag leaves every other project/baseline behavior intact.
+client_path = Path(framework_dir) / "libraries" / "BLE" / "src" / "BLEClient.cpp"
+client_source = client_path.read_text(encoding="utf-8")
+mtu_marker = "[BRIDGE-EXPLICIT-MTU]"
+if mtu_marker not in client_source:
+    old = ('\t\t\tesp_err_t errRc = esp_ble_gattc_send_mtu_req(gattc_if, evtParam->connect.conn_id);\n'
+           '\t\t\tif (errRc != ESP_OK) {\n'
+           '\t\t\t\tlog_e("esp_ble_gattc_send_mtu_req: rc=%d %s", errRc, GeneralUtils::errorToString(errRc));\n'
+           '\t\t\t}\n')
+    new = ('\t\t\t// [BRIDGE-EXPLICIT-MTU] Exchange owned by the unified bridge.\n'
+           '#if !defined(MESH_PDA_EXPLICIT_MTU_EXCHANGE)\n' + old + '#endif\n')
+    client_source = replace_once(client_source, old, new, "CONNECT MTU ownership")
+    client_path.write_text(client_source, encoding="utf-8")
+print("[BT-BRIDGE] Explicit MTU exchange build guard enabled in " + str(client_path))

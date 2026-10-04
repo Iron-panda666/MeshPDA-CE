@@ -14,9 +14,14 @@ Heltec MTU247 experiment is not a requirement for MeshPDA users.
 
 ## B80 behavior
 
-- Request 517 before a MeshCore connection; Meshtastic keeps 247. Pinned
-  Arduino 2.0.17 requests MTU in CONNECT; wait for actual CFG_MTU and do not
-  issue a duplicate exchange. Minimum MTU 151 fits the 148-byte contact.
+- Request local 517 before a MeshCore connection; Meshtastic keeps 247. A
+  guarded framework patch disables Arduino's automatic CONNECT exchange in
+  this unified build: CONNECT can precede OPEN's assignment of the connection
+  ID and skip its request. Issue exactly one request after connect() returns,
+  before security/services/probe, and wait for actual CFG_MTU. Other projects
+  and old builds without the guard retain their original automatic behavior.
+  Minimum MTU 151 fits the 148-byte contact. The first B80 candidate's USB
+  probe confirmed successful security but no MTU exchange; it was superseded.
 - Check each outgoing frame against `min(176, negotiated_mtu - 3)`. No
   private fragmentation, truncation or retry. Observe matching ATT write
   completion; retire an incomplete session to exclude late acknowledgements.

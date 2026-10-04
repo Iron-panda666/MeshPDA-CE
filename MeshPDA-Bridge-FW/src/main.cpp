@@ -1046,17 +1046,18 @@ static void onBridgeGattcEvent(esp_gattc_cb_event_t event, esp_gatt_if_t gattcIf
 
 static bool negotiateMeshCoreMtu()
 {
-    // Pinned Arduino 2.0.17 requests MTU once in BLEClient's CONNECT event.
-    // Wait for its actual CFG_MTU result; issuing a second request races the
-    // first and violates ESP-IDF's once-per-connection exchange contract.
+    // connect() has returned from OPEN, so the actual connection ID exists.
+    // A build-guarded framework patch disables its racy CONNECT auto-request.
+    // Own exactly one exchange here, before security/GATT discovery/probing.
+    esp_err_t request = esp_ble_gattc_send_mtu_req(bleClient->getGattcIf(), bleClient->getConnId());
     unsigned long started = millis();
-    while (!bleMtuComplete && bleClient->isConnected() && millis() - started < 3000) delay(10);
-    Serial.printf("MeshCore BLE MTU requested=%u completed=%d status=%d mtu=%u payload=%u\n",
-                  MESHCORE_REQUESTED_ATT_MTU, bleMtuComplete ? 1 : 0, bleMtuStatus,
+    while (request == ESP_OK && !bleMtuComplete && bleClient->isConnected() && millis() - started < 3000) delay(10);
+    Serial.printf("MeshCore BLE MTU requested=%u request_rc=%d completed=%d status=%d mtu=%u payload=%u\n",
+                  MESHCORE_REQUESTED_ATT_MTU, (int)request, bleMtuComplete ? 1 : 0, bleMtuStatus,
                   (unsigned int)bleNegotiatedMtu, (unsigned int)(bleNegotiatedMtu - 3));
-    if (!bleMtuComplete || bleMtuStatus != ESP_GATT_OK || bleNegotiatedMtu < MESHCORE_MIN_ATT_MTU)
+    if (request != ESP_OK || !bleMtuComplete || bleMtuStatus != ESP_GATT_OK || bleNegotiatedMtu < MESHCORE_MIN_ATT_MTU)
     {
-        bleLastError = !bleMtuComplete ? "meshcore_mtu_timeout" :
+        bleLastError = request != ESP_OK ? "meshcore_mtu_request_failed" : !bleMtuComplete ? "meshcore_mtu_timeout" :
                        (bleMtuStatus != ESP_GATT_OK ? "meshcore_mtu_exchange_failed" : "meshcore_mtu_too_small");
         return false;
     }
@@ -2432,10 +2433,12 @@ static bool connectBleTarget(String requested)
     }
     else if (profile == "MESHCORE")
     {
-        ok = secureMeshCoreConnection();
 #if BRIDGE_ENABLE_BT_SPP
-        if (ok) ok = negotiateMeshCoreMtu();
+        ok = negotiateMeshCoreMtu();
+#else
+        ok = true;
 #endif
+        if (ok) ok = secureMeshCoreConnection();
         if (ok) ok = prepareMeshCoreGatt();
         bleGattReady = ok;
         if (ok) ok = runMeshCoreCompanionProbe();
