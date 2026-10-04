@@ -21,7 +21,7 @@ BEGIN
             VALUE "OriginalFilename", "MeshPDACE.exe\0"
             VALUE "ProductName", "MeshPDA-CE Ver. 03\0"
             VALUE "ProductVersion", "0.3.82.0\0"
-            VALUE "Comments", "PDA UTC synchronization and backup RTC; paired PDA and M5 candidate B82.\0"
+            VALUE "Comments", "PDA UTC synchronization and backup RTC; paired PDA and M5 release A82.\0"
         END
     END
     BLOCK "VarFileInfo"

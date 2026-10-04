@@ -2,15 +2,15 @@
 
 Lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class PDAs and Honeywell Dolphin devices. Supports MeshCore and Meshtastic; current development focuses on MeshCore.
 
-## Current paired build: A79
+## Current paired build: A82
 
-**A79 is the unified bridge connection milestone.** PDA: `03-A79` / `0.3.79.0`. M5StickC PLUS2: `A79`.
+PDA: **03-A82 / 0.3.82.0**. M5StickC PLUS2: **A82**.
 
-- [Download the complete A79 ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A79-UnifiedBridgeMilestone.zip): portable EXE, matching ARM CAB, **one unified M5 firmware**, instructions, source/build record, checksums and empty maps/log/data/backup/UART folders.
-- [Installation and validation notes](ReleasePackages/README.md); [bridge setup](docs/user-guides/BRIDGE_SETUP.md).
-- The user confirmed contacts, channels and responsive menus through both BLE routes in the internal B79 candidate. WiFi-to-BT selection with A worked without reboot. A79 promotes that candidate with public version metadata; publication rebuilds binaries and does not update SD/M5.
+- [Download the complete A82 ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A82-ClockChatContact.zip): portable EXE, matching ARM CAB, one unified M5 firmware, instructions, source/build record, checksums and empty maps/log/data/backup/UART folders.
+- [Installation and validation](ReleasePackages/README.md), [bridge setup](docs/user-guides/BRIDGE_SETUP.md), [clock and messaging](docs/user-guides/CLOCK_AND_MESSAGES.md).
+- Accept standard MeshCore nodes' negotiated MTU, synchronize node UTC from PDA, mirror PDA UTC in M5's backup RTC, scroll MSG with hardware keys and transfer one selected stored contact into the connected node.
 
-Fresh Public/#test replies remain unresolved ([#22](https://github.com/Iron-panda666/MeshPDA-CE/issues/22)). Connection and node command acceptance do not establish delivery to another radio. Long-duration operation, reverse switching, TCP-target routes, exit/reconnect, Meshtastic regression and CAB installation still require hardware checks.
+The user reports the hardware is current after the B82 preparation. A82 promotes that work with paired A-series metadata and a fresh build; this Git publication does not flash devices or change SD. Incoming times from other people were correct: preserve their timestamps, and correct our own local/transmit timestamps. Precise clock/SNTP/RTC/GPS checks, contact-transfer/DM acceptance, prolonged sessions and CAB installation remain pending.
 
 ## One firmware, four modes
 
@@ -20,9 +20,9 @@ BT>Bridge>BLE:   PDA --Classic SPP--> M5 --Bluedroid BLE/GATT--> node
 WiFi>Bridge>TCP and BT>Bridge>TCP: M5 forwards to a configured TCP endpoint
 ```
 
-M5 button **A selects the mode**, B scans; select the same mode in PDA SET. One Bluedroid host serves BLE and Classic SPP on the shared ESP32 controller. A79 uses `m5stickc_plus2_bt_bridge` for all four choices. Historical Wi-Fi-only A76/A77 images used NimBLE; those protected references are retained. The current package has no alternative firmware to swap or reflash when selecting a mode.
+Button A selects the mode; B scans. Match PDA SET to M5. One Bluedroid host serves BLE and Classic SPP on the shared controller; `m5stickc_plus2_bt_bridge` is the only packaged image. Protected A74/A76/A77 rollback references remain intact.
 
-CAN already reads configured node channels. Add currently saves only a local shortcut ([#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)); configure real channels in Android, disconnect Android and reconnect PDA. Reliable reload/handoff is tracked in [#20](https://github.com/Iron-panda666/MeshPDA-CE/issues/20). Overheard retransmission feedback is planned in [#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21); stale node time remains [#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18).
+CAN reads configured node channels. Add currently saves only a local shortcut ([#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)); configure real channels in Android, disconnect Android and reconnect PDA. Reliable reload is tracked in [#20](https://github.com/Iron-panda666/MeshPDA-CE/issues/20). Overheard retransmission feedback remains [#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21). Fresh Public/#test parsing was observed; a controlled visible ping/pong remains [#22](https://github.com/Iron-panda666/MeshPDA-CE/issues/22). Node acceptance does not establish RF delivery.
 
 ## Documentation and repository
 
@@ -30,6 +30,6 @@ CAN already reads configured node channels. Add currently saves only a local sho
 - [Development setup](docs/development/SETUP.md), [workflow](docs/development/WORKFLOW.md), [handoff](CODEX_HANDOFF.md).
 - `MeshPDA-CE/`: C#/.NET Compact Framework 3.5 PDA application.
 - `MeshPDA-Bridge-FW/`: ESP32 bridge source.
-- `ReleasePackages/`: complete downloads, milestones and protected rollback references.
+- `ReleasePackages/`: downloads, milestones and protected rollback references.
 
-Annotated tag `meshpdace-A79` identifies the exact committed build inputs; the ZIP includes `BUILD_RECORD.json`. B-series candidates are internal debug history, not downloadable releases. Private logs, contacts, credentials, identity backups and map tiles are excluded.
+Annotated tag `meshpdace-A82` identifies the build inputs; the ZIP includes BUILD_RECORD.json. B-series candidates remain internal history. The optional custom Heltec observer firmware is distributed separately in its private repository; standard MeshCore nodes need no custom firmware for M5/PDA compatibility. Personal logs, contacts, channel/identity backups and map tiles are excluded.

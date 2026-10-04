@@ -2,19 +2,19 @@
 
 This is the concise, human-readable priority list. GitHub Issues hold the full task scope, discussion and acceptance checks. Keep this list synchronized when an Issue is created, reprioritized, completed or deferred; a checked box means the linked Issue is closed. The GitHub Project board is intended to show live status once it is created.
 
-Last reviewed: 2026-10-04. A79 is the unified Wi-Fi/BT connection milestone. MeshCore is the primary development focus; Meshtastic remains supported.
+Last reviewed: 2026-10-04. A82 is the paired clock/chat/contact update; A79 remains the connection milestone. MeshCore is the primary development focus; Meshtastic remains supported.
 
 ## Current MeshCore defects
 
 - [ ] [Investigate missing Public and #test replies on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/22)
 - [ ] [Reload configured node channels after Android changes](https://github.com/Iron-panda666/MeshPDA-CE/issues/20)
-- [ ] [Stop using a stale node clock for chat timestamps](https://github.com/Iron-panda666/MeshPDA-CE/issues/18) — B82 adds PDA UTC read/set/readback for our timestamps, retains correct remote sender timestamps and arrival order, and adds manual SNTP/M5 backup RTC; physical clock/RTC/GPS validation remains pending.
+- [ ] [Stop using a stale node clock for chat timestamps](https://github.com/Iron-panda666/MeshPDA-CE/issues/18) — A82 adds PDA UTC read/set/readback for our timestamps, retains correct remote sender timestamps and arrival order, and adds manual SNTP/M5 backup RTC; physical clock/RTC/GPS validation remains pending.
 - [ ] [Make CAN Add configure a real node channel](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)
 
 ## Device validation
 
 - [ ] [Validate A61 logging, RAM telemetry and contact persistence on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/1)
-- [ ] [Validate MeshCore connection, messaging and map flow on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/7) — include B81 chat scrolling, selected-contact transfer/readback and direct-send failure/ACK routing.
+- [ ] [Validate MeshCore connection, messaging and map flow on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/7) — include A82 chat scrolling, selected-contact transfer/readback and direct-send failure/ACK routing.
 - [ ] [Validate current bridge firmware on physical M5 hardware](https://github.com/Iron-panda666/MeshPDA-CE/issues/10)
 
 ## Product work

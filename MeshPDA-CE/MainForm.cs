@@ -13,7 +13,7 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B82";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A82";
         private const string AppChangeTitle = "PDA UTC synchronization and M5 backup RTC";
         private const string AppBuildDate = "2026-10-04";
         private const string AppLicense = "Open source";

@@ -73,7 +73,7 @@ Compilation and node command acceptance do not prove reception by another node.
     payloads["MeshPDA-CE/BUILD_RECORD.json"] = (json.dumps(record, indent=2, ensure_ascii=True) + "\n").encode("utf-8")
     manifest = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(payloads.items()))
     payloads["MeshPDA-CE/SHA256SUMS.txt"] = manifest.encode("ascii")
-    folders = ["maps", "MeshPDA-CE/logs", "MeshPDA-CE/data", "MeshPDA-CE/backup", "MeshPDA-CE/firmware/logs"]
+    folders = ["maps", "MeshPDA-CE/maps", "MeshPDA-CE/logs", "MeshPDA-CE/data", "MeshPDA-CE/backup", "MeshPDA-CE/UART", "MeshPDA-CE/firmware/logs"]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.output.exists():
         raise FileExistsError(f"Refusing to replace an existing package: {args.output}")

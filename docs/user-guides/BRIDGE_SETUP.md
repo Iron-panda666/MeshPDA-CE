@@ -1,12 +1,12 @@
 # PDA and M5 bridge setup
 
-Current paired milestone: A79. Start the root portable EXE from the [complete ZIP](../../ReleasePackages/README.md), or install the ARM CAB; do not run both copies. Preserve existing maps/logs/data/backup when updating. CAB installation remains unvalidated.
+Current paired build: A82. Start the root portable EXE from the [complete ZIP](../../ReleasePackages/README.md), or install the ARM CAB; do not run both copies. Preserve existing maps/logs/data/backup when updating. CAB installation remains unvalidated.
 
 ## Choose the firmware and mode
 
 The M5 supports four selectable modes: `WiFi>Bridge>TCP`, `BT>Bridge>TCP`, `WiFi>Bridge>BLE`, and `BT>Bridge>BLE`. M5 A cycles modes; B scans. The app mode in SET must match the M5 mode.
 
-The A79 ZIP contains one Unified firmware built with `m5stickc_plus2_bt_bridge`. Bluedroid serves Classic SPP and BLE/GATT; the same installed image also supports Wi-Fi PDA transport. Both BLE routes worked in the internal B79 candidate; A79 is its public metadata rebuild. Button A switches without reflashing or dual boot. Historical NimBLE images are protected rollback references, not an alternative in the current package.
+The A82 ZIP contains one Unified firmware built with `m5stickc_plus2_bt_bridge`. Bluedroid serves Classic SPP and BLE/GATT; the same installed image also supports Wi-Fi PDA transport. A82 retains the unified Bluedroid routes from A79 and adds standard-node MTU, clock and chat/contact changes. Button A switches without reflashing or dual boot. Historical NimBLE images are protected rollback references, not an alternative in the current package.
 
 The TCP modes forward to a configured network TCP target instead of a BLE companion. They are for a TCP endpoint configured under SET, not for a directly selected MeshCore BLE node. For node access, choose one of the BLE modes.
 
@@ -39,11 +39,11 @@ The MeshCore node BLE PIN is separate from the PDA/M5 Classic PIN; this developm
 
 BLE Scan may show BLE FOUND before selecting a node. Use Disconnect or SET Exit to close the app session. Wi-Fi association may remain after Exit; PDA should return to WAIT. BLE/session cleanup and prolonged reconnect behavior still need hardware validation; a persistent WAIT/OK mismatch should be captured, not treated as a confirmed healthy connection.
 
-## Channels and known A79 limits
+## Channels and current limits
 
 CAN reads configured node channels and displays saved local shortcuts. Add still only creates a shortcut; a missing/unconfigured/ambiguous channel is blocked before sending. Join a new channel through Android, disconnect Android, then reconnect PDA to reload current slots. Reliable Android-to-PDA reload/refresh is tracked in [#20](https://github.com/Iron-panda666/MeshPDA-CE/issues/20), while real Add configuration remains [#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19). Do not replace existing keys or assume a text hashtag chooses the radio channel.
 
-A stale node clock can produce incorrect displayed/transmit times ([#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18)). Fresh Public/#test replies remain unresolved ([#22](https://github.com/Iron-panda666/MeshPDA-CE/issues/22)); Android-style overheard retransmission feedback is planned ([#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21)). Long-running stability, reverse switching, TCP-target modes, exit/reconnect and CAB installation remain separate checks. A74/A76/A77 references are permanently protected.
+A82 reads/sets/verifies node UTC from PDA and preserves correct remote timestamps; see [clock and messaging](CLOCK_AND_MESSAGES.md). Clock acceptance checks remain [#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18). Fresh Public/#test parsing was observed; controlled visible ping/pong remains [#22](https://github.com/Iron-panda666/MeshPDA-CE/issues/22); Android-style overheard retransmission feedback is planned ([#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21)). Long-running stability, reverse switching, TCP-target modes, exit/reconnect and CAB installation remain separate checks. A74/A76/A77 references are permanently protected.
 
 ## Capture a failure
 

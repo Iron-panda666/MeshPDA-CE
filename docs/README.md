@@ -3,6 +3,7 @@
 ## Using MeshPDA-CE
 
 - [PDA and bridge setup](user-guides/BRIDGE_SETUP.md)
+- [Clock, chat scrolling and selected contacts](user-guides/CLOCK_AND_MESSAGES.md)
 - [Preparing offline maps](user-guides/OFFLINE_MAPS.md)
 - [Map data sources and licensing](user-guides/MAP_DATA_SOURCES.md)
 - [QVGA/VGA screenshots](screenshots/README.md)
@@ -12,6 +13,8 @@
 - [Windows build setup](development/SETUP.md)
 - [Development, issue, version, and release workflow](development/WORKFLOW.md)
 - [Unified bridge repair evidence](development/B79_MODE_REPAIR.md)
+- [MeshCore standard-node MTU evidence](development/MESHCORE_BLE_MTU.md)
+- [Clock/RTC implementation evidence](development/B82_CLOCK.md)
 - [B81 chat scrolling and selected contact transfer](development/B81_CHAT_CONTACT.md)
 - [MeshCore channel reload and delivery investigation](development/MESHCORE_CHANNEL_DELIVERY.md)
 - [Current release and download inventory](../ReleasePackages/README.md)

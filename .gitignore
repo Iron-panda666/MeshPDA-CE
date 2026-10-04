@@ -31,6 +31,7 @@ ReleasePackages/*.zip
 !ReleasePackages/MeshPDA-CE-Ver-03-A77-NodeChannelRouting.zip
 !ReleasePackages/MeshPDA-CE-Ver-03-A78-PacketForwardingInboxDrain.zip
 !ReleasePackages/MeshPDA-CE-Ver-03-A79-UnifiedBridgeMilestone.zip
+!ReleasePackages/MeshPDA-CE-Ver-03-A82-ClockChatContact.zip
 !ReleasePackages/ProtectedBaselines/
 !ReleasePackages/ProtectedBaselines/**
 MeshPDA-CE - Ver. */
