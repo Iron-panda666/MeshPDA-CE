@@ -53,3 +53,13 @@ Reviewed 2026-10-04. Moving upstream main is a protocol comparison, not proof of
 - [Login/request creation and connection maintenance](https://github.com/meshcore-dev/MeshCore/blob/main/src/helpers/BaseChatMesh.cpp)
 - [Room login, posts and direct keepalive](https://github.com/meshcore-dev/MeshCore/blob/main/examples/simple_room_server/MyMesh.cpp)
 - [ACL permissions](https://github.com/meshcore-dev/MeshCore/blob/main/src/helpers/ClientACL.h)
+
+## Internal build record
+
+- Exact source: `c8f68ed55ce1d61260e093e484e910f921156eef`. PDA Release and unified PLUS2 both compile; native/assembly/file metadata are B86 / `0.3.86.0`. M5 functional source remains B84-compatible.
+- Portable EXE: 625,152 bytes, SHA256 `9d62d19aef97371a7217eb0aeb1e6575ebcfb2d91b0cfaf79cce2af8355d048f`.
+- ARM CAB: 626,866 bytes, SHA256 `c59a03a540fd7723ef315401562c6241d99367d751097eb7ca8054dce0974973`. Extracted `MESHPD~1.001` is the one identical portable EXE; installation on PDA remains pending.
+- Unified M5 application BIN: 1,845,728 bytes, SHA256 `84c37281573049a1b42c417c9c2595799beb3446da52d3f6b8495f305a548f76`.
+- Internal candidate folder: ignored `tmp/B86-channels-rooms/candidate-c8f68ed`; includes binaries, ELF, committed source ZIP, BUILD_RECORD with input hashes and SHA256SUMS.
+- App ZIP: `MeshPDA-CE-Ver-03-B86-ChannelsRooms-Candidate-c8f68ed.zip`, 1,997,200 bytes, SHA256 `e93ce1d73424413de9ed0bfae3d4f30dc19110df28ceb6997c6f8bc2143aca69`. Contains EXE/CAB/unified BIN, instructions, build record, manifest and empty maps/log/data/backups/UART scaffold. ZIP binary-member hashes match the record; no user files or map tiles are included.
+- No B86 hardware deployment, RF action or automated tests. Internal B-series binaries are not uploaded as release assets; source/documentation are uploaded under the user's current request. A82 and protected A74/A76/A77 downloads remain unchanged.
