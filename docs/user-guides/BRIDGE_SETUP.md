@@ -4,7 +4,9 @@ Current paired build: A82. Start the root portable EXE from the [complete ZIP](.
 
 ## Choose the firmware and mode
 
-The M5 supports four selectable modes: `WiFi>Bridge>TCP`, `BT>Bridge>TCP`, `WiFi>Bridge>BLE`, and `BT>Bridge>BLE`. M5 A cycles modes; B scans. The app mode in SET must match the M5 mode.
+The M5 supports four selectable modes: `WiFi>Bridge>TCP`, `BT>Bridge>TCP`, `WiFi>Bridge>BLE`, and `BT>Bridge>BLE`. In the published A82 image, M5 A cycles modes and B scans. The app mode in SET must match the M5 mode.
+
+The local **B83 candidate** changes B to a control lock: hold B alone for three seconds to lock/unlock, with `B LOCK` in the header when locked and in the footer at all times. Locked controls cannot switch modes with A/joystick. Start scans using PDA **BLE Scan**; app commands and communication remain available while locked. B83 has not been deployed or device-validated; see [candidate notes](../development/B83_BUTTON_LOCK.md).
 
 The A82 ZIP contains one Unified firmware built with `m5stickc_plus2_bt_bridge`. Bluedroid serves Classic SPP and BLE/GATT; the same installed image also supports Wi-Fi PDA transport. A82 retains the unified Bluedroid routes from A79 and adds standard-node MTU, clock and chat/contact changes. Button A switches without reflashing or dual boot. Historical NimBLE images are protected rollback references, not an alternative in the current package.
 

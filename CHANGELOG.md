@@ -4,6 +4,7 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## Unreleased
 
+- Internal B83: replace M5 hardware scan with a three-second B control lock, show header/footer LOCK and block physical A/joystick mode changes. Keep app scan and forwarding active during holds; PDA changes are version metadata only. [Issue #23](https://github.com/Iron-panda666/MeshPDA-CE/issues/23) / [implementation notes](docs/development/B83_BUTTON_LOCK.md); device validation pending. A82 downloads remain unchanged.
 - Real CAN Add configuration, reliable Android channel reload and overheard-repeat UI remain #19/#20/#21. Controlled visible Public/#test ping/pong remains #22.
 - Clock/SNTP/RTC/GPS, selected-contact/DM checks, prolonged operation, reverse switching, TCP targets, exit/reconnect, Meshtastic regression and CAB installation remain device-validation work.
 - Internal B80-B82 diagnosed MTU ordering/capacity, hidden DM failures/missing node contacts and a stale node clock used for our timestamps. Their fixes ship in A82; debug packages remain local. [MTU](docs/development/MESHCORE_BLE_MTU.md), [chat/contact](docs/development/B81_CHAT_CONTACT.md) and [clock](docs/development/B82_CLOCK.md) notes retain the detailed evidence.

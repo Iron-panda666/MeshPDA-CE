@@ -16,6 +16,7 @@
 - [MeshCore standard-node MTU evidence](development/MESHCORE_BLE_MTU.md)
 - [Clock/RTC implementation evidence](development/B82_CLOCK.md)
 - [B81 chat scrolling and selected contact transfer](development/B81_CHAT_CONTACT.md)
+- [B83 M5 button lock and app-only scanning](development/B83_BUTTON_LOCK.md)
 - [MeshCore channel reload and delivery investigation](development/MESHCORE_CHANNEL_DELIVERY.md)
 - [Current release and download inventory](../ReleasePackages/README.md)
 - [Chronological release history](../CHANGELOG.md)

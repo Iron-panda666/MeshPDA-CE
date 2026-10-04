@@ -1,13 +1,20 @@
 # Codex handoff for MeshPDA-CE
 
-Current state: **2026-10-04, paired A82 published from corrected B82**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories are private.
+Current state: **2026-10-04, local B83 button-lock candidate; A82 remains published**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories are private.
 
 ## Current code and hardware report
 
-- PDA `03-A82` / `0.3.82.0`; one PLUS2 Bluedroid image `A82`, four A-button modes without restart/reflash. Public A79 and permanent A74/A76/A77 references remain intact.
+- Current source: PDA `03-B83` / `0.3.83.0`, one PLUS2 Bluedroid image `B83`. PDA changes are metadata only. All four modes remain selectable with physical controls unlocked; no restart/reflash required for mode switching. Published A82, A79 and permanent A74/A76/A77 references remain intact.
 - User stated after corrected B82 SD preparation that the hardware is now current. Treat that as the latest user deployment report; exact running versions were not independently reread after that statement. A82 publication rebuilds metadata and does not flash devices or alter SD.
 - Last instrumented checkpoint before this user report: M5 B80 on COM3, Heltec `1.17.1-dual+55b8ca` on COM5, both MTU176/authenticated with zero queue/write errors; user confirmed CONT/CAN, ON and responsive menus. These are historical checkpoints, not proof that firmware is still B80 now.
 - Latest prepared B82 EXE/CAB was copied to H: at20:24 Prague, source `0b426dc0955e0f7f7418a99778e276ab325ea6b8`. Maps and64 existing user files retained identical hashes. Previous preparation is under `H:\MeshPDA-CE\backup\Preparation-before-B82-20261004-202426`; local backup/record is ignored under `tmp/B82-clock`. No personal stores/logs are upload inputs.
+
+## Local B83: M5 physical control lock
+
+- User requested replacing hardware B scan with a long-hold lock; accepted duration is three seconds for both lock/unlock. Header shows `B LOCK` while locked; footer replaces `B SCAN` with `B LOCK`. Short B does nothing. Lock starts off after boot and is never written to NVS.
+- Disable physical A/joystick mode changes and A+B restart while locked. Keep deliberate PWR restart. Remove joystick scan/reconnect as well as B scan; PDA BLESCAN and software mode commands remain available. One toggle per B hold, A+B cannot become an unlock, HAT must return to neutral after a hold.
+- Button polling no longer returns early from loop: holds/ignored controls cannot starve SPP/TCP/BLE forwarding. `buttons_locked` is added to read-only status. BLE security, MTU, queues, clocks and node firmware are unchanged.
+- Track [Issue #23](https://github.com/Iron-panda666/MeshPDA-CE/issues/23) and [B83 notes](docs/development/B83_BUTTON_LOCK.md). Unified M5 and PDA Release compile; local candidate snapshots/build record belong under ignored `tmp/B83-button-lock`. No hardware/SD write or B83 release publication is included in this request. Physical acceptance remains open.
 
 ## Implemented in A82
 
@@ -19,7 +26,7 @@ Current state: **2026-10-04, paired A82 published from corrected B82**. [CHANGEL
 
 ## Publication and build procedure
 
-- User's current request authorizes all source/docs/packages to Git. Publish A-series paired builds; B-series candidates remain local/internal history. Keep repositories private and exclude personal logs, flash backups, channel/identity exports and map tiles.
+- The preceding A82 upload request was completed as recorded below. Current B83 work requests a control change; deployment and publication are separate steps. Publish A-series paired builds after the user's milestone/upload instruction; B-series candidates remain local/internal history. Keep repositories private and exclude personal logs, flash backups, channel/identity exports and map tiles.
 - Source tag `meshpdace-A82` binds the exact committed build inputs; BUILD_RECORD.json stores commit and source hashes. Build with `tools/build_release.ps1 -Version A82 -PackageName MeshPDA-CE-Ver-03-A82-ClockChatContact.zip`; it rebuilds EXE, unified M5 and CAB and verifies identical CAB/portable bytes. Artifact commit follows source commit. Publication results are recorded below when complete.
 - Update root/ReleasePackages README, catalog hashes, CHANGELOG/TODO and handoff together. Keep milestones A52/A54/A74/A79/A82, latest three A78/A79/A82, permanent A74 BT/A76-A77 Wi-Fi snapshots. Never overwrite a shipped package or source baseline.
 - Existing corrected candidate `tmp/B82-clock/candidate-0b426dc` and earlier B79/B80/B81/B82 images are retained for rollback; no candidate is substituted for a tagged public binary. Publication rebuild is not physical deployment evidence.

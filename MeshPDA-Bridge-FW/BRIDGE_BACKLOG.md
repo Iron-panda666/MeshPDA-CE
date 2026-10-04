@@ -4,29 +4,27 @@ The accepted work index is [`../TODO.md`](../TODO.md), the release inventory is 
 
 ## Current paired build
 
-- Shared PDA and M5 PLUS2 test package identifier: `A78`; complete tracked ZIP in ReleasePackages. Source is anchored by `meshpdace-A78`.
-- PDA metadata: `03-A78` / `0.3.78.0`.
-- M5 display and status response: `A78` in both Wi-Fi/NimBLE and BT/Bluedroid builds.
-- PDA, both firmware builds and CAB compile. SD preparation is copied and hash-verified; actual M5 deployment and validation are recorded in `../CODEX_HANDOFF.md`. A76 remains the retained pair with a user-confirmed Wi-Fi connection/data/UI check.
-- The CAB compiles but has not been separately installed on the PDA.
+- Latest published pair is `A82`, anchored by `meshpdace-A82`; its complete ZIP remains in ReleasePackages.
+- Local source candidate is `B83`: PDA `03-B83` / `0.3.83.0` and unified PLUS2 M5 `B83`. PDA behavior is unchanged; the firmware adds the physical control lock described in [candidate notes](../docs/development/B83_BUTTON_LOCK.md).
+- Compilation and physical deployment/validation are separate records in [`../CODEX_HANDOFF.md`](../CODEX_HANDOFF.md). No B83 flash or SD preparation is included in the button-change request.
 
 ## Implemented bridge paths
 
-- `m5stickc_plus2`: Wi-Fi TCP bridge and BLE central using NimBLE-Arduino 1.4.x.
-- `m5stickc_plus2_bt_bridge`: Bluetooth Classic SPP to the PDA and BLE central/GATT to a MeshCore node, both using Bluedroid.
+- `m5stickc_plus2`: historical Wi-Fi-only NimBLE reference; not distributed in the current pair.
+- `m5stickc_plus2_bt_bridge`: one Bluedroid image for all four WiFi/BT-to-TCP/BLE routes, without restart/reflash when changing modes.
 - BT SPP is enabled in the BT environment. MeshCore scan/connect, companion handshake, contact/message synchronization, and bridge status are implemented.
-- The M5 LCD reports PDA/link/node stages, selected mode, TX/RX counters, and `B SCAN` / `A MODE` footer hints.
+- The M5 LCD reports PDA/link/node stages, selected mode and TX/RX counters. B83 replaces `B SCAN` with `B LOCK`; a three-second B hold toggles physical A/joystick protection. Scans remain initiated by PDA.
 - Wi-Fi data/command endpoints are `192.168.77.1:4403` and `192.168.77.1:4499`.
-- BLE data uses a protected 32-frame queue and explicit rejection/reset counters. PDA forwarding preserves partial write offsets and reports completed frames/failures; the app drains inbox messages only after completing the preceding request.
+- BLE data uses a protected 512-frame PSRAM queue on PLUS2 (32-frame internal fallback) and explicit rejection/reset counters. PDA forwarding preserves partial write offsets and reports completed frames/failures; the app drains inbox messages only after completing the preceding request.
 
 ## Remaining work
 
-- Fix stale node clock usage ([#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18)) and real node-channel creation ([#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)); neither is fixed in A78.
+- Validate B83 lock/communication behavior ([#23](https://github.com/Iron-panda666/MeshPDA-CE/issues/23)). A82 implements PDA UTC synchronization ([#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18)); physical acceptance remains pending. Real node-channel creation remains [#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19).
 
-- Field-check the paired A78 builds with fresh incoming Public/#praha messages; compare M5 drop/write counters and PDA parsed/displayed messages. Compilation or socket acceptance alone does not prove delivery.
+- Complete current paired-build checks with fresh incoming messages; compare M5 drop/write counters and PDA parsed/displayed messages. Compilation or socket acceptance alone does not prove delivery.
 - Test CAB installation on the target PDA separately from the portable EXE path.
 - Continue physical checks for long-running reconnects and session recovery; retain sanitized PDA/M5 logs for regressions.
-- Test Wi-Fi/NimBLE independently when that path changes. Do not extrapolate MeshCore BT results to Meshtastic or BT_TCP.
+- Both current BLE routes use Bluedroid; historical NimBLE changes need separate validation. Do not extrapolate MeshCore BLE results to Meshtastic or TCP target modes.
 - Improve low-impact bridge status visibility and setup documentation through accepted GitHub Issues.
 
 ## Version and packaging rule

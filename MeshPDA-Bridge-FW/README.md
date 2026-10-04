@@ -1,10 +1,20 @@
 # MeshPDA-Bridge firmware
 
-Current paired build: **A82**, M5StickC PLUS2; PDA `03-A82` / `0.3.82.0`.
+Current source candidate: **B83**, M5StickC PLUS2; paired PDA metadata `03-B83` / `0.3.83.0`. Latest published pair remains **A82**. B83 has not been deployed or validated on hardware.
 
 ## One firmware for all four modes
 
-The default `m5stickc_plus2_bt_bridge` environment uses one Bluedroid host for BLE/GATT and Bluetooth Classic SPP. It supports WiFi>Bridge>TCP, BT>Bridge>TCP, WiFi>Bridge>BLE and BT>Bridge>BLE. Button A selects the mode, B scans. Match PDA SET to the selected route. No reflash or dual boot is required to switch modes.
+The default `m5stickc_plus2_bt_bridge` environment uses one Bluedroid host for BLE/GATT and Bluetooth Classic SPP. It supports WiFi>Bridge>TCP, BT>Bridge>TCP, WiFi>Bridge>BLE and BT>Bridge>BLE. Button A selects the mode when unlocked. Match PDA SET to the selected route. No reflash or dual boot is required to switch modes.
+
+## B83 physical control lock
+
+- Hold **B alone for three seconds** to lock or unlock. Release B before the next toggle; a short press does nothing.
+- Locked: the PLUS2 header shows **B LOCK**, and physical A/joystick mode changes and the A+B restart chord are blocked. The footer reads **B LOCK  A MODE**, with A dimmed while locked.
+- Scan only from **BLE Scan in the PDA app**. Neither B nor joystick up/down/push starts a scan or reconnect. PDA commands, scanning and SPP/TCP/BLE forwarding remain available while locked and during the B hold.
+- A deliberate power-button hold still restarts. Boot starts unlocked; lock is not stored in NVS. Joystick must return to neutral before it can change modes after a B hold.
+- UART/PMB status exposes `buttons_locked=0|1`. This is a physical control lock; software mode commands remain available.
+
+PDA behavior is unchanged from A82; only candidate version metadata is paired. See [implementation and pending checks](../docs/development/B83_BUTTON_LOCK.md).
 
 ```powershell
 py -m platformio run -e m5stickc_plus2_bt_bridge

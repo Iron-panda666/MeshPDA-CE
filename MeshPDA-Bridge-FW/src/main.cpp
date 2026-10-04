@@ -183,6 +183,11 @@ static bool lcdStaticFrameDrawn = false;
 static int lcdStaticFrameWidth = 0;
 static int lcdStaticFrameHeight = 0;
 static bool restartChordArmed = false;
+// Local controls only: PDA scan/commands and transport forwarding stay active.
+// Start unlocked after boot; do not persist a transient button lock in NVS.
+static bool controlsLocked = false;
+static bool lockHoldHandled = false;
+static const uint32_t BUTTON_LOCK_HOLD_MS = 3000;
 
 // Optional M5StickC Joystick HAT (U073) on the Grove I2C port.
 // The bridge remains fully usable when no HAT is attached.
@@ -217,8 +222,8 @@ static unsigned long bleScanAsyncStartedAt = 0;
 static unsigned long bleScanAsyncFinishedAt = 0;
 // BLEScan invokes its completion callback from the ESP32 BLE context.  That
 // callback must not touch the LCD, Wi-Fi sockets or M5 state directly: doing
-// so raced the main loop and could reboot the bridge when Scan/B/joystick was
-// pressed.  It only raises this flag; the main loop consumes the result.
+// so raced the main loop and could reboot the bridge during a scan. It only
+// raises this flag; the main loop consumes the result.
 static volatile bool bleScanAsyncCallbackPending = false;
 static BLEScan *bleScanAsyncInstance = nullptr;
 
@@ -409,7 +414,6 @@ static void cycleModeBack();
 static void changeMode(BridgeMode nextMode, const char *source);
 static void setupBluetooth();
 static void configureClassicAvailability();
-static void runSecondaryAction(const char *source);
 static void serviceBleScanAsync();
 static void cancelBleScanAsync(const char *reason);
 static String bridgeModeToken();
@@ -1580,7 +1584,7 @@ static void bleScanAsyncComplete(BLEScanResults results)
 {
     // This is deliberately minimal: BLE callbacks run outside the normal M5
     // loop.  Processing result objects and drawing here caused intermittent
-    // resets when the joystick or B button triggered a scan.
+    // resets when a scan was triggered through the old hardware controls.
     (void)results;
     bleScanAsyncCallbackPending = true;
 }
@@ -2558,6 +2562,8 @@ static String statusDisplaySignature()
     String sig;
     sig.reserve(220);
     sig += bridgeModeToken();
+    sig += "|lock:";
+    sig += controlsLocked ? "1" : "0";
     sig += "|pda:";
     sig += pdaConnected ? "1" : "0";
     sig += "|pw:";
@@ -2637,6 +2643,11 @@ static void drawStatus()
         BRIDGE_LCD.setTextColor(WHITE, 0x0841);
         BRIDGE_LCD.setCursor(w / 2 - 10, 5);
         BRIDGE_LCD.print("B");
+        if (controlsLocked)
+        {
+            BRIDGE_LCD.setTextColor(YELLOW, 0x0841);
+            BRIDGE_LCD.print(" LOCK");
+        }
     }
     BRIDGE_LCD.setTextColor(YELLOW, 0x0841);
     if (w >= 120)
@@ -2694,7 +2705,7 @@ static void drawStatus()
     if (w >= 200)
     {
         // The physical A button is on the right face of the M5StickC PLUS2.
-        BRIDGE_LCD.setTextColor(WHITE, BLACK);
+        BRIDGE_LCD.setTextColor(controlsLocked ? DARKGREY : WHITE, BLACK);
         BRIDGE_LCD.setCursor(w - 16, 84);
         BRIDGE_LCD.print("A");
     }
@@ -2722,7 +2733,7 @@ static void drawStatus()
     BRIDGE_LCD.setTextColor(DARKGREY, 0x0841);
     BRIDGE_LCD.setCursor(8, h - 11);
     String counters = String("TX ") + bytesCompact(bytesPdaToMesh) + " RX " + bytesCompact(bytesMeshToPda);
-    String hints = "B SCAN  A MODE";
+    String hints = "B LOCK  A MODE";
     int hintsWidth = BRIDGE_LCD.textWidth(hints.c_str());
     int hintsX = w - hintsWidth - 6;
     bool showHints = w >= 200 && BRIDGE_LCD.textWidth(counters.c_str()) + 16 <= hintsX;
@@ -2731,7 +2742,9 @@ static void drawStatus()
     {
         BRIDGE_LCD.setTextColor(WHITE, 0x0841);
         BRIDGE_LCD.setCursor(hintsX, h - 11);
-        BRIDGE_LCD.print(hints);
+        BRIDGE_LCD.print("B LOCK");
+        BRIDGE_LCD.setTextColor(controlsLocked ? DARKGREY : WHITE, 0x0841);
+        BRIDGE_LCD.print("  A MODE");
     }
 }
 
@@ -2742,6 +2755,8 @@ static String statusResponse()
     response += MESH_PDA_BRIDGE_FW_VERSION;
     response += " mode=";
     response += bridgeModeToken();
+    response += " buttons_locked=";
+    response += controlsLocked ? "1" : "0";
     response += " pda=";
     response += pdaConnected ? "1" : "0";
     response += " pda_wifi=";
@@ -3140,7 +3155,7 @@ static void handleCommand(String command, Print &client)
         // Legacy clients used PMB BLESCAN as a blocking request.  Do not do
         // that on the bridge: a synchronous scan stalls Wi-Fi/LCD work and
         // previously raced the joystick worker.  Start the same asynchronous
-        // scan used by the buttons and let the client ask BLESCAN STATUS / LIST.
+        // scan used by BLESCAN START and let the client ask STATUS / LIST.
         bool started = startBleScanAsync(seconds);
         if (started)
         {
@@ -4083,36 +4098,6 @@ static void cycleModeBack()
     changeMode((BridgeMode)(((int)bridgeMode + 3) % 4), "hat_prev");
 }
 
-static void runSecondaryAction(const char *source)
-{
-    if (modeUsesBleTarget())
-    {
-        if (bleScanAsyncRunning)
-        {
-            rememberResponse(String(source) + " scan_busy");
-        }
-        else if (startBleScanAsync(5))
-        {
-            rememberResponse(String(source) + " ble_scan");
-        }
-        else
-        {
-            rememberResponse(String(source) +
-                             (bleConnected || bleGattReady
-                                  ? " scan_blocked_connected"
-                                  : " scan_failed"));
-        }
-    }
-    else
-    {
-        disconnectTarget();
-        lastTargetAttempt = millis();
-        rememberResponse(String(source) + " reconnect");
-    }
-    requestStatusRedraw();
-    drawStatus();
-}
-
 static void showRestartAnimation()
 {
     rememberResponse("button_restart");
@@ -4138,43 +4123,56 @@ static void showRestartAnimation()
     ESP.restart();
 }
 
-static bool handleButtons()
+static void handleButtons()
 {
+    if (!M5.BtnB.isPressed()) lockHoldHandled = false;
+
     if (M5.BtnPWR.wasHold())
     {
         showRestartAnimation();
-        return true;
+        return;
     }
 
     bool chordPressed = M5.BtnA.isPressed() && M5.BtnB.isPressed();
     if (chordPressed)
     {
-        if (!restartChordArmed && M5.BtnA.pressedFor(1400) && M5.BtnB.pressedFor(1400))
+        // A chord cannot become an unlock gesture after A is released.
+        lockHoldHandled = true;
+        if (!controlsLocked && !restartChordArmed && M5.BtnA.pressedFor(1400) && M5.BtnB.pressedFor(1400))
         {
             restartChordArmed = true;
             showRestartAnimation();
         }
-        return true;
+        return;
     }
     restartChordArmed = false;
 
-    if (M5.BtnA.wasPressed())
+    if (M5.BtnB.isPressed())
+    {
+        // Cover input changes between the HAT's 45 ms polls as well.
+        joystickHatAxisLatched = true;
+        // Poll the elapsed hold instead of delaying. Forwarding continues in
+        // loop(), and one long press toggles only once until B is released.
+        if (!lockHoldHandled && M5.BtnB.pressedFor(BUTTON_LOCK_HOLD_MS))
+        {
+            lockHoldHandled = true;
+            controlsLocked = !controlsLocked;
+            rememberResponse(controlsLocked ? "buttons_locked" : "buttons_unlocked");
+            Serial.println(controlsLocked ? "Controls LOCK" : "Controls UNLOCK");
+            requestStatusRedraw();
+        }
+        return;
+    }
+    if (!controlsLocked && M5.BtnA.wasPressed())
     {
         cycleMode();
-        return true;
     }
-    if (M5.BtnB.wasPressed())
-    {
-        runSecondaryAction("button_b");
-        return true;
-    }
-    return false;
 }
 
-static bool handleJoystickHat()
+static void handleJoystickHat()
 {
-    if (!joystickHatPresent) return false;
-    if (millis() - lastJoystickPoll < 45) return false;
+    if (!joystickHatPresent) return;
+    if (millis() - lastJoystickPoll < 45) return;
     lastJoystickPoll = millis();
 
     int8_t x = 0;
@@ -4185,16 +4183,23 @@ static bool handleJoystickHat()
         joystickHatPresent = false;
         rememberResponse("joystick_hat_lost");
         requestStatusRedraw();
-        return false;
+        return;
     }
 
     bool active = x < -70 || x > 70 || y < -70 || y > 70 || button == 0;
     if (!active)
     {
         joystickHatAxisLatched = false;
-        return false;
+        return;
     }
-    if (joystickHatAxisLatched || millis() - lastJoystickAction < 220) return false;
+    if (controlsLocked || M5.BtnB.isPressed())
+    {
+        // Require neutral before rearming, so a held direction cannot switch
+        // modes immediately after unlocking or releasing B.
+        joystickHatAxisLatched = true;
+        return;
+    }
+    if (joystickHatAxisLatched || millis() - lastJoystickAction < 220) return;
 
     joystickHatAxisLatched = true;
     lastJoystickAction = millis();
@@ -4206,11 +4211,7 @@ static bool handleJoystickHat()
     {
         cycleMode();
     }
-    else
-    {
-        runSecondaryAction("hat_action");
-    }
-    return true;
+    // Up/down/push no longer starts a scan or reconnect. Scan belongs to PDA.
 }
 
 static void printSerialStatus()
@@ -4300,20 +4301,9 @@ void loop()
     // Completion is intentionally handled in the main loop.  The BLE callback
     // only sets a flag, so it never draws to the LCD or touches Wi-Fi state.
     serviceBleScanAsync();
-    bool inputHandled = handleJoystickHat();
-    if (!inputHandled) inputHandled = handleButtons();
-    if (inputHandled)
-    {
-        updateConnectionFlags();
-        printSerialStatus();
-        if (millis() - lastLcdUpdate > 250)
-        {
-            drawStatus();
-            lastLcdUpdate = millis();
-        }
-        delay(1);
-        return;
-    }
+    // Button holds and ignored locked inputs must not skip SPP/TCP/BLE work.
+    handleButtons();
+    handleJoystickHat();
 
     pollSerialCommands();
     pollBtCommands();
@@ -4331,7 +4321,7 @@ void loop()
     printSerialStatus();
     printBtBridgeHeartbeat();
 
-    if (millis() - lastLcdUpdate > 2500)
+    if (forceLcdRedraw || millis() - lastLcdUpdate > 2500)
     {
         lastLcdUpdate = millis();
         drawStatus();

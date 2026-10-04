@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A82";
-        private const string AppChangeTitle = "PDA UTC synchronization and M5 backup RTC";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B83";
+        private const string AppChangeTitle = "M5 button lock; PDA behavior unchanged";
         private const string AppBuildDate = "2026-10-04";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";

@@ -13,6 +13,7 @@ Last reviewed: 2026-10-04. A82 is the paired clock/chat/contact update; A79 rema
 
 ## Device validation
 
+- [ ] [Validate M5 B-button lock and app-only scanning](https://github.com/Iron-panda666/MeshPDA-CE/issues/23) — local B83 candidate; three-second lock/unlock, protected A/joystick and uninterrupted forwarding need physical checks.
 - [ ] [Validate A61 logging, RAM telemetry and contact persistence on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/1)
 - [ ] [Validate MeshCore connection, messaging and map flow on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/7) — include A82 chat scrolling, selected-contact transfer/readback and direct-send failure/ACK routing.
 - [ ] [Validate current bridge firmware on physical M5 hardware](https://github.com/Iron-panda666/MeshPDA-CE/issues/10)
