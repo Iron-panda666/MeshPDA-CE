@@ -9,6 +9,7 @@
 - Exact source anchor: annotated tag `meshpdace-A79`, commit `4e54430dfe01222c4e109f69887674fd7bebb1fd`. `BUILD_RECORD.json` records the build commit and source-input hashes. The artifact commit follows the source commit on `main`.
 - PDA EXE, unified M5 firmware and ARM CAB compile. CAB extraction matches the portable EXE byte-for-byte; archive manifests, A79 metadata and empty scaffold are verified.
 - The repository is private: use the signed-in GitHub file page's download button. Anonymous raw links may return 404.
+- Actual authenticated A79 GitHub ZIP retrieval and full SHA-256/member-manifest match were verified on 2026-10-04 (1,951,485 bytes).
 
 The working internal B79 candidate was physically checked through WiFi>Bridge>BLE and BT>Bridge>BLE: contacts/channels/menu worked, A switched WiFi to BT without reboot, and the recorded UART checkpoint had 748 forwarded frames with zero queue/write failures. A79 rebuilds this source with public version metadata; it is not claimed byte-identical to the deployed B79 image. Git publication does not flash M5 or modify SD.
 
