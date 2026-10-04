@@ -1,6 +1,13 @@
 # Codex handoff for MeshPDA-CE
 
-Read on another PC before editing. Current state: **2026-10-04, A79 publication**. [Changelog](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Keep this file focused on current state.
+Read on another PC before editing. Current state: **2026-10-04, B80 MTU compatibility candidate; published A79 retained**. [Changelog](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Keep this file focused on current state.
+
+## Active B80 compatibility work
+
+- Branch `codex/meshcore-mtu-compatibility`: bridge accepts standard ESP32 MeshCore MTU 176, requests 517 and checks actual per-frame ATT capacity/completion. Remove duplicate exchange; local standard ERR rejects oversized frames. See [MTU diagnosis and limits](docs/development/MESHCORE_BLE_MTU.md).
+- PDA `03-B80`/`0.3.80.0` only updates metadata to keep the candidate pair aligned. Existing PDA A79/B79 remains protocol-compatible with the bridge fix. Do not overwrite published A79 ZIPs or the successful B79 image.
+- Heltec counterpart is in the separate private `MeshCore-Heltec-Dual` repository: restore upstream server MTU 176, retaining its USB observer. Flash only app0 at 0x10000; no erase, NVS/SPIFFS/config changes or repeat Android initialization. Check stale node clock separately after reboot.
+- Unified M5 and PDA builds completed; source commit, artifact hashes and physical deployment/MTU observations will be recorded below. Successful end-to-end validation is still pending at this checkpoint.
 
 ## Functional milestone and provenance
 

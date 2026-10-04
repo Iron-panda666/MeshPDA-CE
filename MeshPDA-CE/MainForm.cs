@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A79";
-        private const string AppChangeTitle = "Unified Wi-Fi and Bluetooth bridge milestone";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B80";
+        private const string AppChangeTitle = "Standard MeshCore node MTU compatibility candidate";
         private const string AppBuildDate = "2026-10-04";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";

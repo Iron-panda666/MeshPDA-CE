@@ -150,6 +150,10 @@ static const char *NUS_RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 static const char *NUS_TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 static const uint32_t MESHCORE_BLE_PASSKEY = 123456;
 static const size_t MESHCORE_MAX_FRAME_SIZE = 176;
+// The standard contact response is 148 bytes. ESP32 MeshCore advertises MTU
+// 176 (173 payload bytes); do not require its entire 176-byte buffer to fit.
+static const uint16_t MESHCORE_MIN_ATT_MTU = 148 + 3;
+static const uint16_t MESHCORE_REQUESTED_ATT_MTU = 517;
 
 static int bleDeviceCount = 0;
 static int bleBestRssi = -999;
@@ -177,7 +181,14 @@ static volatile uint16_t bleConnParamTimeout = 0;
 static volatile bool bleMtuComplete = false;
 static volatile uint16_t bleNegotiatedMtu = 23;
 static volatile int bleMtuStatus = -1;
+static volatile bool meshCoreWritePending = false;
+static volatile bool meshCoreWriteComplete = false;
+static volatile uint16_t meshCoreWriteHandle = 0;
+static volatile int meshCoreWriteStatus = -1;
 #endif
+static uint32_t meshCoreMtuRejectedFrames = 0;
+static uint32_t meshCoreLocalErrors = 0;
+static uint32_t meshCoreLocalErrorDrops = 0;
 static volatile bool bleAuthDiagPending = false;
 static volatile bool bleDisconnectDiagPending = false;
 #if !BRIDGE_ENABLE_BT_SPP
@@ -263,6 +274,7 @@ struct BleRxPacket
 {
     uint8_t data[256];
     uint16_t length;
+    bool localResponse;
 };
 static BleRxPacket *bleRxQueue = nullptr;
 static uint16_t bleRxQueueCapacity = 0;
@@ -1014,6 +1026,15 @@ static void onBridgeGattcEvent(esp_gattc_cb_event_t event, esp_gatt_if_t gattcIf
         bleLinkDisconnectAt = millis();
         return;
     }
+    if (event == ESP_GATTC_WRITE_CHAR_EVT && meshCoreWritePending &&
+        gattcIf == bleClient->getGattcIf() &&
+        param->write.conn_id == bleClient->getConnId() &&
+        param->write.handle == meshCoreWriteHandle)
+    {
+        meshCoreWriteStatus = (int)param->write.status;
+        meshCoreWriteComplete = true;
+        return;
+    }
     if (event != ESP_GATTC_CFG_MTU_EVT) return;
     if (gattcIf != bleClient->getGattcIf() || param->cfg_mtu.conn_id != bleClient->getConnId()) return;
     // Record the peer's actual result, not BLEClient::setMTU()'s optimistic
@@ -1025,25 +1046,36 @@ static void onBridgeGattcEvent(esp_gattc_cb_event_t event, esp_gatt_if_t gattcIf
 
 static bool negotiateMeshCoreMtu()
 {
-    // MeshCore notifications have message boundaries but no fragment header.
-    // A whole frame must fit in MTU-3, otherwise the bridge would wrap each
-    // 20-byte fragment as a separate serial frame and corrupt SelfInfo/contacts.
-    esp_err_t request = ESP_OK;
-    if (!bleMtuComplete)
-        request = esp_ble_gattc_send_mtu_req(bleClient->getGattcIf(), bleClient->getConnId());
+    // Pinned Arduino 2.0.17 requests MTU once in BLEClient's CONNECT event.
+    // Wait for its actual CFG_MTU result; issuing a second request races the
+    // first and violates ESP-IDF's once-per-connection exchange contract.
     unsigned long started = millis();
     while (!bleMtuComplete && bleClient->isConnected() && millis() - started < 3000) delay(10);
-    Serial.printf("MeshCore BLE MTU request=%d completed=%d status=%d mtu=%u payload=%u\n",
-                  (int)request, bleMtuComplete ? 1 : 0, bleMtuStatus,
+    Serial.printf("MeshCore BLE MTU requested=%u completed=%d status=%d mtu=%u payload=%u\n",
+                  MESHCORE_REQUESTED_ATT_MTU, bleMtuComplete ? 1 : 0, bleMtuStatus,
                   (unsigned int)bleNegotiatedMtu, (unsigned int)(bleNegotiatedMtu - 3));
-    if (!bleMtuComplete || bleMtuStatus != ESP_GATT_OK || bleNegotiatedMtu < MESHCORE_MAX_FRAME_SIZE + 3)
+    if (!bleMtuComplete || bleMtuStatus != ESP_GATT_OK || bleNegotiatedMtu < MESHCORE_MIN_ATT_MTU)
     {
-        bleLastError = !bleMtuComplete ? "meshcore_mtu_timeout" : "meshcore_mtu_too_small";
+        bleLastError = !bleMtuComplete ? "meshcore_mtu_timeout" :
+                       (bleMtuStatus != ESP_GATT_OK ? "meshcore_mtu_exchange_failed" : "meshcore_mtu_too_small");
         return false;
     }
+    if (bleNegotiatedMtu < MESHCORE_MAX_FRAME_SIZE + 3)
+        Serial.println("MeshCore BLE peer payload below maximum frame; per-frame TX limit active");
     return true;
 }
 #endif
+
+static size_t meshCoreBlePayloadLimit()
+{
+#if BRIDGE_ENABLE_BT_SPP
+    uint16_t mtu = bleNegotiatedMtu;
+#else
+    uint16_t mtu = bleClient ? bleClient->getMTU() : 23;
+#endif
+    size_t capacity = mtu > 3 ? mtu - 3 : 0;
+    return capacity < MESHCORE_MAX_FRAME_SIZE ? capacity : MESHCORE_MAX_FRAME_SIZE;
+}
 
 static bool allocateBleRxQueue()
 {
@@ -1244,6 +1276,8 @@ static String bleSummary()
 #if BRIDGE_ENABLE_BT_SPP
     response += " mtu=";
     response += String(bleNegotiatedMtu);
+    response += " mc_payload=";
+    response += String((unsigned int)meshCoreBlePayloadLimit());
     response += " gap_disc=";
     response += String(bleLinkDisconnectReason);
     response += " passkey_req=";
@@ -1573,30 +1607,35 @@ static void serviceBleScanAsync()
     requestStatusRedraw();
 }
 
-static bool enqueueBleRx(const uint8_t *data, size_t length)
+static bool enqueueBleRx(const uint8_t *data, size_t length, bool localResponse = false)
 {
     if (!data || length == 0) return false;
     unsigned long receivedAt = millis();
     portENTER_CRITICAL(&bleRxQueueMux);
-    bytesBleRx += (uint32_t)length;
-    bleNotifyCount++;
-    lastBleRxAt = receivedAt;
+    if (!localResponse)
+    {
+        bytesBleRx += (uint32_t)length;
+        bleNotifyCount++;
+        lastBleRxAt = receivedAt;
+    }
     if (length > sizeof(BleRxPacket::data))
     {
         // A truncated notification is not a valid Companion frame.
-        bleRxOversizedFrames++;
-        bleRxDroppedFrames++;
+        if (localResponse) meshCoreLocalErrorDrops++;
+        else { bleRxOversizedFrames++; bleRxDroppedFrames++; }
         portEXIT_CRITICAL(&bleRxQueueMux);
         return false;
     }
     if (!bleRxQueue || bleRxQueueCount >= bleRxQueueCapacity)
     {
-        bleRxDroppedFrames++;
+        if (localResponse) meshCoreLocalErrorDrops++;
+        else bleRxDroppedFrames++;
         portEXIT_CRITICAL(&bleRxQueueMux);
         return false;
     }
     memcpy(bleRxQueue[bleRxQueueHead].data, data, length);
     bleRxQueue[bleRxQueueHead].length = (uint16_t)length;
+    bleRxQueue[bleRxQueueHead].localResponse = localResponse;
     bleRxQueueHead = (bleRxQueueHead + 1) % bleRxQueueCapacity;
     bleRxQueueCount++;
     if (bleRxQueueCount > bleRxQueuePeak) bleRxQueuePeak = bleRxQueueCount;
@@ -1604,7 +1643,7 @@ static bool enqueueBleRx(const uint8_t *data, size_t length)
     return true;
 }
 
-static bool dequeueBleRx(uint8_t *data, size_t *length)
+static bool dequeueBleRx(uint8_t *data, size_t *length, bool *localResponse = nullptr)
 {
     if (!data || !length) return false;
     portENTER_CRITICAL(&bleRxQueueMux);
@@ -1616,6 +1655,7 @@ static bool dequeueBleRx(uint8_t *data, size_t *length)
     size_t len = bleRxQueue[bleRxQueueTail].length;
     memcpy(data, bleRxQueue[bleRxQueueTail].data, len);
     *length = len;
+    if (localResponse) *localResponse = bleRxQueue[bleRxQueueTail].localResponse;
     bleRxQueueTail = (bleRxQueueTail + 1) % bleRxQueueCapacity;
     bleRxQueueCount--;
     portEXIT_CRITICAL(&bleRxQueueMux);
@@ -1712,6 +1752,10 @@ static void resetBleConnectionState()
     bleMtuComplete = false;
     bleNegotiatedMtu = 23;
     bleMtuStatus = -1;
+    meshCoreWritePending = false;
+    meshCoreWriteComplete = false;
+    meshCoreWriteHandle = 0;
+    meshCoreWriteStatus = -1;
 #endif
     meshCoreProbeOk = false;
     meshCoreProbeAttempted = false;
@@ -1797,10 +1841,57 @@ static bool subscribeBle(NimBLERemoteCharacteristic *characteristic, const char 
     return false;
 }
 
+#if BRIDGE_ENABLE_BT_SPP
+static bool writeMeshCoreGatt(NimBLERemoteCharacteristic *characteristic, const uint8_t *data, size_t length)
+{
+    if (!bleClient || !bleClient->isConnected() || !characteristic->canWrite()) return false;
+    meshCoreWriteComplete = false;
+    meshCoreWriteStatus = -1;
+    meshCoreWriteHandle = characteristic->getHandle();
+    meshCoreWritePending = true;
+    // The Arduino wrapper returns void and discards the ATT write status.
+    // Submit one complete frame and observe its matching completion instead.
+    esp_err_t submitted = esp_ble_gattc_write_char(bleClient->getGattcIf(), bleClient->getConnId(),
+        meshCoreWriteHandle, (uint16_t)length, const_cast<uint8_t *>(data),
+        ESP_GATT_WRITE_TYPE_RSP, ESP_GATT_AUTH_REQ_NONE);
+    unsigned long started = millis();
+    if (submitted == ESP_OK)
+        while (!meshCoreWriteComplete && bleClient->isConnected() && millis() - started < 5000) delay(1);
+    bool completed = meshCoreWriteComplete;
+    int status = meshCoreWriteStatus;
+    meshCoreWritePending = false;
+    if (submitted == ESP_OK && completed && status == ESP_GATT_OK) return true;
+    Serial.printf("MeshCore BLE write failed submit=%d completed=%d status=%d len=%u\n",
+                  (int)submitted, completed ? 1 : 0, status, (unsigned int)length);
+    if (submitted == ESP_OK && !completed && bleClient->isConnected())
+    {
+        // Retire a timed-out session so a late completion cannot acknowledge
+        // the next command on the same characteristic. Never retry a TX here.
+        bleClient->disconnect();
+    }
+    bleLastError = completed ? "meshcore_ble_write_rejected" : "meshcore_ble_write_incomplete";
+    return false;
+}
+#endif
+
 static bool writeBle(NimBLERemoteCharacteristic *characteristic, const uint8_t *data, size_t length, const char *label, bool preferWriteResponse = false)
 {
     if (!characteristic || !data || length == 0) return false;
+    if (bleConnectedProfile == "MESHCORE" && length > meshCoreBlePayloadLimit())
+    {
+        meshCoreMtuRejectedFrames++;
+        bleWriteFailCount++;
+        bleLastError = "meshcore_frame_exceeds_mtu";
+        Serial.printf("MeshCore BLE TX rejected len=%u payload_limit=%u cmd=%02x\n",
+                      (unsigned int)length, (unsigned int)meshCoreBlePayloadLimit(), data[0]);
+        return false;
+    }
     bool ok = false;
+#if BRIDGE_ENABLE_BT_SPP
+    if (bleConnectedProfile == "MESHCORE")
+        ok = writeMeshCoreGatt(characteristic, data, length);
+    else
+#endif
     if (preferWriteResponse && characteristic->canWrite())
 #if BRIDGE_ENABLE_BT_SPP
     {
@@ -2279,7 +2370,9 @@ static bool connectBleTarget(String requested)
     bleGapDisconnectReason = -1;
     bleSecureCallStatus = -1;
 #endif
-    NimBLEDevice::setMTU(247);
+    // This is BLEDevice (Bluedroid) in the unified build. The peer selects
+    // the actual minimum; a 517 request does not force a smaller server up.
+    NimBLEDevice::setMTU(profile == "MESHCORE" ? MESHCORE_REQUESTED_ATT_MTU : 247);
 #if BRIDGE_ENABLE_BT_SPP
     bleMtuComplete = false;
     bleNegotiatedMtu = 23;
@@ -2645,6 +2738,12 @@ static String statusResponse()
     response += String(pdaAbortedFrames);
     response += " pda_pending=";
     response += String(blePdaFrameLength - blePdaFrameOffset);
+    response += " mc_mtu_reject=";
+    response += String(meshCoreMtuRejectedFrames);
+    response += " mc_local_err=";
+    response += String(meshCoreLocalErrors);
+    response += " mc_local_err_drop=";
+    response += String(meshCoreLocalErrorDrops);
     response += " pda_tx_age=";
     response += ageSecondsText(lastPdaTxAt);
     response += " pda_rx_age=";
@@ -3593,12 +3692,13 @@ static void processBleToPda()
         {
             uint8_t data[256];
             size_t length = 0;
-            if (!dequeueBleRx(data, &length)) return;
+            bool localResponse = false;
+            if (!dequeueBleRx(data, &length, &localResponse)) return;
             unsigned long traceAt = millis();
             if (traceAt - lastBleRxTraceAt >= 250UL)
             {
                 lastBleRxTraceAt = traceAt;
-                Serial.printf("[BLE-RX] len=%u first=%02x queue=%u\n", (unsigned int)length,
+                Serial.printf("[%s] len=%u first=%02x queue=%u\n", localResponse ? "BRIDGE-LOCAL" : "BLE-RX", (unsigned int)length,
                               (unsigned int)data[0], (unsigned int)snapshotBleRxQueue().count);
             }
             size_t headerLength;
@@ -3787,27 +3887,11 @@ static void processPdaMeshCoreToBle(Stream &input)
             if (tcpFrameIndex >= tcpFrameLength)
             {
                 bool ok = false;
-                bool countedByWriteBle = false;
-                if (bleNusRx && bleNusRx->canWrite())
-#if BRIDGE_ENABLE_BT_SPP
-                {
-                    bleNusRx->writeValue(tcpFrameBuffer, tcpFrameLength, true);
-                    ok = true;
-                }
-#else
-                    ok = bleNusRx->writeValue(tcpFrameBuffer, tcpFrameLength, true);
-#endif
-                if (!ok)
-                {
-                    ok = writeBle(bleNusRx, tcpFrameBuffer, tcpFrameLength, "meshcore_nus_rx");
-                    countedByWriteBle = true;
-                }
+                ok = writeBle(bleNusRx, tcpFrameBuffer, tcpFrameLength, "meshcore_nus_rx", true);
 
                 if (ok)
                 {
-                    if (!countedByWriteBle) bytesBleTx += (uint32_t)tcpFrameLength;
                     bytesPdaToMesh += (uint32_t)(tcpFrameLength + 3);
-                    if (!countedByWriteBle) lastBleTxAt = millis();
                     lastPdaRxAt = millis();
                     Serial.print("BLE TX MeshCore frame len=");
                     Serial.print(tcpFrameLength);
@@ -3823,9 +3907,20 @@ static void processPdaMeshCoreToBle(Stream &input)
                 }
                 else
                 {
-                    bleWriteFailCount++;
-                    bleLastError = "meshcore_ble_write_failed";
-                    Serial.println("BLE TX MeshCore failed");
+                    Serial.println("BLE TX MeshCore failed (not retried)");
+                    // Standard Companion ERR makes existing PDA commands fail
+                    // promptly. It is locally generated, never a node ACK.
+                    uint8_t error[] = {0x01, (uint8_t)(bleLastError == "meshcore_frame_exceeds_mtu" ? 6 : 1)};
+                    if (enqueueBleRx(error, sizeof(error), true)) meshCoreLocalErrors++;
+                    else
+                    {
+                        // A full queue must not hide the failed command.
+                        if (pdaWifiClient) pdaWifiClient.stop();
+#if BRIDGE_ENABLE_BT_SPP
+                        btRawTunnelActive = false;
+                        if (SerialBT.hasClient()) SerialBT.disconnect();
+#endif
+                    }
                 }
                 resetMeshCoreTcpParser();
             }

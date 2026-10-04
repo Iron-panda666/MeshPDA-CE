@@ -1,0 +1,55 @@
+# MeshCore BLE MTU compatibility (B80 candidate)
+
+## Diagnosis
+
+The 2026-10-04 joint capture showed successful Heltec authentication and
+negotiated ATT MTU 176. M5 rejected it with `meshcore_mtu_too_small`: its check
+required the entire 176-byte Companion buffer plus the three-byte ATT header.
+MTU 23 shown after disconnect was a reset value, not the negotiated result.
+
+Upstream ESP32 MeshCore sets local MTU to `MAX_FRAME_SIZE` (176). A normal
+contact response is 148 bytes and fits its 173-byte ATT payload. Increasing
+the central request cannot raise a smaller server limit. The temporary
+Heltec MTU247 experiment is not a requirement for MeshPDA users.
+
+## B80 behavior
+
+- Request 517 before a MeshCore connection; Meshtastic keeps 247. Pinned
+  Arduino 2.0.17 requests MTU in CONNECT; wait for actual CFG_MTU and do not
+  issue a duplicate exchange. Minimum MTU 151 fits the 148-byte contact.
+- Check each outgoing frame against `min(176, negotiated_mtu - 3)`. No
+  private fragmentation, truncation or retry. Observe matching ATT write
+  completion; retire an incomplete session to exclude late acknowledgements.
+- Reject oversized commands with local Companion ERR `01 06`; other write
+  failures use `01 01`. These are bridge errors, not node acknowledgements.
+  Ordered output records their origin without inflating BLE RX counters.
+  Status exposes `mc_payload`, `mc_mtu_reject`, `mc_local_err` and drops.
+- Retain notification boundaries, complete-copy PSRAM queue and partial PDA
+  output handling. One Bluedroid firmware and all four A-button modes remain.
+- Matching PDA B80 only updates version metadata; existing PDA builds already
+  handle standard Companion ERR. No functional PDA update is required.
+
+## Remaining upstream limit
+
+MTU 176 permits 173 payload bytes. Some upstream frames reach 176: V3 direct
+messages with 160 text bytes plus 16 header bytes, maximum channel datagrams
+and RF diagnostic frames. Contacts/channel info/channel text fit. A central
+cannot recover bytes already rejected/truncated by a server; full maximum
+frame reliability at MTU 176 is not claimed. Do not concatenate independent
+notifications to guess missing bytes.
+
+## Validation and preservation
+
+Restore Heltec server MTU 176 while retaining the USB observer. Flash only
+application 0x10000; preserve identity, seven Android-configured channels,
+NVS and SPIFFS. Android setup is not repeated. Check software RTC separately
+after reboot. Record actual MTU, security, probe, contact/channel transfer,
+queue errors and both BLE routes/mode switching before declaring success.
+Keep A79 packages, successful B79 image and protected A74/A76/A77 unchanged.
+
+## Primary sources
+
+- [MeshCore ESP32 BLE](https://github.com/meshcore-dev/MeshCore/blob/a366955cb2f67b8e6842d4f00d2b6a554dddd88a/src/helpers/esp32/SerialBLEInterface.cpp)
+- [Companion frames](https://github.com/meshcore-dev/MeshCore/blob/a366955cb2f67b8e6842d4f00d2b6a554dddd88a/examples/companion_radio/MyMesh.cpp)
+- [Arduino 2.0.17 BLEClient](https://github.com/espressif/arduino-esp32/blob/2.0.17/libraries/BLE/src/BLEClient.cpp)
+- [ESP-IDF GATT API](https://docs.espressif.com/projects/esp-idf/en/v4.4.8/esp32/api-reference/bluetooth/esp_gattc.html)
