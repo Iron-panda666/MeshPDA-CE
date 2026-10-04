@@ -1044,7 +1044,7 @@ static void onBridgeGattcEvent(esp_gattc_cb_event_t event, esp_gatt_if_t gattcIf
     bleMtuComplete = true;
 }
 
-static bool negotiateMeshCoreMtu()
+static bool negotiateBleMtu(bool meshCore)
 {
     // connect() has returned from OPEN, so the actual connection ID exists.
     // A build-guarded framework patch disables its racy CONNECT auto-request.
@@ -1052,16 +1052,19 @@ static bool negotiateMeshCoreMtu()
     esp_err_t request = esp_ble_gattc_send_mtu_req(bleClient->getGattcIf(), bleClient->getConnId());
     unsigned long started = millis();
     while (request == ESP_OK && !bleMtuComplete && bleClient->isConnected() && millis() - started < 3000) delay(10);
-    Serial.printf("MeshCore BLE MTU requested=%u request_rc=%d completed=%d status=%d mtu=%u payload=%u\n",
-                  MESHCORE_REQUESTED_ATT_MTU, (int)request, bleMtuComplete ? 1 : 0, bleMtuStatus,
+    Serial.printf("%s BLE MTU requested=%u request_rc=%d completed=%d status=%d mtu=%u payload=%u\n",
+                  meshCore ? "MeshCore" : "Meshtastic", meshCore ? MESHCORE_REQUESTED_ATT_MTU : 247,
+                  (int)request, bleMtuComplete ? 1 : 0, bleMtuStatus,
                   (unsigned int)bleNegotiatedMtu, (unsigned int)(bleNegotiatedMtu - 3));
-    if (request != ESP_OK || !bleMtuComplete || bleMtuStatus != ESP_GATT_OK || bleNegotiatedMtu < MESHCORE_MIN_ATT_MTU)
+    if (request != ESP_OK || !bleMtuComplete || bleMtuStatus != ESP_GATT_OK ||
+        bleNegotiatedMtu < (meshCore ? MESHCORE_MIN_ATT_MTU : 23))
     {
         bleLastError = request != ESP_OK ? "meshcore_mtu_request_failed" : !bleMtuComplete ? "meshcore_mtu_timeout" :
                        (bleMtuStatus != ESP_GATT_OK ? "meshcore_mtu_exchange_failed" : "meshcore_mtu_too_small");
+        if (!meshCore) bleLastError.replace("meshcore_", "meshtastic_");
         return false;
     }
-    if (bleNegotiatedMtu < MESHCORE_MAX_FRAME_SIZE + 3)
+    if (meshCore && bleNegotiatedMtu < MESHCORE_MAX_FRAME_SIZE + 3)
         Serial.println("MeshCore BLE peer payload below maximum frame; per-frame TX limit active");
     return true;
 }
@@ -2424,20 +2427,18 @@ static bool connectBleTarget(String requested)
     bleConnectedAddress = address;
     bleGattReady = false;
 
-    bool ok = false;
+    bool ok = true;
+#if BRIDGE_ENABLE_BT_SPP
+    if (profile == "MESHCORE" || profile == "MESHTASTIC") ok = negotiateBleMtu(profile == "MESHCORE");
+#endif
     if (profile == "MESHTASTIC")
     {
-        ok = prepareMeshtasticGatt();
+        if (ok) ok = prepareMeshtasticGatt();
         bleGattReady = ok;
         bleReady = ok;
     }
     else if (profile == "MESHCORE")
     {
-#if BRIDGE_ENABLE_BT_SPP
-        ok = negotiateMeshCoreMtu();
-#else
-        ok = true;
-#endif
         if (ok) ok = secureMeshCoreConnection();
         if (ok) ok = prepareMeshCoreGatt();
         bleGattReady = ok;
