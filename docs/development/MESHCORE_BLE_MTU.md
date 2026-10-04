@@ -57,8 +57,13 @@ Keep A79 packages, successful B79 image and protected A74/A76/A77 unchanged.
 Final source `0b41986` compiled and flashed on COM3. USB connection probe
 observed request rc0, completed CFG_MTU status0, MTU176/payload173, successful
 security and a complete69-byte SelfInfo. It then disconnected the idle test
-link. Actual PDA contact/channel transfer, size-error behavior under data load
-and mode-switch regression remain pending. The first B80 `a029c07` image was
+link. At 16:23-16:25 Prague on 2026-10-04, fresh joint captures show actual
+PDA BT>Bridge>BLE traffic with both peers MTU176, authentication/bond ready,
+zero BLE queue drops/write failures/oversize rejects/local errors. The user
+confirms contacts and channels loaded, ON and responsive menus. PDA build
+metadata was not independently read back. WiFi/mode-switch regression,
+size-error behavior under data load and prolonged/fresh-RF delivery remain
+pending. The first B80 `a029c07` image was
 superseded after its automatic-MTU timeout; keep it only as diagnostic history.
 
 - [MeshCore ESP32 BLE](https://github.com/meshcore-dev/MeshCore/blob/a366955cb2f67b8e6842d4f00d2b6a554dddd88a/src/helpers/esp32/SerialBLEInterface.cpp)

@@ -8,13 +8,13 @@ Last reviewed: 2026-10-04. A79 is the unified Wi-Fi/BT connection milestone. Mes
 
 - [ ] [Investigate missing Public and #test replies on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/22)
 - [ ] [Reload configured node channels after Android changes](https://github.com/Iron-panda666/MeshPDA-CE/issues/20)
-- [ ] [Stop using a stale node clock for chat timestamps](https://github.com/Iron-panda666/MeshPDA-CE/issues/18)
+- [ ] [Stop using a stale node clock for chat timestamps](https://github.com/Iron-panda666/MeshPDA-CE/issues/18) — B81 uses PDA time for new local TX/system bubbles; node RTC synchronization and remote/wire times remain pending.
 - [ ] [Make CAN Add configure a real node channel](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)
 
 ## Device validation
 
 - [ ] [Validate A61 logging, RAM telemetry and contact persistence on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/1)
-- [ ] [Validate MeshCore connection, messaging and map flow on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/7)
+- [ ] [Validate MeshCore connection, messaging and map flow on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/7) — include B81 chat scrolling, selected-contact transfer/readback and direct-send failure/ACK routing.
 - [ ] [Validate current bridge firmware on physical M5 hardware](https://github.com/Iron-panda666/MeshPDA-CE/issues/10)
 
 ## Product work

@@ -11,11 +11,13 @@ namespace MeshPDACE.Core
         public const byte CommandSendChannelTextMessage = 0x03;
         public const byte CommandGetContacts = 0x04;
         public const byte CommandGetDeviceTime = 0x05;
+        public const byte CommandAddUpdateContact = 0x09;
         public const byte CommandSyncNextMessage = 0x0A;
         public const byte CommandGetBatteryAndStorage = 0x14;
         public const byte CommandDeviceQuery = 0x16;
         public const byte CommandSendLogin = 0x1A;
         public const byte CommandGetChannel = 0x1F;
+        public const byte CommandGetContactByKey = 0x1E;
         public const byte CommandSetChannel = 0x20;
         public const byte CommandSendTracePath = 0x24;
         public const byte CommandGetStats = 0x38;
@@ -135,6 +137,48 @@ namespace MeshPDACE.Core
             WriteUInt32(payload, 3, timestamp);
             Array.Copy(pubKeyPrefix, 0, payload, 7, 6);
             Array.Copy(message, 0, payload, 13, message.Length);
+            return payload;
+        }
+
+        public static byte[] CreateGetContactByKey(string contactId)
+        {
+            byte[] key = FullPublicKey(contactId);
+            string id = contactId == null ? "" : contactId;
+            if (id.StartsWith("mc:")) id = id.Substring(3);
+            if (key == null || id.Length != 64) throw new ArgumentException("A complete 32-byte contact public key is required.");
+            byte[] payload = new byte[33];
+            payload[0] = CommandGetContactByKey;
+            Array.Copy(key, 0, payload, 1, 32);
+            return payload;
+        }
+
+        public static byte[] CreateAddContact(MeshCoreContactInfo contact)
+        {
+            if (contact == null) throw new ArgumentException("Contact is missing.");
+            byte[] key = FullPublicKey(contact.ContactId);
+            string id = contact.ContactId == null ? "" : contact.ContactId;
+            if (id.StartsWith("mc:")) id = id.Substring(3);
+            if (key == null || id.Length != 64) throw new ArgumentException("A complete 32-byte contact public key is required.");
+            // Upstream AddUpdateContact layout, with GPS and without optional
+            // lastmod: the receiving node supplies its own lastmod. Routes from
+            // another companion are not portable; start with the flood sentinel.
+            byte[] payload = new byte[144];
+            payload[0] = CommandAddUpdateContact;
+            Array.Copy(key, 0, payload, 1, 32);
+            payload[33] = (byte)(contact.AdvertType >= 1 && contact.AdvertType <= 4 ? contact.AdvertType : 1);
+            payload[34] = 0;
+            payload[35] = 0xFF;
+            string name = contact.DisplayName;
+            byte[] encoded = Encoding.UTF8.GetBytes(name);
+            while (encoded.Length > 31 && name.Length > 0)
+            {
+                name = name.Substring(0, name.Length - 1);
+                encoded = Encoding.UTF8.GetBytes(name);
+            }
+            Array.Copy(encoded, 0, payload, 100, encoded.Length);
+            WriteUInt32(payload, 132, contact.LastAdvert);
+            WriteUInt32(payload, 136, contact.HasPosition ? unchecked((uint)contact.LatitudeI) : 0);
+            WriteUInt32(payload, 140, contact.HasPosition ? unchecked((uint)contact.LongitudeI) : 0);
             return payload;
         }
 

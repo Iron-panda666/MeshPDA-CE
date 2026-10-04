@@ -12,6 +12,7 @@
 - [Windows build setup](development/SETUP.md)
 - [Development, issue, version, and release workflow](development/WORKFLOW.md)
 - [Unified bridge repair evidence](development/B79_MODE_REPAIR.md)
+- [B81 chat scrolling and selected contact transfer](development/B81_CHAT_CONTACT.md)
 - [MeshCore channel reload and delivery investigation](development/MESHCORE_CHANNEL_DELIVERY.md)
 - [Current release and download inventory](../ReleasePackages/README.md)
 - [Chronological release history](../CHANGELOG.md)

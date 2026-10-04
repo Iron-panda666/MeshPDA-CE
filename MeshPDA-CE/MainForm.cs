@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B80";
-        private const string AppChangeTitle = "Standard MeshCore node MTU compatibility candidate";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B81";
+        private const string AppChangeTitle = "Chat scrolling, direct TX feedback and selected contact transfer";
         private const string AppBuildDate = "2026-10-04";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -148,6 +148,8 @@ namespace MeshPDACE
         private readonly ListView nodes = new ListView();
         private readonly ListBox channels = new ListBox();
         private readonly ListBox chatMessages = new ListBox();
+        private readonly Button meshCoreContactAddButton = new Button();
+        private bool meshCoreContactAddBusy;
         private readonly ListView channelList = new ListView();
         private readonly Label channelDetails = new Label();
         private readonly Panel meshCoreChannelsPanel = new Panel();
@@ -171,6 +173,7 @@ namespace MeshPDACE
         private readonly Button meshCoreHashtagButton = new Button();
         private readonly Button chatSendButton = new Button();
         private readonly Label chatTarget = new Label();
+        private readonly Panel chatTargetPanel = new Panel();
         private readonly Button protocolMeshtasticButton = new Button();
         private readonly Button protocolMeshCoreButton = new Button();
         private readonly Panel softKeyboardPanel = new Panel();
@@ -650,6 +653,8 @@ namespace MeshPDACE
             public int MaxAttempts;
             public DateTime StartedAt;
             public DateTime LastActivityAt;
+            public MeshCoreContactInfo ContactToAdd;
+            public int ContactAddStage;
 
             public MeshCoreQueuedCommand(byte[] payload, string label, int timeoutMs, ChatMessage chatMessage, int maxAttempts)
             {
@@ -679,6 +684,7 @@ namespace MeshPDACE
             public string Status;
             public string ChannelTag;
             public int MeshCoreChannelIndex = -1;
+            public uint MeshCoreAckHash;
         }
 
         private sealed class ChannelStats
@@ -3659,9 +3665,17 @@ namespace MeshPDACE
         private void BuildChatPanel()
         {
             chatPanel.Paint += new PaintEventHandler(ContentPanelPaint);
-            chatTarget.Dock = DockStyle.Top; chatTarget.Height = 24;
+            chatTargetPanel.Dock = DockStyle.Top; chatTargetPanel.Height = 24;
+            chatTarget.Dock = DockStyle.Fill;
             chatTarget.Text = "";
-            chatPanel.Controls.Add(chatTarget);
+            chatPanel.Controls.Add(chatTargetPanel);
+            chatTargetPanel.Controls.Add(chatTarget);
+            meshCoreContactAddButton.Dock = DockStyle.Right;
+            meshCoreContactAddButton.Width = 88;
+            meshCoreContactAddButton.Text = "Add to node";
+            meshCoreContactAddButton.Visible = false;
+            meshCoreContactAddButton.Click += new EventHandler(MeshCoreContactAddClick);
+            chatTargetPanel.Controls.Add(meshCoreContactAddButton);
 
             chatChannelInfo.Dock = DockStyle.Top;
             chatChannelInfo.Height = 24;
@@ -3734,7 +3748,7 @@ namespace MeshPDACE
             SetChatTab(0);
             chatTabsPanel.BringToFront();
             chatChannelInfo.BringToFront();
-            chatTarget.BringToFront();
+            chatTargetPanel.BringToFront();
             LayoutChatTabs();
             LayoutChatInput();
         }
@@ -5070,6 +5084,7 @@ namespace MeshPDACE
             chatChannelInfo.BackColor = uiBg;
             chatChannelInfo.ForeColor = uiMuted;
             chatTarget.BackColor = uiBg;
+            chatTargetPanel.BackColor = uiBg;
             chatTarget.ForeColor = uiMuted;
             chatMessages.BackColor = uiBg;
             chatMessages.ForeColor = uiText;
@@ -8774,6 +8789,11 @@ namespace MeshPDACE
             meshCoreCommandQueue.Clear();
             meshCoreCurrentCommand = null;
             meshCoreCommandTimer.Enabled = false;
+            meshCoreContactAddBusy = false;
+            meshCoreContactAddButton.Enabled = true;
+            int i;
+            for (i = 0; i < chatHistory.Count; i++)
+                ((ChatMessage)chatHistory[i]).MeshCoreAckHash = 0;
         }
 
         private void MeshCoreCommandTimerTick(object sender, EventArgs e)
@@ -8819,8 +8839,10 @@ namespace MeshPDACE
                     if (meshCoreCurrentCommand.ChatMessage != null && !retryQueued)
                     {
                         SetChatMessageStatus(meshCoreCurrentCommand.ChatMessage, "TIMEOUT");
-                        AddChatLine("SYSTEM -> MeshCore: TX timeout");
+                        AddMeshCoreChatNotice(meshCoreCurrentCommand.ChatMessage, "TX timeout");
                     }
+                    if (meshCoreCurrentCommand.ContactToAdd != null)
+                        FinishMeshCoreContactAdd(meshCoreCurrentCommand.ContactToAdd, "Contact transfer timed out. Check the node before trying again.");
                     meshCoreCurrentCommand = null;
                 }
                 else
@@ -8865,8 +8887,10 @@ namespace MeshPDACE
                 if (meshCoreCurrentCommand.ChatMessage != null && !retryQueued)
                 {
                     SetChatMessageStatus(meshCoreCurrentCommand.ChatMessage, "FAIL");
-                    AddChatLine("SYSTEM -> MeshCore: TX failed " + ex.Message);
+                    AddMeshCoreChatNotice(meshCoreCurrentCommand.ChatMessage, "TX failed " + ex.Message);
                 }
+                if (meshCoreCurrentCommand.ContactToAdd != null)
+                    FinishMeshCoreContactAdd(meshCoreCurrentCommand.ContactToAdd, "Contact transfer could not be sent. Check the node before trying again.");
                 meshCoreCurrentCommand = null;
             }
 
@@ -8983,8 +9007,20 @@ namespace MeshPDACE
                 meshCoreLastAckAt = DateTime.Now;
                 meshCoreLastAck = "ERR " + err;
                 AppendRawLog("MESHCORE ERR " + err);
-                SetChatMessageStatus(GetMeshCoreCurrentChatMessage(), "FAIL");
-                AddChatLine("SYSTEM -> MeshCore: TX error " + err);
+                ChatMessage failed = GetMeshCoreCurrentChatMessage();
+                SetChatMessageStatus(failed, "FAIL");
+                if (failed != null)
+                {
+                    string reason = "TX error " + err;
+                    if (err == "2" && failed.Direct)
+                        reason = "Contact is missing on this node. Use Add to node, then send again.";
+                    else if (err == "2") reason = "Channel is missing on this node.";
+                    else if (err == "3") reason = "Node storage or transmit queue is full.";
+                    else if (err == "6") reason = "Node rejected the message arguments or size.";
+                    AddMeshCoreChatNotice(failed, reason);
+                }
+                else if (meshCoreCurrentCommand == null || meshCoreCurrentCommand.ContactToAdd == null)
+                    status.Text = "MeshCore command error " + err + ". See DEV.";
             }
             else if (code == MeshCoreProtocol.ResponseContactsStart && payload.Length >= 5)
             {
@@ -9002,11 +9038,16 @@ namespace MeshPDACE
             else if (code == MeshCoreProtocol.ResponseContact)
             {
                 MeshCoreContactInfo contact = ParseMeshCoreContactPayload(payload);
-                if (contact != null)
+                // Transfer readback is merged only after the requested full key
+                // has been verified by CompleteMeshCoreContactAddStep.
+                if (contact != null && (meshCoreCurrentCommand == null || meshCoreCurrentCommand.ContactToAdd == null))
                 {
                     UpsertMeshCoreContact(contact, false);
-                    meshCoreSyncedContacts++;
-                    LogMeshCoreContactProgress(contact);
+                    if (meshCoreContactSyncActive)
+                    {
+                        meshCoreSyncedContacts++;
+                        LogMeshCoreContactProgress(contact);
+                    }
                 }
             }
             else if (code == MeshCoreProtocol.ResponseEndOfContacts)
@@ -9061,13 +9102,32 @@ namespace MeshPDACE
             else if (code == MeshCoreProtocol.ResponseSent)
             {
                 AppendRawLog("MESHCORE sent");
-                SetChatMessageStatus(GetMeshCoreCurrentChatMessage(), "SENT");
+                ChatMessage sent = GetMeshCoreCurrentChatMessage();
+                if (sent != null && payload.Length >= 10)
+                    sent.MeshCoreAckHash = ReadUInt32(payload, 2);
+                SetChatMessageStatus(sent, "SENT");
                 nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
             }
             else if (code == MeshCoreProtocol.PushSendConfirmed)
             {
                 AppendRawLog("MESHCORE ack confirmed");
-                SetChatMessageStatus(GetMeshCoreCurrentChatMessage(), "ACK");
+                // This asynchronous ACK belongs to its hash, not the current
+                // battery/inbox request or the most recently sent message.
+                if (payload.Length >= 9)
+                {
+                    uint ackHash = ReadUInt32(payload, 1);
+                    int i;
+                    for (i = chatHistory.Count - 1; i >= 0; i--)
+                    {
+                        ChatMessage confirmed = (ChatMessage)chatHistory[i];
+                        if (ackHash != 0 && confirmed.MeshCoreAckHash == ackHash)
+                        {
+                            SetChatMessageStatus(confirmed, "ACK");
+                            confirmed.MeshCoreAckHash = 0;
+                            break;
+                        }
+                    }
+                }
                 nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
             }
             else if (code == MeshCoreProtocol.ResponseStats)
@@ -9219,9 +9279,7 @@ namespace MeshPDACE
 
         private ChatMessage GetMeshCoreCurrentChatMessage()
         {
-            if (meshCoreCurrentCommand != null && meshCoreCurrentCommand.ChatMessage != null)
-                return meshCoreCurrentCommand.ChatMessage;
-            return lastPendingTxMessage;
+            return meshCoreCurrentCommand == null ? null : meshCoreCurrentCommand.ChatMessage;
         }
 
         private void CompleteMeshCoreCommandForResponse(byte responseCode, byte[] payload)
@@ -9241,6 +9299,8 @@ namespace MeshPDACE
                 meshCoreLastAck = responseCode.ToString("X2");
             }
             meshCoreCurrentCommand = null;
+            if (completed.ContactToAdd != null)
+                CompleteMeshCoreContactAddStep(completed, responseCode, payload);
             if (completed.CommandCode == MeshCoreProtocol.CommandSyncNextMessage &&
                 (responseCode == MeshCoreProtocol.ResponseContactMessage ||
                  responseCode == MeshCoreProtocol.ResponseChannelMessage ||
@@ -9315,10 +9375,12 @@ namespace MeshPDACE
                 case MeshCoreProtocol.CommandGetChannel:
                     return responseCode == MeshCoreProtocol.ResponseChannelInfo;
 
+                case MeshCoreProtocol.CommandGetContactByKey:
+                    return responseCode == MeshCoreProtocol.ResponseContact;
+
                 case MeshCoreProtocol.CommandSendChannelTextMessage:
                 case MeshCoreProtocol.CommandSendTextMessage:
-                    return responseCode == MeshCoreProtocol.ResponseSent ||
-                        responseCode == MeshCoreProtocol.PushSendConfirmed;
+                    return responseCode == MeshCoreProtocol.ResponseSent;
             }
 
             return responseCode < 0x80;
@@ -10407,6 +10469,8 @@ namespace MeshPDACE
         private void SetChatTab(int tab)
         {
             activeChatTab = tab;
+            chatScrollOffset = 0;
+            meshCoreContactAddButton.Visible = tab == 1 && activeProtocol == ProtocolMeshCore && directChatNode != 0;
             if (tab == 0)
             {
                 directChatNode = 0;
@@ -10428,15 +10492,15 @@ namespace MeshPDACE
 
             if (tab == 1)
             {
-                chatTarget.Visible = true;
-                chatTarget.Height = 24;
+                chatTargetPanel.Visible = true;
+                chatTargetPanel.Height = 24;
                 UpdateDirectChatTargetText();
             }
             else
             {
                 chatTarget.Text = "";
-                chatTarget.Height = 0;
-                chatTarget.Visible = false;
+                chatTargetPanel.Height = 0;
+                chatTargetPanel.Visible = false;
             }
             UpdatePrivateTabText();
             UpdateChatChannelInfo();
@@ -10515,7 +10579,7 @@ namespace MeshPDACE
 
             string name = GetPrivateRoomName(directChatNode);
             if (activeProtocol == ProtocolMeshCore)
-                chatTarget.Text = "Contact: " + name;
+                chatTarget.Text = "Contact: " + Shorten(name, Math.Max(8, (chatTarget.Width - 8) / 7));
             else
                 chatTarget.Text = "Private: " + name + " !" + directChatNode.ToString("x8");
         }
@@ -11390,8 +11454,6 @@ namespace MeshPDACE
                     if (selectedNodeRecord.MeshCoreContact == null)
                         throw new InvalidOperationException("Selected contact has no MeshCore contact key.");
                     SendMeshCoreDirectText(selectedNodeRecord.MeshCoreContact, text);
-                    EnsurePrivateRoom(selectedNodeRecord.Node.Number, selectedNodeRecord.Node.DisplayName);
-                    AddChatLine("ME -> " + selectedNodeRecord.Node.DisplayName + ": " + text, selectedNodeRecord.Node.Number, true);
                     nodePingResult.Text = "MeshCore message queued " + DateTime.Now.ToString("HH:mm:ss");
                     nodeMsgInput.Text = "";
                     return;
@@ -11455,8 +11517,6 @@ namespace MeshPDACE
                         throw new InvalidOperationException("Selected contact has no MeshCore contact key.");
                     SendMeshCoreDirectText(selectedNodeRecord.MeshCoreContact, text);
                     nodePingResult.Text = "MeshCore test queued " + DateTime.Now.ToString("HH:mm:ss");
-                    EnsurePrivateRoom(selectedNodeRecord.Node.Number, selectedNodeRecord.Node.DisplayName);
-                    AddChatLine("TEST -> " + selectedNodeRecord.Node.DisplayName + ": " + text, selectedNodeRecord.Node.Number, true);
                     return;
                 }
                 if (!demoMode) radio.SendText(selectedNodeRecord.Node.Number, text);
@@ -11506,6 +11566,7 @@ namespace MeshPDACE
                 ChatMessage sent = AddChatLine("ME -> " + GetMeshCoreChannelDisplayName(channelIndex) + ": " + outgoing, 0, false, DateTime.MinValue, channelIndex);
                 SetChatMessageStatus(sent, "QUEUED");
                 lastPendingTxMessage = sent;
+                chatScrollOffset = 0;
                 SendMeshCorePublicText(outgoing, sent);
                 return true;
             }
@@ -11536,17 +11597,118 @@ namespace MeshPDACE
 
         private void SendMeshCoreDirectText(MeshCoreContactInfo contact, string text)
         {
-            SendMeshCoreDirectText(contact, text, null);
+            if (contact == null) throw new InvalidOperationException("Selected contact is missing.");
+            uint peer = MeshCoreContactToNode(contact).Number;
+            EnsurePrivateRoom(peer, contact.DisplayName);
+            directChatNode = peer;
+            SetChatTab(1);
+            ChatMessage message = AddOutgoingChatLine("ME -> " + contact.DisplayName + ": " + text, peer, true, "QUEUED");
+            ShowPanel(chatPanel);
+            SendMeshCoreDirectText(contact, text, message);
         }
 
         private void SendMeshCoreDirectText(MeshCoreContactInfo contact, string text, ChatMessage chatMessage)
         {
-            byte[] prefix = MeshCoreContactPrefix(contact);
-            if (prefix == null) throw new InvalidOperationException("Contact key prefix is missing.");
-            byte[] message = System.Text.Encoding.UTF8.GetBytes(text);
-            byte[] payload = MeshCoreProtocol.CreateDirectText(prefix, text, GetMeshCoreTransmitUnixTime());
-            EnqueueMeshCoreCommand(payload, "direct tx " + Shorten(contact.DisplayName, 16), 7000, chatMessage, 3);
+            try
+            {
+                byte[] prefix = MeshCoreContactPrefix(contact);
+                if (prefix == null) throw new InvalidOperationException("Contact key prefix is missing.");
+                byte[] payload = MeshCoreProtocol.CreateDirectText(prefix, text, GetMeshCoreTransmitUnixTime());
+                EnqueueMeshCoreCommand(payload, "direct tx " + Shorten(contact.DisplayName, 16), 7000, chatMessage, 3);
+            }
+            catch
+            {
+                SetChatMessageStatus(chatMessage, "FAIL");
+                throw;
+            }
             nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
+        }
+
+        private void MeshCoreContactAddClick(object sender, EventArgs e)
+        {
+            if (meshCoreContactAddBusy) return;
+            try
+            {
+                if (!IsMeshCoreRawReady()) throw new InvalidOperationException("Connect to a MeshCore node first.");
+                NodeRecord record = FindNodeRecordByNumber(directChatNode);
+                if (record == null || record.MeshCoreContact == null)
+                    throw new InvalidOperationException("Select a stored MeshCore contact first.");
+                // Validate and capture this target before the user can switch chats.
+                byte[] query = MeshCoreProtocol.CreateGetContactByKey(record.MeshCoreContact.ContactId);
+                meshCoreContactAddBusy = true;
+                meshCoreContactAddButton.Enabled = false;
+                QueueMeshCoreContactAddStep(record.MeshCoreContact, 1, query);
+            }
+            catch (Exception ex)
+            {
+                meshCoreContactAddBusy = false;
+                meshCoreContactAddButton.Enabled = true;
+                MessageBox.Show(ex.Message, "MeshPDA-CE");
+            }
+        }
+
+        private void QueueMeshCoreContactAddStep(MeshCoreContactInfo contact, int stage, byte[] payload)
+        {
+            MeshCoreQueuedCommand command = new MeshCoreQueuedCommand(payload,
+                "contact add step " + stage.ToString(), 5000, null, 1);
+            command.ContactToAdd = contact;
+            command.ContactAddStage = stage;
+            meshCoreCommandQueue.Add(command);
+            AppendRawLog("MESHCORE q cmd " + command.CommandCode.ToString("X2") + FormatMeshCoreQueueLabel(command));
+            meshCoreCommandTimer.Enabled = true;
+            PumpMeshCoreCommandQueue();
+        }
+
+        private void CompleteMeshCoreContactAddStep(MeshCoreQueuedCommand command, byte responseCode, byte[] payload)
+        {
+            MeshCoreContactInfo contact = command.ContactToAdd;
+            try
+            {
+                if (command.ContactAddStage == 1 && responseCode == MeshCoreProtocol.ResponseError &&
+                    payload.Length >= 2 && payload[1] == 2)
+                {
+                    QueueMeshCoreContactAddStep(contact, 2, MeshCoreProtocol.CreateAddContact(contact));
+                    return;
+                }
+                if (command.ContactAddStage == 2 && responseCode == MeshCoreProtocol.ResponseOk)
+                {
+                    QueueMeshCoreContactAddStep(contact, 3, MeshCoreProtocol.CreateGetContactByKey(contact.ContactId));
+                    return;
+                }
+                if ((command.ContactAddStage == 1 || command.ContactAddStage == 3) &&
+                    responseCode == MeshCoreProtocol.ResponseContact)
+                {
+                    MeshCoreContactFrame readback = MeshCoreProtocol.ParseContact(payload);
+                    byte[] wanted = MeshCoreProtocol.FullPublicKey(contact.ContactId);
+                    byte[] actual = readback == null ? null : MeshCoreProtocol.FullPublicKey(readback.ContactId);
+                    bool same = wanted != null && actual != null;
+                    int i;
+                    for (i = 0; same && i < 32; i++) if (wanted[i] != actual[i]) same = false;
+                    if (!same) throw new InvalidOperationException("Contact readback key did not match; transfer is not verified.");
+                    MeshCoreContactInfo verified = ParseMeshCoreContactPayload(payload);
+                    if (verified != null) UpsertMeshCoreContact(verified, false);
+                    FinishMeshCoreContactAdd(contact, command.ContactAddStage == 1
+                        ? "Contact is already stored on this node. You can send again."
+                        : "Contact added to this node and verified. You can send again.");
+                    return;
+                }
+                string reason = responseCode == MeshCoreProtocol.ResponseError && payload.Length >= 2
+                    ? (payload[1] == 3 ? "Node contact storage is full." : "Node rejected contact transfer (error " + payload[1].ToString() + ").")
+                    : "Unexpected contact transfer response. Check DEV.";
+                FinishMeshCoreContactAdd(contact, reason);
+            }
+            catch (Exception ex) { FinishMeshCoreContactAdd(contact, "Contact transfer failed: " + ex.Message); }
+        }
+
+        private void FinishMeshCoreContactAdd(MeshCoreContactInfo contact, string text)
+        {
+            meshCoreContactAddBusy = false;
+            meshCoreContactAddButton.Enabled = true;
+            if (contact == null) return;
+            uint peer = MeshCoreContactToNode(contact).Number;
+            EnsurePrivateRoom(peer, contact.DisplayName);
+            AddChatLine("SYSTEM -> MeshCore: " + text, peer, true, DateTime.Now);
+            AppendRawLog("MESHCORE contact transfer " + text);
         }
 
         private void MeshCoreRoomJoinClick()
@@ -11737,7 +11899,10 @@ namespace MeshPDACE
         {
             string rawText = text == null ? "" : text;
             ChatMessage message = new ChatMessage();
-            message.Time = when == DateTime.MinValue ? GetDisplayNow() : when;
+            // Local UI events use the PDA clock; received frames supply their
+            // original timestamp explicitly. A stale node RTC must not backdate
+            // the user's send/error bubbles.
+            message.Time = when == DateTime.MinValue ? DateTime.Now : when;
             message.Status = "";
             message.From = "";
             message.Text = rawText;
@@ -11789,7 +11954,18 @@ namespace MeshPDACE
             ChatMessage message = AddChatLine(text, peerNode, hasPeerNode);
             SetChatMessageStatus(message, status);
             lastPendingTxMessage = message;
+            if (ShouldShowChatMessage(message)) chatScrollOffset = 0;
             return message;
+        }
+
+        private void AddMeshCoreChatNotice(ChatMessage message, string text)
+        {
+            if (message == null) return;
+            ChatMessage notice = AddChatLine("SYSTEM -> MeshCore: " + text, message.PeerNode,
+                message.HasPeerNode, DateTime.Now, message.MeshCoreChannelIndex);
+            notice.Direct = message.Direct;
+            notice.ChannelTag = message.ChannelTag;
+            chatCanvas.Invalidate();
         }
 
         private void SetChatMessageStatus(ChatMessage message, string status)
@@ -12827,10 +13003,43 @@ namespace MeshPDACE
         {
             int visibleHeight = GetChatCanvasVisibleHeight();
             if (visibleHeight <= 0) visibleHeight = chatCanvas.Height;
-            if (e.Y < visibleHeight / 2) chatScrollOffset += 40;
-            else chatScrollOffset -= 40;
-            if (chatScrollOffset < 0) chatScrollOffset = 0;
+            int contentHeight = GetChatContentHeight();
+            int maxScroll = Math.Max(0, contentHeight - visibleHeight);
+            if (maxScroll > 0 && e.X >= chatCanvas.Width - 24)
+            {
+                Rectangle thumb = GetChatScrollThumb(visibleHeight, contentHeight, maxScroll);
+                if (e.Y < thumb.Top) ScrollChatBy(Math.Max(40, visibleHeight - 24));
+                else if (e.Y >= thumb.Bottom) ScrollChatBy(-Math.Max(40, visibleHeight - 24));
+                return;
+            }
+            ScrollChatBy(e.Y < visibleHeight / 2 ? 40 : -40);
+        }
+
+        private int GetChatContentHeight()
+        {
+            int height = 10;
+            int i;
+            for (i = 0; i < chatHistory.Count; i++)
+            {
+                ChatMessage message = (ChatMessage)chatHistory[i];
+                if (ShouldShowChatMessage(message)) height += WrapChatText(message.Text, 24).Count * 14 + 34;
+            }
+            return height;
+        }
+
+        private void ScrollChatBy(int delta)
+        {
+            int maxScroll = Math.Max(0, GetChatContentHeight() - GetChatCanvasVisibleHeight());
+            chatScrollOffset = Math.Max(0, Math.Min(maxScroll, chatScrollOffset + delta));
             chatCanvas.Invalidate();
+        }
+
+        private Rectangle GetChatScrollThumb(int visibleHeight, int contentHeight, int maxScroll)
+        {
+            int trackHeight = Math.Max(1, visibleHeight - 4);
+            int thumbHeight = Math.Min(trackHeight, Math.Max(20, visibleHeight * trackHeight / Math.Max(1, contentHeight)));
+            int top = 2 + (trackHeight - thumbHeight) * (maxScroll - chatScrollOffset) / Math.Max(1, maxScroll);
+            return new Rectangle(chatCanvas.Width - 11, top, 8, thumbHeight);
         }
 
         private int GetChatCanvasVisibleHeight()
@@ -12856,6 +13065,10 @@ namespace MeshPDACE
             g.Clear(uiBg);
             int visibleHeight = GetChatCanvasVisibleHeight();
             if (visibleHeight <= 0) visibleHeight = rect.Height;
+            int contentHeight = GetChatContentHeight();
+            int maxScroll = Math.Max(0, contentHeight - visibleHeight);
+            chatScrollOffset = Math.Max(0, Math.Min(maxScroll, chatScrollOffset));
+            int chatWidth = maxScroll > 0 ? rect.Width - 16 : rect.Width;
             int y = visibleHeight - 10 + chatScrollOffset;
             int i;
             for (i = chatHistory.Count - 1; i >= 0; i--)
@@ -12871,14 +13084,14 @@ namespace MeshPDACE
                     if (w > bubbleW) bubbleW = w;
                 }
                 if (bubbleW < 44) bubbleW = 44;
-                if (bubbleW > rect.Width - 38) bubbleW = rect.Width - 38;
+                if (bubbleW > chatWidth - 38) bubbleW = Math.Max(44, chatWidth - 38);
 
                 int bubbleH = lines.Count * 14 + 20;
                 y -= bubbleH + 14;
                 if (y > visibleHeight) continue;
                 if (y + bubbleH < 0) break;
 
-                int x = msg.Outgoing ? rect.Width - bubbleW - 8 : 8;
+                int x = msg.Outgoing ? chatWidth - bubbleW - 8 : 8;
                 Color bubbleColor = GetChatBubbleColor(msg.Outgoing);
                 DrawSoftBubble(g, x, y + 12, bubbleW, bubbleH, bubbleColor);
 
@@ -12911,6 +13124,13 @@ namespace MeshPDACE
                     int tickX = metaX + MeasureTextWidth(g, meta, uiFont) + 4;
                     DrawChatStatusTicks(g, tickX, metaY + 7, statusText == "ACK");
                 }
+            }
+            if (maxScroll > 0)
+            {
+                using (Pen border = new Pen(uiBorder))
+                    g.DrawRectangle(border, rect.Width - 12, 2, 9, Math.Max(1, visibleHeight - 4));
+                using (SolidBrush thumb = new SolidBrush(uiBlue))
+                    g.FillRectangle(thumb, GetChatScrollThumb(visibleHeight, contentHeight, maxScroll));
             }
         }
 
@@ -14763,6 +14983,16 @@ namespace MeshPDACE
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
+            if (chatPanel.Visible && (!chatInput.Focused || chatInput.Text.Length == 0))
+            {
+                int page = Math.Max(40, GetChatCanvasVisibleHeight() - 24);
+                if (e.KeyCode == Keys.Up) { ScrollChatBy(72); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Down) { ScrollChatBy(-72); e.Handled = true; return; }
+                if (e.KeyCode == Keys.PageUp) { ScrollChatBy(page); e.Handled = true; return; }
+                if (e.KeyCode == Keys.PageDown) { ScrollChatBy(-page); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Home) { ScrollChatBy(GetChatContentHeight()); e.Handled = true; return; }
+                if (e.KeyCode == Keys.End) { chatScrollOffset = 0; chatCanvas.Invalidate(); e.Handled = true; return; }
+            }
             if (mapPanel.Visible)
             {
                 if (e.KeyCode == Keys.Left) { PanMapPixels(-80, 0); e.Handled = true; return; }
