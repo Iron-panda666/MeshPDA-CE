@@ -7,6 +7,7 @@ Lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class PDAs and Honeywel
 PDA: **03-A82 / 0.3.82.0**. M5StickC PLUS2: **A82**.
 
 - [Download the complete A82 ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A82-ClockChatContact.zip): portable EXE, matching ARM CAB, one unified M5 firmware, instructions, source/build record, checksums and empty maps/log/data/backup/UART folders.
+- The same verified ZIP is attached to the [A82 GitHub prerelease](https://github.com/Iron-panda666/MeshPDA-CE/releases/tag/meshpdace-A82).
 - [Installation and validation](ReleasePackages/README.md), [bridge setup](docs/user-guides/BRIDGE_SETUP.md), [clock and messaging](docs/user-guides/CLOCK_AND_MESSAGES.md).
 - Accept standard MeshCore nodes' negotiated MTU, synchronize node UTC from PDA, mirror PDA UTC in M5's backup RTC, scroll MSG with hardware keys and transfer one selected stored contact into the connected node.
 

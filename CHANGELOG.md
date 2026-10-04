@@ -22,6 +22,7 @@ Date: 2026-10-04
 - The user reports hardware current after B82 preparation. Initial B80 BT/CONT/CAN responsiveness and fresh Public/#test application parsing are recorded. A82 is a metadata rebuild; publication does not flash hardware or update SD. Detailed clock/SNTP/RTC/GPS, selected-contact/DM, prolonged-mode and CAB checks remain pending.
 - Complete ZIP includes portable EXE, matching CAB, one unified M5 BIN, empty maps/log/data/backup/UART folders, instructions, checksums and exact source/build record. Retain A79/A82 milestones, latest three A78/A79/A82 and permanent A74/A76/A77 references. Debug B-series packages are not distributed.
 - Build anchor `ccdcd903b9888eaef663d4ecb9cccd778e905053`, tag `meshpdace-A82`; PDA/unified M5/CAB compile and CAB embeds identical EXE. ZIP 1,963,208 bytes, SHA256 `6a7c463d37eae45aa37554e8c12f2559156ec492a4d9a0109b130eec7a74c75e`; all23 prior ZIP/protected files retain their hashes.
+- Uploaded source/docs/package to main and published A82 as a private GitHub prerelease while specific device acceptance remains pending. Authenticated repository and Release ZIP downloads match the local hash; repository member manifest also matches. Separate private Heltec clock distribution is published with its own source tag/verified checksum. Publication performs no hardware flashing or SD changes.
 
 ## A79 - Unified bridge connection milestone
 

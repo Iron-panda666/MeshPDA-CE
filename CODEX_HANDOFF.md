@@ -1,6 +1,6 @@
 # Codex handoff for MeshPDA-CE
 
-Current state: **2026-10-04, publishing paired A82 from corrected B82**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories are private.
+Current state: **2026-10-04, paired A82 published from corrected B82**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories are private.
 
 ## Current code and hardware report
 
@@ -43,3 +43,5 @@ Current state: **2026-10-04, publishing paired A82 from corrected B82**. [CHANGE
 - Exact build source `ccdcd903b9888eaef663d4ecb9cccd778e905053`, annotated tag `meshpdace-A82`. Compiler flags and fallback/version resources all report A82; the first attempted publication build was rejected before packaging because compiler flags still overrode the fallback with B82. The tagged source includes that correction.
 - PDA, unified M5 and ARM CAB compiled. CAB embeds identical portable EXE. ZIP `ReleasePackages/MeshPDA-CE-Ver-03-A82-ClockChatContact.zip`,1,963,208 bytes, SHA256 `6a7c463d37eae45aa37554e8c12f2559156ec492a4d9a0109b130eec7a74c75e`.
 - EXE SHA256 `e884f970c158e6cb7b8f26269b24010ec803c4bf85752eaeb5228aeda946cdb2`; CAB `93faee0edb5643245d713d799cb7b80a76fd5da5cab4ad8d4501ee97d9e07f64`; unified M5 `2000a7b345bf00fd7630b55ed90fbbe48518b594d508ba7fa839c95c58a77f95`. All23 previously retained ZIP/protected files remain identical. No runtime files enter the package; private upload/download evidence follows after publication.
+- Publication completed on main and `codex/meshcore-mtu-compatibility`, with exact annotated source tag. Prerelease https://github.com/Iron-panda666/MeshPDA-CE/releases/tag/meshpdace-A82 has ZIP/checksum assets. Authenticated Release download and main/ReleasePackages download both match the complete local ZIP hash; all members/manifest entries were also checked for the repository download. Clock Issue18 has the A82 implementation/update and remains open for acceptance.
+- Sibling private source/docs are on main and `codex/heltec-ble-usb-monitor`; prerelease https://github.com/Iron-panda666/MeshCore-Heltec-Dual/releases/tag/v1.17.1-dual-759d4c has the immutable normal/source/ELF clock ZIP and checksum. Authenticated download matches `f2a9d6f429a1576e0772eb3c6a85cc2fbd8344fd4458f8cbb8dc5c8cfb7ce80b`. API reconfirmed both repositories private. No hardware/SD writes occurred during publication; the latest hardware state is the user's current-device report above.
