@@ -37,3 +37,9 @@ Current state: **2026-10-04, publishing paired A82 from corrected B82**. [CHANGE
 - UART capture: `py -X utf8`, 115200, DTR/RTS disabled. Normal app-only updates at0x10000 preserve NVS/SPIFFS/identity/bonds; no erase, reinitialization or all-bond deletion. USB observer must not consume BLE inbox.
 - Private captures/flash backups stay local. Previous node clock offsets (-6613s PDA / about-6637s PC) describe old captures, not current hardware after the user's report.
 - No automated tests were run. Compilation, artifact hashes and physical validation are reported separately.
+
+## A82 publication record
+
+- Exact build source `ccdcd903b9888eaef663d4ecb9cccd778e905053`, annotated tag `meshpdace-A82`. Compiler flags and fallback/version resources all report A82; the first attempted publication build was rejected before packaging because compiler flags still overrode the fallback with B82. The tagged source includes that correction.
+- PDA, unified M5 and ARM CAB compiled. CAB embeds identical portable EXE. ZIP `ReleasePackages/MeshPDA-CE-Ver-03-A82-ClockChatContact.zip`,1,963,208 bytes, SHA256 `6a7c463d37eae45aa37554e8c12f2559156ec492a4d9a0109b130eec7a74c75e`.
+- EXE SHA256 `e884f970c158e6cb7b8f26269b24010ec803c4bf85752eaeb5228aeda946cdb2`; CAB `93faee0edb5643245d713d799cb7b80a76fd5da5cab4ad8d4501ee97d9e07f64`; unified M5 `2000a7b345bf00fd7630b55ed90fbbe48518b594d508ba7fa839c95c58a77f95`. All23 previously retained ZIP/protected files remain identical. No runtime files enter the package; private upload/download evidence follows after publication.

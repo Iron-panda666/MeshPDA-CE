@@ -7,6 +7,7 @@
 - M5StickC PLUS2: `A82`, one Unified application BIN for all four A-button modes.
 - Includes empty maps/log/data/backup/UART folders, instructions, release notes, source/build record and SHA-256 manifest. No personal files or map tiles.
 - Exact source anchor: annotated tag `meshpdace-A82`; BUILD_RECORD.json stores the complete commit and input hashes. Artifact publication follows the source commit.
+- Build source: `ccdcd903b9888eaef663d4ecb9cccd778e905053`. ZIP: 1,963,208 bytes, SHA256 `6a7c463d37eae45aa37554e8c12f2559156ec492a4d9a0109b130eec7a74c75e`. EXE, unified M5 and CAB compiled; extracted CAB bytes match the portable EXE. The complete manifest/scaffold and all23 historical/protected files were checked unchanged.
 - The repository is private: use the signed-in file page's download button. Anonymous raw links can return 404.
 
 A82 includes standard-node MTU compatibility, PDA UTC read/set/readback, BM8563 backup mirroring, MSG hardware/touch scrolling, selected-contact transfer and direct-send failure/ACK routing. Incoming bubbles retain correct sender timestamps; our own timestamps use PDA local/UTC without the stale node offset. See the [user guide](../docs/user-guides/CLOCK_AND_MESSAGES.md).
