@@ -10,6 +10,12 @@ Current state: **2026-10-04, local B85 channel/chat candidate; A82 remains publi
 - Last instrumented checkpoint before this user report: M5 B80 on COM3, Heltec `1.17.1-dual+55b8ca` on COM5, both MTU176/authenticated with zero queue/write errors; user confirmed CONT/CAN, ON and responsive menus. These are historical checkpoints, not proof that firmware is still B80 now.
 - Latest prepared B82 EXE/CAB was copied to H: at20:24 Prague, source `0b426dc0955e0f7f7418a99778e276ab325ea6b8`. Maps and64 existing user files retained identical hashes. Previous preparation is under `H:\MeshPDA-CE\backup\Preparation-before-B82-20261004-202426`; local backup/record is ignored under `tmp/B82-clock`. No personal stores/logs are upload inputs.
 
+## Local B85: channels and chat
+
+- Source `e8caa802f303789e0df86c60baa2af275548a4b0`: PDA Release and unified M5 metadata build compile; extracted B85 CAB matches the portable EXE. Ignored candidate `tmp/B85-channel-chat/candidate-e8caa80` contains the ChannelChat ZIP, binaries, source/ELF and build record. Exact hashes and acceptance scope are in [B85 notes](docs/development/B85_CHANNEL_CHAT.md).
+- MSG title picker/on-screen or hardware Left/Right use configured node slots; CAN row opens MSG. Session-only per-chat drafts/scroll positions and separate channel unread counts are retained. Background DM selection no longer silently changes the current recipient; Room and empty Contacts do not send through Public.
+- No B85 SD write, flash or GitHub publication. Last confirmed devices/preparation remain B84. M5 B84 supports the new app behavior; B85 M5 is a version metadata rebuild only. QVGA/VGA/landscape and actual channel/contact switching still require device acceptance.
+
 ## Local B84: PIN and keyboard
 
 - User explicitly requests implementing editable node PIN and automatic keyboard for QVGA/VGA, preparing H: and flashing M5 COM3. Source/build/deployment details are in [B84 notes](docs/development/B84_PIN_KEYBOARD.md). Keep all maps and personal stores/logs; keep firmware NVS/bonds. No node change or GitHub publication requested.
