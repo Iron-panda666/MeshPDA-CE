@@ -37,7 +37,7 @@ Source metadata is paired as PDA `03-B83` / `0.3.83.0` and M5 `B83`, including b
 
 - Unified M5 `m5stickc_plus2_bt_bridge` compiles successfully with the pinned toolchain: static RAM 65,024 bytes; flash 1,838,185 bytes. This memory report is not a runtime heap measurement.
 - PDA resource compiler and VS2008/.NET 3.5 MSBuild Release rebuild succeed; EXE file/product version is `0.3.83.0`.
-- Local candidate snapshots and their source/build identity are retained under ignored `tmp/B83-button-lock`. No B83 public package is created.
+- Exact build source is local commit `2c2470cc3cd7e78712781d4af892fc1b76c27b1a`. BIN, ELF, EXE, source ZIP and `BUILD_RECORD.json` are retained under ignored `tmp/B83-button-lock/candidate-2c2470c`. BIN SHA256: `da7ccadebdfefd4ccf83a49d5a8f60b6003311eaf6209912af2695fd82bf1cb9`; EXE: `fbe1570cc670b6ca941f1a605563460974154da3c4f49ac4f0ae771cb9e0f927`. No B83 CAB or public package is created.
 - No automated tests are requested or run. No device flash or SD preparation is included in this request.
 
 Device acceptance is pending: short/long B, a hold longer than six seconds without repeated toggles, locked A/chord/joystick, header/footer legibility, app scan while locked, sustained forwarding during B holds in both BLE routes, and ordinary unlocked mode selection. Compilation alone does not establish these physical results.
