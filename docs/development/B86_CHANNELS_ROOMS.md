@@ -63,3 +63,7 @@ Reviewed 2026-10-04. Moving upstream main is a protocol comparison, not proof of
 - Internal candidate folder: ignored `tmp/B86-channels-rooms/candidate-c8f68ed`; includes binaries, ELF, committed source ZIP, BUILD_RECORD with input hashes and SHA256SUMS.
 - App ZIP: `MeshPDA-CE-Ver-03-B86-ChannelsRooms-Candidate-c8f68ed.zip`, 1,997,200 bytes, SHA256 `e93ce1d73424413de9ed0bfae3d4f30dc19110df28ceb6997c6f8bc2143aca69`. Contains EXE/CAB/unified BIN, instructions, build record, manifest and empty maps/log/data/backups/UART scaffold. ZIP binary-member hashes match the record; no user files or map tiles are included.
 - No B86 hardware deployment, RF action or automated tests. Internal B-series binaries are not uploaded as release assets; source/documentation are uploaded under the user's current request. A82 and protected A74/A76/A77 downloads remain unchanged.
+
+## Git publication
+
+Source/docs (including preceding B83-B85 changes) were pushed to private `main` and `codex/meshcore-mtu-compatibility` at `1465c31fed35133bc403908d4b2feee7dabf42cf`. Authenticated API readback confirmed both refs, private visibility and identical committed source/notes. Issues #19/#20/#24 received the implementation/build report and remain open with `needs-device-test`. This documentation-only publication record follows that verified commit; it does not change the B86 build anchor or binary hashes. No B-series Release or binary asset was published.
