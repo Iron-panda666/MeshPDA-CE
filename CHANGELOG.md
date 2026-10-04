@@ -4,12 +4,14 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## Unreleased
 
+- Internal B86: CAN Add now configures hashtag or private-key channels in a free node slot, protects Public/existing channels and verifies name/key readback. CAN Reload follows advertised capacity and refreshes current node slots. Rooms adds server selection, masked login, confirmed permissions, selected-server import if absent, separate chats, author prefixes, direct posting, periodic keepalive and local Leave. Native SIP editors and credential-buffer redaction are included. PDA/M5 compile; [implementation notes](docs/development/B86_CHANNELS_ROOMS.md); physical acceptance remains open. M5 functional behavior is unchanged; only paired metadata advances.
+
 - Internal B85: MSG Channels cycles configured node slots with wraparound, hardware Left/Right and a title picker with unread counts. CAN rows open their chat; channel/contact drafts and scroll positions survive view switching during the session. Background DMs no longer silently change the recipient. M5 changes only its paired version identifier; current B84 firmware remains compatible. [Implementation notes](docs/development/B85_CHANNEL_CHAT.md); physical UI acceptance pending.
 
 - Internal B84: per-node six-digit MeshCore BLE PIN, redacted transport commands and automatic Windows Mobile keyboard with visible Hotovo, portrait/landscape geometry and QVGA/VGA support. Unified M5 retains B83 physical B lock and all four modes. [Implementation notes](docs/development/B84_PIN_KEYBOARD.md); device acceptance pending.
 
 - Internal B83: replace M5 hardware scan with a three-second B control lock, show header/footer LOCK and block physical A/joystick mode changes. Keep app scan and forwarding active during holds; PDA changes are version metadata only. [Issue #23](https://github.com/Iron-panda666/MeshPDA-CE/issues/23) / [implementation notes](docs/development/B83_BUTTON_LOCK.md); device validation pending. A82 downloads remain unchanged.
-- Real CAN Add configuration, reliable Android channel reload and overheard-repeat UI remain #19/#20/#21. Controlled visible Public/#test ping/pong remains #22.
+- B86 implements real CAN Add and Reload; device acceptance remains #19/#20. Room acceptance is #24. Overheard-repeat UI remains #21 and controlled visible Public/#test ping/pong remains #22.
 - Clock/SNTP/RTC/GPS, selected-contact/DM checks, prolonged operation, reverse switching, TCP targets, exit/reconnect, Meshtastic regression and CAB installation remain device-validation work.
 - Internal B80-B82 diagnosed MTU ordering/capacity, hidden DM failures/missing node contacts and a stale node clock used for our timestamps. Their fixes ship in A82; debug packages remain local. [MTU](docs/development/MESHCORE_BLE_MTU.md), [chat/contact](docs/development/B81_CHAT_CONTACT.md) and [clock](docs/development/B82_CLOCK.md) notes retain the detailed evidence.
 

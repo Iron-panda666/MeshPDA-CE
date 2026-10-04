@@ -1,14 +1,20 @@
 # Codex handoff for MeshPDA-CE
 
-Current state: **2026-10-04, local B85 channel/chat candidate; A82 remains published**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories are private.
+Current state: **2026-10-04, B86 channel configuration/Rooms source; A82 remains published**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories are private.
 
 ## Current code and hardware report
 
-- Current source is paired B85 (`0.3.85.0` on PDA). The change is channel/chat UI, draft/scroll state and background DM selection; M5 metadata alone advances to B85 and deployed B84 remains compatible. No B85 SD write, device flash or GitHub publication requested/performed. Last independently confirmed deployment is B84 below. See [B85 notes](docs/development/B85_CHANNEL_CHAT.md).
+- Current source is paired B86 (`0.3.86.0` on PDA). Adds real hashtag/private-channel configuration and Reload, plus Room server login/permissions/chat/keepalive/Leave. M5 metadata alone advances to B86; deployed B84 remains compatible. User requests implementation, documentation and Git upload; no current B86 SD write, device flash or RF testing was requested/performed. Last independently confirmed deployment is B84 below. See [B86 notes](docs/development/B86_CHANNELS_ROOMS.md).
 - Previous source/deployed candidate: PDA `03-B84` / `0.3.84.0`, one PLUS2 Bluedroid image `B84`. Adds per-node PIN and native SIP keyboard; includes B83 physical control lock. All four modes remain selectable with physical controls unlocked; no restart/reflash required for mode switching. Published A82, A79 and permanent A74/A76/A77 references remain intact.
 - User stated after corrected B82 SD preparation that the hardware is now current. Treat that as the latest user deployment report; exact running versions were not independently reread after that statement. A82 publication rebuilds metadata and does not flash devices or alter SD.
 - Last instrumented checkpoint before this user report: M5 B80 on COM3, Heltec `1.17.1-dual+55b8ca` on COM5, both MTU176/authenticated with zero queue/write errors; user confirmed CONT/CAN, ON and responsive menus. These are historical checkpoints, not proof that firmware is still B80 now.
 - Latest prepared B82 EXE/CAB was copied to H: at20:24 Prague, source `0b426dc0955e0f7f7418a99778e276ab325ea6b8`. Maps and64 existing user files retained identical hashes. Previous preparation is under `H:\MeshPDA-CE\backup\Preparation-before-B82-20261004-202426`; local backup/record is ignored under `tmp/B82-clock`. No personal stores/logs are upload inputs.
+
+## B86: channels and Rooms
+
+- Standard node commands implement real channel Add with free-slot scan, Public protection, exact name/key verification and no automatic mutation retry. Reload uses advertised capacity (eight-slot fallback for old read-only information). Secrets/passwords never enter preferences/build records; raw RX chunk previews are redacted.
+- Rooms use full public-key identities, unique short-prefix matching and masked passwords. Join individually imports a missing selected server with preflight/readback, waits for actual server login success, honors permissions and rereads its path. Incoming four-byte author prefixes are decoded separately. Posts/errors/history remain in the selected Room; local Leave and direct-route keepalive are implemented. Reconnect requires explicit rejoin; SENT is not proof of remote login/liveness.
+- PDA/unified M5 compile. Build/package records follow in B86 notes; the internal ZIP stays ignored/local per the B-series policy. Source/docs for B83-B86 are included in this requested private Git upload. No SD, node/M5 flash or RF command occurs during publication. #19/#20/#24 remain open for device acceptance.
 
 ## Local B85: channels and chat
 
@@ -39,7 +45,7 @@ Current state: **2026-10-04, local B85 channel/chat candidate; A82 remains publi
 
 ## Publication and build procedure
 
-- The preceding A82 upload request was completed as recorded below. Current B83 work requests a control change; deployment and publication are separate steps. Publish A-series paired builds after the user's milestone/upload instruction; B-series candidates remain local/internal history. Keep repositories private and exclude personal logs, flash backups, channel/identity exports and map tiles.
+- The preceding A82 upload request was completed as recorded below. Current B86 requests source/docs Git upload; deployment and binary publication are separate steps. Publish A-series paired builds after the user's milestone/upload instruction; B-series binary candidates remain local/internal history. Keep repositories private and exclude personal logs, flash backups, channel/identity exports and map tiles.
 - Source tag `meshpdace-A82` binds the exact committed build inputs; BUILD_RECORD.json stores commit and source hashes. Build with `tools/build_release.ps1 -Version A82 -PackageName MeshPDA-CE-Ver-03-A82-ClockChatContact.zip`; it rebuilds EXE, unified M5 and CAB and verifies identical CAB/portable bytes. Artifact commit follows source commit. Publication results are recorded below when complete.
 - Update root/ReleasePackages README, catalog hashes, CHANGELOG/TODO and handoff together. Keep milestones A52/A54/A74/A79/A82, latest three A78/A79/A82, permanent A74 BT/A76-A77 Wi-Fi snapshots. Never overwrite a shipped package or source baseline.
 - Existing corrected candidate `tmp/B82-clock/candidate-0b426dc` and earlier B79/B80/B81/B82 images are retained for rollback; no candidate is substituted for a tagged public binary. Publication rebuild is not physical deployment evidence.
@@ -49,7 +55,7 @@ Current state: **2026-10-04, local B85 channel/chat candidate; A82 remains publi
 1. #18: verify exact clock UTC read/set/readback, SNTP error paths, BM8563 writes and both BLE routes on device. Fresh/stale/backwards GPS requires GPS hardware. User deployment report is not a clock acceptance result.
 2. #7/#10: verify MSG keys, selected contact add/readback, missing-contact failure and direct ACK routing; long operation, reverse mode switching, TCP routes, exit/reconnect and CAB installation remain open.
 3. #22: five fresh RF channels were decoded/fetched and parsed in Oct4 SD DEV; visible controlled ping/pong remains. Incoming parsing is not overheard-repeat implementation. Never issue competing USB/Android inbox commands or RF sends without approved target/text.
-4. #19/#20: CAN Add is still a local shortcut; implement real SetChannel/readback separately and verify Android-configured slot reload. #21: correlate deduplicated overheard RF repeats, distinct from command acceptance/direct ACK.
+4. #19/#20: B86 implements real SetChannel/readback and Reload; verify Android handoff, hashtag/private keys, full storage and renamed/removed slots. #24: verify real Room login/permissions/two conversations/posts/keepalive/Leave. #21: implement deduplicated overheard RF repeats separately from direct ACK.
 
 ## Operations
 

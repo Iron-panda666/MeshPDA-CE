@@ -17,6 +17,8 @@ The user reports current hardware after B82 preparation. A82 changes distributio
 
 ## Retained downloads
 
+Current development source is B86 (channel configuration/Rooms). Its EXE/CAB/unified M5 ZIP is prepared locally as an internal candidate; B-series binaries are not distributed. See [B86 build and acceptance notes](../docs/development/B86_CHANNELS_ROOMS.md). The A82 download and protected reference packages are unchanged.
+
 Milestones: **A52/A54/A74/A79/A82**. Latest three paired builds: **A78/A79/A82**. Permanent exceptions: A74 BT and A76/A77 Wi-Fi images, ZIPs and source references remain protected. See [ProtectedBaselines](ProtectedBaselines/README.md). No B-series package is distributed.
 
 | Package | Retention and validation |

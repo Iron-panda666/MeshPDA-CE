@@ -11,10 +11,10 @@ using MeshPDACE.Core;
 
 namespace MeshPDACE
 {
-    public sealed class MainForm : Form
+    public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B85";
-        private const string AppChangeTitle = "Channel switching and per-conversation drafts";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B86";
+        private const string AppChangeTitle = "Node channel creation and Room server chat";
         private const string AppBuildDate = "2026-10-04";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -336,7 +336,7 @@ namespace MeshPDACE
         private string meshCoreLastAck = "";
         private int meshCoreMaxChannels = 8;
         private bool meshCoreRequestedChannels;
-        private int meshCoreLoadedChannelMask;
+        private readonly Hashtable meshCoreLoadedChannels = new Hashtable();
         private readonly ArrayList devRawLines = new ArrayList();
         private readonly object devSessionLogLock = new object();
         private string devSessionLogFile = "";
@@ -707,6 +707,9 @@ namespace MeshPDACE
             public int TimeSyncStage;
             public MeshCoreContactInfo ContactToAdd;
             public int ContactAddStage;
+            public int ChannelWriteStage;
+            public string RoomId = "";
+            public int RoomStage;
 
             public MeshCoreQueuedCommand(byte[] payload, string label, int timeoutMs, ChatMessage chatMessage, int maxAttempts)
             {
@@ -738,6 +741,7 @@ namespace MeshPDACE
             public string ChannelTag;
             public int MeshCoreChannelIndex = -1;
             public uint MeshCoreAckHash;
+            public string RoomId = "";
         }
 
         private sealed class ChannelStats
@@ -2228,7 +2232,7 @@ namespace MeshPDACE
             meshCoreChannelsPanel.Controls.Add(meshCoreChannelUse);
 
             meshCoreChannelDelete.Left = 84; meshCoreChannelDelete.Top = 42; meshCoreChannelDelete.Width = 68; meshCoreChannelDelete.Height = 28;
-            meshCoreChannelDelete.Text = "Delete";
+            meshCoreChannelDelete.Text = "Forget";
             meshCoreChannelDelete.Click += new EventHandler(MeshCoreChannelDeleteClick);
             meshCoreChannelsPanel.Controls.Add(meshCoreChannelDelete);
 
@@ -2241,6 +2245,7 @@ namespace MeshPDACE
             meshCoreChannelDetails.Text = "";
             meshCoreChannelDetails.Visible = false;
             meshCoreChannelsPanel.Controls.Add(meshCoreChannelDetails);
+            BuildChannelRefreshButton();
             LayoutMeshCoreChannelControls();
         }
 
@@ -2276,6 +2281,7 @@ namespace MeshPDACE
             meshCoreChannelDelete.Top = 42;
             meshCoreChannelDelete.Width = buttonWidth;
             meshCoreChannelDelete.Height = 28;
+            channelRefresh.Left=meshCoreChannelDelete.Right+margin;channelRefresh.Width=Math.Max(38,Math.Min(buttonWidth,width-channelRefresh.Left-margin));
         }
 
         private void AddChannelColumn(string text, int width)
@@ -2968,7 +2974,7 @@ namespace MeshPDACE
                 g.DrawString((meshRoom ? "Room -> " : (activeProtocol == ProtocolMeshCore ? "Contact message -> " : "Direct message -> ")) + Shorten(node.DisplayName, 18), uiFontBold, new SolidBrush(uiText), x + 10, y + 48);
                 if (activeProtocol == ProtocolMeshCore)
                 {
-                    g.DrawString(meshRoom ? "Open chat, prepare login or trace path." : "Open DM, then use CHAT Send.", uiFont, new SolidBrush(uiMuted), x + 10, y + 68);
+                    g.DrawString(meshRoom ? "Open Room chat, then Join with server password." : "Open DM, then use CHAT Send.", uiFont, new SolidBrush(uiMuted), x + 10, y + 68);
                     DrawActionButton(g, x + 10, y + 98, 78, "Open DM");
                     DrawActionButton(g, x + 96, y + 98, 78, meshRoom ? "Join" : "Trace");
                     DrawActionButton(g, x + 182, y + 98, 92, "Route");
@@ -3866,7 +3872,7 @@ namespace MeshPDACE
             chatRoomNext.Left = x; chatRoomNext.Top = 1; chatRoomNext.Width = arrowW; chatRoomNext.Height = 27; x += arrowW;
             chatRoomClose.Left = x; chatRoomClose.Top = 1; chatRoomClose.Width = closeW; chatRoomClose.Height = 27;
             int count = activeChatTab == 1 ? privateChatNodes.Count :
-                (activeProtocol == ProtocolMeshCore && activeChatTab == 0 ? GetChatChannelChoices().Count : 0);
+                (activeProtocol == ProtocolMeshCore && activeChatTab == 0 ? GetChatChannelChoices().Count : (activeProtocol==ProtocolMeshCore&&activeChatTab==2?GetRoomChoices().Count:0));
             ChannelInfo current = GetLoadedMeshCoreChannel(GetActiveMeshCoreChatChannelIndex());
             bool canMove = count > 1 || (count == 1 && activeChatTab == 0 &&
                 activeProtocol == ProtocolMeshCore && (current == null || current.Role == 0));
@@ -3997,7 +4003,7 @@ namespace MeshPDACE
             y += 64;
 
             Button meshCoreRoomsPlan = new Button();
-            meshCoreRoomsPlan.Left = 8; meshCoreRoomsPlan.Top = y; meshCoreRoomsPlan.Width = 210; meshCoreRoomsPlan.Height = 34; meshCoreRoomsPlan.Text = "Rooms/BBS plan";
+            meshCoreRoomsPlan.Left = 8; meshCoreRoomsPlan.Top = y; meshCoreRoomsPlan.Width = 210; meshCoreRoomsPlan.Height = 34; meshCoreRoomsPlan.Text = "Open Rooms";
             meshCoreRoomsPlan.Click += new EventHandler(MeshCoreRoomsPlanClick);
             settingsPanel.Controls.Add(meshCoreRoomsPlan);
             y += 44;
@@ -6553,8 +6559,7 @@ namespace MeshPDACE
 
         private void MeshCoreRoomsPlanClick(object sender, EventArgs e)
         {
-            AppendRawLog("MESHCORE Rooms/BBS: list/fetch planned");
-            MessageBox.Show("MeshCore Rooms/BBS plan:\r\n\r\n1) read room server identity\r\n2) list rooms / stored posts\r\n3) fetch queued/unread messages\r\n4) cache to SD with limits\r\n\r\nPosting/admin actions stay disabled until read-only sync is proven.", "MeshPDA-CE");
+            SetChatTab(2);ShowPanel(chatPanel);ShowRoomPicker();
         }
 
         private void AppendMeshCoreReadOnlyPlan(string route)
@@ -9049,7 +9054,7 @@ namespace MeshPDACE
                 meshCoreLastRxAt = DateTime.Now;
                 BuildBridgeDiagnosticsText();
                 RefreshDevBridgeDiagnostics();
-                string rawLine = "MESHCORE raw rx " + bytes.Length.ToString() + " bytes " + FormatHexPreview(bytes, bytes.Length);
+                string rawLine = "MESHCORE raw rx " + bytes.Length.ToString() + " bytes (payload redacted)";
                 if (meshCoreContactSyncActive)
                 {
                     meshCoreRawRxLogCounter++;
@@ -9102,7 +9107,8 @@ namespace MeshPDACE
             meshCoreContactRawLogCounter = 0;
             meshCoreRawRxLogCounter = 0;
             meshCoreRequestedChannels = false;
-            meshCoreLoadedChannelMask = 0;
+            meshCoreLoadedChannels.Clear();
+            meshCoreMaxChannels = 0;
             meshCoreInboxDrainRemaining = 8;
             nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(20);
             AppendRawLog("MESHCORE handshake start");
@@ -9195,6 +9201,9 @@ namespace MeshPDACE
         private void ClearMeshCoreCommandQueue()
         {
             if (meshCoreClockSyncBusy) FinishMeshCoreClockSync("Node clock: session stopped before verification");
+            ResetChannelRoomSession();
+            for(int q=0;q<meshCoreCommandQueue.Count;q++) WipeSensitiveCommand(meshCoreCommandQueue[q] as MeshCoreQueuedCommand);
+            WipeSensitiveCommand(meshCoreCurrentCommand);
             meshCoreCommandQueue.Clear();
             meshCoreCurrentCommand = null;
             meshCoreCommandTimer.Enabled = false;
@@ -9207,6 +9216,7 @@ namespace MeshPDACE
 
         private void MeshCoreCommandTimerTick(object sender, EventArgs e)
         {
+            PollJoinedRooms();
             PumpMeshCoreCommandQueue();
         }
 
@@ -9222,7 +9232,7 @@ namespace MeshPDACE
             if (meshCoreCurrentCommand != null)
             {
                 // A UTC correction must not change command timeout duration.
-                int deadlineTick = meshCoreCurrentCommand.TimeSyncStage == 0 ? meshCoreCurrentCommand.ActivityTick : meshCoreCurrentCommand.StartedTick;
+                int deadlineTick = meshCoreCurrentCommand.TimeSyncStage == 0 && meshCoreCurrentCommand.ChannelWriteStage == 0 && meshCoreCurrentCommand.RoomStage == 0 ? meshCoreCurrentCommand.ActivityTick : meshCoreCurrentCommand.StartedTick;
                 if (unchecked((uint)(Environment.TickCount - deadlineTick)) > meshCoreCurrentCommand.TimeoutMs)
                 {
                     meshCoreTimeoutCount++;
@@ -9240,6 +9250,9 @@ namespace MeshPDACE
                         return;
                     }
                     bool retryQueued = RetryMeshCoreCurrentCommand("timeout");
+                    if(meshCoreCurrentCommand.ChannelWriteStage!=0) FinishChannelWrite(false,"Channel command timed out; result unverified. Reload the node before retrying.");
+                    if(meshCoreCurrentCommand.RoomStage!=0) FailRoomCommand(meshCoreCurrentCommand,"Room command timed out: wrong password, unreachable server or no reply; rejoin manually.");
+                    WipeSensitiveCommand(meshCoreCurrentCommand);
                     if (meshCoreCurrentCommand.CommandCode == MeshCoreProtocol.CommandGetContacts)
                     {
                         meshCoreContactSyncActive = false;
@@ -9273,7 +9286,7 @@ namespace MeshPDACE
 
             if (meshCoreCommandQueue.Count == 0)
             {
-                meshCoreCommandTimer.Enabled = false;
+                meshCoreCommandTimer.Enabled = HasJoinedRooms();
                 return;
             }
 
@@ -9307,6 +9320,9 @@ namespace MeshPDACE
                 meshCoreTxFailCount++;
                 AppendRawLog("MESHCORE tx failed " + SafeExceptionText(ex));
                 bool retryQueued = RetryMeshCoreCurrentCommand("write failed");
+                if(meshCoreCurrentCommand.ChannelWriteStage!=0) FinishChannelWrite(false,"Channel command could not be sent; check the node before retrying.");
+                if(meshCoreCurrentCommand.RoomStage!=0) FailRoomCommand(meshCoreCurrentCommand,"Room command could not be sent");
+                WipeSensitiveCommand(meshCoreCurrentCommand);
                 if (meshCoreCurrentCommand.ChatMessage != null && !retryQueued)
                 {
                     SetChatMessageStatus(meshCoreCurrentCommand.ChatMessage, "FAIL");
@@ -9670,6 +9686,7 @@ namespace MeshPDACE
             else if (code == MeshCoreProtocol.ResponseSent)
             {
                 AppendRawLog("MESHCORE sent");
+                if(meshCoreCurrentCommand!=null&&meshCoreCurrentCommand.RoomStage==2) RoomLoginSent(meshCoreCurrentCommand);
                 ChatMessage sent = GetMeshCoreCurrentChatMessage();
                 if (sent != null && payload.Length >= 10)
                     sent.MeshCoreAckHash = ReadUInt32(payload, 2);
@@ -9692,6 +9709,7 @@ namespace MeshPDACE
                         {
                             SetChatMessageStatus(confirmed, "ACK");
                             confirmed.MeshCoreAckHash = 0;
+                            RoomState ackRoom=GetRoom(confirmed.RoomId);if(ackRoom!=null)ackRoom.LastActivityTick=Environment.TickCount;
                             break;
                         }
                     }
@@ -9730,7 +9748,7 @@ namespace MeshPDACE
             }
             else if (code == MeshCoreProtocol.PushLoginSuccess || code == MeshCoreProtocol.PushLoginFail)
             {
-                ParseMeshCoreLoginPush(payload);
+                if(meshCoreCurrentCommand==null||meshCoreCurrentCommand.RoomStage!=2) AppendRawLog("MESHCORE unsolicited login push " + code.ToString("X2"));
             }
             else if (code == MeshCoreProtocol.PushTraceData)
             {
@@ -9871,6 +9889,8 @@ namespace MeshPDACE
                 CompleteMeshCoreClockStep(completed, responseCode, payload);
             if (completed.ContactToAdd != null)
                 CompleteMeshCoreContactAddStep(completed, responseCode, payload);
+            if(completed.ChannelWriteStage!=0) CompleteChannelStep(completed,responseCode,payload);
+            if(completed.RoomStage!=0) CompleteRoomStep(completed,responseCode,payload);
             if (completed.CommandCode == MeshCoreProtocol.CommandSyncNextMessage &&
                 (responseCode == MeshCoreProtocol.ResponseContactMessage ||
                  responseCode == MeshCoreProtocol.ResponseChannelMessage ||
@@ -9900,6 +9920,7 @@ namespace MeshPDACE
                 UpdateChatChannelInfo();
                 StartMeshCorePostHandshakeSync();
             }
+            WipeSensitiveCommand(completed);
             BuildBridgeDiagnosticsText();
             RefreshDevBridgeDiagnostics();
             PumpMeshCoreCommandQueue();
@@ -9909,6 +9930,12 @@ namespace MeshPDACE
         {
             if (meshCoreCurrentCommand == null) return false;
             byte cmd = meshCoreCurrentCommand.CommandCode;
+            if(meshCoreCurrentCommand.RoomStage!=0)return RoomResponseMatches(meshCoreCurrentCommand,responseCode,payload);
+            if(meshCoreCurrentCommand.ChannelWriteStage!=0){
+                if(responseCode==MeshCoreProtocol.ResponseError)return true;
+                if(meshCoreCurrentCommand.ChannelWriteStage==3)return responseCode==MeshCoreProtocol.ResponseOk;
+                return responseCode==MeshCoreProtocol.ResponseChannelInfo&&payload.Length>=2&&payload[1]==meshCoreCurrentCommand.Payload[1];
+            }
 
             if (meshCoreCurrentCommand.TimeSyncStage == 1 || meshCoreCurrentCommand.TimeSyncStage == 3)
                 return responseCode == MeshCoreProtocol.ResponseError || responseCode == MeshCoreProtocol.ResponseCurrentTime;
@@ -10049,7 +10076,7 @@ namespace MeshPDACE
             if (meshCoreRequestedChannels) return;
             meshCoreRequestedChannels = true;
             int count = meshCoreMaxChannels;
-            if (count <= 0) count = MeshCoreChannelReadLimit;
+            if (count <= 0) count = 8; // Conservative fallback for older DeviceInfo replies.
             if (count > MeshCoreChannelReadLimit) count = MeshCoreChannelReadLimit;
             int i;
             for (i = 0; i < count; i++)
@@ -10073,7 +10100,7 @@ namespace MeshPDACE
             channel.HasPskLength = true;
             channel.PskLength = details.SecretLength;
             channel.Role = channel.Name.Length == 0 && channel.PskLength == 0 ? 0 : (channel.Index == 0 ? 1 : 2);
-            meshCoreLoadedChannelMask |= 1 << channel.Index;
+            meshCoreLoadedChannels[channel.Index] = true;
             UpsertChannel(channel);
             if (channel.Index != MeshCoreProtocol.PublicChannelIndex && channel.Role != 0)
                 AddMeshCoreHashtagValue(GetMeshCoreChannelTag(channel.Index));
@@ -10128,6 +10155,7 @@ namespace MeshPDACE
             }
 
             string prefix = msg.PublicKeyPrefix;
+            if(HandleRoomMessage(msg,FindMeshCoreContactByPrefix(prefix)))return;
             string directText = CleanMeshCoreText(msg.Text);
             if (directText.Length == 0) directText = "message payload " + data.Length.ToString() + " bytes";
 
@@ -10208,29 +10236,11 @@ namespace MeshPDACE
             AppendRawLog("MESHCORE trace " + Shorten(text, 30));
         }
 
-        private void ParseMeshCoreLoginPush(byte[] data)
-        {
-            if (data == null || data.Length < 8) return;
-            string prefix = Hex(data, 2, 6);
-            MeshCoreContactInfo contact = FindMeshCoreContactByPrefix(prefix);
-            string name = contact == null ? prefix : contact.DisplayName;
-            if (data[0] == MeshCoreProtocol.PushLoginSuccess)
-            {
-                string permissions = data.Length > 8 ? " perm " + data[1].ToString() : "";
-                AddChatLine("SYSTEM -> MeshCore: room login OK " + Shorten(name, 18) + permissions);
-                AppendRawLog("MESHCORE login OK " + Shorten(name, 18));
-            }
-            else
-            {
-                AddChatLine("SYSTEM -> MeshCore: room login failed " + Shorten(name, 18));
-                AppendRawLog("MESHCORE login fail " + Shorten(name, 18));
-            }
-        }
-
         private MeshCoreContactInfo FindMeshCoreContactByPrefix(string prefixHex)
         {
-            if (prefixHex == null) return null;
+            if (prefixHex == null || prefixHex.Length == 0) return null;
             prefixHex = prefixHex.ToLower();
+            MeshCoreContactInfo match = null;
             int i;
             for (i = 0; i < meshCoreContactIds.Count; i++)
             {
@@ -10238,9 +10248,13 @@ namespace MeshPDACE
                 if (contact == null || contact.ContactId == null) continue;
                 string id = contact.ContactId.ToLower();
                 if (id.StartsWith("mc:")) id = id.Substring(3);
-                if (id.StartsWith(prefixHex)) return contact;
+                if (id.StartsWith(prefixHex))
+                {
+                    if (match != null) return null; // A truncated key must identify one contact.
+                    match = contact;
+                }
             }
-            return null;
+            return match;
         }
 
         private void UpdateMeshCoreBattery(int millivolts)
@@ -11021,6 +11035,7 @@ namespace MeshPDACE
         private void ChatAdminTabClick(object sender, EventArgs e)
         {
             SetChatTab(2);
+            if(activeProtocol==ProtocolMeshCore&&selectedRoomId.Length==0)ShowRoomPicker();
         }
 
         private void ChatRoomPrevClick(object sender, EventArgs e)
@@ -11042,7 +11057,9 @@ namespace MeshPDACE
         {
             activeChatTab = tab;
             meshCoreContactAddButton.Visible = tab == 1 && activeProtocol == ProtocolMeshCore && directChatNode != 0;
-            chatSendButton.Enabled = activeProtocol != ProtocolMeshCore || tab == 0 || (tab == 1 && directChatNode != 0);
+            meshCoreContactAddButton.Text="Add to node";
+            meshCoreContactAddButton.Enabled=!meshCoreContactAddBusy;
+            chatSendButton.Enabled = activeProtocol != ProtocolMeshCore || tab == 0 || (tab == 1 && directChatNode != 0) || (tab==2&&CanPostRoom());
             if (tab == 0)
             {
                 directChatNode = 0;
@@ -11079,6 +11096,7 @@ namespace MeshPDACE
             LayoutChatTabs();
             overviewNodes.Text = GetOverviewCountText();
             LayoutChatInput();
+            RefreshRoomUi();
             chatCanvas.Invalidate();
         }
 
@@ -11222,6 +11240,7 @@ namespace MeshPDACE
             ActivateChatViewState();
             if (activeProtocol == ProtocolMeshCore)
             {
+                if(activeChatTab==2){RefreshRoomUi();return;}
                 if (activeChatTab == 0)
                 {
                     string tag = NormalizeMeshCoreHashtag(meshCorePublicHashtag);
@@ -11230,7 +11249,8 @@ namespace MeshPDACE
                     int position = -1;
                     for (int i = 0; i < choices.Count; i++)
                         if (((ChatChannelChoice)choices[i]).Index == selected) { position = i; break; }
-                    string name = tag.Length == 0 ? "Public" : tag;
+                    int slot = GetActiveMeshCoreChatChannelIndex();
+                    string name = slot >= 0 ? GetMeshCoreChannelDisplayName(slot) : (tag.Length == 0 ? "Public" : tag);
                     string suffix = position >= 0 ? "  " + (position + 1).ToString() + "/" + choices.Count.ToString() + " v" : "  v";
                     int chars = Math.Max(10, (chatChannelInfo.Width - suffix.Length * 7 - 12) / 7);
                     chatChannelInfo.Text = Shorten(name, chars) + suffix;
@@ -11252,6 +11272,7 @@ namespace MeshPDACE
         private string GetChatViewStateKey()
         {
             string prefix = activeProtocol.ToString() + ":" + activeChatTab.ToString() + ":";
+            if(activeProtocol==ProtocolMeshCore&&activeChatTab==2)return prefix+selectedRoomId;
             if (activeChatTab == 1) return prefix + directChatNode.ToString("x8");
             if (activeProtocol == ProtocolMeshCore && activeChatTab == 0)
             {
@@ -11305,7 +11326,7 @@ namespace MeshPDACE
                 ChatChannelChoice choice = new ChatChannelChoice();
                 choice.Index = i;
                 choice.Tag = GetMeshCoreChannelTag(i);
-                choice.Name = choice.Tag.Length == 0 ? "Public" : choice.Tag;
+                choice.Name = GetMeshCoreChannelDisplayName(i);
                 object unread = meshCoreChannelUnreadSlots[i];
                 choice.Unread = (unread is int ? (int)unread : 0) + GetLegacyMeshCoreChannelUnread(choice.Tag);
                 choices.Add(choice);
@@ -11330,6 +11351,7 @@ namespace MeshPDACE
 
         private void MoveChatConversation(int delta)
         {
+            if(activeProtocol==ProtocolMeshCore&&activeChatTab==2){MoveRoom(delta);return;}
             if (activeChatTab == 1) { MovePrivateRoom(delta); return; }
             if (activeProtocol != ProtocolMeshCore || activeChatTab != 0) return;
             ArrayList choices = GetChatChannelChoices();
@@ -11345,6 +11367,7 @@ namespace MeshPDACE
 
         private void ChatChannelPickerClick(object sender, EventArgs e)
         {
+            if(activeProtocol==ProtocolMeshCore&&activeChatTab==2){ShowRoomPicker();return;}
             if (activeProtocol != ProtocolMeshCore || activeChatTab != 0) return;
             HideTextKeyboard();
             ArrayList choices = GetChatChannelChoices();
@@ -11556,7 +11579,7 @@ namespace MeshPDACE
             string active = String.Compare(selected, meshCorePublicHashtag, true) == 0 ? "ACTIVE" : "tap Use to activate";
             int channelIndex = FindMeshCoreChannelIndex(selected);
             meshCoreChannelDetails.Text = selected + "  " + active + (channelIndex < 0
-                ? "\r\n\r\nThis saved shortcut is not configured on the connected node. Add the channel using your node's client before sending."
+                ? "\r\n\r\nThis saved shortcut is not configured on the connected node. Use Add to configure it on this node before sending."
                 : "\r\n\r\nMessages use this channel on your node. Message text is kept as typed.");
             meshCoreChannelsPanel.Invalidate();
         }
@@ -11571,22 +11594,7 @@ namespace MeshPDACE
 
         private void MeshCoreChannelAddClick(object sender, EventArgs e)
         {
-            string tag = NormalizeMeshCoreHashtag(meshCoreChannelInput.Text);
-            if (tag.Length == 0)
-            {
-                MessageBox.Show("Enter hashtag, for example #abc.", "MeshPDA-CE");
-                return;
-            }
-            AddMeshCoreHashtagValue(tag);
-            selectedMeshCoreChannel = tag;
-            meshCorePublicHashtag = tag;
-            meshCoreChatChannelIndex = -1;
-            meshCoreChatSlotIsAmbiguous = false;
-            SaveMeshCoreHashtags();
-            RefreshMeshCoreChannelList();
-            UpdateChatChannelInfo();
-            LayoutChatInput();
-            meshCoreChannelsPanel.Invalidate();
+            AddNodeChannel();
         }
 
         private void MeshCoreChannelUseClick(object sender, EventArgs e)
@@ -11656,7 +11664,7 @@ namespace MeshPDACE
             Brush mainBrush = active ? new SolidBrush(Color.White) : new SolidBrush(uiText);
             Brush subBrush = active ? new SolidBrush(Color.White) : new SolidBrush(uiMuted);
             string display = label.Length == 0 ? "Public" : label;
-            if (tag.Length > 0 && display[0] != '#') display = "#" + display;
+            // Private channel names are displayed without adding #.
             g.DrawString(Shorten(display, smallDisplayProfile ? 18 : 28), uiFontBold, mainBrush, tile.Left + 8, tile.Top + 5);
             string hint = FindMeshCoreChannelIndex(tag) < 0 ? "not on node" : (active ? "ACTIVE" : (selected ? "selected" : subtitle));
             string subLine = hint;
@@ -12352,8 +12360,7 @@ namespace MeshPDACE
         {
             if (meshCoreRawStream == null)
                 throw new InvalidOperationException("MeshCore proxy is not connected.");
-            if (activeChatTab == 2)
-                throw new InvalidOperationException("Room sending is not implemented yet. Select Channels or a contact.");
+            if (activeChatTab == 2) return SendRoomText(text);
             if (activeChatTab == 1 && directChatNode == 0)
                 throw new InvalidOperationException("Select a contact before sending a private message.");
             if (activeChatTab == 0)
@@ -12431,6 +12438,7 @@ namespace MeshPDACE
 
         private void MeshCoreContactAddClick(object sender, EventArgs e)
         {
+            if(activeProtocol==ProtocolMeshCore&&activeChatTab==2){RoomActionClick();return;}
             if (meshCoreContactAddBusy) return;
             try
             {
@@ -12518,36 +12526,8 @@ namespace MeshPDACE
 
         private void MeshCoreRoomJoinClick()
         {
-            NodeRecord record = GetSelectedNodeRecord();
-            if (record == null || record.Node == null) return;
-            Form form = new Form();
-            form.Text = "Join room";
-            form.Width = 250; form.Height = 180;
-            Label name = new Label();
-            name.Left = 8; name.Top = 10; name.Width = 220; name.Height = 28;
-            name.Text = Shorten(record.Node.DisplayName, 28);
-            form.Controls.Add(name);
-            Label label = new Label();
-            label.Left = 8; label.Top = 44; label.Width = 220; label.Text = "Password:";
-            form.Controls.Add(label);
-            TextBox password = new TextBox();
-            password.Left = 8; password.Top = 66; password.Width = 220;
-            form.Controls.Add(password);
-            Button prepare = new Button();
-            prepare.Left = 8; prepare.Top = 104; prepare.Width = 104; prepare.Height = 30; prepare.Text = "Prepare";
-            form.Controls.Add(prepare);
-            Button cancel = new Button();
-            cancel.Left = 124; cancel.Top = 104; cancel.Width = 104; cancel.Height = 30; cancel.Text = "Cancel";
-            form.Controls.Add(cancel);
-            prepare.Click += delegate
-            {
-                AppendRawLog("MESHCORE room login prepared " + Shorten(record.Node.DisplayName, 16));
-                MessageBox.Show("Room login is prepared but still blocked.\r\n\r\nRoom:\r\n" + record.Node.DisplayName + "\r\n\r\nPassword length: " + password.Text.Length.ToString() + "\r\n\r\nNext step: implement CMD_SEND_LOGIN payload and explicit confirm.", "MeshPDA-CE");
-                form.Close();
-            };
-            cancel.Click += delegate { form.Close(); };
-            form.ShowDialog();
-            form.Dispose();
+            NodeRecord record=GetSelectedNodeRecord();
+            if(record!=null&&record.MeshCoreContact!=null) BeginRoomLogin(record.MeshCoreContact);
         }
 
         private void ShowMeshCoreTxBlocked(string action, NodeRecord record)
@@ -12577,6 +12557,7 @@ namespace MeshPDACE
                 MessageBox.Show(SelectEntityFirstText(), "MeshPDA-CE");
                 return;
             }
+            if(activeProtocol==ProtocolMeshCore&&record.MeshCoreContact!=null&&record.MeshCoreContact.AdvertType==3){OpenRoom(record.MeshCoreContact);return;}
             directChatNode = record.Node.Number;
             EnsurePrivateRoom(record.Node.Number, record.Node.DisplayName);
             SetChatTab(1);
@@ -12767,6 +12748,7 @@ namespace MeshPDACE
                 message.HasPeerNode, DateTime.Now, message.MeshCoreChannelIndex);
             notice.Direct = message.Direct;
             notice.ChannelTag = message.ChannelTag;
+            notice.RoomId=message.RoomId;
             chatCanvas.Invalidate();
         }
 
@@ -13467,26 +13449,15 @@ namespace MeshPDACE
 
         private string NormalizeMeshCoreHashtag(string value)
         {
-            if (value == null) return "";
-            value = value.Trim();
-            if (value.Length == 0) return "";
-            if (value[0] == '#') value = value.Substring(1);
-            System.Text.StringBuilder sb = new System.Text.StringBuilder();
-            int i;
-            for (i = 0; i < value.Length; i++)
-            {
-                char c = value[i];
-                if (c >= 'A' && c <= 'Z') sb.Append((char)(c + 32));
-                else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-') sb.Append(c);
-            }
-            if (sb.Length == 0) return "";
-            return "#" + sb.ToString();
+            // Display/routing identity must preserve private names and exact # case.
+            // No key derivation uses this helper: ChannelKey hashes exact UTF-8.
+            return value == null ? "" : value.Trim();
         }
 
         private ChannelInfo GetLoadedMeshCoreChannel(int channelIndex)
         {
             if (channelIndex < 0 || channelIndex >= MeshCoreChannelReadLimit) return null;
-            if ((meshCoreLoadedChannelMask & (1 << channelIndex)) == 0) return null;
+            if (!meshCoreLoadedChannels.Contains(channelIndex)) return null;
             return channelInfosByIndex[channelIndex] as ChannelInfo;
         }
 
@@ -14085,6 +14056,7 @@ namespace MeshPDACE
         private bool ShouldShowChatMessage(ChatMessage msg)
         {
             if (msg == null) return false;
+            if(activeProtocol==ProtocolMeshCore){if(activeChatTab==2)return msg.RoomId.Length>0&&msg.RoomId==selectedRoomId;if(msg.RoomId.Length>0)return false;}
             if (activeChatTab == 1)
             {
                 if (!msg.Direct) return false;
@@ -15812,7 +15784,7 @@ namespace MeshPDACE
                 if (e.KeyCode == Keys.End) { chatScrollOffset = 0; chatCanvas.Invalidate(); e.Handled = true; return; }
                 if (e.KeyCode == Keys.Left) { MoveChatConversation(-1); e.Handled = true; return; }
                 if (e.KeyCode == Keys.Right) { MoveChatConversation(1); e.Handled = true; return; }
-                if (e.KeyCode == Keys.Return && activeProtocol == ProtocolMeshCore && activeChatTab == 0)
+                if (e.KeyCode == Keys.Return && activeProtocol == ProtocolMeshCore && (activeChatTab == 0 || activeChatTab == 2))
                 { ChatChannelPickerClick(this, EventArgs.Empty); e.Handled = true; return; }
             }
             if (mapPanel.Visible)

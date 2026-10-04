@@ -21,9 +21,15 @@ BT>Bridge>BLE:   PDA --Classic SPP--> M5 --Bluedroid BLE/GATT--> node
 WiFi>Bridge>TCP and BT>Bridge>TCP: M5 forwards to a configured TCP endpoint
 ```
 
-Button A selects the mode; B scans. Match PDA SET to M5. One Bluedroid host serves BLE and Classic SPP on the shared controller; `m5stickc_plus2_bt_bridge` is the only packaged image. Protected A74/A76/A77 rollback references remain intact.
+Button A selects the mode. In published A82, B scans; internal B83 and later replace this with a three-second B lock/unlock and app-only scanning. Match PDA SET to M5. One Bluedroid host serves BLE and Classic SPP on the shared controller; `m5stickc_plus2_bt_bridge` is the only packaged image. Protected A74/A76/A77 rollback references remain intact.
 
 CAN reads configured node channels. Add currently saves only a local shortcut ([#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)); configure real channels in Android, disconnect Android and reconnect PDA. Reliable reload is tracked in [#20](https://github.com/Iron-panda666/MeshPDA-CE/issues/20). Overheard retransmission feedback remains [#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21). Fresh Public/#test parsing was observed; a controlled visible ping/pong remains [#22](https://github.com/Iron-panda666/MeshPDA-CE/issues/22). Node acceptance does not establish RF delivery.
+
+## Current development source: B86
+
+B86 implements real CAN Add for hashtag/private-key channels with protected free-slot selection and verified readback, plus explicit Reload of node slots. MSG switches channels/contacts/Rooms with separate conversation state. Rooms adds standard server login, permissions, posts, keepalive and local Leave; missing selected server contacts are imported individually. No custom node firmware is required. PDA and unified M5 compile; device acceptance remains pending. Existing deployed B84 M5 supports these app features; B86 M5 changes version metadata only.
+
+See the [channel/Room user guide](docs/user-guides/CHANNELS_AND_CHAT.md) and [B86 implementation/acceptance notes](docs/development/B86_CHANNELS_ROOMS.md). Source/docs are on GitHub; B-series binary candidates stay local/internal, and A82 downloads remain unchanged until an A-series release is prepared.
 
 ## Documentation and repository
 

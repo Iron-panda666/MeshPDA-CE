@@ -1,6 +1,38 @@
-# Channels and conversations in B85
+# Channels and conversations in B86
 
-B85 is a local development candidate. Published A82 downloads remain unchanged.
+B86 is an internal development candidate. Published A82 downloads remain unchanged. Device acceptance is pending.
+
+## Add a real node channel
+
+1. Connect and wait for node information/channel sync. CAN is the compact Channels page.
+2. CAN > Add > Hashtag (#): enter the exact name including `#`, e.g. `#test`. Its standard key derives automatically; spelling/case matters.
+3. Alternatively choose Private key: enter a name without `#` and paste **32 hexadecimal characters** (16 shared bytes). This is not a BLE PIN or Room password. Generate key creates a random key for a new private channel; copy/share it securely with other participants **before pressing Add**. Matching names alone are insufficient.
+4. Press Add and wait for **Channel added and verified on node** or the already-existing result. The app checks free storage, protects Public/existing slots, writes one slot and reads it back. A conflict/full store causes an error without overwrite.
+5. After a timeout/disconnect, Reload and check the node before trying again. Addition sends no RF text/advert. The PDA does not save/export the shared key.
+
+CAN > Reload rereads current node channels, including ones configured in Android. Disconnect Android before using PDA. Forget removes a local shortcut only; it does not erase a configured node slot. Such a slot returns on Reload.
+
+## Room servers
+
+A Room is a server contact with a public key, login password and access policy. It does not use a hashtag/private channel slot.
+
+1. MSG > Rooms > title picker or SET > Rooms/BBS selects a stored/synced Room server. CONT can also open it.
+2. Join opens a masked password editor. Blank uses the server's existing ACL/guest policy; access is not guaranteed. Join adds this one server contact to the node only if missing and verifies it before login. Existing contacts are preserved.
+3. **Sent - waiting for server login** is not successful login. Wait for **Joined - read/write** or **Joined - read only**. Wrong password/no response can take up to 60 seconds to time out. Read-only keeps Send disabled.
+4. Incoming posts show the author, or its prefix if unknown. Posts/failures stay in this Room. Title picker or on-screen/hardware Left/Right switches Rooms with separate unread counts/drafts/scroll state.
+5. Leave blocks new posts and stops the node's local Room connection. It does not revoke the server ACL; access expires independently. Already queued posts are not recalled. After disconnect/reconnect, Join manually again.
+
+The password is never saved. Joined records the last confirmed login, not continuous server availability. Periodic keepalive uses only a known direct route; rejoin if a path change/server expiry stops reception.
+
+## Keyboard and delivery states
+
+Editors open the Windows Mobile keyboard. Hotovo hides it; Enter/Esc within a field also hides it and focuses Hotovo. Fields scroll and action buttons stay above SIP in portrait/landscape; physical QVGA/VGA acceptance is pending.
+
+- QUEUED: waiting for the app command queue.
+- SENT: the node accepted a send command.
+- Direct/Room ACK: matching remote packet acceptance, not every subscriber's read receipt.
+- Joined: a server login-success response with permissions.
+- Overheard repeater feedback is separate and is not implemented yet.
 
 ## Open and switch a channel
 
@@ -10,16 +42,16 @@ B85 is a local development candidate. Published A82 downloads remain unchanged.
 4. Use the on-screen `<` / `>` buttons, or hardware Left / Right, to cycle channels in node-slot order. The ends wrap around.
 5. Tap the channel title for a scrollable picker. Entries include the node slot and unread message count, e.g. `#test [2] (3)`. Select an entry and press Open or hardware Enter. Cancel/Esc keeps the current chat.
 
-The picker and arrows include only configured slots actually read from the connected node. Empty slots and saved `not on node` shortcuts are excluded. CAN still shows saved shortcuts; opening one does not create a node channel. Configure real channels through Android for now, disconnect Android and reconnect PDA.
+The picker and arrows include only configured slots actually read from the connected node. Empty slots and saved `not on node` shortcuts are excluded. CAN still shows saved shortcuts; opening one does not create a node channel. Use Add to configure it, then wait for verified readback.
 
 ## Drafts, scrolling and contacts
 
 Each visited conversation retains its own draft and scroll offset while this application session runs. Return to #test, #praha or a contact to continue where you left off. Drafts are held in RAM; they are not saved across Exit/restart. Existing chat history is shared and filtered rather than duplicated.
 
-In Contacts, the same arrows switch open private conversations. Returning to Contacts restores the last selected recipient. Background incoming DMs do not silently switch the current recipient; the existing explicit automatic-open setting still applies. The `x` button appears for a selected private conversation and closes that chat without deleting the contact or node channel. Room remains separate; room sending is not implemented.
+In Contacts, the same arrows switch open private conversations. Returning to Contacts restores the last selected recipient. Background incoming DMs do not silently switch the current recipient; the existing explicit automatic-open setting still applies. The `x` button appears for a selected private conversation and closes that chat without deleting the contact or node channel. Rooms remain separate.
 
 Up/Down and PageUp/PageDown scroll history; Home/End jump within it. Keys retain text-editing behavior while an editor is focused. Enter opens the channel picker only when the message editor is not focused. The B84 native keyboard/Hotovo behavior remains available.
 
 Only the viewed channel is marked read; other channel counts remain. Switching a view does not disconnect, reconnect, rescan or send a command to the node, and reception continues for its configured channels.
 
-The candidate uses matching PDA/M5 B85 identifiers. Existing B84 M5 firmware supports these app changes; the B85 M5 image changes only version metadata. Physical QVGA/VGA and landscape UI acceptance is pending.
+The candidate uses matching PDA/M5 B86 identifiers. Existing B84 M5 firmware supports these app changes; the B86 M5 image changes only version metadata. Standard MeshCore nodes need no custom firmware. Physical QVGA/VGA and landscape UI acceptance is pending.

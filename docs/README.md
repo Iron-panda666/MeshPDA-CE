@@ -4,7 +4,7 @@
 
 - [PDA and bridge setup](user-guides/BRIDGE_SETUP.md)
 - [Clock, chat scrolling and selected contacts](user-guides/CLOCK_AND_MESSAGES.md)
-- [Channel and conversation switching (local B85)](user-guides/CHANNELS_AND_CHAT.md)
+- [Channel configuration, switching and Room conversations (B86)](user-guides/CHANNELS_AND_CHAT.md)
 - [Preparing offline maps](user-guides/OFFLINE_MAPS.md)
 - [Map data sources and licensing](user-guides/MAP_DATA_SOURCES.md)
 - [QVGA/VGA screenshots](screenshots/README.md)
@@ -19,6 +19,7 @@
 - [B81 chat scrolling and selected contact transfer](development/B81_CHAT_CONTACT.md)
 - [B83 M5 button lock and app-only scanning](development/B83_BUTTON_LOCK.md)
 - [B85 channel navigation and conversation state](development/B85_CHANNEL_CHAT.md)
+- [B86 node channels and Room login/chat](development/B86_CHANNELS_ROOMS.md)
 - [MeshCore channel reload and delivery investigation](development/MESHCORE_CHANNEL_DELIVERY.md)
 - [Current release and download inventory](../ReleasePackages/README.md)
 - [Chronological release history](../CHANGELOG.md)

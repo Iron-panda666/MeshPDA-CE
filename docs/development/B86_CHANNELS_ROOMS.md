@@ -1,0 +1,55 @@
+# B86: node channel configuration and Room conversations
+
+Date: 2026-10-04. Internal candidate: PDA `03-B86` / `0.3.86.0`, unified PLUS2 M5 identifier B86. A82 remains the published paired download. B86 source/docs are uploaded under the user's request; B-series binaries stay internal under the existing release policy.
+
+## Node channels
+
+- CAN Add offers Hashtag (#) or Private key. Names are 1-31 UTF-8 bytes, with no leading/trailing spaces or controls. Preserve the exact spelling/case. Private names do not start with `#`.
+- Hashtag key: first 16 SHA-256 bytes of the exact UTF-8 name including `#`. A one-block implementation avoids unavailable `SHA256Managed` on Compact Framework. Private channels take 32 hexadecimal characters (16 shared bytes); Generate key uses a cryptographic provider, with no weak fallback or guessed password-to-key conversion.
+- Read every advertised DeviceInfo slot, up to the one-byte protocol limit; replace the eight-slot bitmask with a bounded table. Older DeviceInfo replies without capacity fall back to eight slots for reads; addition waits for advertised capacity.
+- Scan all slots, protect Public/slot 0, choose a genuinely empty slot (blank name AND zero key), reread it before writing. Same exact name/key reopens the existing slot; conflicting names/keys or full storage abort without overwrite.
+- `SET_CHANNEL 0x20` is 50 bytes: command, index, zero-padded 32-byte name, 16-byte key. Require OK then `GET_CHANNEL 0x1F` readback with matching slot/name/key. No automatic write retry; timeout/disconnect explicitly leaves the result unverified. Reload before retrying.
+- CAN Reload rereads current slots and updates CAN/MSG. Removed/renamed slots cease to be loaded chat choices; saved shortcuts remain visibly `not on node`. Forget deletes a local shortcut only, never a node slot. TX/RX retain actual numeric slot routing from B85. Adding a channel sends no RF text/advert.
+
+## Room server state and commands
+
+- Rooms are type-3 server contacts, distinct from channel slots and ordinary DMs. Full 32-byte public keys identify conversations, drafts and state. Short companion prefixes must identify exactly one contact; ambiguity is never guessed.
+- MSG > Rooms, its title picker, SET > Rooms/BBS and CONT open a server. On-screen/hardware arrows switch servers. Separate Room IDs filter the bounded shared history; drafts/scroll/unread counts are session-only.
+- Join's masked editor accepts at most 15 UTF-8 password bytes without truncation. Its instructions say Join imports this one server only if missing: `GET_CONTACT_BY_KEY 0x1E` -> `ADD_UPDATE_CONTACT 0x09` only on NOT_FOUND -> full-key/type readback -> login. Never rewrite an existing contact or log in after failed/full-storage readback.
+- `SEND_LOGIN 0x1A`: full server key and password. Local `SENT 0x06` only means waiting. Require matching `PUSH_LOGIN_SUCCESS 0x85` / `PUSH_LOGIN_FAIL 0x86`, or a 60-second absolute deadline. Other pushes cannot extend it. Wrong passwords can receive no upstream response; timeout does not identify the cause conclusively.
+- Success includes server prefix bytes 2-7; modern payloads also include server timestamp 8-11 and ACL byte 12. Low ACL bits 0/1 are guest/read-only and 2/3 read/write/admin; legacy success uses permissions byte 1 (guest=2). Blank password uses server ACL/guest policy, not an assumed right to post.
+- Reread the server route after successful login. Read-only Send stays disabled. Posts use plain `SEND_TXT_MSG 0x02` to this server, maximum 134 UTF-8 bytes; own bubbles/errors stay in the Room. Existing hash-correlated ACK handling is retained. SENT is local acceptance; a direct ACK is remote packet acceptance, not every subscriber's read receipt.
+- Incoming SignedPlain/type-2 contact messages carry four author-prefix bytes before text. Decode them separately, resolve a unique author or show its prefix. The server key identifies the Room; the author prefix is not a signature-verification claim. Preserve sender time and arrival order.
+- On an idle command queue, request keepalive at most every 60 seconds per Room using `SEND_BINARY_REQ 0x32`, full server key, request type `0x02`, last received post timestamp (38 bytes). Refresh the contact reference and use only a known direct route. Local SENT is not remote liveness proof; Joined records the last confirmed login. Unknown routes skip keepalive; expiry/path failure may require manual rejoin.
+- Leave blocks new posts and sends local `LOGOUT 0x1D`. It stops the companion connection, not the server ACL over RF; access expires independently. Already queued posts are not recalled. Disconnect clears joined/permission state; reconnect requires explicit Join.
+
+## Privacy and compatibility
+
+- Clear mutable login/channel-write buffers on completion, failure and session teardown. Do not save Room passwords/shared keys to PDA preferences/build records. Copy a generated private key from the editor before Add if sharing it with another client.
+- Raw RX chunk previews are redacted because a fragment can contain channel secrets. Retain decoded command/slot/count/status diagnostics. No personal files, exports, credentials or map tiles enter packages.
+- Native SIP editor fields scroll and resize around the visible desktop, with Add/Join, Cancel and Hotovo in a footer. Enter/Esc inside an editor hides SIP and focuses Hotovo. QVGA/VGA portrait/landscape needs physical acceptance.
+- One command queue serializes transactions. There is no atomic multi-client node channel operation: use one companion owner. Dialogs do not duplicate chat history or create an extra reader.
+- M5 functional source is unchanged from B84/B85; only metadata advances to B86. Four modes, B lock, one Bluedroid host, MTU/security and PSRAM forwarding remain intact. Existing B84 M5 supports this app. No custom node firmware is required.
+
+## Evidence and acceptance
+
+PDA Release compiles with .NET Compact Framework 3.5/MSBuild 3.5. Unified PLUS2 PlatformIO compiles: static RAM 65,024 bytes, flash 1,839,157 bytes. These are compiler sizes, not measured runtime heap. Exact committed inputs, CAB byte identity and artifact hashes follow in the build record.
+
+No automated tests were requested/run. No B86 SD preparation, M5/node flash, Room login or RF post was performed. Physical acceptance remains:
+
+1. Hashtag key/configuration vs Android, two-client private channel, duplicate/full storage/Public protection and unverified readback.
+2. Android add/rename/remove handoff, explicit Reload, more than eight slots, correct numeric-slot TX/RX.
+3. Correct/wrong/blank Room password, permissions, selected-contact addition/full storage, two Rooms, author prefixes, keepalive/expiry, Leave/rejoin and approved remote posts.
+4. QVGA/VGA portrait/landscape/SIP, reception during dialogs, DM/Meshtastic regression and CAB installation.
+
+[#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19), [#20](https://github.com/Iron-panda666/MeshPDA-CE/issues/20) and [#24](https://github.com/Iron-panda666/MeshPDA-CE/issues/24) remain open for device evidence. Overheard repeats (#21) and controlled Public/#test reply (#22) are separate work.
+
+## Upstream references
+
+Reviewed 2026-10-04. Moving upstream main is a protocol comparison, not proof of the installed node/server firmware.
+
+- [Companion protocol](https://github.com/meshcore-dev/MeshCore/blob/main/docs/companion_protocol.md)
+- [Companion commands, SignedPlain inbox and login pushes](https://github.com/meshcore-dev/MeshCore/blob/main/examples/companion_radio/MyMesh.cpp)
+- [Login/request creation and connection maintenance](https://github.com/meshcore-dev/MeshCore/blob/main/src/helpers/BaseChatMesh.cpp)
+- [Room login, posts and direct keepalive](https://github.com/meshcore-dev/MeshCore/blob/main/examples/simple_room_server/MyMesh.cpp)
+- [ACL permissions](https://github.com/meshcore-dev/MeshCore/blob/main/src/helpers/ClientACL.h)

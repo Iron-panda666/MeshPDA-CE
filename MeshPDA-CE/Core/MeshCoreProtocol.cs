@@ -17,6 +17,8 @@ namespace MeshPDACE.Core
         public const byte CommandGetBatteryAndStorage = 0x14;
         public const byte CommandDeviceQuery = 0x16;
         public const byte CommandSendLogin = 0x1A;
+        public const byte CommandLogout = 0x1D;
+        public const byte CommandSendBinaryRequest = 0x32;
         public const byte CommandGetChannel = 0x1F;
         public const byte CommandGetContactByKey = 0x1E;
         public const byte CommandSetChannel = 0x20;
@@ -66,7 +68,7 @@ namespace MeshPDACE.Core
         public const byte StatsPackets = 0x02;
         public const byte TextTypePlain = 0x00;
         public const int ProtocolVersion = 3;
-        public const int ChannelReadLimit = 8;
+        public const int ChannelReadLimit = 256;
         public const int PublicChannelIndex = 0;
 
         private const int ContactPubKeyOffset = 1;
@@ -141,6 +143,26 @@ namespace MeshPDACE.Core
             return payload;
         }
 
+        public static byte[] CreateSetChannel(int index, string name, byte[] key)
+        {
+            if (index <= 0 || index > 255) throw new ArgumentException("Public is protected; choose a free node slot.");
+            ChannelKey.ValidateName(name);
+            if (key == null || key.Length != 16) throw new ArgumentException("Channel key must be 16 bytes.");
+            byte[] payload = new byte[50];payload[0]=CommandSetChannel;payload[1]=(byte)index;
+            byte[] encoded=Encoding.UTF8.GetBytes(name);Array.Copy(encoded,0,payload,2,encoded.Length);
+            Array.Copy(key,0,payload,34,16);return payload;
+        }
+        public static byte[] CreateLogout(byte[] key)
+        {
+            if(key==null||key.Length!=32)throw new ArgumentException("Full Room key is required.");
+            byte[] payload=new byte[33];payload[0]=CommandLogout;Array.Copy(key,0,payload,1,32);return payload;
+        }
+        public static byte[] CreateRoomKeepAlive(byte[] key, uint since)
+        {
+            byte[] payload=new byte[38];payload[0]=CommandSendBinaryRequest;Array.Copy(key,0,payload,1,32);
+            payload[33]=0x02;WriteUInt32(payload,34,since);return payload;
+        }
+
         public static byte[] CreateGetContactByKey(string contactId)
         {
             byte[] key = FullPublicKey(contactId);
@@ -187,6 +209,7 @@ namespace MeshPDACE.Core
         {
             if (fullPublicKey == null || fullPublicKey.Length < 32) throw new ArgumentException("MeshCore public key is missing.");
             byte[] passwordBytes = Encoding.UTF8.GetBytes(password == null ? "" : password);
+            if (passwordBytes.Length > 15 || (password != null && password.IndexOf('\0') >= 0)) throw new ArgumentException("Room password must be at most 15 UTF-8 bytes.");
             byte[] payload = new byte[1 + 32 + passwordBytes.Length];
             payload[0] = CommandSendLogin;
             Array.Copy(fullPublicKey, 0, payload, 1, 32);
@@ -284,6 +307,7 @@ namespace MeshPDACE.Core
             channel.Name = ReadUtf8Z(data, 2, 32);
             channel.HasSecret = !IsAllZero(data, 34, 16);
             channel.SecretLength = channel.HasSecret ? 16 : 0;
+            channel.Secret = new byte[16];Array.Copy(data,34,channel.Secret,0,16);
             return channel;
         }
 
@@ -341,7 +365,12 @@ namespace MeshPDACE.Core
                 msg.PathLength = SignedByte(data[offset + 6]);
                 msg.TextType = data[offset + 7];
                 msg.Timestamp = ReadUInt32(data, offset + 8);
-                msg.Text = ReadUtf8Payload(data, offset + 12);
+                int textOffset=offset+12;
+                if(msg.TextType==2){
+                    if(data.Length<=textOffset+4)return null;
+                    msg.AuthorPrefix=Hex(data,textOffset,4);textOffset+=4;
+                }
+                msg.Text = ReadUtf8Payload(data, textOffset);
                 if (v3)
                 {
                     msg.HasSnr = true;
@@ -587,6 +616,7 @@ namespace MeshPDACE.Core
         public string Name = "";
         public bool HasSecret;
         public int SecretLength;
+        public byte[] Secret;
     }
 
     internal sealed class MeshCoreStatsFrame
@@ -605,6 +635,7 @@ namespace MeshPDACE.Core
         public bool IsChannel;
         public int ChannelIndex;
         public string PublicKeyPrefix = "";
+        public string AuthorPrefix = "";
         public int PathLength = -1;
         public int TextType;
         public uint Timestamp;

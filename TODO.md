@@ -2,17 +2,18 @@
 
 This is the concise, human-readable priority list. GitHub Issues hold the full task scope, discussion and acceptance checks. Keep this list synchronized when an Issue is created, reprioritized, completed or deferred; a checked box means the linked Issue is closed. The GitHub Project board is intended to show live status once it is created.
 
-Last reviewed: 2026-10-04. A82 is the paired clock/chat/contact update; A79 remains the connection milestone. MeshCore is the primary development focus; Meshtastic remains supported.
+Last reviewed: 2026-10-04. A82 is the published clock/chat/contact update; B86 implements channel configuration and Rooms, awaiting device acceptance. A79 remains the connection milestone. MeshCore is the primary development focus; Meshtastic remains supported.
 
 ## Current MeshCore defects
 
 - [ ] [Investigate missing Public and #test replies on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/22)
-- [ ] [Reload configured node channels after Android changes](https://github.com/Iron-panda666/MeshPDA-CE/issues/20)
+- [ ] [Reload configured node channels after Android changes](https://github.com/Iron-panda666/MeshPDA-CE/issues/20) — B86 adds explicit Reload, advertised capacity and slot reconciliation; verify Android handoff, renamed/removed slots and capacity above eight on PDA.
 - [ ] [Stop using a stale node clock for chat timestamps](https://github.com/Iron-panda666/MeshPDA-CE/issues/18) — A82 adds PDA UTC read/set/readback for our timestamps, retains correct remote sender timestamps and arrival order, and adds manual SNTP/M5 backup RTC; physical clock/RTC/GPS validation remains pending.
-- [ ] [Make CAN Add configure a real node channel](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)
+- [ ] [Make CAN Add configure a real node channel](https://github.com/Iron-panda666/MeshPDA-CE/issues/19) — B86 implements hashtag/private keys, protected free-slot selection and write/readback; validate storage/error paths and another client's reception.
 
 ## Device validation
 
+- [ ] [Validate Room server login and separate conversations on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/24) — B86 compiles; permissions, selected-contact addition, two Rooms, posts, keepalive/Leave and native keyboard need device evidence.
 - [ ] [Validate M5 B-button lock and app-only scanning](https://github.com/Iron-panda666/MeshPDA-CE/issues/23) — local B83 candidate; three-second lock/unlock, protected A/joystick and uninterrupted forwarding need physical checks.
 - [ ] [Validate A61 logging, RAM telemetry and contact persistence on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/1)
 - [ ] [Validate MeshCore connection, messaging and map flow on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/7) — include A82 chat scrolling, selected-contact transfer/readback and direct-send failure/ACK routing.

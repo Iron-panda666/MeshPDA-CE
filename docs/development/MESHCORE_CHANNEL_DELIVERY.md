@@ -2,6 +2,8 @@
 
 Reviewed 2026-10-04. This is a research/work plan, not an implementation claim.
 
+B86 update: real free-slot channel Add/readback, advertised capacity and explicit Reload are now implemented; see [B86 notes](B86_CHANNELS_ROOMS.md) and the [user guide](../user-guides/CHANNELS_AND_CHAT.md). #19/#20 stay open for hardware acceptance. The historical observations and delivery investigation below remain separate from that implementation.
+
 ## Channels configured through Android
 
 The PDA already requests node channel slots using GetChannel `0x1F` and parses ChannelInfo `0x12`: slot index, name and key. A77 preserves actual slot indices for TX/RX; a hashtag prefix alone does not select a channel. CAN Add currently saves a local shortcut and never sends SetChannel. [#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19) tracks real configuration; [#20](https://github.com/Iron-panda666/MeshPDA-CE/issues/20) tracks reliable Android-to-PDA reload, capacity discovery and CAN/MSG refresh.

@@ -5,8 +5,8 @@ The accepted work index is [`../TODO.md`](../TODO.md), the release inventory is 
 ## Current paired build
 
 - Latest published pair is `A82`, anchored by `meshpdace-A82`; its complete ZIP remains in ReleasePackages.
-- Local source candidate is `B83`: PDA `03-B83` / `0.3.83.0` and unified PLUS2 M5 `B83`. PDA behavior is unchanged; the firmware adds the physical control lock described in [candidate notes](../docs/development/B83_BUTTON_LOCK.md).
-- Compilation and physical deployment/validation are separate records in [`../CODEX_HANDOFF.md`](../CODEX_HANDOFF.md). No B83 flash or SD preparation is included in the button-change request.
+- Current source candidate is `B86`: PDA `03-B86` / `0.3.86.0` and unified PLUS2 M5 `B86`. PDA implements channel configuration/Rooms; M5 functional behavior remains B84-compatible and only its metadata advances. See [B86 notes](../docs/development/B86_CHANNELS_ROOMS.md).
+- Compilation and physical deployment/validation are separate records in [`../CODEX_HANDOFF.md`](../CODEX_HANDOFF.md). No B86 flash or SD preparation was performed in this Git upload request.
 
 ## Implemented bridge paths
 
@@ -19,7 +19,7 @@ The accepted work index is [`../TODO.md`](../TODO.md), the release inventory is 
 
 ## Remaining work
 
-- Validate B83 lock/communication behavior ([#23](https://github.com/Iron-panda666/MeshPDA-CE/issues/23)). A82 implements PDA UTC synchronization ([#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18)); physical acceptance remains pending. Real node-channel creation remains [#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19).
+- Validate B83 lock/communication behavior ([#23](https://github.com/Iron-panda666/MeshPDA-CE/issues/23)). A82 implements PDA UTC synchronization ([#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18)); physical acceptance remains pending. B86 implements node-channel creation/reload and Rooms; validate [#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)/[#20](https://github.com/Iron-panda666/MeshPDA-CE/issues/20)/[#24](https://github.com/Iron-panda666/MeshPDA-CE/issues/24).
 
 - Complete current paired-build checks with fresh incoming messages; compare M5 drop/write counters and PDA parsed/displayed messages. Compilation or socket acceptance alone does not prove delivery.
 - Test CAB installation on the target PDA separately from the portable EXE path.

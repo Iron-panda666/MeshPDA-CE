@@ -39,11 +39,14 @@
     <Compile Include="Core\MeshCoreProtocol.cs" />
     <Compile Include="Core\DeviceClock.cs" />
     <Compile Include="Core\NativeInputPanel.cs" />
+    <Compile Include="Core\ChannelKey.cs" />
+    <Compile Include="Core\CompanionEditorDialog.cs" />
     <Compile Include="Core\ProtoReader.cs" />
     <Compile Include="Core\RadioClient.cs" />
     <Compile Include="Core\TcpConnection.cs" />
     <Compile Include="Core\TcpTransport.cs" />
     <Compile Include="MainForm.cs" />
+    <Compile Include="MainForm.MeshCoreChannelsRooms.cs" />
     <Compile Include="Models.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
