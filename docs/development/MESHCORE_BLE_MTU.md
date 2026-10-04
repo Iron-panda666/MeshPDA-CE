@@ -54,6 +54,13 @@ Keep A79 packages, successful B79 image and protected A74/A76/A77 unchanged.
 
 ## Primary sources
 
+Final source `0b41986` compiled and flashed on COM3. USB connection probe
+observed request rc0, completed CFG_MTU status0, MTU176/payload173, successful
+security and a complete69-byte SelfInfo. It then disconnected the idle test
+link. Actual PDA contact/channel transfer, size-error behavior under data load
+and mode-switch regression remain pending. The first B80 `a029c07` image was
+superseded after its automatic-MTU timeout; keep it only as diagnostic history.
+
 - [MeshCore ESP32 BLE](https://github.com/meshcore-dev/MeshCore/blob/a366955cb2f67b8e6842d4f00d2b6a554dddd88a/src/helpers/esp32/SerialBLEInterface.cpp)
 - [Companion frames](https://github.com/meshcore-dev/MeshCore/blob/a366955cb2f67b8e6842d4f00d2b6a554dddd88a/examples/companion_radio/MyMesh.cpp)
 - [Arduino 2.0.17 BLEClient](https://github.com/espressif/arduino-esp32/blob/2.0.17/libraries/BLE/src/BLEClient.cpp)
