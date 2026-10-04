@@ -18,3 +18,7 @@ The A79 unified milestone and its internal B79 candidate must not replace these 
 `SourceReferences` also preserves firmware source/configuration from the
 local A76/A77 snapshots and Git BT milestone `79a38fa`, each with a hash.
 Their provenance does not prove exact reproduction of the original binaries.
+
+Git preserves the reference files' original CRLF/LF bytes using `.gitattributes`.
+Their committed blob hashes match the manifest. Do not normalize or reformat
+these snapshots; verification also works on a fresh clone without local `tmp`.
