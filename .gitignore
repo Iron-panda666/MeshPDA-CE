@@ -48,6 +48,9 @@ tmp/
 .codex-remote-attachments/
 output/
 
+# Local personal drafts
+/docs/announcements/
+
 # Local node PIN preferences
 **/ble-pins.ini
 **/ble-pins.ini.new
@@ -57,6 +60,3 @@ Thumbs.db
 Desktop.ini
 .vs/
 .vscode/
-
-# Local personal drafts
-/docs/announcements/

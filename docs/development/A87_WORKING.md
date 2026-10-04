@@ -16,7 +16,7 @@ Date: 2026-10-05. The user requested promoting the current line to **A87 / worki
 
 Prior B86 deployment: SD portable EXEs/CAB and COM3 M5 were hash-verified on 2026-10-05; UART reported B86. The working designation follows the user's earlier successful BLE-route/contact/channel/message reports and current promotion request. It is not a claim that every PDA model, TCP target, Room server or CAB installation has been physically validated.
 
-This A87 publication builds and packages software; it does not write SD, flash M5/Heltec, send an RF advert/message. Devices remain on their previously deployed builds until the user requests deployment.
+This A87 publication builds and packages software; it does not write SD, flash M5/Heltec or send an RF advert/message. Devices remain on their previously deployed builds until the user requests deployment.
 
 ## Build and remaining acceptance
 
@@ -26,10 +26,30 @@ New physical checks remain: Zero Hop/Flood on an ordinary node, location-policy 
 
 ## Distribution
 
+### Exact build
+
+- Source: `c002532ee8752d779647d15cd1c84794e7b4a2c1`, annotated tag `meshpdace-A87`.
+- PDA Release: 634,880 bytes, SHA256 `4997772fca25298d54bcfa00ba0eba8402dc1d6f70beab1a2649f032922905e1`; file/assembly `0.3.87.0`.
+- ARM CAB: 636,594 bytes, SHA256 `39d622e7151a4fd70bc2a0cfe0697fbc856ca756d83678fc904f6981fec35d71`; extracted EXE is byte-identical to portable.
+- Unified M5 BIN: 1,845,728 bytes, SHA256 `23fa909bc59234abb935875e0eb8f737a68657602a2868c53b9fb59cf1c9112e`. Compiler static RAM 65,024 bytes and flash 1,839,157 bytes; no claim about measured runtime heap.
+- ZIP: `MeshPDA-CE-Ver-03-A87-Working.zip`, 2,010,189 bytes, SHA256 `c407c1055d19ab939d2ba6b57f79706c4340564ad93ec6cd5cb2cfd566306f64`. All 18 entries, member hashes and CRC verified. Seven previously retained ZIP hashes and 16 ProtectedBaselines files were checked unchanged before packaging.
+- Build staging is ignored/local `tmp/publish-A87-20261005-014703614`. BUILD_RECORD includes exact input hashes and tool versions. No automated tests or device operations ran.
+
+### Repository policy
+
 A87 is a working milestone Release in the **private** MeshPDA-CE repository. B-series binaries remain internal history. Keep A74 BT and A76/A77 Wi-Fi protected references and hashes. Current latest three: A79/A82/A87, plus milestones/permanent exceptions. Old artifacts remain recoverable from Git history; protected baselines are never removed by latest-three cleanup.
 
-Repository visibility remains private.
+Repository visibility is not changed by release publication.
+
+### Verified publication
+
+
+The private A87 Release contains the packaged binaries and checksum asset.
 
 ## Primary protocol reference
 
 Reviewed 2026-10-05: [MeshCore Companion command handling and SelfInfo layout](https://github.com/meshcore-dev/MeshCore/blob/main/examples/companion_radio/MyMesh.cpp). The connected stock node performs signing, location policy and RF routing; the M5 forwards the standard Companion frame.
+
+## Source-anchor maintenance
+
+On 2026-10-05 the user authorized a documentation-only history rewrite. The annotated A87 tag now identifies the sanitized source tree above. All executable input hashes and EXE/CAB/M5 payloads are unchanged. ZIP documentation, source metadata and checksums were regenerated; previous binary milestones and protected baselines retain their original hashes. The repository remains private.

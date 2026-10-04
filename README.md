@@ -31,7 +31,6 @@ First configure your ordinary MeshCore companion in Android: radio settings, nam
 
 Source and build identifiers are unified at A87. B83-B86 remain concise development history with detailed evidence in the development notes; candidate binaries stay internal. No custom node firmware is required. Room permissions, clock/RTC/GPS, prolonged operation, TCP targets, more PDA models and CAB installation retain their own acceptance checks.
 
-
 The project may be published later. The repository remains private for now.
 
 ## Documentation and repository

@@ -1,8 +1,9 @@
 # Codex handoff for MeshPDA-CE
 
-Current state: **2026-10-05, A87 working milestone prepared for private Git publication; last deployed SD/M5 is B86**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories remain private.
+Current state: **2026-10-05, A87 working milestone published on private GitHub; last deployed SD/M5 is B86**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories remain private.
 
 ## A87 working milestone
+
 
 - User explicitly requested implementing self-advert, sender holds and centered map counts, promoting B87 to A87/working, then uploading everything to Git. No B87 binary was published. PDA/M5 metadata is unified at A87; M5 functional source is unchanged. Existing B84/B86 supports the app changes; no SD/COM3 write is part of this publication request.
 - Standard `07 00/01` advert, fresh-session own-node/location-policy preview, absolute timeout and no automatic retry. SelfInfo name offset fixed to 58 after SF/CR. Contact actions use actual keys or explicit name/manual selection; Room authors use their prefix, not the server identity. Stylus movement/view changes cancel holds. Cluster labels use measured size.

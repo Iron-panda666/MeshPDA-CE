@@ -8,6 +8,8 @@
 - EXE, matching ARM CAB, M5 BIN, bundled user guides, BUILD_RECORD and SHA-256 manifest. No maps or private files. Annotated tag `meshpdace-A87` identifies the exact build source.
 - This repository/Release remains **private**. Existing B84/B86 M5 supports the new PDA features; A87 M5 changes version metadata only. This publication does not update SD/M5. Last deployment remains B86.
 - [A87 scope and device acceptance](../docs/development/A87_WORKING.md), [advert/chat guide](../docs/user-guides/ADVERT_AND_CONTACT_ACTIONS.md). Compilation/packaging and prior user hardware reports are recorded separately.
+- Built from `c002532ee8752d779647d15cd1c84794e7b4a2c1`; ZIP 2,010,189 bytes, SHA256 `c407c1055d19ab939d2ba6b57f79706c4340564ad93ec6cd5cb2cfd566306f64`. EXE/M5/CAB compile; CAB embeds the identical EXE and all ZIP members match the manifest.
+- Authenticated downloads from main and the normal A87 Release matched the ZIP hash on 2026-10-05. Main/development refs and the annotated source tag were verified. Visibility remains private.
 
 ## Previous A82 clock, chat and contact update
 

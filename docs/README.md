@@ -13,7 +13,6 @@
 ## Developing MeshPDA-CE
 
 - [A87 working milestone and acceptance scope](development/A87_WORKING.md)
-
 - [Windows build setup](development/SETUP.md)
 - [Development, issue, version, and release workflow](development/WORKFLOW.md)
 - [Unified bridge repair evidence](development/B79_MODE_REPAIR.md)
