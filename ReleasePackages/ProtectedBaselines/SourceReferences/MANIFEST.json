@@ -1,0 +1,52 @@
+[
+  {
+    "file": "SourceReferences\\A76\\src\\main.cpp",
+    "sha256": "2a30d6cad178b2cf433f6b66690104879161db7c0488e938d88ec59c9f8aac0a",
+    "provenance": "Local A76 snapshot; binary identity not established"
+  },
+  {
+    "file": "SourceReferences\\A76\\include\\BridgeConfig.h",
+    "sha256": "0b1d70693acb31add0b723db391f8533f66cca3a10b1e00077fc99d659543543",
+    "provenance": "Local A76 snapshot; binary identity not established"
+  },
+  {
+    "file": "SourceReferences\\A76\\platformio.ini",
+    "sha256": "4fdbbfd4b8752e71a171d48ef8655fb0a2f804623c665ab0f2684966be059258",
+    "provenance": "Local A76 snapshot; binary identity not established"
+  },
+  {
+    "file": "SourceReferences\\A77\\src\\main.cpp",
+    "sha256": "402666fc32c03ffb101ef93fc5d1a4d1e57d8cd30f6f763c834b58e76e14ba29",
+    "provenance": "Local A77 snapshot; binary identity not established"
+  },
+  {
+    "file": "SourceReferences\\A77\\include\\BridgeConfig.h",
+    "sha256": "ae477dfef8d3edc823c7023f53e888075206b73e8608fea6af228f4e8e0c9537",
+    "provenance": "Local A77 snapshot; binary identity not established"
+  },
+  {
+    "file": "SourceReferences\\A77\\platformio.ini",
+    "sha256": "f4ce27540e4bb35ba76c497bccf79358a1f8f72c44aa2f4396ce381629642291",
+    "provenance": "Local A77 snapshot; binary identity not established"
+  },
+  {
+    "file": "SourceReferences\\B74-BT-milestone\\src\\main.cpp",
+    "sha256": "ae9a00905212f3fd09f5d1cb8a91067f51bc09e329ddfbe9552d922a91f52306",
+    "provenance": "Git 79a38fa; successful field binary identity not established"
+  },
+  {
+    "file": "SourceReferences\\B74-BT-milestone\\include\\BridgeConfig.h",
+    "sha256": "d8595afe95df7e8ad4cc7fef558ea4503427d893891e7e00a6ac95bccf079e50",
+    "provenance": "Git 79a38fa; successful field binary identity not established"
+  },
+  {
+    "file": "SourceReferences\\B74-BT-milestone\\platformio.ini",
+    "sha256": "b453298b60a6488b7d13f3b6d5d91eee62eaa47bfae9c99e383b63c683dd8049",
+    "provenance": "Git 79a38fa; successful field binary identity not established"
+  },
+  {
+    "file": "SourceReferences\\B74-BT-milestone\\scripts\\instrument_bt_gap.py",
+    "sha256": "f6b6fa0adbf7714c50724cb2892dbb311ef23b330cc788463b665f78f35ef356",
+    "provenance": "Git 79a38fa; successful field binary identity not established"
+  }
+]

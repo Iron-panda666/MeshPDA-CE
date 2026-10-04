@@ -27,6 +27,7 @@
 #include <errno.h>
 #include <lwip/sockets.h>
 #include <freertos/FreeRTOS.h>
+#include <esp_heap_caps.h>
 
 #if BRIDGE_ENABLE_BT_SPP
 using NimBLEClient = BLEClient;
@@ -39,7 +40,6 @@ using NimBLEAddress = BLEAddress;
 
 #if MESH_PDA_BT_BRIDGE_DIAGNOSTICS
 #include <esp_system.h>
-#include <esp_heap_caps.h>
 #endif
 
 extern "C" {
@@ -164,6 +164,16 @@ static volatile bool bleSecurityBonded = false;
 #if BRIDGE_ENABLE_BT_SPP
 static volatile uint8_t bleSecurityAuthMode = 0;
 static volatile uint8_t bleSecurityFailReason = 0;
+static volatile int bleLinkDisconnectReason = -1;
+static volatile unsigned long bleLinkDisconnectAt = 0;
+static volatile unsigned int blePasskeyRequests = 0;
+static volatile unsigned int bleSecurityRequests = 0;
+static volatile int bleBondRemoveStatus = -1;
+static volatile unsigned int bleConnParamUpdates = 0;
+static volatile int bleConnParamStatus = -1;
+static volatile uint16_t bleConnParamInterval = 0;
+static volatile uint16_t bleConnParamLatency = 0;
+static volatile uint16_t bleConnParamTimeout = 0;
 static volatile bool bleMtuComplete = false;
 static volatile uint16_t bleNegotiatedMtu = 23;
 static volatile int bleMtuStatus = -1;
@@ -246,19 +256,26 @@ static NimBLERemoteCharacteristic *bleNusTx = nullptr;
 static const uint8_t MESHTASTIC_STREAM_MAGIC_0 = 0x94;
 static const uint8_t MESHTASTIC_STREAM_MAGIC_1 = 0xC3;
 static const size_t BLE_PACKET_MAX = 244;
-// BLE callbacks and loop() run on different tasks. Keep packet copies atomic
-// and absorb contact-sync bursts without overwriting an accepted older frame.
-static const size_t BLE_RX_QUEUE_DEPTH = 32;
-static uint8_t bleRxQueue[BLE_RX_QUEUE_DEPTH][256];
-static size_t bleRxQueueLen[BLE_RX_QUEUE_DEPTH];
-static uint8_t bleRxQueueHead = 0;
-static uint8_t bleRxQueueTail = 0;
-static uint8_t bleRxQueueCount = 0;
+// The PLUS2's external RAM absorbs complete contact bursts. Keep its large
+// application queue out of the internal heap needed by the Wi-Fi/BT stacks.
+// Older boards without PSRAM retain a bounded 32-frame fallback.
+struct BleRxPacket
+{
+    uint8_t data[256];
+    uint16_t length;
+};
+static BleRxPacket *bleRxQueue = nullptr;
+static uint16_t bleRxQueueCapacity = 0;
+static bool bleRxQueueInPsram = false;
+static uint16_t bleRxQueueHead = 0;
+static uint16_t bleRxQueueTail = 0;
+static uint16_t bleRxQueueCount = 0;
 static portMUX_TYPE bleRxQueueMux = portMUX_INITIALIZER_UNLOCKED;
 static uint32_t bleRxDroppedFrames = 0;
 static uint32_t bleRxOversizedFrames = 0;
 static uint32_t bleRxClearedFrames = 0;
-static uint8_t bleRxQueuePeak = 0;
+static uint16_t bleRxQueuePeak = 0;
+static unsigned long lastBleRxTraceAt = 0;
 
 struct BleRxQueueStats
 {
@@ -267,8 +284,8 @@ struct BleRxQueueStats
     uint32_t dropped;
     uint32_t oversized;
     uint32_t cleared;
-    uint8_t count;
-    uint8_t peak;
+    uint16_t count;
+    uint16_t peak;
 };
 
 // One frame stays owned by loop() until every transport byte is accepted.
@@ -278,6 +295,8 @@ static size_t blePdaFrameLength = 0;
 static size_t blePdaFrameOffset = 0;
 static unsigned long blePdaLastProgressAt = 0;
 static unsigned long blePdaRetryAt = 0;
+static unsigned long blePdaStallDiagAt = 0;
+static int blePdaLastWriteError = 0;
 static const unsigned long PDA_FRAME_WRITE_TIMEOUT_MS = 5000;
 static uint32_t pdaForwardedFrames = 0;
 static uint32_t pdaPartialWrites = 0;
@@ -294,6 +313,9 @@ static void drawStatus();
 static void requestStatusRedraw();
 static void cycleMode();
 static void cycleModeBack();
+static void changeMode(BridgeMode nextMode, const char *source);
+static void setupBluetooth();
+static void configureClassicAvailability();
 static void runSecondaryAction(const char *source);
 static void serviceBleScanAsync();
 static void cancelBleScanAsync(const char *reason);
@@ -426,9 +448,9 @@ public:
 class MeshPdaBluedroidSecurityCallbacks : public BLESecurityCallbacks
 {
 public:
-    uint32_t onPassKeyRequest() { return MESHCORE_BLE_PASSKEY; }
+    uint32_t onPassKeyRequest() { ++blePasskeyRequests; return MESHCORE_BLE_PASSKEY; }
     void onPassKeyNotify(uint32_t pass_key) { (void)pass_key; }
-    bool onSecurityRequest() { return true; }
+    bool onSecurityRequest() { ++bleSecurityRequests; return true; }
     bool onConfirmPIN(uint32_t pin) { (void)pin; return true; }
     void onAuthenticationComplete(esp_ble_auth_cmpl_t result)
     {
@@ -960,10 +982,39 @@ static String advertisedServices(BLEAdvertisedDevice &device)
 }
 
 #if BRIDGE_ENABLE_BT_SPP
+static void onBridgeGapEvent(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param)
+{
+    if (param && event == ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT)
+    {
+        bleBondRemoveStatus = (int)param->remove_bond_dev_cmpl.status;
+        return;
+    }
+    if (!param || !bleClient || event != ESP_GAP_BLE_UPDATE_CONN_PARAMS_EVT) return;
+    if (memcmp(param->update_conn_params.bda, *bleClient->getPeerAddress().getNative(), 6) != 0) return;
+    // Only record fields here. Logging, allocation and display work belong
+    // on the main loop, never in the Bluetooth host callback.
+    bleConnParamStatus = (int)param->update_conn_params.status;
+    bleConnParamInterval = param->update_conn_params.conn_int;
+    bleConnParamLatency = param->update_conn_params.latency;
+    bleConnParamTimeout = param->update_conn_params.timeout;
+    ++bleConnParamUpdates;
+}
+
 static void onBridgeGattcEvent(esp_gattc_cb_event_t event, esp_gatt_if_t gattcIf,
                               esp_ble_gattc_cb_param_t *param)
 {
-    if (event != ESP_GATTC_CFG_MTU_EVT || !param || !bleClient) return;
+    if (!param || !bleClient) return;
+    // BLEClient handles this event first and clears its GATT interface.
+    // Match the connection and peer instead of the already-cleared interface.
+    if (event == ESP_GATTC_DISCONNECT_EVT &&
+        param->disconnect.conn_id == bleClient->getConnId() &&
+        memcmp(param->disconnect.remote_bda, *bleClient->getPeerAddress().getNative(), 6) == 0)
+    {
+        bleLinkDisconnectReason = (int)param->disconnect.reason;
+        bleLinkDisconnectAt = millis();
+        return;
+    }
+    if (event != ESP_GATTC_CFG_MTU_EVT) return;
     if (gattcIf != bleClient->getGattcIf() || param->cfg_mtu.conn_id != bleClient->getConnId()) return;
     // Record the peer's actual result, not BLEClient::setMTU()'s optimistic
     // local value. Leave LCD, Strings and transport work on the main loop.
@@ -994,9 +1045,37 @@ static bool negotiateMeshCoreMtu()
 }
 #endif
 
+static bool allocateBleRxQueue()
+{
+    if (bleRxQueue) return true;
+    if (psramFound())
+    {
+        bleRxQueue = (BleRxPacket *)heap_caps_malloc(512 * sizeof(BleRxPacket), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (bleRxQueue)
+        {
+            bleRxQueueCapacity = 512;
+            bleRxQueueInPsram = true;
+        }
+    }
+    if (!bleRxQueue)
+    {
+        bleRxQueue = (BleRxPacket *)heap_caps_malloc(32 * sizeof(BleRxPacket), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+        if (bleRxQueue) bleRxQueueCapacity = 32;
+    }
+    if (!bleRxQueue)
+    {
+        bleLastError = "ble_rx_queue_allocation_failed";
+        return false;
+    }
+    Serial.printf("BLE RX queue capacity=%u memory=%s bytes=%u\n", bleRxQueueCapacity,
+                  bleRxQueueInPsram ? "psram" : "internal", (unsigned int)(bleRxQueueCapacity * sizeof(BleRxPacket)));
+    return true;
+}
+
 static bool startBleStack()
 {
     if (bleStackStarted) return true;
+    if (!allocateBleRxQueue()) return false;
 
     b64Diag("ble_stack", "init begin");
     Serial.println("BLE init");
@@ -1021,6 +1100,7 @@ static bool startBleStack()
     security.setInitEncryptionKey(ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK);
     security.setRespEncryptionKey(ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK);
     BLEDevice::setSecurityCallbacks(&bleSecurityCallbacks);
+    BLEDevice::setCustomGapHandler(onBridgeGapEvent);
     BLEDevice::setCustomGattcHandler(onBridgeGattcEvent);
     Serial.printf("MeshCore BLE security config auth=0x%02x io=input keys=enc+id\n", ESP_LE_AUTH_REQ_SC_MITM_BOND);
 #else
@@ -1164,6 +1244,10 @@ static String bleSummary()
 #if BRIDGE_ENABLE_BT_SPP
     response += " mtu=";
     response += String(bleNegotiatedMtu);
+    response += " gap_disc=";
+    response += String(bleLinkDisconnectReason);
+    response += " passkey_req=";
+    response += String(blePasskeyRequests);
 #else
     response += " gap_diag=2 gap_conn=";
     response += String(bleGapConnectStatus);
@@ -1497,7 +1581,7 @@ static bool enqueueBleRx(const uint8_t *data, size_t length)
     bytesBleRx += (uint32_t)length;
     bleNotifyCount++;
     lastBleRxAt = receivedAt;
-    if (length > sizeof(bleRxQueue[0]))
+    if (length > sizeof(BleRxPacket::data))
     {
         // A truncated notification is not a valid Companion frame.
         bleRxOversizedFrames++;
@@ -1505,15 +1589,15 @@ static bool enqueueBleRx(const uint8_t *data, size_t length)
         portEXIT_CRITICAL(&bleRxQueueMux);
         return false;
     }
-    if (bleRxQueueCount >= BLE_RX_QUEUE_DEPTH)
+    if (!bleRxQueue || bleRxQueueCount >= bleRxQueueCapacity)
     {
         bleRxDroppedFrames++;
         portEXIT_CRITICAL(&bleRxQueueMux);
         return false;
     }
-    memcpy(bleRxQueue[bleRxQueueHead], data, length);
-    bleRxQueueLen[bleRxQueueHead] = length;
-    bleRxQueueHead = (bleRxQueueHead + 1) % BLE_RX_QUEUE_DEPTH;
+    memcpy(bleRxQueue[bleRxQueueHead].data, data, length);
+    bleRxQueue[bleRxQueueHead].length = (uint16_t)length;
+    bleRxQueueHead = (bleRxQueueHead + 1) % bleRxQueueCapacity;
     bleRxQueueCount++;
     if (bleRxQueueCount > bleRxQueuePeak) bleRxQueuePeak = bleRxQueueCount;
     portEXIT_CRITICAL(&bleRxQueueMux);
@@ -1529,10 +1613,10 @@ static bool dequeueBleRx(uint8_t *data, size_t *length)
         portEXIT_CRITICAL(&bleRxQueueMux);
         return false;
     }
-    size_t len = bleRxQueueLen[bleRxQueueTail];
-    memcpy(data, bleRxQueue[bleRxQueueTail], len);
+    size_t len = bleRxQueue[bleRxQueueTail].length;
+    memcpy(data, bleRxQueue[bleRxQueueTail].data, len);
     *length = len;
-    bleRxQueueTail = (bleRxQueueTail + 1) % BLE_RX_QUEUE_DEPTH;
+    bleRxQueueTail = (bleRxQueueTail + 1) % bleRxQueueCapacity;
     bleRxQueueCount--;
     portEXIT_CRITICAL(&bleRxQueueMux);
     return true;
@@ -1590,7 +1674,7 @@ static bool enqueueMeshtasticFromRadioRead()
         bleLastError = "meshtastic_fromradio_empty";
         return false;
     }
-    if (value.length() > sizeof(bleRxQueue[0]))
+    if (value.length() > sizeof(BleRxPacket::data))
     {
         bleLastError = "meshtastic_fromradio_large";
     }
@@ -1603,28 +1687,17 @@ static bool enqueueMeshtasticFromRadioRead()
 static void onBleNotify(NimBLERemoteCharacteristic *characteristic, uint8_t *data, size_t length, bool isNotify)
 {
     (void)isNotify;
-    bool queued = false;
     if (bleConnectedProfile == "MESHTASTIC" && isCharacteristic(characteristic, bleFromNum))
     {
-        queued = enqueueMeshtasticFromRadioRead();
+        enqueueMeshtasticFromRadioRead();
     }
     else
     {
-        queued = enqueueBleRx(data, length);
+        // MeshCore: copy/count only. UART output here blocks the Bluedroid
+        // callback task while incoming notifications consume internal heap.
+        // Metadata tracing is bounded and runs when loop() dequeues the frame.
+        enqueueBleRx(data, length);
     }
-    // A single UART write keeps status output from splitting the packet trace.
-    char preview[33];
-    static const char hexDigits[] = "0123456789ABCDEF";
-    size_t limit = data ? (length < 16 ? length : 16) : 0;
-    for (size_t i = 0; i < limit; i++)
-    {
-        preview[i * 2] = hexDigits[data[i] >> 4];
-        preview[i * 2 + 1] = hexDigits[data[i] & 0x0F];
-    }
-    preview[limit * 2] = '\0';
-    Serial.printf("BLE notify %s len=%u queued=%u data=%s%s\n",
-                  characteristic ? characteristic->getUUID().toString().c_str() : "?",
-                  (unsigned int)length, queued ? 1 : 0, preview, length > limit ? "..." : "");
 }
 
 static void resetBleConnectionState()
@@ -1784,19 +1857,69 @@ static bool secureMeshCoreConnection()
     bleSecurityAuthMode = 0;
     bleSecurityFailReason = 0;
     BLEAddress peer = bleClient->getPeerAddress();
+    // Inspect the existing security database without changing any bond or
+    // exposing keys. A link timeout alone cannot identify a stale bond.
+    esp_gap_conn_params_t connParams = {};
+    esp_err_t connParamsResult = esp_ble_get_current_conn_params(*peer.getNative(), &connParams);
+    int bondCount = esp_ble_get_bond_device_num();
+    int listedBonds = bondCount;
+    int peerBond = -1;
+    esp_err_t bondListResult = ESP_OK;
+    if (bondCount == 0) peerBond = 0;
+    else if (bondCount > 0 && bondCount <= 32)
+    {
+        esp_ble_bond_dev_t *bonds = (esp_ble_bond_dev_t *)calloc(bondCount, sizeof(esp_ble_bond_dev_t));
+        if (bonds)
+        {
+            bondListResult = esp_ble_get_bond_device_list(&listedBonds, bonds);
+            if (bondListResult == ESP_OK)
+            {
+                peerBond = 0;
+                for (int i = 0; i < listedBonds; ++i)
+                    if (memcmp(bonds[i].bd_addr, *peer.getNative(), 6) == 0) peerBond = 1;
+            }
+            memset(bonds, 0, bondCount * sizeof(esp_ble_bond_dev_t));
+            free(bonds);
+        }
+        else bondListResult = ESP_ERR_NO_MEM;
+    }
+    Serial.printf("[BLE-SEC] bonds=%d peer_bond=%d list_rc=%d params_rc=%d interval=%u latency=%u supervision_ms=%u classic_started=%u classic_client=%u\n",
+                  bondCount, peerBond, (int)bondListResult, (int)connParamsResult,
+                  connParams.interval, connParams.latency, connParams.timeout * 10U,
+                  btSppStarted ? 1U : 0U, SerialBT.hasClient() ? 1U : 0U);
+#if MESH_PDA_BT_BRIDGE_DIAGNOSTICS
+    Serial.printf("[BLE-SEC] phase=before internal_free=%u internal_largest=%u internal_min=%u\n",
+                  (unsigned int)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                  (unsigned int)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                  (unsigned int)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+#endif
     esp_err_t requestResult = esp_ble_set_encryption(*peer.getNative(), ESP_BLE_SEC_ENCRYPT_MITM);
     unsigned long started = millis();
-    while (!bleAuthDiagPending && millis() - started < 8000UL) delay(25);
+    // Allow pairing to finish before the local readiness deadline expires.
+    while (requestResult == ESP_OK && !bleAuthDiagPending &&
+           bleClient->isConnected() && millis() - started < 30000UL) delay(25);
     bool authCompleted = bleAuthDiagPending;
-    Serial.printf("MeshCore BLE security request=%d completed=%u success=%u auth_mode=0x%02x mitm=%u bond=%u reason=0x%02x\n",
+    Serial.printf("[BLE-SEC] phase=after security_requests=%u param_updates=%u param_status=%d interval=%u latency=%u supervision_ms=%u\n",
+                  bleSecurityRequests, bleConnParamUpdates, bleConnParamStatus,
+                  bleConnParamInterval, bleConnParamLatency, bleConnParamTimeout * 10U);
+#if MESH_PDA_BT_BRIDGE_DIAGNOSTICS
+    Serial.printf("[BLE-SEC] phase=after internal_free=%u internal_largest=%u internal_min=%u\n",
+                  (unsigned int)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                  (unsigned int)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                  (unsigned int)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+#endif
+    Serial.printf("MeshCore BLE security request=%d completed=%u success=%u auth_mode=0x%02x mitm=%u bond=%u reason=0x%02x elapsed_ms=%lu link_disconnect=%d disconnect_ms=%lu passkey_req=%u\n",
                   requestResult, authCompleted ? 1 : 0, bleSecurityOk ? 1 : 0,
                   bleSecurityAuthMode, bleSecurityAuthenticated ? 1 : 0,
-                  bleSecurityBonded ? 1 : 0, bleSecurityFailReason);
+                  bleSecurityBonded ? 1 : 0, bleSecurityFailReason,
+                  (unsigned long)(millis() - started), bleLinkDisconnectReason,
+                  bleLinkDisconnectAt, blePasskeyRequests);
     bool ok = (requestResult == ESP_OK) && authCompleted && bleSecurityOk && bleSecurityAuthenticated;
     bleAuthDiagPending = false;
     if (!ok)
     {
         if (requestResult != ESP_OK) bleLastError = "meshcore_secure_request_failed";
+        else if (!authCompleted && !bleClient->isConnected()) bleLastError = "meshcore_secure_disconnected";
         else if (!authCompleted) bleLastError = "meshcore_secure_timeout";
         else if (!bleSecurityOk) bleLastError = "meshcore_secure_failed";
         else bleLastError = "meshcore_secure_not_authenticated";
@@ -2161,6 +2284,15 @@ static bool connectBleTarget(String requested)
     bleMtuComplete = false;
     bleNegotiatedMtu = 23;
     bleMtuStatus = -1;
+    bleLinkDisconnectReason = -1;
+    bleLinkDisconnectAt = 0;
+    blePasskeyRequests = 0;
+    bleSecurityRequests = 0;
+    bleConnParamUpdates = 0;
+    bleConnParamStatus = -1;
+    bleConnParamInterval = 0;
+    bleConnParamLatency = 0;
+    bleConnParamTimeout = 0;
 #endif
 #if BRIDGE_ENABLE_BT_SPP
     NimBLEAddress nimAddress(std::string(address.c_str()));
@@ -2491,6 +2623,10 @@ static String statusResponse()
     response += String(rxStats.count);
     response += " ble_q_peak=";
     response += String(rxStats.peak);
+    response += " ble_q_cap=";
+    response += String(bleRxQueueCapacity);
+    response += " ble_q_psram=";
+    response += bleRxQueueInPsram ? "1" : "0";
     response += " ble_rx_drop=";
     response += String(rxStats.dropped);
     response += " ble_rx_large=";
@@ -2580,7 +2716,6 @@ static void handleCommand(String command, Print &client)
         return;
     }
 
-#if !BRIDGE_ENABLE_BT_SPP
     if (command.equalsIgnoreCase("PMB BLEFORGET LAST"))
     {
         // Explicit USB maintenance only; never erase bonds on an ordinary
@@ -2607,6 +2742,16 @@ static void handleCommand(String command, Print &client)
             client.println("PMB ERR ble_init_failed");
             return;
         }
+#if BRIDGE_ENABLE_BT_SPP
+        BLEAddress peerAddress(std::string(address.c_str()));
+        bleBondRemoveStatus = -1;
+        esp_err_t request = esp_ble_remove_bond_device(*peerAddress.getNative());
+        unsigned long started = millis();
+        while (request == ESP_OK && bleBondRemoveStatus < 0 && millis() - started < 2000UL) delay(10);
+        bool removed = request == ESP_OK && bleBondRemoveStatus == ESP_BT_STATUS_SUCCESS;
+        Serial.printf("[BLE-SEC] selected_bond_remove request=%d completion=%d peer=%s\n",
+                      (int)request, bleBondRemoveStatus, address.c_str());
+#else
         NimBLEAddress peerAddress(std::string(address.c_str()), addressType);
         if (!NimBLEDevice::isBonded(peerAddress))
         {
@@ -2614,11 +2759,11 @@ static void handleCommand(String command, Print &client)
             return;
         }
         bool removed = NimBLEDevice::deleteBond(peerAddress);
+#endif
         rememberResponse(removed ? "PMB OK selected_bond_removed" : "PMB ERR selected_bond_remove_failed");
         client.println(lastResponseText);
         return;
     }
-#endif
 
     if (startsWithIgnoreCase(command, "PMB DATA START"))
     {
@@ -2677,16 +2822,16 @@ static void handleCommand(String command, Print &client)
     if (startsWithIgnoreCase(command, "PMB MODE "))
     {
         String token = command.substring(9);
-        cancelBleScanAsync("mode_change");
+        BridgeMode previousMode = bridgeMode;
         setBridgeModeFromToken(token);
-        saveConfig();
-        closePdaClients();
-        disconnectTarget();
-        lastTargetAttempt = 0;
+        BridgeMode requestedMode = bridgeMode;
+        bridgeMode = previousMode;
+        // Reply before leaving Classic SPP; changing transports can close
+        // the very connection that delivered this command.
         client.print("PMB OK mode=");
-        client.println(bridgeModeToken());
-        rememberResponse(String("PMB OK mode=") + bridgeModeToken());
-        drawStatus();
+        client.println(token);
+        client.flush();
+        changeMode(requestedMode, "mode_command");
         return;
     }
 
@@ -2974,7 +3119,11 @@ static void setupWifi()
     Serial.print(" set=");
     Serial.println(apErr == ESP_OK ? "OK" : "ERR");
     esp_wifi_set_protocol(WIFI_IF_AP, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N);
-    if (modeUsesBleTarget())
+    // Keep Wi-Fi modem sleep enabled whenever Bluetooth is part of the
+    // selected route. Calling esp_wifi_set_ps(WIFI_PS_NONE) before the
+    // Bluedroid controller starts can abort in coex_core_enable() on ESP-IDF
+    // 4.4 (notably BT_TCP, where the BLE target is not active).
+    if (modeUsesBleTarget() || modeUsesBtPda())
     {
         WiFi.setSleep(true);
         esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
@@ -3031,6 +3180,21 @@ static void setupBluetooth()
     b64Diag("bt_spp", String("BluetoothSerial.begin complete started=") + (btSppStarted ? "1" : "0"));
 #else
     btSppStarted = false;
+#endif
+}
+
+static void configureClassicAvailability()
+{
+#if BRIDGE_ENABLE_BT_SPP
+    // BluetoothSerial::end() tears down the shared Bluedroid host/controller,
+    // so keep it alive and only gate Classic discovery and the PDA SPP link.
+    if (!btSppStarted) return;
+    if (!modeUsesBtPda() && SerialBT.hasClient()) SerialBT.disconnect();
+    esp_err_t result = esp_bt_gap_set_scan_mode(
+        modeUsesBtPda() ? ESP_BT_CONNECTABLE : ESP_BT_NON_CONNECTABLE,
+        modeUsesBtPda() ? ESP_BT_GENERAL_DISCOVERABLE : ESP_BT_NON_DISCOVERABLE);
+    b64Diag("classic_route", String("enabled=") + (modeUsesBtPda() ? "1" : "0") +
+            " result=" + String((int)result));
 #endif
 }
 
@@ -3331,6 +3495,7 @@ static size_t writePdaFrameChunk(const uint8_t *data, size_t length, bool &fatal
         if (socketFd < 0)
         {
             fatal = true;
+            writeError = EBADF;
             return 0;
         }
         // WiFiClient::write retries select/send internally and can block loop()
@@ -3354,6 +3519,43 @@ static size_t writePdaFrameChunk(const uint8_t *data, size_t length, bool &fatal
 #endif
     fatal = true;
     return 0;
+}
+
+static void printPdaWriteStall(unsigned long now)
+{
+    if (now - blePdaLastProgressAt < 1000UL || now - blePdaStallDiagAt < 1000UL) return;
+    blePdaStallDiagAt = now;
+    int writable = -1;
+    int readable = -1;
+    int socketFd = modeUsesWifiPda() ? pdaWifiClient.fd() : -1;
+    if (socketFd >= 0 && socketFd < FD_SETSIZE)
+    {
+        fd_set reads, writes;
+        FD_ZERO(&reads);
+        FD_ZERO(&writes);
+        FD_SET(socketFd, &reads);
+        FD_SET(socketFd, &writes);
+        timeval immediate = {0, 0};
+        int result = select(socketFd + 1, &reads, &writes, nullptr, &immediate);
+        if (result >= 0)
+        {
+            readable = FD_ISSET(socketFd, &reads) ? 1 : 0;
+            writable = FD_ISSET(socketFd, &writes) ? 1 : 0;
+        }
+    }
+    // Rate-limited, main-loop only. Keep errno from the actual failed send:
+    // the old timeout log always printed zero and hid the congestion reason.
+    Serial.printf("[PDA-TCP] stalled_ms=%lu errno=%d accepted=%u total=%u write_ready=%d read_ready=%d ap_clients=%u ble=%u queue=%u\n",
+                  now - blePdaLastProgressAt, blePdaLastWriteError,
+                  (unsigned int)blePdaFrameOffset, (unsigned int)blePdaFrameLength,
+                  writable, readable, apStationCount, bleConnected ? 1U : 0U,
+                  (unsigned int)snapshotBleRxQueue().count);
+#if MESH_PDA_BT_BRIDGE_DIAGNOSTICS
+    Serial.printf("[PDA-TCP] internal_free=%u internal_largest=%u internal_min=%u\n",
+                  (unsigned int)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                  (unsigned int)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                  (unsigned int)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+#endif
 }
 
 static void failPdaFrameWrite(const char *reason, int writeError)
@@ -3392,6 +3594,13 @@ static void processBleToPda()
             uint8_t data[256];
             size_t length = 0;
             if (!dequeueBleRx(data, &length)) return;
+            unsigned long traceAt = millis();
+            if (traceAt - lastBleRxTraceAt >= 250UL)
+            {
+                lastBleRxTraceAt = traceAt;
+                Serial.printf("[BLE-RX] len=%u first=%02x queue=%u\n", (unsigned int)length,
+                              (unsigned int)data[0], (unsigned int)snapshotBleRxQueue().count);
+            }
             size_t headerLength;
             if (bleConnectedProfile == "MESHTASTIC")
             {
@@ -3413,12 +3622,15 @@ static void processBleToPda()
             blePdaFrameOffset = 0;
             blePdaLastProgressAt = millis();
             blePdaRetryAt = 0;
+            blePdaStallDiagAt = 0;
+            blePdaLastWriteError = 0;
         }
 
         unsigned long now = millis();
+        printPdaWriteStall(now);
         if (now - blePdaLastProgressAt >= PDA_FRAME_WRITE_TIMEOUT_MS)
         {
-            failPdaFrameWrite("timeout", 0);
+            failPdaFrameWrite("timeout", blePdaLastWriteError);
             return;
         }
         if (blePdaRetryAt != 0 && (long)(now - blePdaRetryAt) < 0) return;
@@ -3434,6 +3646,7 @@ static void processBleToPda()
         }
         if (written == 0)
         {
+            blePdaLastWriteError = writeError;
             pdaWriteRetries++;
             blePdaRetryAt = millis() + 10;
             return;
@@ -3652,11 +3865,13 @@ static void changeMode(BridgeMode nextMode, const char *source)
     // into another mode, otherwise left/right on the joystick can race BLE
     // cleanup against an active scan.
     cancelBleScanAsync("mode_change");
-    bridgeMode = nextMode;
     btRawTunnelActive = false;
     btCommandLine = "";
     closePdaClients();
     disconnectTarget();
+    // No peer subscription or buffered frame may cross a route change.
+    if (bleStackStarted) disconnectBle();
+    bridgeMode = nextMode;
     lastTargetAttempt = 0;
     saveConfig();
     b64Diag("mode", String("changed source=") + (source ? source : "unknown"));
@@ -3664,6 +3879,7 @@ static void changeMode(BridgeMode nextMode, const char *source)
     if (modeUsesBleTarget() && !bleStackStarted) startBleStack();
 #endif
     if (modeUsesBtPda()) setupBluetooth();
+    configureClassicAvailability();
     rememberResponse(String(source) + " " + bridgeModeToken());
     requestStatusRedraw();
     drawStatus();
@@ -3879,6 +4095,7 @@ void setup()
     b64Diag("wifi", "setup complete");
     if (modeUsesBtPda()) setupBluetooth();
     else b64Diag("bt_spp", "not started; WiFi is current PDA transport");
+    configureClassicAvailability();
     drawStatus();
 
     Serial.println();

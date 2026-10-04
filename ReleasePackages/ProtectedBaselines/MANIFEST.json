@@ -1,0 +1,26 @@
+{
+  "policy": "Never prune these baselines or their source ZIPs; explicit user authorization required.",
+  "artifacts": [
+    {
+      "file": "BT-A74.bin",
+      "bytes": 1848336,
+      "sha256": "168a10ac13210781106e2275e072ded7d813676d095937aa656b43fb7d6cb019",
+      "source_package": "MeshPDA-CE-Ver-03-A74-MeshCoreBluetoothBridge-Milestone.zip",
+      "source_member": "M5StickC-PLUS2/MeshPDA-Bridge-FW-A74-M5StickC-PLUS2.bin"
+    },
+    {
+      "file": "WiFi-A76.bin",
+      "bytes": 1284640,
+      "sha256": "0d4e86bccf55088269348b8de840975ed243a45652a5a83618570be5ee47ca4d",
+      "source_package": "MeshPDA-CE-Ver-03-A76-DirectIpBridgeConnection.zip",
+      "source_member": "MeshPDA-CE/firmware/WiFi-Bridge-BLE/MeshPDA-Bridge-FW-A76-M5StickC-PLUS2-WiFi-Bridge-BLE.bin"
+    },
+    {
+      "file": "WiFi-A77.bin",
+      "bytes": 1284752,
+      "sha256": "25ecc032756faa3b1ef384afdb7161069edee2c6d61ac26955f49231e0a2b7bd",
+      "source_package": "MeshPDA-CE-Ver-03-A77-NodeChannelRouting.zip",
+      "source_member": "MeshPDA-CE/firmware/WiFi-Bridge-BLE/MeshPDA-Bridge-FW-A77-M5StickC-PLUS2-WiFi-Bridge-BLE.bin"
+    }
+  ]
+}

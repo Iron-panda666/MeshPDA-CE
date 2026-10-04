@@ -32,7 +32,7 @@ try {
     if ((Get-Item -LiteralPath $taskExe).VersionInfo.FileVersion -ne $taskExpected) { throw 'PDA version mismatch' }
     Push-Location 'MeshPDA-Bridge-FW'
     try {
-        & py -m platformio run -e m5stickc_plus2 -e m5stickc_plus2_bt_bridge
+        & py -m platformio run -e m5stickc_plus2_bt_bridge
         if ($LASTEXITCODE -ne 0) { throw 'M5 build failed' }
     } finally { Pop-Location }
     $taskInf = @'
@@ -83,7 +83,8 @@ MeshPDACE.exe,,,0x00000000
     $taskCabDestination = Join-Path $taskStage ('MeshPDA-CE\CAB\MeshPDA-CE-' + $Version + '.ARM.CAB')
     New-Item -ItemType Directory -Path (Split-Path -Parent $taskCabDestination) -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $taskCabFolder 'MeshPDACE.CAB') -Destination $taskCabDestination
-    $taskVariants = @{'WiFi-Bridge-BLE'='m5stickc_plus2'; 'BT-Bridge-BLE'='m5stickc_plus2_bt_bridge'}
+    # Public packages use one Bluedroid application for all four A-button modes.
+    $taskVariants = @{'Unified'='m5stickc_plus2_bt_bridge'}
     foreach ($taskVariant in $taskVariants.GetEnumerator()) {
         $taskDestination = Join-Path $taskStage ('MeshPDA-CE\firmware\' + $taskVariant.Key + '\MeshPDA-Bridge-FW-' + $Version + '-M5StickC-PLUS2-' + $taskVariant.Key + '.bin')
         New-Item -ItemType Directory -Path (Split-Path -Parent $taskDestination) -Force | Out-Null
@@ -94,7 +95,7 @@ MeshPDACE.exe,,,0x00000000
     }
     $taskRecord = Join-Path $taskStage 'build-record.json'
     @{ source_input_sha256=$taskInputs; msbuild=$MSBuild; resource_compiler=$ResourceCompiler; cabwiz=$CabWiz;
-       platformio=((& py -m platformio --version) -join ' '); environments=@('m5stickc_plus2','m5stickc_plus2_bt_bridge');
+       platformio=((& py -m platformio --version) -join ' '); environments=@('m5stickc_plus2_bt_bridge');
        built_at_utc=(Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $taskRecord -Encoding UTF8
     & py 'tools\package_release.py' --version $Version --artifact-root $taskStage --output (Join-Path $taskRoot ('ReleasePackages\' + $PackageName)) --source-commit $taskCommit --build-record $taskRecord --validation $Validation
     if ($LASTEXITCODE -ne 0) { throw 'Release packaging failed' }

@@ -13,9 +13,9 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A78";
-        private const string AppChangeTitle = "MeshCore packet forwarding and inbox drain";
-        private const string AppBuildDate = "2026-10-03";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A79";
+        private const string AppChangeTitle = "Unified Wi-Fi and Bluetooth bridge milestone";
+        private const string AppBuildDate = "2026-10-04";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -202,6 +202,7 @@ namespace MeshPDACE
         private SerialPort bridgeBtCommandPort;
         private readonly object bridgeBtSerialLock = new object();
         private System.Threading.Thread meshCoreRawThread;
+        private MeshCoreRawReadState meshCoreRawReadState;
         private volatile bool meshCoreRawStop;
         private int meshCoreRawSessionId;
         private volatile bool meshCoreRawConnectBusy;
@@ -551,12 +552,30 @@ namespace MeshPDACE
             public readonly Stream Stream;
             public readonly int SessionId;
             public readonly bool SerialPolling;
+            // Snapshot under lock(this): distinguish a blocked socket read from
+            // bytes already read but still awaiting the UI message queue.
+            public long BytesRead;
+            public int PendingUiBytes;
+            public DateTime LastReadAt = DateTime.MinValue;
+            public string Phase = "starting";
 
             public MeshCoreRawReadState(Stream stream, int sessionId, bool serialPolling)
             {
                 Stream = stream;
                 SessionId = sessionId;
                 SerialPolling = serialPolling;
+            }
+        }
+
+        private sealed class MeshCoreRawReadChunk
+        {
+            public readonly MeshCoreRawReadState State;
+            public readonly byte[] Bytes;
+
+            public MeshCoreRawReadChunk(MeshCoreRawReadState state, byte[] bytes)
+            {
+                State = state;
+                Bytes = bytes;
             }
         }
 
@@ -600,6 +619,7 @@ namespace MeshPDACE
             {
                 owner = form;
                 state = new MeshCoreRawReadState(stream, sessionId, serialPolling);
+                owner.meshCoreRawReadState = state;
             }
 
             public void Run()
@@ -4760,6 +4780,7 @@ namespace MeshPDACE
 
         private void LogRamTelemetry(string reason, bool visible)
         {
+            if (meshCoreRawStream != null) LogMeshCoreReaderTelemetry(reason);
             string text = "RAM " + reason + " " + GetRamText() +
                 " managed_heap=" + GC.GetTotalMemory(false).ToString() +
                 " contacts=" + meshCoreContactIds.Count.ToString() +
@@ -6807,8 +6828,8 @@ namespace MeshPDACE
             try { Application.DoEvents(); } catch { }
             // BLE security plus the MeshCore AppStart probe run on the bridge, so keep
             // this serial reply window longer than the bridge's complete readiness check.
-            SetBridgeProgress("Bridge 4/5: BLE connect (up to 30s)...");
-            string response = SendBridgeCommandForMode(mode, commandIp, "PMB BLECONNECT " + connectTarget, 30000, true);
+            SetBridgeProgress("Bridge 4/5: BLE connect (up to 60s)...");
+            string response = SendBridgeCommandForMode(mode, commandIp, "PMB BLECONNECT " + connectTarget, 60000, true);
             bridgeLastResponse = response;
             UpdateBridgeDiagnosticsFromResponse(response);
             bool ok = response.IndexOf("PMB OK ble_connected") >= 0;
@@ -8491,6 +8512,7 @@ namespace MeshPDACE
 
         private void StopMeshCoreRawSession(bool updateUi)
         {
+            LogMeshCoreReaderTelemetry("session stop");
             if (meshCoreRawStream != null)
                 AppendRawLog("MESHCORE RX summary bytes=" + meshCoreRawRxBytes.ToString() +
                     " frames=" + meshCoreParsedRxFrames.ToString() + " channel=" + meshCoreParsedChannelMessages.ToString() +
@@ -8539,6 +8561,7 @@ namespace MeshPDACE
                     int read;
                     try
                     {
+                        lock (state) { state.Phase = "read"; }
                         read = state.Stream.Read(buffer, 0, buffer.Length);
                     }
                     catch (TimeoutException)
@@ -8550,11 +8573,21 @@ namespace MeshPDACE
                         continue;
                     }
                     if (read <= 0) break;
+                    // Close/reconnect can occur while Read was blocked. Tag
+                    // every posted chunk; old bytes must not enter a new parser.
+                    if (meshCoreRawStop || state.SessionId != meshCoreRawSessionId) break;
                     byte[] copy = new byte[read];
                     Array.Copy(buffer, copy, read);
                     if (!shuttingDown)
                     {
-                        try { BeginInvoke(new EventHandler(MeshCoreRawBytesReceived), new object[] { copy, EventArgs.Empty }); }
+                        lock (state)
+                        {
+                            state.BytesRead += read;
+                            state.PendingUiBytes += read;
+                            state.LastReadAt = DateTime.Now;
+                            state.Phase = "post-ui";
+                        }
+                        try { BeginInvoke(new EventHandler(MeshCoreRawBytesReceived), new object[] { new MeshCoreRawReadChunk(state, copy), EventArgs.Empty }); }
                         catch { break; }
                     }
                 }
@@ -8567,6 +8600,7 @@ namespace MeshPDACE
             }
             finally
             {
+                lock (state) { state.Phase = "stopped"; }
                 try
                 {
                     if (!meshCoreRawStop && state.SessionId == meshCoreRawSessionId)
@@ -8578,7 +8612,14 @@ namespace MeshPDACE
 
         private void MeshCoreRawBytesReceived(object sender, EventArgs e)
         {
-            byte[] bytes = sender as byte[];
+            MeshCoreRawReadChunk chunk = sender as MeshCoreRawReadChunk;
+            byte[] bytes = null;
+            if (chunk != null)
+            {
+                lock (chunk.State) { chunk.State.PendingUiBytes -= chunk.Bytes.Length; }
+                if (shuttingDown || meshCoreRawStop || chunk.State.SessionId != meshCoreRawSessionId) return;
+                bytes = chunk.Bytes;
+            }
             if (bytes != null)
             {
                 meshCoreRawRxBytes += bytes.Length;
@@ -8604,6 +8645,28 @@ namespace MeshPDACE
             string text = sender as string;
             if (text == null) text = "MESHCORE raw rx";
             AppendRawLog(text);
+        }
+
+        private void LogMeshCoreReaderTelemetry(string reason)
+        {
+            MeshCoreRawReadState reader = meshCoreRawReadState;
+            if (reader == null) return;
+            long bytes;
+            int pending;
+            DateTime lastRead;
+            string phase;
+            lock (reader)
+            {
+                bytes = reader.BytesRead;
+                pending = reader.PendingUiBytes;
+                lastRead = reader.LastReadAt;
+                phase = reader.Phase;
+            }
+            string age = lastRead == DateTime.MinValue ? "none" :
+                ((long)(DateTime.Now - lastRead).TotalMilliseconds).ToString();
+            AppendRawLogFileOnly("MESHCORE reader " + reason + " session=" + reader.SessionId.ToString() +
+                " phase=" + phase + " read_bytes=" + bytes.ToString() + " ui_bytes=" + meshCoreRawRxBytes.ToString() +
+                " pending_ui=" + pending.ToString() + " last_read_age_ms=" + age);
         }
 
         private void StartMeshCoreReadOnlySync()

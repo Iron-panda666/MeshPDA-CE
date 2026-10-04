@@ -35,18 +35,19 @@ Pull requests are for reviewing proposed changes, not for recording TODOs. Every
 - Create a GitHub Release from the tag when distributing a build. Mark test builds as prereleases, attach the matching portable ZIP, list the build commit and validation status. For this user's milestone workflow, include a CAB in the downloadable ZIP; distinguish CAB compilation from CAB installation validation.
 - Standing user instruction: after “upni/nahraj vše na Git” at a milestone, build a downloadable PDA EXE + matching M5 firmware + CAB + empty log/data/backup/maps scaffold + instructions and SHA-256 manifest. Track the complete ZIP in `ReleasePackages/` so it can be downloaded from the repo; update `ReleasePackages/README.md` and the root README in the same change. Never include personal data or map tiles.
 - Retain explicitly named feature milestones plus only the latest three A-series paired packages. Remove superseded packages, CAB checkpoints and local scratch folders that are neither milestones nor in the latest-three set.
+- Permanent user exception: never delete A74 BT and A76/A77 Wi-Fi ZIPs, baseline images or source references/snapshots. Do not overwrite them with rebuilds; this protection overrides rolling retention.
 - Push reviewed source and documentation changes to `main` under the user's standing instruction. Publishing or replacing a binary GitHub Release is a separate release action.
 
 ## Historical record
 
 `CHANGELOG.md` is the release/change history; Git commits are the detailed implementation history; tags bind a shipped version to an exact commit; GitHub Releases hold user-downloadable artifacts. If a past version cannot be tied to a particular commit or binary, record the gap as unknown rather than guessing.
 
-## Current baseline (2026-10-03)
+## Current baseline (2026-10-04)
 
-- Current paired test identifier is A78; PDA metadata is `0.3.78.0`, and both M5 variants report `A78`. Wi-Fi A78 was flashed and connected; incoming message delivery and prolonged stability still need checks. A76 retains the previous user-confirmed connection/UI pair. BT A78 and CAB installation remain untested. Retain milestones A52/A54/A74 and latest builds A76/A77/A78.
-- `Wi-Fi>Bridge>BLE` uses NimBLE-Arduino as the M5 BLE central. `BT>Bridge>BLE` uses Bluedroid for Bluetooth Classic SPP and BLE together because the SPP endpoint requires the Classic stack. Its PlatformIO environment is `m5stickc_plus2_bt_bridge`.
-- B64–B74 were temporary, unstable debugging builds and are not public releases. Their failure classes are summarized in `CHANGELOG.md`.
+- Current paired milestone is A79: PDA `03-A79` / `0.3.79.0`, one M5 firmware reporting `A79`. Both BLE routes and WiFi-to-BT switching without reboot were initially confirmed in its internal B79 candidate. A79 rebuilds public metadata; this publication does not update devices. Fresh RF reception, prolonged/reverse switching/TCP-target/exit/reconnect and CAB installation remain separate checks.
+- Both BLE routes use one Bluedroid host. `m5stickc_plus2_bt_bridge` is the default and the only packaged firmware, supporting all four A-button modes. Historical Wi-Fi-only A76/A77 used NimBLE; retain their protected references.
+- Retain milestones A52/A54/A74/A79 and latest three A77/A78/A79, plus permanently protected A76. Internal B64–B74/B79 are debug history, not published packages; CHANGELOG keeps a short failure summary.
 - MeshCore is the primary development focus; Meshtastic remains supported and requires regression checks.
-- Use one annotated source tag for the exact PDA/M5 pair: `meshpdace-A78`. Build/package via `tools/build_release.ps1` from committed source; the ZIP includes the source commit and input hashes. Do not invent A76/A77 source tags for historical local binaries.
-- The current accepted backlog is summarized in [`../../TODO.md`](../../TODO.md). Open Issues #1–#14 cover validation, tools, UI and documentation; Issue #17 tracks MeshCore self-advert/contact sharing; #18 and #19 track the confirmed clock and channel-creation defects.
+- Use one annotated source tag for the exact PDA/M5 pair: `meshpdace-A79`. Compile/commit RC before `tools/build_release.ps1`; the helper rebuilds EXE, unified BIN and matching CAB from clean committed inputs. The ZIP includes the source commit and input hashes. Do not invent historical source tags.
+- The current accepted backlog is summarized in [`../../TODO.md`](../../TODO.md). #17 tracks adverts; #18/#19 track clock/real channel creation; #20 tracks Android-configured channel reload; #21 tracks overheard repeats; #22 tracks missing fresh Public/#test replies. Preserve the functional milestone while investigating these independently.
 - The GitHub Project and first milestone are not created yet. The authenticated GitHub connector available in this environment can create Issues but not Projects/Milestones; complete setup from the signed-in GitHub UI.

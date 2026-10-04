@@ -5,7 +5,21 @@ This file is the concise, chronological record of releases and pending changes. 
 ## Unreleased
 
 - Confirmed pending defects: stale node clock affects chat timestamps ([#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18)); CAN Add creates a shortcut without configuring the node ([#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)).
-- Fresh incoming channel-message delivery, prolonged stability, BT A78 and CAB installation remain hardware validation tasks.
+- Reload Android-configured node channels reliably ([#20](https://github.com/Iron-panda666/MeshPDA-CE/issues/20)), implement overheard retransmission feedback ([#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21)), and investigate missing Public/#test replies ([#22](https://github.com/Iron-panda666/MeshPDA-CE/issues/22)).
+- Prolonged stability, reverse switching, TCP-target routes, exit/reconnect, fresh RF message delivery and CAB installation remain separate validation tasks.
+
+## A79 - Unified bridge connection milestone
+
+Date: 2026-10-04
+
+- Publish one PLUS2 Bluedroid firmware with four A-button modes: WiFi/BT PDA transport paired with BLE/TCP target transport. WiFi-to-BT switching requires no reboot or reflashing; Classic SPP starts when selected. The older NimBLE-only environment remains a historical build option and is not included in this package.
+- Move the complete-frame BLE RX queue to explicit PSRAM allocation: 512 frames on PLUS2, with a 32-frame internal fallback. Remove per-packet synchronous UART/UUID formatting from the MeshCore notification callback; limit metadata logging on the main loop. Preserve payload framing and partial-write handling. Runtime reports actual capacity/memory location and losses.
+- Diagnose failed selected-peer bonding independently from data transfer. Add explicit USB-only, guarded removal of the selected MeshCore bond; never erase all bonds/NVS or automatically remove a bond on timeout. Saved-bond authentication succeeds after the one targeted repair.
+- Record actual socket errno, readiness and internal heap during stalls. PDA reader telemetry counts stream/UI-pending bytes; RX callbacks carry session IDs so stale callbacks cannot enter a new session's parser. Keep numeric-IP connect and serialized inbox handling from A76-A78.
+- Hardware evidence from the internal B79 candidate: the user confirms contacts/channels/menu function through both BLE routes; WiFi-to-BT A-button switching was observed without restart. UART forwarded 748 frames cumulatively with zero queue drops/write failures at the recorded checkpoint. The previous attempt rejected 222 frames; the successful queue peak was 56, above the old 32-frame capacity. Queue/logging changes were applied together, so their individual causal contribution is not isolated.
+- Promote the working candidate to public A79: PDA title `03-A79`, assembly/file `0.3.79.0`, M5 identifier `A79`. Public metadata differs from the physically tested B79 image; the public rebuild is not claimed byte-identical or deployed to devices by this Git publication.
+- Complete ZIP: root portable EXE, matching ARM CAB, one unified application BIN, empty maps/log/data/backup/UART folders, instructions, checksums and exact source/build record. Retain A79 as a milestone; A74 BT and A76/A77 Wi-Fi reference images/source remain permanently protected.
+- Connection/contact success does not establish radio message delivery. CAN Add still creates a local shortcut; node channels are already read using GetChannel, with explicit reload/handoff work tracked in #20. Public/#test replies and overheard-retransmission UI remain unresolved (#21/#22); stale node clock remains #18.
 
 ## A78 - Checked packet forwarding and inbox drain
 
@@ -15,6 +29,7 @@ Date: 2026-10-03
 - Retain each outgoing frame and its accepted offset across partial/blocked writes. Wi-Fi forwarding uses nonblocking socket sends; a failed stream is closed before another packet can be mixed into it. Count accepted transport bytes, completed frames, partial writes, retries, failures and aborted frames. Transport acceptance is not a PDA application acknowledgement.
 - Complete the PDA inbox request before requesting the next message. Continue bounded inbox batches after one second until the node reports an empty inbox. Add receive/parse counters to DEV and the session-close log.
 - Preserve A77 channel-slot routing and the working BLE PIN/security/bond configuration. Pair PDA `03-A78` / `0.3.78.0` with M5 `A78`.
+- The BT-capable M5 image exposes all four selectable modes: WiFi/BT PDA transport paired with TCP/BLE target transport. It uses Bluedroid for Classic SPP and BLE/GATT; the Wi-Fi-only image uses NimBLE and supports Wi-Fi modes only. BT-capable A78 compiles but has not been hardware-validated.
 - PDA, both M5 variants and ARM CAB compile; the complete tracked ZIP includes EXE, CAB, both application firmware images, scaffold folders, hashes and build record. SD artifacts were copied and hash-verified, preserving maps and 13 existing log/data/backup files. Matching Wi-Fi A78 was flashed on M5 through COM3 with written-image hash verification; UART confirms its version and a subsequent live PDA connection. The user reports online; 338 complete frames were accepted by TCP with zero queue rejection/write failure counters during initial exchange. Incoming-message delivery, UI stability, BT mode and CAB installation remain unvalidated. The complete A78 test ZIP is now tracked in ReleasePackages with an exact source/build record; hardware validation is still limited as above.
 
 - Publication rebuild: both PLUS2 environments, PDA and CAB compile from source commit `78fd9240f67bdc4f454201b71ecf10e34378086e`, tagged `meshpdace-A78`. Pin the existing Wi-Fi display dependency (M5GFX 0.2.25) for notebook builds; BT now also uses that version instead of the previously resolved 0.2.31. Rebuilt binary hashes differ from the earlier deployed A78 artifacts; this Git publication does not update SD/M5. CAB extraction confirms the identical portable EXE; installation remains pending.
@@ -63,6 +78,8 @@ Date: 2026-10-02
 ## B-series debug history (not released)
 
 Temporary B64–B74 builds were internal debugging steps and are not published packages or a supported version line. They exposed Windows Mobile/.NET Compact Framework API incompatibilities that could stop the PDA app at startup, along with Bluetooth SPP readiness/timeouts and BLE notification/framing problems. A-series milestones are the supported release identifiers; detailed debug commits remain in Git history.
+
+Internal B79 repaired unified-mode pairing and burst-transfer failures. Both BLE routes worked after targeted bond repair and the PSRAM queue/callback changes; the successful candidate became A79. No B79 release package is published.
 
 ## Earlier history
 

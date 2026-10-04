@@ -24,8 +24,7 @@ def main():
     root = args.artifact_root.resolve()
     payloads = {}
     names = ["MeshPDACE.exe", f"MeshPDA-CE/CAB/MeshPDA-CE-{version}.ARM.CAB"]
-    for mode in ("WiFi-Bridge-BLE", "BT-Bridge-BLE"):
-        names.append(f"MeshPDA-CE/firmware/{mode}/MeshPDA-Bridge-FW-{version}-M5StickC-PLUS2-{mode}.bin")
+    names.append(f"MeshPDA-CE/firmware/Unified/MeshPDA-Bridge-FW-{version}-M5StickC-PLUS2-Unified.bin")
     for name in names:
         payloads[name] = (root / name).read_bytes()
         if not payloads[name]:
@@ -44,8 +43,8 @@ def main():
     if not match:
         raise ValueError(f"Missing changelog section for {version}")
     payloads[f"MeshPDA-CE/RELEASE_NOTES-{version}.txt"] = match.group().strip().encode("utf-8")
-    readme = f"""MeshPDA-CE {version} - paired test build
-PDA: 03-{version} / 0.3.{number}.0. Both M5StickC PLUS2 alternatives report {version}.
+    readme = f"""MeshPDA-CE {version} - paired build
+PDA: 03-{version} / 0.3.{number}.0. The unified M5StickC PLUS2 image reports {version}.
 Validation: {args.validation}
 
 Portable installation: extract the ZIP to the SD root. Start MeshPDACE.exe there;
@@ -54,10 +53,13 @@ when updating. No personal files or map tiles are included.
 Alternatively install MeshPDA-CE/CAB/MeshPDA-CE-{version}.ARM.CAB to Program Files.
 CAB installation remains unvalidated. Do not run both copies of the application.
 
-Choose ONE M5 firmware variant. WiFi-Bridge-BLE uses NimBLE; BT-Bridge-BLE uses
-Bluedroid for Classic SPP and BLE. Each BIN is an application image at 0x10000,
-not a merged full-flash image. Prefer PlatformIO upload from the matching source
-to include the matching bootloader and partitions. Do not erase NVS/bonds.
+Install firmware/Unified's single M5 application. Use button A to choose
+WiFi>Bridge>BLE, BT>Bridge>BLE, WiFi>Bridge>TCP or BT>Bridge>TCP; choose the same
+mode in PDA SET. Mode switching requires no restart or firmware replacement.
+Both BLE routes use Bluedroid; Classic SPP starts for BT PDA transport.
+The BIN is an application image at 0x10000, not a merged full-flash image.
+Prefer PlatformIO upload from matching source for bootloader/partitions.
+Preserve NVS/bonds; use targeted maintenance only after diagnosis.
 See https://github.com/Iron-panda666/MeshPDA-CE/blob/main/docs/user-guides/BRIDGE_SETUP.md
 
 Source commit: {args.source_commit or 'Unknown for this historical local build; no tag invented'}

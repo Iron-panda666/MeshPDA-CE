@@ -1,26 +1,24 @@
 # MeshPDA-Bridge firmware
 
-ESP32 bridge firmware for M5StickC PLUS2/PLUS hardware. The paired PDA and M5 use the same A-series release identifier. The current A78 test build reports `A78` on the M5; the PDA file/assembly version is `0.3.78.0`.
+Current paired milestone: **A79**, M5StickC PLUS2; PDA `03-A79` / `0.3.79.0`.
 
-## Build environments
+## One firmware for all four modes
 
-- `m5stickc_plus2`: Wi-Fi TCP bridge with BLE central using NimBLE-Arduino (`h2zero/NimBLE-Arduino` 1.4.x).
-- `m5stickc_plus2_bt_bridge`: Bluetooth Classic SPP for the Windows Mobile PDA plus BLE central/GATT for a MeshCore companion, both using Bluedroid.
-
-The BT environment shares Bluedroid because Arduino `BluetoothSerial` requires Classic Bluetooth and Bluedroid can also perform BLE central/GATT work. It does not run an independent NimBLE host on the same controller.
-
-Build both A78 M5 PLUS2 paths:
+The default `m5stickc_plus2_bt_bridge` environment uses one Bluedroid host for BLE/GATT and Bluetooth Classic SPP. It supports WiFi>Bridge>TCP, BT>Bridge>TCP, WiFi>Bridge>BLE and BT>Bridge>BLE. Button A selects the mode, B scans. Match PDA SET to the selected route. No reflash or dual boot is required to switch modes.
 
 ```powershell
-py -m platformio run -e m5stickc_plus2 -e m5stickc_plus2_bt_bridge
+py -m platformio run -e m5stickc_plus2_bt_bridge
+py -m platformio run -e m5stickc_plus2_bt_bridge -t upload --upload-port COM3
 ```
 
-The environment pins Arduino ESP32 core 2.0.17 and runs `scripts/instrument_bt_gap.py` to apply idempotent diagnostics, timeout guards, and scan-response name merging to the local framework copy. Output is in `.pio/build/m5stickc_plus2_bt_bridge/`.
+Discover the actual USB COM port first; COM3 is only the development-machine assignment. The pinned environment uses ESP32 platform 7.0.1 / Arduino core 2.0.17, M5Unified 0.2.18 and M5GFX 0.2.25. `scripts/instrument_bt_gap.py` idempotently instruments the local framework for diagnostics/guards/scan-response name merging. Output: `.pio/build/m5stickc_plus2_bt_bridge/`.
 
-## Version and device status
+The historical `m5stickc_plus2` Wi-Fi-only environment uses NimBLE 1.4.3 and has no Classic SPP. It remains for reference and is excluded from A79 packaging. Never run independent NimBLE and Bluedroid hosts together on the shared controller. Protected A74/A76/A77 binaries/source references must remain intact.
 
-The A78 PDA/M5 test pair and checksums are listed in the [release index](../ReleasePackages/README.md). Both variants compile; an earlier Wi-Fi A78 build was flashed and a live PDA session observed. The public rebuild has new hashes and is not deployed. Fresh incoming messages, prolonged stability, BT A78 and CAB installation remain unverified. The package records the exact source commit and pinned build inputs; see `../tools/build_release.ps1`.
+## Repair and validation
 
-For UART logging, use 115200 baud and the assigned COM port. Disable DTR/RTS if possible to avoid resetting the M5 when opening the monitor. Close the monitor before flashing. Remove addresses, contact/node data, passkeys and Wi-Fi credentials from logs before sharing.
+A79 places the complete-frame RX queue in explicit PSRAM (512 frames on PLUS2; 32-frame internal fallback), counts losses and preserves partial-write offsets. MeshCore notification callbacks copy/count; bounded main-loop tracing avoids synchronous per-notification UART output. Selected-peer bond removal is explicit, guarded and USB-only; no automatic deletion or all-NVS erase.
 
-See the root [README](../README.md), [developer setup](../docs/development/SETUP.md), [handoff](../CODEX_HANDOFF.md), and [release index](../ReleasePackages/README.md).
+The internal B79 candidate passed initial user checks on both BLE routes, including WiFi-to-BT switching without reboot. A79 changes public metadata and is rebuilt for publication; devices remain on the previously tested candidate until separately updated. Long-duration/reverse switching/TCP-target/message-delivery/CAB checks remain open. See [repair evidence](../docs/development/B79_MODE_REPAIR.md), [handoff](../CODEX_HANDOFF.md) and [downloads](../ReleasePackages/README.md).
+
+Read-only UART: 115200 baud, DTR/RTS disabled; close an owned monitor before flashing. `tools/monitor_bridge_uart.py` records diagnostics without consuming the node inbox. `tools/forget_selected_bridge_bond.py` requires explicit selected-peer repair; do not invoke it for a TCP stall. Keep private addresses, keys, contact/configuration exports and raw logs out of Git.

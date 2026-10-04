@@ -30,6 +30,9 @@ ReleasePackages/*.zip
 !ReleasePackages/MeshPDA-CE-Ver-03-A76-DirectIpBridgeConnection.zip
 !ReleasePackages/MeshPDA-CE-Ver-03-A77-NodeChannelRouting.zip
 !ReleasePackages/MeshPDA-CE-Ver-03-A78-PacketForwardingInboxDrain.zip
+!ReleasePackages/MeshPDA-CE-Ver-03-A79-UnifiedBridgeMilestone.zip
+!ReleasePackages/ProtectedBaselines/
+!ReleasePackages/ProtectedBaselines/**
 MeshPDA-CE - Ver. */
 _obsolete_builds/
 build/

@@ -1,14 +1,18 @@
 # PDA and M5 bridge setup
 
-Current paired test build: A78. Start the root portable EXE from the [complete ZIP](../../ReleasePackages/README.md), or install the ARM CAB; do not run both copies. Preserve existing maps/logs/data/backup when updating. CAB installation remains unvalidated.
+Current paired milestone: A79. Start the root portable EXE from the [complete ZIP](../../ReleasePackages/README.md), or install the ARM CAB; do not run both copies. Preserve existing maps/logs/data/backup when updating. CAB installation remains unvalidated.
 
 ## Choose the firmware and mode
 
-Use `m5stickc_plus2` for Wi-Fi>Bridge>BLE (NimBLE), or `m5stickc_plus2_bt_bridge` for BT>Bridge>BLE (Classic SPP + Bluedroid BLE). These are alternative application images, not two simultaneous installations. M5 A cycles modes; B scans. The app mode in SET must match the M5 mode. WiFi>Bridge>TCP and BT>Bridge>TCP forward to a configured network target instead of a BLE companion; do not select them for a MeshCore BLE node.
+The M5 supports four selectable modes: `WiFi>Bridge>TCP`, `BT>Bridge>TCP`, `WiFi>Bridge>BLE`, and `BT>Bridge>BLE`. M5 A cycles modes; B scans. The app mode in SET must match the M5 mode.
+
+The A79 ZIP contains one Unified firmware built with `m5stickc_plus2_bt_bridge`. Bluedroid serves Classic SPP and BLE/GATT; the same installed image also supports Wi-Fi PDA transport. Both BLE routes worked in the internal B79 candidate; A79 is its public metadata rebuild. Button A switches without reflashing or dual boot. Historical NimBLE images are protected rollback references, not an alternative in the current package.
+
+The TCP modes forward to a configured network TCP target instead of a BLE companion. They are for a TCP endpoint configured under SET, not for a directly selected MeshCore BLE node. For node access, choose one of the BLE modes.
 
 ## Wi-Fi>Bridge>BLE
 
-1. Turn on M5 with the Wi-Fi variant and select WiFi>Bridge>BLE.
+1. Turn on M5 with the Unified firmware and select WiFi>Bridge>BLE using A.
 2. Connect Windows Mobile Wi-Fi to `MeshPDA-Bridge`, WPA-PSK/TKIP, factory password `meshpda123`. Bridge IP is `192.168.77.1`; data port 4403, command/status port 4499.
 3. Disconnect any Android companion from the node. Start the PDA app; choose MeshCore and WiFi>Bridge>BLE in SET.
 4. Press BLE Scan, select the intended node, then BLE Conn. Wait for BLE readiness and the separate PDA data connection/initial sync.
@@ -16,7 +20,7 @@ Use `m5stickc_plus2` for Wi-Fi>Bridge>BLE (NimBLE), or `m5stickc_plus2_bt_bridge
 
 ## BT>Bridge>BLE
 
-1. Install the BT variant and select BT>Bridge>BLE on M5 and PDA.
+1. Select BT>Bridge>BLE on M5 and PDA. The installed Unified image already supports this and the Wi-Fi modes.
 2. In Windows Mobile Bluetooth, pair with `MeshPDA-Bridge` using the Classic SPP factory PIN `1234`; assign an outgoing serial port.
 3. Select that PDA port under Mode in SET. COM4 was used on the development PDA; the PC USB port (such as COM3) is unrelated. Do not guess another device's assignment.
 4. Disconnect the Android companion. BLE Scan -> select node -> BLE Conn starts node pairing/readiness and the PDA session.
@@ -35,11 +39,11 @@ The MeshCore node BLE PIN is separate from the PDA/M5 Classic PIN; this developm
 
 BLE Scan may show BLE FOUND before selecting a node. Use Disconnect or SET Exit to close the app session. Wi-Fi association may remain after Exit; PDA should return to WAIT. BLE/session cleanup and prolonged reconnect behavior still need hardware validation; a persistent WAIT/OK mismatch should be captured, not treated as a confirmed healthy connection.
 
-## Channels and known A78 limits
+## Channels and known A79 limits
 
-CAN displays configured node channels plus saved local shortcuts. In A78, Add only creates a shortcut; a missing/unconfigured/ambiguous channel is blocked before sending. Join a new channel through the mobile client, disconnect it, then reconnect PDA to reload current slots. Do not replace existing channel keys or assume a text hashtag chooses the radio channel. See [Issue #19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19).
+CAN reads configured node channels and displays saved local shortcuts. Add still only creates a shortcut; a missing/unconfigured/ambiguous channel is blocked before sending. Join a new channel through Android, disconnect Android, then reconnect PDA to reload current slots. Reliable Android-to-PDA reload/refresh is tracked in [#20](https://github.com/Iron-panda666/MeshPDA-CE/issues/20), while real Add configuration remains [#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19). Do not replace existing keys or assume a text hashtag chooses the radio channel.
 
-A stale node clock can produce incorrect displayed/transmit times; the repair is tracked in [Issue #18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18). Fresh incoming channel messages, long-running stability, BT A78 and CAB installation remain separate checks. A76 is retained as the previous user-confirmed Wi-Fi connection/UI pair.
+A stale node clock can produce incorrect displayed/transmit times ([#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18)). Fresh Public/#test replies remain unresolved ([#22](https://github.com/Iron-panda666/MeshPDA-CE/issues/22)); Android-style overheard retransmission feedback is planned ([#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21)). Long-running stability, reverse switching, TCP-target modes, exit/reconnect and CAB installation remain separate checks. A74/A76/A77 references are permanently protected.
 
 ## Capture a failure
 
