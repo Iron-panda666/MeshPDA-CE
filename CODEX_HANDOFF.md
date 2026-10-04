@@ -40,4 +40,6 @@ See [repair notes](docs/development/B79_MODE_REPAIR.md). Raw captures stay local
 
 ## Publication record
 
-Source and artifact publication verification will be filled after the A79 build and authenticated GitHub download. No GitHub Release or device update is part of this publication.
+- Compiled/package source: `4e54430dfe01222c4e109f69887674fd7bebb1fd`, annotated tag `meshpdace-A79`. PDA EXE and unified M5 compile; CAB extraction confirms the identical portable EXE. All 39 recorded source inputs remained unchanged during the build.
+- ZIP: `MeshPDA-CE-Ver-03-A79-UnifiedBridgeMilestone.zip`, 1,951,485 bytes, SHA-256 `9d269dcd2890fc3ef786a75c0eeeb89c06c277ea20b26e20e5b2820e1b63e816`. Archive CRC, individual manifests, A79 metadata, one firmware and empty scaffold verified. All six previous archive hashes are unchanged.
+- Git upload/authenticated download verification is pending. No GitHub Release or device update is part of this publication.

@@ -1,4 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 # Baseline manifests describe exact bytes; checkout must not change CRLF/LF.
-ReleasePackages/ProtectedBaselines/** -text
+ReleasePackages/ProtectedBaselines/** -text whitespace=cr-at-eol

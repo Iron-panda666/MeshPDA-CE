@@ -4,3 +4,4 @@ e481a9041070d8fa1068798685a16eff81635176bcaa2b1d2e1aee01d32d236b  MeshPDA-CE-Ver
 8fa8c54f55fcb9ab8d10319985b9e455f2433a7c4ae0fc6248ffca6592511628  MeshPDA-CE-Ver-03-A76-DirectIpBridgeConnection.zip
 9f9abf5a475a52aa5776327765523bb711b3ffb93c7f7cbf0d98bf3a04b4dc39  MeshPDA-CE-Ver-03-A77-NodeChannelRouting.zip
 5d9ad38dd98f5e150b05a242cc8f98bfe273fefc98f06a4fe95e18dd66e78cd7  MeshPDA-CE-Ver-03-A78-PacketForwardingInboxDrain.zip
+9d269dcd2890fc3ef786a75c0eeeb89c06c277ea20b26e20e5b2820e1b63e816  MeshPDA-CE-Ver-03-A79-UnifiedBridgeMilestone.zip

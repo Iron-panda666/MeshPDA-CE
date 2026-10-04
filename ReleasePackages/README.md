@@ -6,7 +6,8 @@
 - PDA: `03-A79`, assembly/file version `0.3.79.0`; portable EXE and matching ARM CAB.
 - M5StickC PLUS2: `A79`, **one Unified application BIN** for all four A-button modes.
 - Contains empty maps/log/data/backup/UART folders, instructions, release notes, source/build record and SHA-256 manifest.
-- Exact source anchor: annotated tag `meshpdace-A79`. `BUILD_RECORD.json` records the build commit and source-input hashes. The artifact commit follows the source commit on `main`.
+- Exact source anchor: annotated tag `meshpdace-A79`, commit `4e54430dfe01222c4e109f69887674fd7bebb1fd`. `BUILD_RECORD.json` records the build commit and source-input hashes. The artifact commit follows the source commit on `main`.
+- PDA EXE, unified M5 firmware and ARM CAB compile. CAB extraction matches the portable EXE byte-for-byte; archive manifests, A79 metadata and empty scaffold are verified.
 - The repository is private: use the signed-in GitHub file page's download button. Anonymous raw links may return 404.
 
 The working internal B79 candidate was physically checked through WiFi>Bridge>BLE and BT>Bridge>BLE: contacts/channels/menu worked, A switched WiFi to BT without reboot, and the recorded UART checkpoint had 748 forwarded frames with zero queue/write failures. A79 rebuilds this source with public version metadata; it is not claimed byte-identical to the deployed B79 image. Git publication does not flash M5 or modify SD.
