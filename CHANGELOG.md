@@ -4,6 +4,8 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## Unreleased
 
+- Internal B84: per-node six-digit MeshCore BLE PIN, redacted transport commands and automatic Windows Mobile keyboard with visible Hotovo, portrait/landscape geometry and QVGA/VGA support. Unified M5 retains B83 physical B lock and all four modes. [Implementation notes](docs/development/B84_PIN_KEYBOARD.md); device acceptance pending.
+
 - Internal B83: replace M5 hardware scan with a three-second B control lock, show header/footer LOCK and block physical A/joystick mode changes. Keep app scan and forwarding active during holds; PDA changes are version metadata only. [Issue #23](https://github.com/Iron-panda666/MeshPDA-CE/issues/23) / [implementation notes](docs/development/B83_BUTTON_LOCK.md); device validation pending. A82 downloads remain unchanged.
 - Real CAN Add configuration, reliable Android channel reload and overheard-repeat UI remain #19/#20/#21. Controlled visible Public/#test ping/pong remains #22.
 - Clock/SNTP/RTC/GPS, selected-contact/DM checks, prolonged operation, reverse switching, TCP targets, exit/reconnect, Meshtastic regression and CAB installation remain device-validation work.

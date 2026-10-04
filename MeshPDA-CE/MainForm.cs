@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B83";
-        private const string AppChangeTitle = "M5 button lock; PDA behavior unchanged";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B84";
+        private const string AppChangeTitle = "Per-node BLE PIN and adaptive system keyboard";
         private const string AppBuildDate = "2026-10-04";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -68,6 +68,12 @@ namespace MeshPDACE
         private readonly ComboBox bridgeBaudBox = new ComboBox();
         private readonly ComboBox bridgeBleProfileBox = new ComboBox();
         private readonly ListBox bridgeBleDevices = new ListBox();
+        private readonly TextBox bridgeBlePin = new TextBox();
+        private readonly Button bridgeBlePinDone = new Button();
+        private readonly Hashtable blePinsByAddress = new Hashtable();
+        private string editingBlePinKey = "";
+        private bool loadingBlePin;
+        private bool applyingBlePin;
         private readonly Label bridgeBleStatus = new Label();
         private readonly Button bridgeBleScanButton = new Button();
         private readonly Button bridgeBleConnectButton = new Button();
@@ -179,6 +185,14 @@ namespace MeshPDACE
         private readonly Panel softKeyboardPanel = new Panel();
         private TextBox activeTextBox;
         private bool softKeyboardCaps;
+        private readonly Panel sipSpacer = new Panel();
+        private readonly Panel keyboardDonePanel = new Panel();
+        private readonly Button keyboardDoneButton = new Button();
+        private readonly Timer keyboardLayoutTimer = new Timer();
+        private bool textKeyboardOpen;
+        private bool nativeKeyboardOpen;
+        private DateTime nativeKeyboardRequestedAt = DateTime.MinValue;
+        private bool keyboardLayoutBusy;
         private readonly Hashtable nodeItemsByNumber = new Hashtable();
         private readonly Hashtable channelInfosByIndex = new Hashtable();
         private readonly Hashtable channelStatsByIndex = new Hashtable();
@@ -731,6 +745,7 @@ namespace MeshPDACE
             AppendRawLogFileOnly("APP bootstrap stage=load settings");
             LogStartupContext();
             LoadPositionPreferences();
+            LoadBlePins();
             AppendRawLog("APP start " + AppDisplayName + " " + AppChangeTitle);
             if (devSessionLogReady) AppendRawLog("DEV log file " + devSessionLogFile);
             else if (devSessionLogFailed) AppendRawLog("DEV log file unavailable: " + devSessionLogFailureReason);
@@ -992,6 +1007,7 @@ namespace MeshPDACE
             BuildProtocolChooserPanel();
             UpdateDisplayProfile();
             ApplyTheme();
+            BuildKeyboardDonePanel();
             RegisterTextBoxes(Controls);
             activeTextBox = chatInput;
             ApplyDefaultChatTab();
@@ -1016,6 +1032,7 @@ namespace MeshPDACE
                 protocolChooserPanel.Height = ClientSize.Height;
                 protocolChooserPanel.Invalidate();
             }
+            RefreshTextKeyboardLayout();
             nodesCanvas.Invalidate();
             chatCanvas.Invalidate();
         }
@@ -1024,6 +1041,9 @@ namespace MeshPDACE
         {
             int w = ClientSize.Width;
             int h = ClientSize.Height;
+            // Opening SIP must not turn a VGA profile into a QVGA profile.
+            if (textKeyboardOpen && Environment.OSVersion.Platform == PlatformID.WinCE)
+            { w = Screen.PrimaryScreen.Bounds.Width; h = Screen.PrimaryScreen.Bounds.Height; }
             if (w <= 0 || h <= 0)
             {
                 w = Width;
@@ -1464,6 +1484,7 @@ namespace MeshPDACE
             softKeyboardPanel.BackColor = uiPanel;
             softKeyboardPanel.Visible = false;
 
+            AddKeyboardRow("1234567890", 4, 4, 22);
             AddKeyboardRow("qwertyuiop", 4, 4, 22);
             AddKeyboardRow("asdfghjkl", 14, 30, 22);
             AddKeyboardRow("zxcvbnm", 28, 56, 22);
@@ -1473,6 +1494,7 @@ namespace MeshPDACE
             AddKeyboardButton("Bksp", "BKSP", 120, 82, 46, 22);
             AddKeyboardButton("Enter", "\r\n", 168, 82, 44, 22);
             AddKeyboardButton("X", "HIDE", 216, 82, 22, 22);
+            softKeyboardPanel.Resize += new EventHandler(SoftKeyboardResize);
         }
 
         private void BuildEasterEggPanel()
@@ -1797,10 +1819,26 @@ namespace MeshPDACE
             RegisterConnectControl(connectBleControls, bridgeBleProfileBox);
             y += 30;
 
+            bridgeBleDevices.SelectedIndexChanged += new EventHandler(BridgeBleDeviceSelected);
             bridgeBleDevices.Left = 8; bridgeBleDevices.Top = y; bridgeBleDevices.Width = 210; bridgeBleDevices.Height = 54;
             connectPanel.Controls.Add(bridgeBleDevices);
             RegisterConnectControl(connectBleControls, bridgeBleDevices);
             y += 60;
+
+            Label pinLabel = new Label();
+            pinLabel.Left = 8; pinLabel.Top = y + 3; pinLabel.Width = 60; pinLabel.Height = 22; pinLabel.Text = "BLE PIN:";
+            connectPanel.Controls.Add(pinLabel);
+            RegisterConnectControl(connectBleControls, pinLabel);
+            bridgeBlePin.Left = 70; bridgeBlePin.Top = y; bridgeBlePin.Width = 78; bridgeBlePin.Height = 24;
+            bridgeBlePin.MaxLength = 6; bridgeBlePin.PasswordChar = '*'; bridgeBlePin.Text = "123456";
+            connectPanel.Controls.Add(bridgeBlePin);
+            RegisterConnectControl(connectBleControls, bridgeBlePin);
+            bridgeBlePinDone.Left = 154; bridgeBlePinDone.Top = y; bridgeBlePinDone.Width = 64; bridgeBlePinDone.Height = 26;
+            bridgeBlePinDone.Text = "Hotovo";
+            bridgeBlePinDone.Click += new EventHandler(BlePinDoneClick);
+            connectPanel.Controls.Add(bridgeBlePinDone);
+            RegisterConnectControl(connectBleControls, bridgeBlePinDone);
+            y += 34;
 
             bridgeBleScanButton.Left = 8; bridgeBleScanButton.Top = y; bridgeBleScanButton.Width = 94; bridgeBleScanButton.Height = 28; bridgeBleScanButton.Text = "BLE Scan";
             bridgeBleScanButton.Click += new EventHandler(BridgeBleScanClick);
@@ -5759,12 +5797,283 @@ namespace MeshPDACE
             catch { }
         }
 
+        private static string RedactBridgeCommand(string command)
+        {
+            if (StartsWithIgnoreCase(command, "PMB BLEPIN")) return "PMB BLEPIN [redacted]";
+            if (StartsWithIgnoreCase(command, "PMB WIFI ")) return "PMB WIFI [redacted]";
+            return command;
+        }
+
+        private static bool IsValidBlePin(string value)
+        {
+            if (value == null || value.Length != 6) return false;
+            for (int i = 0; i < value.Length; i++) if (value[i] < '0' || value[i] > '9') return false;
+            return true;
+        }
+
+        private static string BlePinKey(BridgeBleDeviceItem item)
+        {
+            if (item == null || item.Profile != "MESHCORE") return "";
+            string address = item.Address.ToUpper();
+            if (address.Length != 17) return "";
+            for (int i = 0; i < address.Length; i++)
+            {
+                char c = address[i];
+                if (i % 3 == 2) { if (c != ':') return ""; }
+                else if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F'))) return "";
+            }
+            return "MESHCORE|" + address;
+        }
+
+        private void LoadBlePins()
+        {
+            try
+            {
+                string path = Path.Combine(GetAppFolder(), "ble-pins.ini");
+                if (!File.Exists(path)) return;
+                using (StreamReader reader = new StreamReader(path))
+                {
+                    string line;
+                    for (int n = 0; n < 128 && (line = reader.ReadLine()) != null; n++)
+                    {
+                        int split = line.IndexOf('=');
+                        if (split != 26) continue;
+                        string key = line.Substring(0, split);
+                        string pin = line.Substring(split + 1);
+                        BridgeBleDeviceItem item = new BridgeBleDeviceItem(0, "MESHCORE", key.Substring(9), "", "");
+                        if (key == BlePinKey(item) && IsValidBlePin(pin)) blePinsByAddress[key] = pin;
+                    }
+                }
+            }
+            catch { AppendRawLog("BLE PIN preferences could not be read"); }
+        }
+
+        private void SaveBlePinForKey(string key, string pin)
+        {
+            if (key.Length == 0 || !IsValidBlePin(pin)) return;
+            if ((string)blePinsByAddress[key] == pin) return;
+            if (!blePinsByAddress.Contains(key) && blePinsByAddress.Count >= 128) return;
+            blePinsByAddress[key] = pin;
+            try
+            {
+                string path = Path.Combine(GetAppFolder(), "ble-pins.ini");
+                using (StreamWriter writer = new StreamWriter(path + ".new", false))
+                    foreach (DictionaryEntry entry in blePinsByAddress) writer.WriteLine((string)entry.Key + "=" + (string)entry.Value);
+                File.Copy(path + ".new", path, true);
+                File.Delete(path + ".new");
+            }
+            catch { AppendRawLog("BLE PIN could not be remembered; current session can still connect"); }
+        }
+
+        private void SaveSelectedBlePin()
+        {
+            if (!loadingBlePin) SaveBlePinForKey(editingBlePinKey, bridgeBlePin.Text);
+        }
+
+        private void BridgeBleDeviceSelected(object sender, EventArgs e)
+        {
+            SaveSelectedBlePin();
+            loadingBlePin = true;
+            editingBlePinKey = BlePinKey(bridgeBleDevices.SelectedItem as BridgeBleDeviceItem);
+            string saved = blePinsByAddress[editingBlePinKey] as string;
+            bridgeBlePin.Text = saved == null ? "123456" : saved;
+            loadingBlePin = false;
+            bridgeBlePin.Enabled = !bridgeBleScanBusy && !applyingBlePin &&
+                GetBridgeBleProfileToken() != "MESHTASTIC";
+            bridgeBlePinDone.Enabled = bridgeBlePin.Enabled;
+        }
+
+        private void BlePinDoneClick(object sender, EventArgs e)
+        {
+            if (!IsValidBlePin(bridgeBlePin.Text))
+            { MessageBox.Show("BLE PIN must contain exactly six digits.", "MeshPDA-CE"); return; }
+            SaveSelectedBlePin();
+            HideTextKeyboard();
+            bridgeBleDevices.Focus();
+        }
+
+        private void BuildKeyboardDonePanel()
+        {
+            keyboardDonePanel.Dock = DockStyle.Bottom;
+            keyboardDonePanel.Height = 30;
+            keyboardDonePanel.Visible = false;
+            keyboardDoneButton.Dock = DockStyle.Fill;
+            keyboardDoneButton.Text = "Hotovo";
+            keyboardDoneButton.Click += new EventHandler(KeyboardDoneClick);
+            keyboardDonePanel.Controls.Add(keyboardDoneButton);
+            keyboardDonePanel.BackColor = uiPanel;
+            ApplyThemeTo(keyboardDonePanel.Controls);
+            Controls.Add(keyboardDonePanel);
+            sipSpacer.Dock = DockStyle.Bottom;
+            sipSpacer.Visible = false;
+            Controls.Add(sipSpacer);
+            keyboardLayoutTimer.Interval = 200;
+            keyboardLayoutTimer.Tick += new EventHandler(KeyboardLayoutTick);
+        }
+
+        private void KeyboardDoneClick(object sender, EventArgs e)
+        {
+            if (activeTextBox == bridgeBlePin) { BlePinDoneClick(sender, e); return; }
+            HideTextKeyboard();
+            FocusAfterKeyboard();
+        }
+
+        private void FocusAfterKeyboard()
+        {
+            foreach (Control control in mainMenuPanel.Controls)
+            {
+                Button button = control as Button;
+                if (button != null && button.Visible && button.Enabled) { button.Focus(); return; }
+            }
+        }
+
+        private void ShowTextKeyboard()
+        {
+            if (shuttingDown || protocolChooserPanel.Visible) return;
+            textKeyboardOpen = true;
+            nativeKeyboardRequestedAt = DateTime.Now;
+            nativeKeyboardOpen = NativeInputPanel.TryShow(true);
+            softKeyboardPanel.Visible = !nativeKeyboardOpen;
+            keyboardDonePanel.Visible = true;
+            mainMenuPanel.Visible = false;
+            keyboardLayoutTimer.Enabled = true;
+            RefreshTextKeyboardLayout();
+        }
+
+        private void HideTextKeyboard()
+        {
+            if (!textKeyboardOpen) return;
+            textKeyboardOpen = false;
+            keyboardLayoutTimer.Enabled = false;
+            NativeInputPanel.TryShow(false);
+            nativeKeyboardOpen = false;
+            sipSpacer.Visible = false;
+            keyboardDonePanel.Visible = false;
+            softKeyboardPanel.Visible = false;
+            mainMenuPanel.Visible = !protocolChooserPanel.Visible;
+        }
+
+        private void TextBoxLostFocus(object sender, EventArgs e)
+        {
+            if (sender == bridgeBlePin) SaveSelectedBlePin();
+            try { BeginInvoke(new EventHandler(KeyboardFocusSettled), new object[] { sender, EventArgs.Empty }); } catch { }
+        }
+
+        private static bool HasFocusedControl(Control root)
+        {
+            if (root.Focused) return true;
+            foreach (Control child in root.Controls) if (HasFocusedControl(child)) return true;
+            return false;
+        }
+
+        private void KeyboardFocusSettled(object sender, EventArgs e)
+        {
+            if (!textKeyboardOpen || (activeTextBox != null && activeTextBox.Focused && !activeTextBox.ReadOnly)) return;
+            // The fallback key buttons deliberately take focus while editing.
+            if (!nativeKeyboardOpen && HasFocusedControl(softKeyboardPanel)) return;
+            if (HasFocusedControl(keyboardDonePanel) || bridgeBlePinDone.Focused) return;
+            HideTextKeyboard();
+        }
+
+        private void KeyboardLayoutTick(object sender, EventArgs e) { RefreshTextKeyboardLayout(); }
+        private void SoftKeyboardResize(object sender, EventArgs e) { LayoutFallbackKeyboard(); }
+
+        private void LayoutFallbackKeyboard()
+        {
+            int width = softKeyboardPanel.Width;
+            if (width < 120) return;
+            int rowHeight = width >= 450 ? 34 : 24;
+            int height = rowHeight * 5 + 4;
+            if (softKeyboardPanel.Height != height) softKeyboardPanel.Height = height;
+            string[] rows = new string[] { "1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm" };
+            string[] actions = new string[] { "CAP", " ", "BKSP", "\r\n", "HIDE" };
+            foreach (Control control in softKeyboardPanel.Controls)
+            {
+                Button key = control as Button;
+                if (key == null) continue;
+                string tag = key.Tag as string;
+                for (int row = 0; row < rows.Length; row++)
+                {
+                    if (tag == null || tag.Length != 1 || tag == " ") continue;
+                    int col = rows[row].IndexOf(tag);
+                    if (col < 0) continue;
+                    int cell = (width - 8) / 10;
+                    key.Left = 4 + (width - 8 - cell * rows[row].Length) / 2 + col * cell;
+                    key.Top = 2 + row * rowHeight;
+                    key.Width = cell - 2; key.Height = rowHeight - 2;
+                }
+                for (int col = 0; col < actions.Length; col++) if (tag == actions[col])
+                {
+                    int cell = (width - 8) / actions.Length;
+                    key.Left = 4 + col * cell; key.Top = 2 + 4 * rowHeight;
+                    key.Width = cell - 2; key.Height = rowHeight - 2;
+                }
+            }
+        }
+
+        private void RefreshTextKeyboardLayout()
+        {
+            if (!textKeyboardOpen || keyboardLayoutBusy) return;
+            keyboardLayoutBusy = true;
+            try
+            {
+                if (nativeKeyboardOpen)
+                {
+                    bool visible; Rectangle desktop;
+                    if (NativeInputPanel.TryGetVisibleDesktop(out visible, out desktop))
+                    {
+                        // SIP activation is asynchronous on some OEM shells.
+                        if (!visible)
+                        {
+                            if (DateTime.Now.Subtract(nativeKeyboardRequestedAt).TotalSeconds < 1) return;
+                            HideTextKeyboard(); FocusAfterKeyboard(); return;
+                        }
+                        int availableBottom = PointToClient(new Point(desktop.Right, desktop.Bottom)).Y;
+                        int overlap = Math.Min(ClientSize.Height, Math.Max(0, ClientSize.Height - availableBottom));
+                        if (sipSpacer.Height != overlap) sipSpacer.Height = overlap;
+                        sipSpacer.Visible = overlap > 0;
+                    }
+                    else
+                    {
+                        // A shell with no geometry API cannot safely overlap the editor.
+                        NativeInputPanel.TryShow(false);
+                        nativeKeyboardOpen = false;
+                        sipSpacer.Visible = false;
+                        softKeyboardPanel.Visible = true;
+                        LayoutFallbackKeyboard();
+                    }
+                }
+                else LayoutFallbackKeyboard();
+                int doneHeight = vgaDisplayProfile ? 42 : 28;
+                if (keyboardDonePanel.Height != doneHeight) keyboardDonePanel.Height = doneHeight;
+                // Work in the actual visible panel, not fixed QVGA coordinates.
+                // Includes the PIN's own Done button in the same horizontal row.
+                if (activeTextBox != null && activeTextBox.Focused)
+                {
+                    Panel panel = activeTextBox.Parent as Panel;
+                    if (panel != null && panel.AutoScroll && panel.Height > 0)
+                    {
+                        int top = activeTextBox.Top;
+                        int bottom = top + activeTextBox.Height + 8;
+                        int current = Math.Abs(panel.AutoScrollPosition.Y);
+                        if (bottom > panel.Height) panel.AutoScrollPosition = new Point(0, current + bottom - panel.Height);
+                        else if (top < 0) panel.AutoScrollPosition = new Point(0, Math.Max(0, current + top - 4));
+                    }
+                }
+            }
+            finally { keyboardLayoutBusy = false; }
+        }
+
         private void RegisterTextBoxes(Control.ControlCollection controls)
         {
             foreach (Control control in controls)
             {
                 TextBox textBox = control as TextBox;
-                if (textBox != null) textBox.GotFocus += new EventHandler(TextBoxGotFocus);
+                if (textBox != null)
+                {
+                    textBox.GotFocus += new EventHandler(TextBoxGotFocus);
+                    textBox.LostFocus += new EventHandler(TextBoxLostFocus);
+                }
                 if (control.Controls.Count > 0) RegisterTextBoxes(control.Controls);
             }
         }
@@ -5772,13 +6081,16 @@ namespace MeshPDACE
         private void TextBoxGotFocus(object sender, EventArgs e)
         {
             activeTextBox = sender as TextBox;
+            if (activeTextBox != null && !activeTextBox.ReadOnly && Visible && !protocolChooserPanel.Visible)
+                ShowTextKeyboard();
         }
 
         private void SoftKeyboardToggleClick(object sender, EventArgs e)
         {
-            softKeyboardPanel.Visible = !softKeyboardPanel.Visible;
+            if (textKeyboardOpen) { HideTextKeyboard(); FocusAfterKeyboard(); return; }
             if (activeTextBox == null) activeTextBox = chatInput;
             try { activeTextBox.Focus(); } catch { }
+            ShowTextKeyboard();
         }
 
         private void SoftKeyboardKeyClick(object sender, EventArgs e)
@@ -5788,7 +6100,7 @@ namespace MeshPDACE
             string key = button.Tag.ToString();
             if (key == "HIDE")
             {
-                softKeyboardPanel.Visible = false;
+                HideTextKeyboard();
                 return;
             }
             if (activeTextBox == null) activeTextBox = chatInput;
@@ -5799,6 +6111,8 @@ namespace MeshPDACE
                 return;
             }
             if (key == "BKSP") { SoftKeyboardBackspace(); return; }
+            if (key == "\r\n" && activeTextBox != null && !activeTextBox.Multiline)
+            { KeyboardDoneClick(this, EventArgs.Empty); return; }
             if (key.Length == 1 && softKeyboardCaps) key = key.ToUpper();
             SoftKeyboardInsert(key);
         }
@@ -5810,6 +6124,8 @@ namespace MeshPDACE
             {
                 int start = activeTextBox.SelectionStart;
                 string value = activeTextBox.Text;
+                if (activeTextBox == bridgeBlePin && (text.Length != 1 || text[0] < '0' || text[0] > '9')) return;
+                if (activeTextBox.MaxLength > 0 && value.Length + text.Length > activeTextBox.MaxLength) return;
                 activeTextBox.Text = value.Substring(0, start) + text + value.Substring(start);
                 activeTextBox.SelectionStart = start + text.Length;
             }
@@ -5940,7 +6256,9 @@ namespace MeshPDACE
                 "- Useful before bridge BLE is finished.\r\n\r\n" +
                 "BLE PIN/password\r\n" +
                 "- BLE pairing is handled by the bridge.\r\n" +
-                "- Final app flow: ask once, then remember per profile.\r\n" +
+                "- Enter six digits in BLE PIN below the scanned target. Default: 123456.\r\n" +
+                "- Remembered locally by node BLE address; the PDA/M5 SPP PIN stays 1234.\r\n" +
+                "- Hotovo, Enter or Esc closes the keyboard; landscape scrolls the focused field.\r\n" +
                 "- Do not log PINs into DEV/RAW logs.\r\n\r\n" +
                 "Two SenseCAPs nearby\r\n" +
                 "- Set profile to Meshtastic or MeshCore.\r\n" +
@@ -6007,6 +6325,8 @@ namespace MeshPDACE
             bridgeTargetIp.Enabled = bridgeWifiTcp || bridgeBtTcp || pcUsb || ntBle;
             bridgeTargetPort.Enabled = bridgeWifiTcp || bridgeBtTcp || pcUsb || ntBle;
             bridgeBleProfileBox.Enabled = bridgeBleMode;
+            bridgeBlePin.Enabled = bridgeBleMode && GetBridgeBleProfileToken() != "MESHTASTIC" && !bridgeBleScanBusy;
+            bridgeBlePinDone.Enabled = bridgeBlePin.Enabled;
             bridgeBleDevices.Enabled = bridgeBleMode;
             bridgeBleStatus.Enabled = bridgeBleMode;
 
@@ -6233,10 +6553,11 @@ namespace MeshPDACE
             if (ip == null || ip.Trim().Length == 0) ip = "192.168.77.1";
             ip = ip.Trim();
             string lastError = "";
+            string safeCommand = RedactBridgeCommand(command);
             int attempt;
             try
             {
-                bridgeLastCommand = command;
+                bridgeLastCommand = safeCommand;
                 for (attempt = 1; attempt <= 3; attempt++)
                 {
                     try
@@ -6285,7 +6606,7 @@ namespace MeshPDACE
                         if (pumpUi)
                         {
                             UpdateBridgeDiagnosticsFromResponse(response);
-                            AppendRawLog("BRIDGE CMD " + command);
+                            AppendRawLog("BRIDGE CMD " + safeCommand);
                             AppendRawLog(Shorten(response.Replace("\r", " ").Replace("\n", " | "), 120));
                         }
                         return response;
@@ -6293,7 +6614,7 @@ namespace MeshPDACE
                     catch (Exception attemptEx)
                     {
                         lastError = SafeExceptionText(attemptEx);
-                        if (pumpUi) AppendRawLog("BRIDGE CMD attempt " + attempt.ToString() + " failed " + command + " " + lastError);
+                        if (pumpUi) AppendRawLog("BRIDGE CMD attempt " + attempt.ToString() + " failed " + safeCommand + " " + lastError);
                         try { if (client != null) client.Close(); } catch { }
                         client = null;
                         if (attempt < 3)
@@ -6310,7 +6631,7 @@ namespace MeshPDACE
                 if (pumpUi)
                 {
                     UpdateBridgeDiagnosticsFromResponse(bridgeLastResponse);
-                    AppendRawLog("BRIDGE CMD failed " + command + " command port unreachable " + ip + ":4499 " + lastError);
+                    AppendRawLog("BRIDGE CMD failed " + safeCommand + " command port unreachable " + ip + ":4499 " + lastError);
                 }
                 return "PMB ERR bridge_cmd_unreachable " + ip + ":4499 " + lastError;
             }
@@ -6321,7 +6642,7 @@ namespace MeshPDACE
                 if (pumpUi)
                 {
                     UpdateBridgeDiagnosticsFromResponse(error);
-                    AppendRawLog("BRIDGE CMD failed " + command + " " + SafeExceptionText(ex));
+                    AppendRawLog("BRIDGE CMD failed " + safeCommand + " " + SafeExceptionText(ex));
                 }
                 return error;
             }
@@ -6373,20 +6694,21 @@ namespace MeshPDACE
             lock (bridgeBtSerialLock)
             {
                 string portName = GetSelectedSerialCom();
+                string safeCommand = RedactBridgeCommand(command);
                 string response = "";
                 string stage = "prepare";
-                AppendRawLogFileOnly("BRIDGE SPP command begin command=" + command + " port=" + portName + " baud=" + GetSelectedSerialBaud().ToString());
+                AppendRawLogFileOnly("BRIDGE SPP command begin command=" + safeCommand + " port=" + portName + " baud=" + GetSelectedSerialBaud().ToString());
                 try
                 {
                     stage = "open";
                     SerialPort port = OpenBridgeBtCommandPort(pumpUi);
-                    bridgeLastCommand = command;
+                    bridgeLastCommand = safeCommand;
                     stage = "discard-input";
                     try { port.DiscardInBuffer(); } catch { }
                     byte[] request = System.Text.Encoding.ASCII.GetBytes(command + "\r\n");
                     stage = "write";
                     port.Write(request, 0, request.Length);
-                    AppendRawLogFileOnly("BRIDGE SPP write ok command=" + command + " bytes=" + request.Length.ToString());
+                    AppendRawLogFileOnly("BRIDGE SPP write ok command=" + safeCommand + " bytes=" + request.Length.ToString());
                     DateTime end = DateTime.Now.AddMilliseconds(timeoutMs);
                     DateTime lastByteAt = DateTime.MinValue;
                     byte[] buffer = new byte[512];
@@ -6422,17 +6744,17 @@ namespace MeshPDACE
                         if (!switchingToData || available == 0) System.Threading.Thread.Sleep(20);
                     }
                     if (response.Length == 0) response = "PMB WARN no_response";
-                    AppendRawLogFileOnly("BRIDGE SPP read complete command=" + command + " chars=" + response.Length.ToString());
+                    AppendRawLogFileOnly("BRIDGE SPP read complete command=" + safeCommand + " chars=" + response.Length.ToString());
                     bridgeLastResponse = response;
                     if (pumpUi)
                     {
                         UpdateBridgeDiagnosticsFromResponse(response);
-                        AppendRawLog("BRIDGE SPP CMD " + command);
+                        AppendRawLog("BRIDGE SPP CMD " + safeCommand);
                         AppendRawLog(Shorten(response.Replace("\r", " ").Replace("\n", " | "), 120));
                     }
                     else
                     {
-                        AppendRawLogFileOnly("BRIDGE SPP CMD " + command);
+                        AppendRawLogFileOnly("BRIDGE SPP CMD " + safeCommand);
                         AppendRawLogFileOnly(Shorten(response.Replace("\r", " ").Replace("\n", " | "), 160));
                     }
                     return response;
@@ -6442,7 +6764,7 @@ namespace MeshPDACE
                     string detail = SafeExceptionText(ex);
                     string error = "PMB ERR SPP " + portName + " " + detail;
                     bridgeLastResponse = error;
-                    AppendRawLogFileOnly("BRIDGE SPP command failed stage=" + stage + " command=" + command + " port=" + portName + " error=" + detail);
+                    AppendRawLogFileOnly("BRIDGE SPP command failed stage=" + stage + " command=" + safeCommand + " port=" + portName + " error=" + detail);
                     if (pumpUi) AppendRawLog("BRIDGE SPP " + portName + " failed " + SafeExceptionText(ex));
                     else AppendRawLogFileOnly("BRIDGE SPP " + portName + " failed " + SafeExceptionText(ex));
                     return error;
@@ -6667,6 +6989,8 @@ namespace MeshPDACE
             bridgeBleScanButton.Enabled = true;
             bridgeBleConnectButton.Enabled = !scanning;
             bridgeBleDevices.Enabled = !scanning;
+            bridgeBlePin.Enabled = !scanning && GetBridgeBleProfileToken() != "MESHTASTIC";
+            bridgeBlePinDone.Enabled = bridgeBlePin.Enabled;
         }
 
         private void SetBridgeProgress(string text)
@@ -6809,11 +7133,34 @@ namespace MeshPDACE
 
         private bool PrepareBridgeBleConnection(bool applyBridgeMode)
         {
+            if (applyingBlePin) return false;
+            applyingBlePin = true;
+            HideTextKeyboard();
+            bridgeBleDevices.Enabled = bridgeBleProfileBox.Enabled = bridgeBlePin.Enabled = bridgeBlePinDone.Enabled = false;
+            bridgeBleScanButton.Enabled = bridgeBleConnectButton.Enabled = connectModeBox.Enabled = false;
+            try { return PrepareBridgeBleConnectionCore(applyBridgeMode); }
+            finally
+            {
+                applyingBlePin = false;
+                bridgeBleDevices.Enabled = bridgeBleProfileBox.Enabled = connectModeBox.Enabled = true;
+                bridgeBleScanButton.Enabled = bridgeBleConnectButton.Enabled = true;
+                bridgeBlePin.Enabled = GetBridgeBleProfileToken() != "MESHTASTIC";
+                bridgeBlePinDone.Enabled = bridgeBlePin.Enabled;
+            }
+        }
+
+        private bool PrepareBridgeBleConnectionCore(bool applyBridgeMode)
+        {
             int mode = GetConnectMode();
             if (mode == 3) ApplyBridgeApDefaults();
 
             BridgeBleDeviceItem item = bridgeBleDevices.SelectedItem as BridgeBleDeviceItem;
             string connectTarget = item == null ? "LAST" : item.Index.ToString();
+            bool meshCorePin = item != null ? item.Profile == "MESHCORE" : GetBridgeBleProfileToken() == "MESHCORE";
+            string pin = bridgeBlePin.Text;
+            if (meshCorePin && !IsValidBlePin(pin))
+            { MessageBox.Show("BLE PIN must contain exactly six digits.", "MeshPDA-CE"); return false; }
+            HideTextKeyboard();
 
             SetBridgeProgress("Bridge 1/5: profile...");
             string commandIp = BridgeCommandIp();
@@ -6847,6 +7194,18 @@ namespace MeshPDACE
             else
             {
                 bridgeBleStatus.Text = "Connecting saved BLE target...";
+            }
+            if (meshCorePin)
+            {
+                // Both transports receive the same validated snapshot. Never log its value.
+                string pinResponse = SendBridgeCommandForMode(mode, commandIp, "PMB BLEPIN " + pin, 4000, true);
+                if (pinResponse.IndexOf("PMB OK ble_pin_set") < 0)
+                {
+                    bridgeBleStatus.Text = "Node PIN could not be applied";
+                    MessageBox.Show("The M5 did not accept the BLE PIN. Use matching B84 or newer firmware; disconnect the node before changing its PIN.\r\n" + pinResponse, "MeshPDA-CE");
+                    return false;
+                }
+                SaveBlePinForKey(BlePinKey(item), pin);
             }
             try { Application.DoEvents(); } catch { }
             // BLE security plus the MeshCore AppStart probe run on the bridge, so keep
@@ -7085,6 +7444,7 @@ namespace MeshPDACE
 
         private void ShowProtocolChooser()
         {
+            HideTextKeyboard();
             // The protocol choice is a launch screen, not an ordinary content
             // panel.  Hide the normal PDA chrome so the artwork can use the
             // whole client area (the Windows title/status bar remains visible).
@@ -7222,6 +7582,7 @@ namespace MeshPDACE
 
         private void ShowPanel(Panel panel)
         {
+            HideTextKeyboard();
             protocolChooserPanel.Visible = false;
             overviewPanel.Visible = true;
             mainMenuPanel.Visible = true;
@@ -11436,7 +11797,7 @@ namespace MeshPDACE
             string item = channels.SelectedItem.ToString();
             if (item == "KBD")
             {
-                softKeyboardPanel.Visible = !softKeyboardPanel.Visible;
+                SoftKeyboardToggleClick(this, EventArgs.Empty);
                 channels.SelectedIndex = 0;
                 return;
             }
@@ -15139,6 +15500,9 @@ namespace MeshPDACE
             localGpsRefreshTimer.Enabled = false;
             ramTelemetryTimer.Enabled = false;
             meshCoreContactStoreLoadTimer.Enabled = false;
+            HideTextKeyboard();
+            keyboardLayoutTimer.Enabled = false;
+            SaveSelectedBlePin();
             AppendRawLog("APP closing");
             try { StopMeshCoreRawSession(false); } catch { }
             CloseBridgeBtCommandPort();
@@ -15167,6 +15531,14 @@ namespace MeshPDACE
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
+            if (textKeyboardOpen && e.KeyCode == Keys.Escape)
+            { HideTextKeyboard(); FocusAfterKeyboard(); e.Handled = true; return; }
+            if (activeTextBox != null && activeTextBox.Focused && !activeTextBox.ReadOnly)
+            {
+                if (e.KeyCode == Keys.Return && !activeTextBox.Multiline)
+                { KeyboardDoneClick(this, EventArgs.Empty); e.Handled = true; return; }
+                base.OnKeyDown(e); return;
+            }
             if (chatPanel.Visible && (!chatInput.Focused || chatInput.Text.Length == 0))
             {
                 int page = Math.Max(40, GetChatCanvasVisibleHeight() - 24);

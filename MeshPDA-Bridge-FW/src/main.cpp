@@ -234,7 +234,7 @@ static const char *MESHTASTIC_FROMNUM_UUID = "ed9da18c-a800-4f66-a670-aa7547e344
 static const char *MESHCORE_BLE_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 static const char *NUS_RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 static const char *NUS_TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
-static const uint32_t MESHCORE_BLE_PASSKEY = 123456;
+static volatile uint32_t meshCoreBlePasskey = 123456; // Runtime PIN, never logged or written to NVS.
 static const size_t MESHCORE_MAX_FRAME_SIZE = 176;
 // The standard contact response is 148 bytes. ESP32 MeshCore advertises MTU
 // 176 (173 payload bytes); do not require its entire 176-byte buffer to fit.
@@ -511,7 +511,7 @@ public:
     uint32_t onPassKeyRequest()
     {
         bleSecurityRequested = true;
-        return MESHCORE_BLE_PASSKEY;
+        return meshCoreBlePasskey;
     }
 
     bool onConfirmPIN(uint32_t pin)
@@ -545,7 +545,7 @@ public:
 class MeshPdaBluedroidSecurityCallbacks : public BLESecurityCallbacks
 {
 public:
-    uint32_t onPassKeyRequest() { ++blePasskeyRequests; return MESHCORE_BLE_PASSKEY; }
+    uint32_t onPassKeyRequest() { ++blePasskeyRequests; return meshCoreBlePasskey; }
     void onPassKeyNotify(uint32_t pass_key) { (void)pass_key; }
     bool onSecurityRequest() { ++bleSecurityRequests; return true; }
     bool onConfirmPIN(uint32_t pin) { (void)pin; return true; }
@@ -1215,7 +1215,7 @@ static bool startBleStack()
     // Arduino 2.0.17 setStaticPIN() also sets display-only IO and SC-only
     // authentication. Apply it FIRST, then restore the central's input/MITM
     // bonding policy so MeshCore's authenticated CCCD write can succeed.
-    security.setStaticPIN(MESHCORE_BLE_PASSKEY);
+    security.setStaticPIN(meshCoreBlePasskey);
     security.setAuthenticationMode(ESP_LE_AUTH_REQ_SC_MITM_BOND);
     security.setCapability(ESP_IO_CAP_IN);
     security.setInitEncryptionKey(ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK);
@@ -1228,7 +1228,7 @@ static bool startBleStack()
     BLEDevice::setCustomGapHandler(onNimbleGapDiagnostic);
     BLEDevice::setSecurityAuth(true, true, true);
     BLEDevice::setSecurityIOCap(ESP_IO_CAP_IN);
-    BLEDevice::setSecurityPasskey(MESHCORE_BLE_PASSKEY);
+    BLEDevice::setSecurityPasskey(meshCoreBlePasskey);
     BLEDevice::setSecurityInitKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
     BLEDevice::setSecurityRespKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
 #endif
@@ -2911,8 +2911,8 @@ static void handleCommand(String command, Print &client)
 {
     command.trim();
     if (command.length() == 0) return;
-    bool commandHasCredentials = startsWithIgnoreCase(command, "PMB WIFI ");
-    lastCommandText = commandHasCredentials ? String("PMB WIFI [redacted]") : compactForStatus(command, 64);
+    bool commandHasCredentials = startsWithIgnoreCase(command, "PMB WIFI ") || startsWithIgnoreCase(command, "PMB BLEPIN");
+    lastCommandText = commandHasCredentials ? (startsWithIgnoreCase(command, "PMB BLEPIN") ? String("PMB BLEPIN [redacted]") : String("PMB WIFI [redacted]")) : compactForStatus(command, 64);
     b64Diag("command", lastCommandText);
     rememberResponse("pending");
 
@@ -2920,6 +2920,39 @@ static void handleCommand(String command, Print &client)
     {
         rememberResponse("status");
         client.println(statusResponse());
+        return;
+    }
+
+    if (command.equalsIgnoreCase("PMB BLEPIN") || startsWithIgnoreCase(command, "PMB BLEPIN "))
+    {
+        String pin = command.substring(10);
+        pin.trim();
+        bool valid = pin.length() == 6;
+        uint32_t value = 0;
+        for (size_t i = 0; i < pin.length() && valid; ++i)
+        {
+            if (pin[i] < '0' || pin[i] > '9') valid = false;
+            else value = value * 10 + (pin[i] - '0');
+        }
+        if (!valid) { rememberResponse("PMB ERR ble_pin_format"); client.println("PMB ERR ble_pin_format"); return; }
+        if (value != meshCoreBlePasskey)
+        {
+            if (bleScanAsyncRunning || (bleClient && bleClient->isConnected()))
+            { rememberResponse("PMB ERR ble_busy"); client.println("PMB ERR ble_busy"); return; }
+            if (bleStackStarted)
+            {
+#if BRIDGE_ENABLE_BT_SPP
+                // Do NOT call setStaticPIN here: it silently resets IO/auth policy.
+                if (esp_ble_gap_set_security_param(ESP_BLE_SM_SET_STATIC_PASSKEY, &value, sizeof(value)) != ESP_OK)
+                { rememberResponse("PMB ERR ble_pin_apply_failed"); client.println("PMB ERR ble_pin_apply_failed"); return; }
+#else
+                BLEDevice::setSecurityPasskey(value);
+#endif
+            }
+            meshCoreBlePasskey = value;
+        }
+        rememberResponse("PMB OK ble_pin_set");
+        client.println("PMB OK ble_pin_set");
         return;
     }
 
@@ -3263,7 +3296,7 @@ static void handleCommand(String command, Print &client)
     if (startsWithIgnoreCase(command, "PMB HELP") || startsWithIgnoreCase(command, "HELP"))
     {
         rememberResponse("PMB OK help");
-        client.println("PMB commands: STATUS, PMB MODE WIFI_TCP|BT_TCP|WIFI_BLE|BT_BLE, PMB TARGET <ip> <port>, PMB WIFI <ssid> <pass>, PMB PROFILE AUTO|MESHTASTIC|MESHCORE, PMB RECONNECT, PMB BLESCAN START [seconds], PMB BLESCAN STATUS, PMB BLESCAN [seconds], PMB BLELIST, PMB BLESELECT <idx|addr|MESHTASTIC|MESHCORE|LAST>, PMB BLECONNECT [AUTO|LAST|MESHTASTIC|MESHCORE|idx|addr], PMB BLEDISCONNECT, PMB BLE STATUS");
+        client.println("PMB commands: STATUS, PMB MODE WIFI_TCP|BT_TCP|WIFI_BLE|BT_BLE, PMB TARGET <ip> <port>, PMB WIFI <ssid> <pass>, PMB PROFILE AUTO|MESHTASTIC|MESHCORE, PMB RECONNECT, PMB BLESCAN START [seconds], PMB BLESCAN STATUS, PMB BLESCAN [seconds], PMB BLELIST, PMB BLEPIN <6digits>, PMB BLESELECT <idx|addr|MESHTASTIC|MESHCORE|LAST>, PMB BLECONNECT [AUTO|LAST|MESHTASTIC|MESHCORE|idx|addr], PMB BLEDISCONNECT, PMB BLE STATUS");
         return;
     }
 

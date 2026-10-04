@@ -1,13 +1,18 @@
 # Codex handoff for MeshPDA-CE
 
-Current state: **2026-10-04, local B83 button-lock candidate; A82 remains published**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories are private.
+Current state: **2026-10-04, local B84 PIN/keyboard candidate; A82 remains published**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories are private.
 
 ## Current code and hardware report
 
-- Current source: PDA `03-B83` / `0.3.83.0`, one PLUS2 Bluedroid image `B83`. PDA changes are metadata only. All four modes remain selectable with physical controls unlocked; no restart/reflash required for mode switching. Published A82, A79 and permanent A74/A76/A77 references remain intact.
+- Current source: PDA `03-B84` / `0.3.84.0`, one PLUS2 Bluedroid image `B84`. Adds per-node PIN and native SIP keyboard; includes B83 physical control lock. All four modes remain selectable with physical controls unlocked; no restart/reflash required for mode switching. Published A82, A79 and permanent A74/A76/A77 references remain intact.
 - User stated after corrected B82 SD preparation that the hardware is now current. Treat that as the latest user deployment report; exact running versions were not independently reread after that statement. A82 publication rebuilds metadata and does not flash devices or alter SD.
 - Last instrumented checkpoint before this user report: M5 B80 on COM3, Heltec `1.17.1-dual+55b8ca` on COM5, both MTU176/authenticated with zero queue/write errors; user confirmed CONT/CAN, ON and responsive menus. These are historical checkpoints, not proof that firmware is still B80 now.
 - Latest prepared B82 EXE/CAB was copied to H: at20:24 Prague, source `0b426dc0955e0f7f7418a99778e276ab325ea6b8`. Maps and64 existing user files retained identical hashes. Previous preparation is under `H:\MeshPDA-CE\backup\Preparation-before-B82-20261004-202426`; local backup/record is ignored under `tmp/B82-clock`. No personal stores/logs are upload inputs.
+
+## Local B84: PIN and keyboard
+
+- User explicitly requests implementing editable node PIN and automatic keyboard for QVGA/VGA, preparing H: and flashing M5 COM3. Source/build/deployment details are in [B84 notes](docs/development/B84_PIN_KEYBOARD.md). Keep all maps and personal stores/logs; keep firmware NVS/bonds. No node change or GitHub publication requested.
+- PIN storage is local per MAC in ble-pins.ini; never include it in repository/package/log inputs. Runtime changes must only set the static-passkey parameter, never reset repaired IO/auth policy via setStaticPIN.
 
 ## Local B83: M5 physical control lock
 

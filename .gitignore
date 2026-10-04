@@ -48,6 +48,10 @@ tmp/
 .codex-remote-attachments/
 output/
 
+# Local node PIN preferences
+**/ble-pins.ini
+**/ble-pins.ini.new
+
 # OS/editor noise
 Thumbs.db
 Desktop.ini
