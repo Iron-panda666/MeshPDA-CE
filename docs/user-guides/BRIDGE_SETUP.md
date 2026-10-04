@@ -1,16 +1,16 @@
 # PDA and M5 bridge setup
 
-Current paired build: A82. Start the root portable EXE from the [complete ZIP](../../ReleasePackages/README.md), or install the ARM CAB; do not run both copies. Preserve existing maps/logs/data/backup when updating. CAB installation remains unvalidated.
+Current paired build: A87 (working). Start the root portable EXE from the [complete ZIP](../../ReleasePackages/README.md), or install the ARM CAB; do not run both copies. Preserve existing maps/logs/data/backup when updating. CAB installation remains unvalidated.
 
 ## Choose the firmware and mode
 
-The M5 supports four selectable modes: `WiFi>Bridge>TCP`, `BT>Bridge>TCP`, `WiFi>Bridge>BLE`, and `BT>Bridge>BLE`. In the published A82 image, M5 A cycles modes and B scans. The app mode in SET must match the M5 mode.
+The M5 supports four selectable modes: `WiFi>Bridge>TCP`, `BT>Bridge>TCP`, `WiFi>Bridge>BLE`, and `BT>Bridge>BLE`. M5 A cycles modes when unlocked. The app mode in SET must match the M5 mode.
 
-The local **B83 candidate** changes B to a control lock: hold B alone for three seconds to lock/unlock, with `B LOCK` in the header when locked and in the footer at all times. Locked controls cannot switch modes with A/joystick. Start scans using PDA **BLE Scan**; app commands and communication remain available while locked. B83 has not been deployed or device-validated; see [candidate notes](../development/B83_BUTTON_LOCK.md).
+Hold B alone for three seconds to lock/unlock, with `B LOCK` in the header when locked and in the footer at all times. Locked controls cannot switch modes with A/joystick. Start scans using PDA **BLE Scan**; app commands and communication remain available while locked. See [implementation notes](../development/B83_BUTTON_LOCK.md).
 
-The internal **B84 candidate**, now prepared on the development SD and flashed on M5, includes that lock plus a **BLE PIN** field below the scanned node list. Enter the MeshCore node's six-digit PIN (default123456), then BLE Conn. The PDA remembers it locally by BLE address. Editing opens the system keyboard; Hotovo, Enter or Esc closes it. The focused field moves above the keyboard on QVGA/VGA and portrait/landscape. This candidate is not an A82 download; device UI/PIN acceptance remains pending. See [B84 notes](../development/B84_PIN_KEYBOARD.md).
+The **BLE PIN** field is below the scanned node list. Enter the MeshCore node's six-digit PIN (default123456), then BLE Conn. The PDA remembers it locally by BLE address. Editing opens the system keyboard; Hotovo, Enter or Esc closes it. The focused field moves above the keyboard on QVGA/VGA and portrait/landscape. See [implementation notes](../development/B84_PIN_KEYBOARD.md).
 
-The A82 ZIP contains one Unified firmware built with `m5stickc_plus2_bt_bridge`. Bluedroid serves Classic SPP and BLE/GATT; the same installed image also supports Wi-Fi PDA transport. A82 retains the unified Bluedroid routes from A79 and adds standard-node MTU, clock and chat/contact changes. Button A switches without reflashing or dual boot. Historical NimBLE images are protected rollback references, not an alternative in the current package.
+The A87 ZIP contains one Unified firmware built with `m5stickc_plus2_bt_bridge`. Bluedroid serves Classic SPP and BLE/GATT; the same installed image also supports Wi-Fi PDA transport. Button A switches without reflashing or dual boot. Historical NimBLE images are protected rollback references. Existing B84/B86 unified firmware supports the new PDA features; A87 M5 changes version metadata only.
 
 The TCP modes forward to a configured network TCP target instead of a BLE companion. They are for a TCP endpoint configured under SET, not for a directly selected MeshCore BLE node. For node access, choose one of the BLE modes.
 
@@ -45,7 +45,7 @@ BLE Scan may show BLE FOUND before selecting a node. Use Disconnect or SET Exit 
 
 ## Channels and current limits
 
-CAN reads configured node channels and displays saved local shortcuts. Add still only creates a shortcut; a missing/unconfigured/ambiguous channel is blocked before sending. Join a new channel through Android, disconnect Android, then reconnect PDA to reload current slots. Reliable Android-to-PDA reload/refresh is tracked in [#20](https://github.com/Iron-panda666/MeshPDA-CE/issues/20), while real Add configuration remains [#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19). Do not replace existing keys or assume a text hashtag chooses the radio channel.
+CAN reads configured node channels and displays saved local shortcuts. Add creates a real hashtag/private channel in a free node slot with readback; Reload refreshes current slots. If configured in Android, disconnect Android before reconnecting the PDA. Missing/unconfigured/ambiguous selections are blocked before sending. See [channels and Rooms](CHANNELS_AND_CHAT.md). Do not assume typing a hashtag in the message selects a radio channel. [Advert/contact actions](ADVERT_AND_CONTACT_ACTIONS.md) explains the new SET and chat menus.
 
 A82 reads/sets/verifies node UTC from PDA and preserves correct remote timestamps; see [clock and messaging](CLOCK_AND_MESSAGES.md). Clock acceptance checks remain [#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18). Fresh Public/#test parsing was observed; controlled visible ping/pong remains [#22](https://github.com/Iron-panda666/MeshPDA-CE/issues/22); Android-style overheard retransmission feedback is planned ([#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21)). Long-running stability, reverse switching, TCP-target modes, exit/reconnect and CAB installation remain separate checks. A74/A76/A77 references are permanently protected.
 

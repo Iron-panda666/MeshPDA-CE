@@ -1,4 +1,4 @@
-﻿# Architektura adapteru
+# Architektura adapteru
 
 ## Datova cesta
 

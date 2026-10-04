@@ -329,6 +329,9 @@ namespace MeshPDACE
             else author=contact.DisplayName;
             ChatMessage received=AddChatLine(author+" -> Room: "+CleanMeshCoreText(frame.Text),StableHash(contact.ContactId),true,DateTime.Now);
             received.RoomId=contact.ContactId;if(frame.Timestamp!=0)received.SenderTime=EpochToLocal(frame.Timestamp);
+            if(frame.AuthorPrefix.Length>0) received.SenderKeyPrefix=frame.AuthorPrefix;
+            else received.SenderContactId=contact.ContactId;
+            received.SenderName=author;
             if(frame.Timestamp>room.SyncSince)room.SyncSince=frame.Timestamp;
             room.LastActivityTick=Environment.TickCount;
             bool visible=chatPanel.Visible&&activeChatTab==2&&selectedRoomId==contact.ContactId;

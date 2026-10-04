@@ -2,7 +2,7 @@
 
 This is the concise, human-readable priority list. GitHub Issues hold the full task scope, discussion and acceptance checks. Keep this list synchronized when an Issue is created, reprioritized, completed or deferred; a checked box means the linked Issue is closed. The GitHub Project board is intended to show live status once it is created.
 
-Last reviewed: 2026-10-04. A82 is the published clock/chat/contact update; B86 implements channel configuration and Rooms, awaiting device acceptance. A79 remains the connection milestone. MeshCore is the primary development focus; Meshtastic remains supported.
+Last reviewed: 2026-10-05. A87 is the working milestone at the user's request, including B83-B86 work and adverts/chat actions. Individual physical acceptance checks remain below. MeshCore is the primary development focus; Meshtastic remains supported.
 
 ## Current MeshCore defects
 
@@ -27,7 +27,7 @@ Last reviewed: 2026-10-04. A82 is the published clock/chat/contact update; B86 i
 - [ ] [Persist separate MeshCore and Meshtastic settings profiles](https://github.com/Iron-panda666/MeshPDA-CE/issues/9)
 - [ ] [Add local-only T1000-E GPS updates and position privacy controls](https://github.com/Iron-panda666/MeshPDA-CE/issues/12)
 - [ ] [Reduce BLE discovery time without losing reliability](https://github.com/Iron-panda666/MeshPDA-CE/issues/14)
-- [ ] [Add MeshCore self-advert and contact sharing](https://github.com/Iron-panda666/MeshPDA-CE/issues/17)
+- [ ] [Add MeshCore self-advert and contact sharing](https://github.com/Iron-panda666/MeshPDA-CE/issues/17) — A87 implements Zero Hop/Flood through the standard node command; device acceptance and local contact-code/QR sharing remain.
 
 ## Documentation
 

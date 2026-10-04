@@ -1,4 +1,4 @@
-﻿# Firmware roadmap
+# Firmware roadmap
 
 ## ESP bridge odpovednosti
 

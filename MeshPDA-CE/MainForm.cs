@@ -13,9 +13,9 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B86";
-        private const string AppChangeTitle = "Node channel creation and Room server chat";
-        private const string AppBuildDate = "2026-10-04";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A87";
+        private const string AppChangeTitle = "Working: adverts, channels and chat contacts";
+        private const string AppBuildDate = "2026-10-05";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -742,6 +742,10 @@ namespace MeshPDACE
             public int MeshCoreChannelIndex = -1;
             public uint MeshCoreAckHash;
             public string RoomId = "";
+            // Channel names are not authenticated contact identities.
+            public string SenderContactId = "";
+            public string SenderKeyPrefix = "";
+            public string SenderName = "";
         }
 
         private sealed class ChannelStats
@@ -3823,6 +3827,10 @@ namespace MeshPDACE
             chatCanvas.Dock = DockStyle.Fill;
             chatCanvas.Paint += new PaintEventHandler(ChatCanvasPaint);
             chatCanvas.MouseDown += new MouseEventHandler(ChatCanvasMouseDown);
+            chatCanvas.MouseMove += new MouseEventHandler(ChatSenderMouseMove);
+            chatCanvas.MouseUp += new MouseEventHandler(ChatSenderMouseUp);
+            chatSenderHoldTimer.Interval = 700;
+            chatSenderHoldTimer.Tick += new EventHandler(ChatSenderHoldTick);
             chatPanel.Controls.Add(chatCanvas);
             SetChatTab(0);
             chatTabsPanel.BringToFront();
@@ -3958,6 +3966,7 @@ namespace MeshPDACE
 
             BuildClockSettingsSection(ref y);
             BuildInfoSettingsSection(ref y);
+            BuildAdvertSettingsSection(ref y);
 
             AddSection("CONTACTS", ref y);
             Label contactsHint = new Label();
@@ -4835,9 +4844,9 @@ namespace MeshPDACE
                 "License: " + AppLicense + "  Build: " + AppBuildDate;
 
             infoChanges.Text =
-                "- CAN row list + scrollbar / HW keys\r\n" +
-                "- Map clusters + protocol legend\r\n" +
-                "- Clean drawn status icon, no white corners";
+                "- Advert: Zero Hop / Flood\r\n" +
+                "- Hold sender: contact / message\r\n" +
+                "- Channels, Rooms, centered map counts";
 
             infoHardware.Text =
                 "OS: " + SafeText(GetOsText()) + "\r\n" +
@@ -7625,6 +7634,7 @@ namespace MeshPDACE
 
         private void ShowPanel(Panel panel)
         {
+            CancelChatSenderHold();
             HideTextKeyboard();
             protocolChooserPanel.Visible = false;
             overviewPanel.Visible = true;
@@ -8320,6 +8330,10 @@ namespace MeshPDACE
             Color clusterColor = hasLocal ? uiBlue : (hasRouter ? uiYellow : (hasBad ? Color.Orange : uiGreen));
             int radius = bucket.Count > 9 ? 10 : 8;
             string count = bucket.Count > 99 ? "99+" : bucket.Count.ToString();
+            SizeF textSize = graphics.MeasureString(count, uiFontBold);
+            radius = Math.Max(radius, (int)Math.Ceiling(Math.Max(textSize.Width, textSize.Height) / 2) + 2);
+            int textX = x - (int)Math.Round(textSize.Width / 2);
+            int textY = y - (int)Math.Round(textSize.Height / 2);
             using (Brush fill = new SolidBrush(clusterColor))
             using (Pen pen = new Pen(Color.White))
             using (Brush shadow = new SolidBrush(Color.Black))
@@ -8327,8 +8341,8 @@ namespace MeshPDACE
             {
                 graphics.FillEllipse(fill, x - radius, y - radius, radius * 2, radius * 2);
                 graphics.DrawEllipse(pen, x - radius, y - radius, radius * 2, radius * 2);
-                graphics.DrawString(count, uiFontBold, shadow, x - 5, y - 7);
-                graphics.DrawString(count, uiFontBold, label, x - 6, y - 8);
+                graphics.DrawString(count, uiFontBold, shadow, textX + 1, textY + 1);
+                graphics.DrawString(count, uiFontBold, label, textX, textY);
             }
         }
 
@@ -9202,6 +9216,7 @@ namespace MeshPDACE
         {
             if (meshCoreClockSyncBusy) FinishMeshCoreClockSync("Node clock: session stopped before verification");
             ResetChannelRoomSession();
+            ResetSelfAdvertSession();
             for(int q=0;q<meshCoreCommandQueue.Count;q++) WipeSensitiveCommand(meshCoreCommandQueue[q] as MeshCoreQueuedCommand);
             WipeSensitiveCommand(meshCoreCurrentCommand);
             meshCoreCommandQueue.Clear();
@@ -9232,7 +9247,7 @@ namespace MeshPDACE
             if (meshCoreCurrentCommand != null)
             {
                 // A UTC correction must not change command timeout duration.
-                int deadlineTick = meshCoreCurrentCommand.TimeSyncStage == 0 && meshCoreCurrentCommand.ChannelWriteStage == 0 && meshCoreCurrentCommand.RoomStage == 0 ? meshCoreCurrentCommand.ActivityTick : meshCoreCurrentCommand.StartedTick;
+                int deadlineTick = meshCoreCurrentCommand.TimeSyncStage == 0 && meshCoreCurrentCommand.ChannelWriteStage == 0 && meshCoreCurrentCommand.RoomStage == 0 && meshCoreCurrentCommand.CommandCode != MeshCoreProtocol.CommandSendSelfAdvert ? meshCoreCurrentCommand.ActivityTick : meshCoreCurrentCommand.StartedTick;
                 if (unchecked((uint)(Environment.TickCount - deadlineTick)) > meshCoreCurrentCommand.TimeoutMs)
                 {
                     meshCoreTimeoutCount++;
@@ -9250,6 +9265,8 @@ namespace MeshPDACE
                         return;
                     }
                     bool retryQueued = RetryMeshCoreCurrentCommand("timeout");
+                    if (meshCoreCurrentCommand.CommandCode == MeshCoreProtocol.CommandSendSelfAdvert)
+                        FinishSelfAdvert("Advert timeout: result unknown. No automatic retry.");
                     if(meshCoreCurrentCommand.ChannelWriteStage!=0) FinishChannelWrite(false,"Channel command timed out; result unverified. Reload the node before retrying.");
                     if(meshCoreCurrentCommand.RoomStage!=0) FailRoomCommand(meshCoreCurrentCommand,"Room command timed out: wrong password, unreachable server or no reply; rejoin manually.");
                     WipeSensitiveCommand(meshCoreCurrentCommand);
@@ -9891,6 +9908,10 @@ namespace MeshPDACE
                 CompleteMeshCoreContactAddStep(completed, responseCode, payload);
             if(completed.ChannelWriteStage!=0) CompleteChannelStep(completed,responseCode,payload);
             if(completed.RoomStage!=0) CompleteRoomStep(completed,responseCode,payload);
+            if (completed.CommandCode == MeshCoreProtocol.CommandSendSelfAdvert)
+                FinishSelfAdvert(responseCode == MeshCoreProtocol.ResponseOk
+                    ? "Advert accepted by node; remote reception unconfirmed."
+                    : "Advert rejected by node (error " + (payload.Length > 1 ? payload[1].ToString() : "?") + ").");
             if (completed.CommandCode == MeshCoreProtocol.CommandSyncNextMessage &&
                 (responseCode == MeshCoreProtocol.ResponseContactMessage ||
                  responseCode == MeshCoreProtocol.ResponseChannelMessage ||
@@ -10013,11 +10034,11 @@ namespace MeshPDACE
 
         private void ParseMeshCoreSelfInfo(byte[] data)
         {
-            if (data.Length < 56) return;
+            if (data.Length < 58) return;
             NodeInfo node = new NodeInfo();
             node.Number = StableHash(Hex(data, 4, Math.Min(32, data.Length - 4)));
             node.Id = "self:" + Hex(data, 4, Math.Min(32, data.Length - 4));
-            node.LongName = data.Length > 56 ? CleanMeshCoreText(ReadUtf8Z(data, 56, data.Length - 56)) : "MeshCore";
+            node.LongName = data.Length > 58 ? CleanMeshCoreText(ReadUtf8Z(data, 58, data.Length - 58)) : "MeshCore";
             if (node.LongName.Length == 0) node.LongName = "MeshCore";
             node.ShortName = "ME";
             int lat = ReadInt32(data, 36);
@@ -10029,6 +10050,8 @@ namespace MeshPDACE
                 node.HasPosition = true;
             }
             localNodeInfo = node;
+            selfAdvertInfoSession = meshCoreRawSessionId;
+            selfAdvertLocationPolicy = data[45];
             UpsertNode(node);
             localNode.Text = "Local contact: " + node.DisplayName;
             devLocalInfo.Text = "MESHCORE SELF\r\n" + node.DisplayName + "\r\n" + node.Id + "\r\n" + node.PositionText;
@@ -10148,6 +10171,8 @@ namespace MeshPDACE
                 string text = CleanMeshCoreText(msg.Text);
                 if (text.Length == 0) text = "message payload " + data.Length.ToString() + " bytes";
                 ChatMessage received = AddChatLine("MeshCore -> " + GetMeshCoreChannelDisplayName(msg.ChannelIndex) + ": " + text, 0, false, DateTime.Now, msg.ChannelIndex);
+                int senderEnd = text.IndexOf(": ");
+                if (senderEnd > 0 && senderEnd <= 32) received.SenderName = text.Substring(0, senderEnd);
                 if (msg.Timestamp != 0) received.SenderTime = EpochToLocal(msg.Timestamp);
                 meshCoreParsedChannelMessages++;
                 AppendRawLog("MESHCORE channel msg ch" + msg.ChannelIndex.ToString() + " " + GetMeshCoreChannelDisplayName(msg.ChannelIndex) + " " + MeshCoreProtocol.MessageRouteStatus(msg.PathLength));
@@ -10166,6 +10191,8 @@ namespace MeshPDACE
                 HandleIncomingPrivate(node, contact.DisplayName);
                 DateTime msgTime = DateTime.Now;
                 ChatMessage received = AddChatLine(contact.DisplayName + " -> DM: " + directText, node, true, msgTime);
+                received.SenderContactId = contact.ContactId;
+                received.SenderName = contact.DisplayName;
                 if (msg.Timestamp != 0) received.SenderTime = EpochToLocal(msg.Timestamp);
                 ListViewItem row = nodeItemsByNumber[node] as ListViewItem;
                 NodeRecord record = row == null ? null : row.Tag as NodeRecord;
@@ -10178,6 +10205,7 @@ namespace MeshPDACE
                 string display = "MeshCore " + Shorten(prefix, 8);
                 HandleIncomingPrivate(node, display);
                 ChatMessage received = AddChatLine(display + " -> DM: " + directText, node, true, DateTime.Now);
+                received.SenderKeyPrefix = prefix;
                 if (msg.Timestamp != 0) received.SenderTime = EpochToLocal(msg.Timestamp);
                 meshCoreUnreadDirectCount++;
                 overviewNodes.Text = GetOverviewCountText();
@@ -11055,6 +11083,7 @@ namespace MeshPDACE
 
         private void SetChatTab(int tab)
         {
+            CancelChatSenderHold();
             activeChatTab = tab;
             meshCoreContactAddButton.Visible = tab == 1 && activeProtocol == ProtocolMeshCore && directChatNode != 0;
             meshCoreContactAddButton.Text="Add to node";
@@ -13775,18 +13804,24 @@ namespace MeshPDACE
 
         private void ChatCanvasMouseDown(object sender, MouseEventArgs e)
         {
+            if (BeginChatSenderHold(e)) return;
+            ScrollChatAtPoint(e.X, e.Y);
+        }
+
+        private void ScrollChatAtPoint(int x, int y)
+        {
             int visibleHeight = GetChatCanvasVisibleHeight();
             if (visibleHeight <= 0) visibleHeight = chatCanvas.Height;
             int contentHeight = GetChatContentHeight();
             int maxScroll = Math.Max(0, contentHeight - visibleHeight);
-            if (maxScroll > 0 && e.X >= chatCanvas.Width - 24)
+            if (maxScroll > 0 && x >= chatCanvas.Width - 24)
             {
                 Rectangle thumb = GetChatScrollThumb(visibleHeight, contentHeight, maxScroll);
-                if (e.Y < thumb.Top) ScrollChatBy(Math.Max(40, visibleHeight - 24));
-                else if (e.Y >= thumb.Bottom) ScrollChatBy(-Math.Max(40, visibleHeight - 24));
+                if (y < thumb.Top) ScrollChatBy(Math.Max(40, visibleHeight - 24));
+                else if (y >= thumb.Bottom) ScrollChatBy(-Math.Max(40, visibleHeight - 24));
                 return;
             }
-            ScrollChatBy(e.Y < visibleHeight / 2 ? 40 : -40);
+            ScrollChatBy(y < visibleHeight / 2 ? 40 : -40);
         }
 
         private int GetChatContentHeight()
@@ -13834,6 +13869,7 @@ namespace MeshPDACE
 
         private void ChatCanvasPaint(object sender, PaintEventArgs e)
         {
+            chatSenderHits.Clear();
             Graphics g = e.Graphics;
             Rectangle rect = chatCanvas.ClientRectangle;
             g.Clear(uiBg);
@@ -13884,6 +13920,7 @@ namespace MeshPDACE
                     g.DrawString(Shorten(msg.From, 18), uiFont, new SolidBrush(uiMuted), x, y);
 
                 int textY = y + 16;
+                AddChatSenderHit(g, msg, x, y, bubbleW, visibleHeight);
                 for (li = 0; li < lines.Count; li++)
                 {
                     DrawPictogramTextLine(g, (string)lines[li], x + 6, textY, GetChatTextColor(msg.Outgoing));
@@ -15731,6 +15768,9 @@ namespace MeshPDACE
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
+            CancelChatSenderHold();
+            chatSenderHoldTimer.Dispose();
+            if (chatSenderMenu != null) { chatSenderMenu.Dispose(); chatSenderMenu = null; }
             localGpsRefreshTimer.Enabled = false;
             ramTelemetryTimer.Enabled = false;
             meshCoreContactStoreLoadTimer.Enabled = false;

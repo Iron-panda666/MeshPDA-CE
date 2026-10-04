@@ -12,6 +12,7 @@ namespace MeshPDACE.Core
         public const byte CommandGetContacts = 0x04;
         public const byte CommandGetDeviceTime = 0x05;
         public const byte CommandSetDeviceTime = 0x06;
+        public const byte CommandSendSelfAdvert = 0x07;
         public const byte CommandAddUpdateContact = 0x09;
         public const byte CommandSyncNextMessage = 0x0A;
         public const byte CommandGetBatteryAndStorage = 0x14;
@@ -141,6 +142,11 @@ namespace MeshPDACE.Core
             Array.Copy(pubKeyPrefix, 0, payload, 7, 6);
             Array.Copy(message, 0, payload, 13, message.Length);
             return payload;
+        }
+
+        public static byte[] CreateSendSelfAdvert(bool flood)
+        {
+            return new byte[] { CommandSendSelfAdvert, flood ? (byte)1 : (byte)0 };
         }
 
         public static byte[] CreateSetChannel(int index, string name, byte[] key)

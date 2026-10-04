@@ -43,6 +43,8 @@ def main():
     if not match:
         raise ValueError(f"Missing changelog section for {version}")
     payloads[f"MeshPDA-CE/RELEASE_NOTES-{version}.txt"] = match.group().strip().encode("utf-8")
+    for guide in ("BRIDGE_SETUP.md", "CHANNELS_AND_CHAT.md", "CLOCK_AND_MESSAGES.md", "ADVERT_AND_CONTACT_ACTIONS.md"):
+        payloads[f"MeshPDA-CE/docs/{guide}"] = (repo / "docs" / "user-guides" / guide).read_bytes()
     readme = f"""MeshPDA-CE {version} - paired build
 PDA: 03-{version} / 0.3.{number}.0. The unified M5StickC PLUS2 image reports {version}.
 Validation: {args.validation}
@@ -53,10 +55,14 @@ when updating. No personal files or map tiles are included.
 Alternatively install MeshPDA-CE/CAB/MeshPDA-CE-{version}.ARM.CAB to Program Files.
 CAB installation remains unvalidated. Do not run both copies of the application.
 
-Install firmware/Unified's single M5 application. Use button A to choose
+The A87 PDA features work with the existing B84/B86 unified M5 firmware.
+The included M5 image updates the identifier to A87; behavior stays the same.
+For a new M5, install firmware/Unified's single application. Use button A to choose
 WiFi>Bridge>BLE, BT>Bridge>BLE, WiFi>Bridge>TCP or BT>Bridge>TCP; choose the same
 mode in PDA SET. Mode switching requires no restart or firmware replacement.
 Both BLE routes use Bluedroid; Classic SPP starts for BT PDA transport.
+Hold B for three seconds to lock/unlock physical mode selection. BLE scanning
+is initiated by the PDA application. See the bundled docs folder for guides.
 The BIN is an application image at 0x10000, not a merged full-flash image.
 Prefer PlatformIO upload from matching source for bootloader/partitions.
 Preserve NVS/bonds; use targeted maintenance only after diagnosis.

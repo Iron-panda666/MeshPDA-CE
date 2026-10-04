@@ -1,6 +1,15 @@
 # Release packages
 
-## Current paired build: A82 clock, chat and contact update
+## Current paired build: A87 — working milestone
+
+- [Complete A87 ZIP](MeshPDA-CE-Ver-03-A87-Working.zip), [GitHub Release](https://github.com/Iron-panda666/MeshPDA-CE/releases/tag/meshpdace-A87).
+- PDA `03-A87` / `0.3.87.0`; one unified PLUS2 M5 application reports A87. Working/A-series designation requested by the user; no B87 binary is distributed.
+- Includes B83-B86 lock, PIN/keyboard, node channels and Room work, plus self-advert Zero Hop/Flood, sender contact/message actions and centered map counts.
+- EXE, matching ARM CAB, M5 BIN, bundled user guides, BUILD_RECORD and SHA-256 manifest. No maps or private files. Annotated tag `meshpdace-A87` identifies the exact build source.
+- This repository/Release remains **private**. Existing B84/B86 M5 supports the new PDA features; A87 M5 changes version metadata only. This publication does not update SD/M5. Last deployment remains B86.
+- [A87 scope and device acceptance](../docs/development/A87_WORKING.md), [advert/chat guide](../docs/user-guides/ADVERT_AND_CONTACT_ACTIONS.md). Compilation/packaging and prior user hardware reports are recorded separately.
+
+## Previous A82 clock, chat and contact update
 
 - [Download the complete A82 ZIP](MeshPDA-CE-Ver-03-A82-ClockChatContact.zip).
 - PDA: `03-A82`, assembly/file `0.3.82.0`; portable EXE and matching ARM CAB.
@@ -17,9 +26,9 @@ The user reports current hardware after B82 preparation. A82 changes distributio
 
 ## Retained downloads
 
-Current development source is B86 (channel configuration/Rooms). Its EXE/CAB/unified M5 ZIP is prepared locally as an internal candidate; B-series binaries are not distributed. See [B86 build and acceptance notes](../docs/development/B86_CHANNELS_ROOMS.md). The A82 download and protected reference packages are unchanged.
+Current source is A87. B83-B86 are internal development history; B-series binaries are not distributed. A82 and protected reference packages remain byte-identical. The older A78 ZIP leaves the current catalog; it remains in Git history and its historical build notes.
 
-Milestones: **A52/A54/A74/A79/A82**. Latest three paired builds: **A78/A79/A82**. Permanent exceptions: A74 BT and A76/A77 Wi-Fi images, ZIPs and source references remain protected. See [ProtectedBaselines](ProtectedBaselines/README.md). No B-series package is distributed.
+Milestones: **A52/A54/A74/A79/A82/A87**. Latest three paired builds: **A79/A82/A87**. Permanent exceptions: A74 BT and A76/A77 Wi-Fi images, ZIPs and source references remain protected. See [ProtectedBaselines](ProtectedBaselines/README.md). No B-series package is distributed.
 
 | Package | Retention and validation |
 |---|---|
@@ -28,9 +37,9 @@ Milestones: **A52/A54/A74/A79/A82**. Latest three paired builds: **A78/A79/A82**
 | [A74 - MeshCore Bluetooth bridge](MeshPDA-CE-Ver-03-A74-MeshCoreBluetoothBridge-Milestone.zip) | Protected BT milestone; preceding B74 field-image identity is not established |
 | [A76 - Direct IP bridge connection](MeshPDA-CE-Ver-03-A76-DirectIpBridgeConnection.zip) | Permanently protected Wi-Fi reference |
 | [A77 - Node channel routing](MeshPDA-CE-Ver-03-A77-NodeChannelRouting.zip) | Permanently protected Wi-Fi reference |
-| [A78 - Packet forwarding/inbox drain](MeshPDA-CE-Ver-03-A78-PacketForwardingInboxDrain.zip) | Latest-three member; validation limits retained in its notes |
 | [A79 - Unified bridge milestone](MeshPDA-CE-Ver-03-A79-UnifiedBridgeMilestone.zip) | Retained milestone; both BLE routes initially checked in B79 |
-| [A82 - Clock, chat and contacts](MeshPDA-CE-Ver-03-A82-ClockChatContact.zip) | Current paired update; individual device checks pending as described above |
+| [A82 - Clock, chat and contacts](MeshPDA-CE-Ver-03-A82-ClockChatContact.zip) | Previous retained milestone; individual device checks recorded above |
+| [A87 - Working](MeshPDA-CE-Ver-03-A87-Working.zip) | Current working milestone; new advert/UI checks recorded in A87 notes |
 
 A76-A78 contain historical alternative firmware images; A79/A82 contain one unified image. Historical packages are immutable. A74/A76/A77 source gaps and CAB validation limits remain in their build notes. The [catalog SHA-256 manifest](SHA256SUMS.txt) covers all retained ZIPs. Older source versions remain in Git history.
 
@@ -43,10 +52,10 @@ MeshPDACE.exe
 maps/
 MeshPDA-CE/
   maps/  logs/  data/  backup/  UART/
-  CAB/MeshPDA-CE-A82.ARM.CAB
-  firmware/Unified/MeshPDA-Bridge-FW-A82-M5StickC-PLUS2-Unified.bin
+  CAB/MeshPDA-CE-A87.ARM.CAB
+  firmware/Unified/MeshPDA-Bridge-FW-A87-M5StickC-PLUS2-Unified.bin
   firmware/logs/
-  README-A82.txt  RELEASE_NOTES-A82.txt
+  docs/  README-A87.txt  RELEASE_NOTES-A87.txt
   BUILD_RECORD.json  SHA256SUMS.txt
 ```
 

@@ -47,6 +47,7 @@
     <Compile Include="Core\TcpTransport.cs" />
     <Compile Include="MainForm.cs" />
     <Compile Include="MainForm.MeshCoreChannelsRooms.cs" />
+    <Compile Include="MainForm.AdvertChatActions.cs" />
     <Compile Include="Models.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

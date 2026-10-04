@@ -35,7 +35,7 @@ Date: 2026-10-04. Internal candidate: PDA `03-B86` / `0.3.86.0`, unified PLUS2 M
 
 PDA Release compiles with .NET Compact Framework 3.5/MSBuild 3.5. Unified PLUS2 PlatformIO compiles: static RAM 65,024 bytes, flash 1,839,157 bytes. These are compiler sizes, not measured runtime heap. Exact committed inputs, CAB byte identity and artifact hashes follow in the build record.
 
-No automated tests were requested/run. No B86 SD preparation, M5/node flash, Room login or RF post was performed. Physical acceptance remains:
+No automated tests were requested/run. At initial packaging/publication no B86 SD preparation, M5/node flash, Room login or RF post was performed. Subsequent SD/M5 deployment is recorded below; physical acceptance remains:
 
 1. Hashtag key/configuration vs Android, two-client private channel, duplicate/full storage/Public protection and unverified readback.
 2. Android add/rename/remove handoff, explicit Reload, more than eight slots, correct numeric-slot TX/RX.
@@ -62,7 +62,16 @@ Reviewed 2026-10-04. Moving upstream main is a protocol comparison, not proof of
 - Unified M5 application BIN: 1,845,728 bytes, SHA256 `84c37281573049a1b42c417c9c2595799beb3446da52d3f6b8495f305a548f76`.
 - Internal candidate folder: ignored `tmp/B86-channels-rooms/candidate-c8f68ed`; includes binaries, ELF, committed source ZIP, BUILD_RECORD with input hashes and SHA256SUMS.
 - App ZIP: `MeshPDA-CE-Ver-03-B86-ChannelsRooms-Candidate-c8f68ed.zip`, 1,997,200 bytes, SHA256 `e93ce1d73424413de9ed0bfae3d4f30dc19110df28ceb6997c6f8bc2143aca69`. Contains EXE/CAB/unified BIN, instructions, build record, manifest and empty maps/log/data/backups/UART scaffold. ZIP binary-member hashes match the record; no user files or map tiles are included.
-- No B86 hardware deployment, RF action or automated tests. Internal B-series binaries are not uploaded as release assets; source/documentation are uploaded under the user's current request. A82 and protected A74/A76/A77 downloads remain unchanged.
+- No B86 hardware deployment, RF action or automated tests occurred during packaging/publication. Internal B-series binaries are not uploaded as release assets; source/documentation are uploaded under the user's current request. A82 and protected A74/A76/A77 downloads remain unchanged.
+
+## SD and M5 deployment: 2026-10-05
+
+- User explicitly requested deploying B86 to SD H: and M5 COM3. Used the exact existing `c8f68ed` candidate above; no rebuild or node firmware change.
+- Both `H:\MeshPDACE.exe` and `H:\MeshPDA-CE\MeshPDACE.exe` report `0.3.86.0` and match the recorded EXE SHA256. CAB and unified BIN on SD also match their build hashes. Included the channel/chat guide and candidate instructions.
+- Maps were untouched; 82 existing data/log/backup/UART files retained their hashes. Previous preparation is retained under `H:\MeshPDA-CE\backup\Preparation-before-B86-20261005-003051`; local user-data backup and deployment records remain ignored under `tmp/B86-channels-rooms`.
+- Identified M5 as ESP32-PICO-V3-02, saved a private 4 MiB full flash backup and checked the installed app partition capacity. Wrote only the 1,845,728-byte B86 application at `0x10000`; esptool reported `Hash of data verified` and reset the device. No NVS, bootloader or partition-table write/erase; existing bonds/settings retained.
+- Bounded USB readback with DTR/RTS disabled confirmed `fw=B86 mode=BT_BLE buttons_locked=0`. PDA/node were disconnected at this checkpoint. COM3 was closed after readback. This confirms deployed firmware, not a completed BLE/PDA/RF or Room acceptance check.
+- Private flash/status captures and `SD_DEPLOYMENT-20261005-003051.json` / `M5_DEPLOYMENT.json` stay local. These deployment notes have not been pushed in this deployment task; the prior source publication remains as recorded below.
 
 ## Git publication
 

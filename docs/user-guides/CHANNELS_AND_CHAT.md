@@ -1,6 +1,6 @@
-# Channels and conversations in B86
+# Channels and conversations in A87
 
-B86 is an internal development candidate. Published A82 downloads remain unchanged. Device acceptance is pending.
+A87 is the working milestone, including B85/B86 channel and Room features. Detailed device acceptance remains in the development notes.
 
 ## Add a real node channel
 
@@ -54,4 +54,4 @@ Up/Down and PageUp/PageDown scroll history; Home/End jump within it. Keys retain
 
 Only the viewed channel is marked read; other channel counts remain. Switching a view does not disconnect, reconnect, rescan or send a command to the node, and reception continues for its configured channels.
 
-The candidate uses matching PDA/M5 B86 identifiers. Existing B84 M5 firmware supports these app changes; the B86 M5 image changes only version metadata. Standard MeshCore nodes need no custom firmware. Physical QVGA/VGA and landscape UI acceptance is pending.
+The package uses matching PDA/M5 A87 identifiers. Existing B84/B86 M5 firmware supports these app changes; the A87 M5 image changes only version metadata. Standard MeshCore nodes need no custom firmware. Physical QVGA/VGA and landscape UI acceptance is recorded separately.

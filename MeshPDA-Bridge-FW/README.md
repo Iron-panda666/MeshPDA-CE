@@ -1,12 +1,12 @@
 # MeshPDA-Bridge firmware
 
-Current source candidate: **B83**, M5StickC PLUS2; paired PDA metadata `03-B83` / `0.3.83.0`. Latest published pair remains **A82**. B83 has not been deployed or validated on hardware.
+Current paired release: **A87 / working**, M5StickC PLUS2 and PDA `03-A87` / `0.3.87.0`. A87 M5 changes the identifier only; functional source is the same as B86. The new adverts/chat menus are PDA features and work with existing B84/B86 unified firmware.
 
 ## One firmware for all four modes
 
 The default `m5stickc_plus2_bt_bridge` environment uses one Bluedroid host for BLE/GATT and Bluetooth Classic SPP. It supports WiFi>Bridge>TCP, BT>Bridge>TCP, WiFi>Bridge>BLE and BT>Bridge>BLE. Button A selects the mode when unlocked. Match PDA SET to the selected route. No reflash or dual boot is required to switch modes.
 
-## B83 physical control lock
+## Physical control lock (since B83)
 
 - Hold **B alone for three seconds** to lock or unlock. Release B before the next toggle; a short press does nothing.
 - Locked: the PLUS2 header shows **B LOCK**, and physical A/joystick mode changes and the A+B restart chord are blocked. The footer reads **B LOCK  A MODE**, with A dimmed while locked.
@@ -14,7 +14,7 @@ The default `m5stickc_plus2_bt_bridge` environment uses one Bluedroid host for B
 - A deliberate power-button hold still restarts. Boot starts unlocked; lock is not stored in NVS. Joystick must return to neutral before it can change modes after a B hold.
 - UART/PMB status exposes `buttons_locked=0|1`. This is a physical control lock; software mode commands remain available.
 
-PDA behavior is unchanged from A82; only candidate version metadata is paired. See [implementation and pending checks](../docs/development/B83_BUTTON_LOCK.md).
+See [lock implementation and checks](../docs/development/B83_BUTTON_LOCK.md) and [A87 scope](../docs/development/A87_WORKING.md). Publication does not flash an existing device.
 
 ```powershell
 py -m platformio run -e m5stickc_plus2_bt_bridge
@@ -23,7 +23,7 @@ py -m platformio run -e m5stickc_plus2_bt_bridge -t upload --upload-port COM3
 
 Discover the actual USB COM port first; COM3 is only the development-machine assignment. The pinned environment uses ESP32 platform 7.0.1 / Arduino core 2.0.17, M5Unified 0.2.18 and M5GFX 0.2.25. `scripts/instrument_bt_gap.py` idempotently instruments the local framework for diagnostics/guards/scan-response name merging. Output: `.pio/build/m5stickc_plus2_bt_bridge/`.
 
-The historical `m5stickc_plus2` Wi-Fi-only environment uses NimBLE 1.4.3 and has no Classic SPP. It remains for reference and is excluded from A82 packaging. Never run independent NimBLE and Bluedroid hosts together on the shared controller. Protected A74/A76/A77 binaries/source references must remain intact.
+The historical `m5stickc_plus2` Wi-Fi-only environment uses NimBLE 1.4.3 and has no Classic SPP. It remains for reference and is excluded from current packaging. Never run independent NimBLE and Bluedroid hosts together on the shared controller. Protected A74/A76/A77 binaries/source references must remain intact.
 
 ## Repair and validation
 

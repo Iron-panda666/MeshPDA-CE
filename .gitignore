@@ -29,9 +29,9 @@ ReleasePackages/*.zip
 !ReleasePackages/MeshPDA-CE-Ver-03-A74-MeshCoreBluetoothBridge-Milestone.zip
 !ReleasePackages/MeshPDA-CE-Ver-03-A76-DirectIpBridgeConnection.zip
 !ReleasePackages/MeshPDA-CE-Ver-03-A77-NodeChannelRouting.zip
-!ReleasePackages/MeshPDA-CE-Ver-03-A78-PacketForwardingInboxDrain.zip
 !ReleasePackages/MeshPDA-CE-Ver-03-A79-UnifiedBridgeMilestone.zip
 !ReleasePackages/MeshPDA-CE-Ver-03-A82-ClockChatContact.zip
+!ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip
 !ReleasePackages/ProtectedBaselines/
 !ReleasePackages/ProtectedBaselines/**
 MeshPDA-CE - Ver. */
@@ -57,3 +57,6 @@ Thumbs.db
 Desktop.ini
 .vs/
 .vscode/
+
+# Local personal drafts
+/docs/announcements/

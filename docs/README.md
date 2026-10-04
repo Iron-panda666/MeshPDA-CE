@@ -4,12 +4,15 @@
 
 - [PDA and bridge setup](user-guides/BRIDGE_SETUP.md)
 - [Clock, chat scrolling and selected contacts](user-guides/CLOCK_AND_MESSAGES.md)
-- [Channel configuration, switching and Room conversations (B86)](user-guides/CHANNELS_AND_CHAT.md)
+- [Channel configuration, switching and Room conversations (A87)](user-guides/CHANNELS_AND_CHAT.md)
+- [Self-advert, chat sender actions and map clusters](user-guides/ADVERT_AND_CONTACT_ACTIONS.md)
 - [Preparing offline maps](user-guides/OFFLINE_MAPS.md)
 - [Map data sources and licensing](user-guides/MAP_DATA_SOURCES.md)
 - [QVGA/VGA screenshots](screenshots/README.md)
 
 ## Developing MeshPDA-CE
+
+- [A87 working milestone and acceptance scope](development/A87_WORKING.md)
 
 - [Windows build setup](development/SETUP.md)
 - [Development, issue, version, and release workflow](development/WORKFLOW.md)

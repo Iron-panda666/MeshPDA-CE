@@ -6,7 +6,7 @@ The accepted work index is [`../TODO.md`](../TODO.md), the release inventory is 
 
 - Latest published pair is `A82`, anchored by `meshpdace-A82`; its complete ZIP remains in ReleasePackages.
 - Current source candidate is `B86`: PDA `03-B86` / `0.3.86.0` and unified PLUS2 M5 `B86`. PDA implements channel configuration/Rooms; M5 functional behavior remains B84-compatible and only its metadata advances. See [B86 notes](../docs/development/B86_CHANNELS_ROOMS.md).
-- Compilation and physical deployment/validation are separate records in [`../CODEX_HANDOFF.md`](../CODEX_HANDOFF.md). No B86 flash or SD preparation was performed in this Git upload request.
+- Compilation and physical deployment/validation are separate records in [`../CODEX_HANDOFF.md`](../CODEX_HANDOFF.md). B86 was subsequently copied to H: and flashed app-only to M5 COM3 on 2026-10-05 at the user's request; matching hashes and live `fw=B86` were confirmed. Actual PDA/UI/RF and Room acceptance remain pending.
 
 ## Implemented bridge paths
 
