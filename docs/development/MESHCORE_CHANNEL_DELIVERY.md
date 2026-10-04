@@ -21,7 +21,7 @@ Upstream describes the overheard-repeat feature in [MeshCore #623](https://githu
 
 ## Missing Public/#test replies
 
-Android on the same node received agoranode's pong to a #test ping; its screenshot showed two overheard repeats and a 3-hop/3-byte reply. The user still reports no fresh Public/#test replies on PDA. This supports investigating the PDA path; it does not isolate a decoder, inbox, slot, clock or radio failure. [#22](https://github.com/Iron-panda666/MeshPDA-CE/issues/22) owns the investigation.
+Android on the same node received agoranode's pong to a #test ping; its screenshot showed two overheard repeats and a 3-hop/3-byte reply. Oct4 afternoon joint COM3/COM5 capture records five fresh decoded/enqueued/dequeued channel messages. The SD PDA DEV log records corresponding Public/#test receives and ends with131 parsed frames/12 channel messages/0 invalid. This confirms fresh reception through the BT/B80 route at the parser; visible UI and a controlled ping/pong reply still need confirmation. [#22](https://github.com/Iron-panda666/MeshPDA-CE/issues/22) owns the remaining investigation. Encoded multi-byte path lengths also need normalization in the displayed hop metadata (some logs currently show counts above64).
 
 Compare a controlled, approved message with one companion owner: channel configuration -> node inbox waiting `0x83` -> fetch -> decoded channel `0x08`/`0x11` -> M5 forwarding/drop counters -> PDA parsing -> correct chat. Empty inbox `0x0A` and raw RF log `0x88` are not decoded incoming chat. Do not consume inbox messages with a competing Android/USB client. Keep raw payloads, configuration exports and identity/channel keys local.
 
