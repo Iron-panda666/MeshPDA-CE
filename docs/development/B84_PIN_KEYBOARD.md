@@ -32,3 +32,11 @@ Native API references: [SipShowIM](https://learn.microsoft.com/en-us/previous-ve
 ## Validation boundary
 
 PDA Release and unified PLUS2 builds compile with the pinned legacy toolchains; no automated tests were requested/run. Device deployment is recorded separately after copying the matched EXE/CAB/BIN and flashing the app partition. Native keyboard behavior, real VGA portrait/landscape, changed-PIN authentication, remembered PIN reload, both BLE routes and physical B lock still require user acceptance on the actual devices. Compilation/flash verification does not prove these UI/radio results.
+
+## Build and deployment record
+
+- Exact source: local commit `a1d56acd7e7b101a9ae2eddc1651f60e8f23e6bf`. PDA Release builds without platform warnings; file/product version `0.3.84.0`. Unified M5 builds successfully: static RAM65,024 bytes, flash1,839,157 bytes (not runtime heap).
+- EXE SHA256 `777efe0651796d2f28d189c62e616557dcf27cbb70aaef0b9956784226bc99e5`; matching CAB `ece2e64149cdf91f8361315f4e09f198609676b1f9c656a98962fcaa491152ab`; unified BIN `a6296003dfab3fee0356ae862ccdea6039b1a0a5a92a9736a8b3d43164d62390`. CAB extraction contains the identical portable EXE.
+- Local immutable candidate in `tmp/B84-pin-keyboard/candidate-a1d56ac` contains EXE/CAB/BIN/ELF/source ZIP/build record and `MeshPDA-CE-Ver-03-B84-PinKeyboard-Candidate-a1d56ac.zip`. Application ZIP SHA256 `0700faf7f39c5e00e13d0982f4ff3155287ba10516ebb16e300aab1fb52d099f`,1,970,814 bytes. No B84 GitHub publication performed.
+- H: prepared2026-10-04 at21:56 Prague. Root and `MeshPDA-CE` EXE copies both match B84; CAB/BIN also match.73 existing log/data/backup/UART files retain hashes; map folders untouched. Previous preparation and EXE retained in `H:\MeshPDA-CE\backup\Preparation-before-B84-20261004-215641` and local ignored backup.
+- M5 COM3 identified as ESP32-PICO-V3-02. Saved a private4MiB full flash backup locally, then wrote only the B84 application at`0x10000`; esptool verified the written hash. No NVS, bootloader or partition-table write/erase. Post-reset read-only status reports `fw=B84 mode=BT_BLE buttons_locked=0 bt=1`, PSRAM queue512 and zero RX drops/write failures at idle. COM was closed after this bounded read; it does not prove a live PDA/node connection.

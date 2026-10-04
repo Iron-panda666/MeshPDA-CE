@@ -13,6 +13,7 @@ Current state: **2026-10-04, local B84 PIN/keyboard candidate; A82 remains publi
 
 - User explicitly requests implementing editable node PIN and automatic keyboard for QVGA/VGA, preparing H: and flashing M5 COM3. Source/build/deployment details are in [B84 notes](docs/development/B84_PIN_KEYBOARD.md). Keep all maps and personal stores/logs; keep firmware NVS/bonds. No node change or GitHub publication requested.
 - PIN storage is local per MAC in ble-pins.ini; never include it in repository/package/log inputs. Runtime changes must only set the static-passkey parameter, never reset repaired IO/auth policy via setStaticPIN.
+- B84 source `a1d56acd7e7b101a9ae2eddc1651f60e8f23e6bf` compiled and deployed: H: root/app EXEs both0.3.84.0, CAB/BIN match;73 user files unchanged and maps untouched. M5 COM3 app-only flash succeeded with hash verification and post-reset `fw=B84 mode=BT_BLE buttons_locked=0`; NVS/bonds retained, private4MiB backup local. Exact hashes/candidate ZIP and deployment records are in B84 notes and ignored `tmp/B84-pin-keyboard/candidate-a1d56ac`. Native SIP/VGA, changed PIN, both BLE routes and B lock need physical acceptance; no source push/public release.
 
 ## Local B83: M5 physical control lock
 

@@ -8,6 +8,8 @@ The M5 supports four selectable modes: `WiFi>Bridge>TCP`, `BT>Bridge>TCP`, `WiFi
 
 The local **B83 candidate** changes B to a control lock: hold B alone for three seconds to lock/unlock, with `B LOCK` in the header when locked and in the footer at all times. Locked controls cannot switch modes with A/joystick. Start scans using PDA **BLE Scan**; app commands and communication remain available while locked. B83 has not been deployed or device-validated; see [candidate notes](../development/B83_BUTTON_LOCK.md).
 
+The internal **B84 candidate**, now prepared on the development SD and flashed on M5, includes that lock plus a **BLE PIN** field below the scanned node list. Enter the MeshCore node's six-digit PIN (default123456), then BLE Conn. The PDA remembers it locally by BLE address. Editing opens the system keyboard; Hotovo, Enter or Esc closes it. The focused field moves above the keyboard on QVGA/VGA and portrait/landscape. This candidate is not an A82 download; device UI/PIN acceptance remains pending. See [B84 notes](../development/B84_PIN_KEYBOARD.md).
+
 The A82 ZIP contains one Unified firmware built with `m5stickc_plus2_bt_bridge`. Bluedroid serves Classic SPP and BLE/GATT; the same installed image also supports Wi-Fi PDA transport. A82 retains the unified Bluedroid routes from A79 and adds standard-node MTU, clock and chat/contact changes. Button A switches without reflashing or dual boot. Historical NimBLE images are protected rollback references, not an alternative in the current package.
 
 The TCP modes forward to a configured network TCP target instead of a BLE companion. They are for a TCP endpoint configured under SET, not for a directly selected MeshCore BLE node. For node access, choose one of the BLE modes.
