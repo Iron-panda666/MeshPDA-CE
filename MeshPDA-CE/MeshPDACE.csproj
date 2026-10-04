@@ -37,6 +37,7 @@
   <ItemGroup>
     <Compile Include="Core\MeshtasticCodec.cs" />
     <Compile Include="Core\MeshCoreProtocol.cs" />
+    <Compile Include="Core\DeviceClock.cs" />
     <Compile Include="Core\ProtoReader.cs" />
     <Compile Include="Core\RadioClient.cs" />
     <Compile Include="Core\TcpConnection.cs" />

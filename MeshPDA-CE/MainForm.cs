@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B81";
-        private const string AppChangeTitle = "Chat scrolling, direct TX feedback and selected contact transfer";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B82";
+        private const string AppChangeTitle = "PDA UTC synchronization and M5 backup RTC";
         private const string AppBuildDate = "2026-10-04";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -347,6 +347,14 @@ namespace MeshPDACE
         private readonly Hashtable settingsOriginalLeft = new Hashtable();
         private readonly Hashtable settingsOriginalWidth = new Hashtable();
         private bool shuttingDown;
+        private bool meshCoreClockSyncBusy;
+        private string meshCoreClockSyncError = "";
+        private string meshCoreClockStatus = "Node clock: not synchronized";
+        private readonly Label clockStatusLabel = new Label();
+        private readonly TextBox sntpServer = new TextBox();
+        private readonly Button sntpButton = new Button();
+        private readonly Button nodeClockButton = new Button();
+        private bool sntpBusy;
         private bool demoMode;
         private bool updatingMapDatasets;
         private bool loadingPositionPreferences;
@@ -653,6 +661,9 @@ namespace MeshPDACE
             public int MaxAttempts;
             public DateTime StartedAt;
             public DateTime LastActivityAt;
+            public int ActivityTick;
+            public int StartedTick;
+            public int TimeSyncStage;
             public MeshCoreContactInfo ContactToAdd;
             public int ContactAddStage;
 
@@ -677,6 +688,7 @@ namespace MeshPDACE
             public string From;
             public string Text;
             public DateTime Time;
+            public DateTime SenderTime;
             public bool Outgoing;
             public bool Direct;
             public bool HasPeerNode;
@@ -2822,11 +2834,6 @@ namespace MeshPDACE
 
         private DateTime GetDisplayNow()
         {
-            if (meshCoreNetworkTimeValid)
-            {
-                try { return DateTime.UtcNow.AddSeconds(meshCoreNetworkTimeOffsetSeconds).ToLocalTime(); }
-                catch { }
-            }
             return DateTime.Now;
         }
 
@@ -3867,6 +3874,7 @@ namespace MeshPDACE
             settingsPanel.Controls.Add(connectionHint);
             y += 64;
 
+            BuildClockSettingsSection(ref y);
             BuildInfoSettingsSection(ref y);
 
             AddSection("CONTACTS", ref y);
@@ -8717,7 +8725,7 @@ namespace MeshPDACE
             try
             {
                 EnqueueMeshCoreCommand(MeshCoreProtocol.CreateDeviceQuery(), "device query", 4000, null);
-                EnqueueMeshCoreCommand(new byte[] { MeshCoreProtocol.CommandGetDeviceTime }, "device time", 3000, null);
+                BeginMeshCoreClockSync();
                 EnqueueMeshCoreCommand(MeshCoreProtocol.CreateBatteryAndStorageQuery(), "battery/storage", 3000, null);
                 EnqueueMeshCoreCommand(MeshCoreProtocol.CreateStatsQuery(MeshCoreProtocol.StatsCore), "stats core", 3000, null);
                 EnqueueMeshCoreCommand(MeshCoreProtocol.CreateStatsQuery(MeshCoreProtocol.StatsRadio), "stats radio", 3000, null);
@@ -8786,6 +8794,7 @@ namespace MeshPDACE
 
         private void ClearMeshCoreCommandQueue()
         {
+            if (meshCoreClockSyncBusy) FinishMeshCoreClockSync("Node clock: session stopped before verification");
             meshCoreCommandQueue.Clear();
             meshCoreCurrentCommand = null;
             meshCoreCommandTimer.Enabled = false;
@@ -8812,8 +8821,9 @@ namespace MeshPDACE
             DateTime now = DateTime.Now;
             if (meshCoreCurrentCommand != null)
             {
-                DateTime activity = meshCoreCurrentCommand.LastActivityAt == DateTime.MinValue ? meshCoreCurrentCommand.StartedAt : meshCoreCurrentCommand.LastActivityAt;
-                if (activity != DateTime.MinValue && now.Subtract(activity).TotalMilliseconds > meshCoreCurrentCommand.TimeoutMs)
+                // A UTC correction must not change command timeout duration.
+                int deadlineTick = meshCoreCurrentCommand.TimeSyncStage == 0 ? meshCoreCurrentCommand.ActivityTick : meshCoreCurrentCommand.StartedTick;
+                if (unchecked((uint)(Environment.TickCount - deadlineTick)) > meshCoreCurrentCommand.TimeoutMs)
                 {
                     meshCoreTimeoutCount++;
                     AppendRawLog("MESHCORE timeout cmd " + meshCoreCurrentCommand.CommandCode.ToString("X2") + FormatMeshCoreQueueLabel(meshCoreCurrentCommand));
@@ -8843,6 +8853,15 @@ namespace MeshPDACE
                     }
                     if (meshCoreCurrentCommand.ContactToAdd != null)
                         FinishMeshCoreContactAdd(meshCoreCurrentCommand.ContactToAdd, "Contact transfer timed out. Check the node before trying again.");
+                    if (meshCoreCurrentCommand.TimeSyncStage != 0)
+                    {
+                        if (meshCoreCurrentCommand.TimeSyncStage == 2)
+                        {
+                            meshCoreClockSyncError = "Node UTC acknowledgement timed out; write unverified";
+                            QueueMeshCoreClockStep(3, true);
+                        }
+                        else FinishMeshCoreClockSync("Node clock: command timed out; synchronization unverified");
+                    }
                     meshCoreCurrentCommand = null;
                 }
                 else
@@ -8867,6 +8886,8 @@ namespace MeshPDACE
             }
             meshCoreCurrentCommand.StartedAt = now;
             meshCoreCurrentCommand.LastActivityAt = now;
+            meshCoreCurrentCommand.ActivityTick = Environment.TickCount;
+            meshCoreCurrentCommand.StartedTick = meshCoreCurrentCommand.ActivityTick;
             meshCoreTxAttemptCount++;
             meshCoreLastTxAt = now;
             meshCoreLastTxLabel = meshCoreCurrentCommand.CommandCode.ToString("X2") + FormatMeshCoreQueueLabel(meshCoreCurrentCommand) + FormatMeshCoreAttemptLabel(meshCoreCurrentCommand);
@@ -8877,6 +8898,8 @@ namespace MeshPDACE
 
             try
             {
+                if (meshCoreCurrentCommand.TimeSyncStage == 2)
+                    WriteUInt32(meshCoreCurrentCommand.Payload, 1, DeviceClock.UnixNow());
                 SendMeshCoreFrameNow(meshCoreCurrentCommand.Payload);
             }
             catch (Exception ex)
@@ -8891,6 +8914,8 @@ namespace MeshPDACE
                 }
                 if (meshCoreCurrentCommand.ContactToAdd != null)
                     FinishMeshCoreContactAdd(meshCoreCurrentCommand.ContactToAdd, "Contact transfer could not be sent. Check the node before trying again.");
+                if (meshCoreCurrentCommand.TimeSyncStage != 0)
+                    FinishMeshCoreClockSync("Node clock: " + SafeExceptionText(ex));
                 meshCoreCurrentCommand = null;
             }
 
@@ -8916,17 +8941,156 @@ namespace MeshPDACE
 
         private static uint CurrentUnixTime()
         {
-            try { return (uint)DateTime.UtcNow.Subtract(new DateTime(1970, 1, 1)).TotalSeconds; }
+            try { return DeviceClock.UnixNow(); }
             catch { return 0; }
+        }
+
+        private void BuildClockSettingsSection(ref int y)
+        {
+            AddSection("CLOCK / UTC", ref y);
+            clockStatusLabel.Left = 8; clockStatusLabel.Top = y;
+            clockStatusLabel.Width = 210; clockStatusLabel.Height = 72;
+            clockStatusLabel.Text = meshCoreClockStatus;
+            settingsPanel.Controls.Add(clockStatusLabel); y += 80;
+            sntpServer.Left = 8; sntpServer.Top = y; sntpServer.Width = 210;
+            sntpServer.Text = "time.cloudflare.com";
+            settingsPanel.Controls.Add(sntpServer); y += 32;
+            sntpButton.Left = 8; sntpButton.Top = y; sntpButton.Width = 100;
+            sntpButton.Height = 34; sntpButton.Text = "SNTP PDA";
+            sntpButton.Click += new EventHandler(SntpClockClick);
+            settingsPanel.Controls.Add(sntpButton);
+            nodeClockButton.Left = 118; nodeClockButton.Top = y; nodeClockButton.Width = 100;
+            nodeClockButton.Height = 34; nodeClockButton.Text = "Sync node";
+            nodeClockButton.Click += new EventHandler(NodeClockClick);
+            settingsPanel.Controls.Add(nodeClockButton); y += 42;
+            Label hint = new Label(); hint.Left = 8; hint.Top = y;
+            hint.Width = 210; hint.Height = 70;
+            hint.Text = "Fresh GPS time has priority. Without GPS, node uses PDA UTC. SNTP needs Internet; M5 access point normally has none. M5 RTC is a backup only.";
+            settingsPanel.Controls.Add(hint); y += 80;
+        }
+
+        private void SetClockStatus(string text)
+        {
+            meshCoreClockStatus = text;
+            clockStatusLabel.Text = text;
+            AppendRawLog("CLOCK " + text);
+        }
+
+        private void NodeClockClick(object sender, EventArgs e)
+        {
+            if (!meshCoreRawVerified || meshCoreRawStream == null)
+            { SetClockStatus("Node clock: connect to MeshCore first"); return; }
+            BeginMeshCoreClockSync();
+        }
+
+        private void BeginMeshCoreClockSync()
+        {
+            if (meshCoreClockSyncBusy) return;
+            meshCoreClockSyncBusy = true; meshCoreClockSyncError = "";
+            nodeClockButton.Enabled = false;
+            SetClockStatus("Node clock: reading UTC before synchronization");
+            QueueMeshCoreClockStep(1, false);
+        }
+
+        private void QueueMeshCoreClockStep(int stage, bool first)
+        {
+            byte[] data = stage == 2 ? new byte[5] : new byte[] { MeshCoreProtocol.CommandGetDeviceTime };
+            if (stage == 2) data[0] = MeshCoreProtocol.CommandSetDeviceTime;
+            MeshCoreQueuedCommand command = new MeshCoreQueuedCommand(data, "clock step " + stage.ToString(), 5000, null, 1);
+            command.TimeSyncStage = stage;
+            if (first) meshCoreCommandQueue.Insert(0, command); else meshCoreCommandQueue.Add(command);
+            meshCoreCommandTimer.Enabled = true;
+            // Completion inserts the next step before the caller pumps the queue.
+            if (!first) PumpMeshCoreCommandQueue();
+        }
+
+        private void FinishMeshCoreClockSync(string text)
+        {
+            meshCoreClockSyncBusy = false; nodeClockButton.Enabled = true;
+            SetClockStatus(text);
+        }
+
+        private void CompleteMeshCoreClockStep(MeshCoreQueuedCommand command, byte response, byte[] data)
+        {
+            if (command.TimeSyncStage == 2)
+            {
+                if (response != MeshCoreProtocol.ResponseOk)
+                {
+                    int error = data.Length > 1 ? data[1] : -1;
+                    meshCoreClockSyncError = error == 6 ? "Node refused backward UTC (ERR 6)" :
+                        error == 4 ? "Node clock policy refused UTC; GPS may have priority (ERR 4)" :
+                        "Node refused UTC (ERR " + error.ToString() + ")";
+                    AppendRawLog("CLOCK " + meshCoreClockSyncError);
+                }
+                QueueMeshCoreClockStep(3, true); return;
+            }
+            if (response != MeshCoreProtocol.ResponseCurrentTime || data.Length < 5)
+            { FinishMeshCoreClockSync("Node clock: time read failed; synchronization unverified"); return; }
+            uint node = ReadUInt32(data, 1);
+            uint pda;
+            try { pda = DeviceClock.UnixNow(); }
+            catch (Exception ex) { FinishMeshCoreClockSync("Node clock: " + SafeExceptionText(ex)); return; }
+            long offset = (long)node - pda;
+            if (command.TimeSyncStage == 1)
+            {
+                SetClockStatus("Node clock: offset " + offset.ToString() + "s; sending PDA UTC");
+                QueueMeshCoreClockStep(2, true); return;
+            }
+            string result = meshCoreClockSyncError.Length > 0 ? meshCoreClockSyncError :
+                Math.Abs(offset) <= 3 ? "Node clock: PDA UTC verified" : "Node clock: UTC mismatch after write";
+            FinishMeshCoreClockSync(result + "; offset " + offset.ToString() + "s");
+        }
+
+        private sealed class SntpResult
+        {
+            public DateTime Utc;
+            public int ReceivedTick;
+            public string Detail;
+            public string Error;
+        }
+
+        private void SntpClockClick(object sender, EventArgs e)
+        {
+            if (sntpBusy) return;
+            string server = sntpServer.Text.Trim();
+            if (server.Length == 0) return;
+            sntpBusy = true; sntpButton.Enabled = false;
+            SetClockStatus("SNTP: querying " + server + " (Internet required)");
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate(object state)
+            {
+                SntpResult result = new SntpResult();
+                try { result.Utc = DeviceClock.QuerySntp((string)state, out result.Detail); result.ReceivedTick = Environment.TickCount; }
+                catch (Exception ex) { result.Error = SafeExceptionText(ex); }
+                if (shuttingDown) return;
+                try { BeginInvoke(new EventHandler(SntpClockCompleted), new object[] { result, EventArgs.Empty }); } catch { }
+            }, server);
+        }
+
+        private void SntpClockCompleted(object sender, EventArgs e)
+        {
+            if (shuttingDown) return;
+            sntpBusy = false; sntpButton.Enabled = true;
+            SntpResult result = (SntpResult)sender;
+            if (result.Error != null) { SetClockStatus("SNTP failed: " + result.Error); return; }
+            try
+            {
+                uint elapsed = unchecked((uint)(Environment.TickCount - result.ReceivedTick));
+                if (elapsed > 10000) throw new InvalidOperationException("SNTP result expired; try again.");
+                DeviceClock.SetUtc(result.Utc.AddMilliseconds(elapsed));
+                // Wall-clock schedules are rebased; command deadlines use monotonic ticks.
+                nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
+                nextMeshCoreContactStoreSave = DateTime.Now.AddSeconds(12);
+                nextBridgeAutoReconnect = DateTime.Now.AddSeconds(3);
+                nextRamTelemetryLog = DateTime.Now.AddSeconds(15);
+                SetClockStatus("PDA UTC corrected: " + result.Detail);
+                if (meshCoreRawVerified && meshCoreRawStream != null && !meshCoreClockSyncBusy) BeginMeshCoreClockSync();
+            }
+            catch (Exception ex) { SetClockStatus("SNTP apply failed: " + SafeExceptionText(ex)); }
         }
 
         private uint GetMeshCoreTransmitUnixTime()
         {
-            long seconds = (long)CurrentUnixTime();
-            if (meshCoreNetworkTimeValid) seconds += meshCoreNetworkTimeOffsetSeconds;
-            if (seconds < 0) seconds = 0;
-            if (seconds > (long)uint.MaxValue) seconds = (long)uint.MaxValue;
-            return (uint)seconds;
+            return DeviceClock.UnixNow();
         }
 
         private static byte[] MeshCoreContactPrefix(MeshCoreContactInfo contact)
@@ -8988,7 +9152,11 @@ namespace MeshPDACE
             if (payload == null || payload.Length == 0) return;
             meshCoreParsedRxFrames++;
             int code = payload[0];
-            if (meshCoreCurrentCommand != null) meshCoreCurrentCommand.LastActivityAt = DateTime.Now;
+            if (meshCoreCurrentCommand != null)
+            {
+                meshCoreCurrentCommand.LastActivityAt = DateTime.Now;
+                meshCoreCurrentCommand.ActivityTick = Environment.TickCount;
+            }
             if (code == MeshCoreProtocol.ResponseOk)
             {
                 meshCoreAckCount++;
@@ -9019,7 +9187,7 @@ namespace MeshPDACE
                     else if (err == "6") reason = "Node rejected the message arguments or size.";
                     AddMeshCoreChatNotice(failed, reason);
                 }
-                else if (meshCoreCurrentCommand == null || meshCoreCurrentCommand.ContactToAdd == null)
+                else if (meshCoreCurrentCommand == null || (meshCoreCurrentCommand.ContactToAdd == null && meshCoreCurrentCommand.TimeSyncStage == 0))
                     status.Text = "MeshCore command error " + err + ". See DEV.";
             }
             else if (code == MeshCoreProtocol.ResponseContactsStart && payload.Length >= 5)
@@ -9299,6 +9467,8 @@ namespace MeshPDACE
                 meshCoreLastAck = responseCode.ToString("X2");
             }
             meshCoreCurrentCommand = null;
+            if (completed.TimeSyncStage != 0)
+                CompleteMeshCoreClockStep(completed, responseCode, payload);
             if (completed.ContactToAdd != null)
                 CompleteMeshCoreContactAddStep(completed, responseCode, payload);
             if (completed.CommandCode == MeshCoreProtocol.CommandSyncNextMessage &&
@@ -9339,6 +9509,9 @@ namespace MeshPDACE
         {
             if (meshCoreCurrentCommand == null) return false;
             byte cmd = meshCoreCurrentCommand.CommandCode;
+
+            if (meshCoreCurrentCommand.TimeSyncStage == 1 || meshCoreCurrentCommand.TimeSyncStage == 3)
+                return responseCode == MeshCoreProtocol.ResponseError || responseCode == MeshCoreProtocol.ResponseCurrentTime;
 
             if (responseCode == MeshCoreProtocol.ResponseError) return true;
             if (responseCode == MeshCoreProtocol.ResponseOk) return true;
@@ -9545,8 +9718,8 @@ namespace MeshPDACE
                 }
                 string text = CleanMeshCoreText(msg.Text);
                 if (text.Length == 0) text = "message payload " + data.Length.ToString() + " bytes";
-                DateTime msgTime = msg.Timestamp != 0 ? EpochToLocal(msg.Timestamp) : GetDisplayNow();
-                AddChatLine("MeshCore -> " + GetMeshCoreChannelDisplayName(msg.ChannelIndex) + ": " + text, 0, false, msgTime, msg.ChannelIndex);
+                ChatMessage received = AddChatLine("MeshCore -> " + GetMeshCoreChannelDisplayName(msg.ChannelIndex) + ": " + text, 0, false, DateTime.Now, msg.ChannelIndex);
+                if (msg.Timestamp != 0) received.SenderTime = EpochToLocal(msg.Timestamp);
                 meshCoreParsedChannelMessages++;
                 if (activeChatTab != 0)
                 {
@@ -9566,8 +9739,9 @@ namespace MeshPDACE
             {
                 uint node = StableHash(contact.ContactId);
                 HandleIncomingPrivate(node, contact.DisplayName);
-                DateTime msgTime = msg.Timestamp != 0 ? EpochToLocal(msg.Timestamp) : GetDisplayNow();
-                AddChatLine(contact.DisplayName + " -> DM: " + directText, node, true, msgTime);
+                DateTime msgTime = DateTime.Now;
+                ChatMessage received = AddChatLine(contact.DisplayName + " -> DM: " + directText, node, true, msgTime);
+                if (msg.Timestamp != 0) received.SenderTime = EpochToLocal(msg.Timestamp);
                 ListViewItem row = nodeItemsByNumber[node] as ListViewItem;
                 NodeRecord record = row == null ? null : row.Tag as NodeRecord;
                 if (record != null) record.LastMessageAt = msgTime;
@@ -9578,8 +9752,8 @@ namespace MeshPDACE
                 uint node = StableHash(prefix);
                 string display = "MeshCore " + Shorten(prefix, 8);
                 HandleIncomingPrivate(node, display);
-                DateTime msgTime = msg.Timestamp != 0 ? EpochToLocal(msg.Timestamp) : GetDisplayNow();
-                AddChatLine(display + " -> DM: " + directText, node, true, msgTime);
+                ChatMessage received = AddChatLine(display + " -> DM: " + directText, node, true, DateTime.Now);
+                if (msg.Timestamp != 0) received.SenderTime = EpochToLocal(msg.Timestamp);
                 meshCoreUnreadDirectCount++;
                 overviewNodes.Text = GetOverviewCountText();
             }
@@ -11587,12 +11761,20 @@ namespace MeshPDACE
 
         private void SendMeshCorePublicText(string text, ChatMessage message)
         {
-            byte[] textBytes = System.Text.Encoding.UTF8.GetBytes(text);
-            int channelIndex = message != null && message.MeshCoreChannelIndex >= 0
-                ? message.MeshCoreChannelIndex : RequireMeshCoreChannelIndex(meshCorePublicHashtag);
-            byte[] payload = MeshCoreProtocol.CreatePublicText(text, channelIndex, GetMeshCoreTransmitUnixTime());
-            EnqueueMeshCoreCommand(payload, "channel tx ch" + channelIndex.ToString() + " " + textBytes.Length.ToString() + "B", 7000, message, 3);
-            nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
+            try
+            {
+                byte[] textBytes = System.Text.Encoding.UTF8.GetBytes(text);
+                int channelIndex = message != null && message.MeshCoreChannelIndex >= 0
+                    ? message.MeshCoreChannelIndex : RequireMeshCoreChannelIndex(meshCorePublicHashtag);
+                byte[] payload = MeshCoreProtocol.CreatePublicText(text, channelIndex, GetMeshCoreTransmitUnixTime());
+                EnqueueMeshCoreCommand(payload, "channel tx ch" + channelIndex.ToString() + " " + textBytes.Length.ToString() + "B", 7000, message, 3);
+                nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
+            }
+            catch
+            {
+                SetChatMessageStatus(message, "FAIL");
+                throw;
+            }
         }
 
         private void SendMeshCoreDirectText(MeshCoreContactInfo contact, string text)
@@ -11899,9 +12081,7 @@ namespace MeshPDACE
         {
             string rawText = text == null ? "" : text;
             ChatMessage message = new ChatMessage();
-            // Local UI events use the PDA clock; received frames supply their
-            // original timestamp explicitly. A stale node RTC must not backdate
-            // the user's send/error bubbles.
+            // History is appended in reception order. Remote clocks never sort it.
             message.Time = when == DateTime.MinValue ? DateTime.Now : when;
             message.Status = "";
             message.From = "";
@@ -13075,8 +13255,17 @@ namespace MeshPDACE
             {
                 ChatMessage msg = (ChatMessage)chatHistory[i];
                 if (!ShouldShowChatMessage(msg)) continue;
+                string statusText = msg.Status == null ? "" : msg.Status;
+                bool tickStatus = msg.Outgoing && (statusText == "OK" || statusText == "SENT" || statusText == "ACK");
+                string shownStatus = statusText == "ACK" ? "SENT" : statusText;
+                string meta = msg.Time.ToString("HH:mm") +
+                    ((shownStatus.Length > 0 && (shownStatus == "SENT" || !tickStatus)) ? " " + shownStatus : "");
+                if (!msg.Outgoing && msg.SenderTime != DateTime.MinValue)
+                    meta += " sent " + msg.SenderTime.ToString("HH:mm");
+                int metaWidth = MeasureTextWidth(g, meta, uiFont);
+                if (tickStatus) metaWidth += statusText == "ACK" ? 18 : 10;
                 ArrayList lines = WrapChatText(msg.Text, 24);
-                int bubbleW = 0;
+                int bubbleW = metaWidth + 12;
                 int li;
                 for (li = 0; li < lines.Count; li++)
                 {
@@ -13105,15 +13294,8 @@ namespace MeshPDACE
                     textY += 14;
                 }
 
-                string statusText = msg.Status == null ? "" : msg.Status;
                 // A single drawn tick means that the local MeshCore client accepted
                 // the message.  A second tick is reserved for a later delivery ACK.
-                bool tickStatus = msg.Outgoing && (statusText == "OK" || statusText == "SENT" || statusText == "ACK");
-                string shownStatus = statusText == "ACK" ? "SENT" : statusText;
-                string timeText = msg.Time.ToString("HH:mm");
-                string meta = timeText + ((shownStatus.Length > 0 && (shownStatus == "SENT" || !tickStatus)) ? " " + shownStatus : "");
-                int metaWidth = MeasureTextWidth(g, meta, uiFont);
-                if (tickStatus) metaWidth += statusText == "ACK" ? 18 : 10;
                 int metaX = x + bubbleW - metaWidth - 6;
                 if (metaX < x + 4) metaX = x + 4;
                 int metaY = y + bubbleH - 2;

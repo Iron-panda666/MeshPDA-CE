@@ -8,7 +8,7 @@ Last reviewed: 2026-10-04. A79 is the unified Wi-Fi/BT connection milestone. Mes
 
 - [ ] [Investigate missing Public and #test replies on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/22)
 - [ ] [Reload configured node channels after Android changes](https://github.com/Iron-panda666/MeshPDA-CE/issues/20)
-- [ ] [Stop using a stale node clock for chat timestamps](https://github.com/Iron-panda666/MeshPDA-CE/issues/18) — B81 uses PDA time for new local TX/system bubbles; node RTC synchronization and remote/wire times remain pending.
+- [ ] [Stop using a stale node clock for chat timestamps](https://github.com/Iron-panda666/MeshPDA-CE/issues/18) — B82 adds PDA UTC read/set/readback, reception timestamps, manual SNTP and M5 backup RTC; physical clock/RTC/GPS validation remains pending.
 - [ ] [Make CAN Add configure a real node channel](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)
 
 ## Device validation

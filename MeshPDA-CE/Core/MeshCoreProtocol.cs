@@ -11,6 +11,7 @@ namespace MeshPDACE.Core
         public const byte CommandSendChannelTextMessage = 0x03;
         public const byte CommandGetContacts = 0x04;
         public const byte CommandGetDeviceTime = 0x05;
+        public const byte CommandSetDeviceTime = 0x06;
         public const byte CommandAddUpdateContact = 0x09;
         public const byte CommandSyncNextMessage = 0x0A;
         public const byte CommandGetBatteryAndStorage = 0x14;

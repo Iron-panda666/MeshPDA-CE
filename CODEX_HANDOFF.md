@@ -1,8 +1,15 @@
 # Codex handoff for MeshPDA-CE
 
-Read on another PC before editing. Current state: **2026-10-04, B81 chat/contact candidate compiled; M5 physically B80; published A79 retained**. [Changelog](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Keep this file focused on current state.
+Read on another PC before editing. Current state: **2026-10-04, B82 clock candidate; M5 physically B80; published A79 retained**. [Changelog](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Keep this file focused on current state.
 
-## Active B81 chat/contact work
+## Active B82 clock work
+
+- User requires fresh GPS > PDA UTC; BM8563 on M5 is a backup mirror, never an independent node authority. Standard `05`/`06` commands preserve compatibility with ordinary MeshCore nodes. At each verified connection PDA reads, sets native UTC and reads back; errors/backward refusal remain visible. Chats keep reception order and show reception time with informational sender time. Manual SNTP is in SET. See [B82 clock notes](docs/development/B82_CLOCK.md).
+- One unified M5 B82 retains the four A-button modes, Bluedroid, explicit MTU negotiation and PSRAM queue. BM8563 mirrors successful SET forwarding on both BLE routes and exposes validity/source/readback diagnostics. No Bluetooth security or framing change is intended. Working B80/B79 and protected baselines must remain recoverable.
+- Additional GPS priority/freshness logic lives in the private sibling MeshCore-Heltec-Dual shared Companion core. Wireless Stick Lite has no onboard GPS; GPS authority remains unverified on hardware. USB observer stays read-only. Do not erase/reinitialize node configuration or publish the private custom build.
+- B82 compilation/packaging and H: preparation are tracked below when completed. Physical B82 clock/SNTP/RTC/GPS checks are pending; keep issue #18 open. No automated tests run and no B82 push/public release authorized by this clock task.
+
+## Previous B81 chat/contact work
 
 - User approved transferring one selected stored PDA contact into the connected node. MSG > Contacts now has `Add to node`: serialized `1E` preflight, `09` add only for ERR2, `1E` full-key readback. Never bulk-import, replace an existing node entry or auto-resend RF text. Routes from another companion are discarded in favor of flood; flags zero; identity/private keys and channels are unaffected. Detailed framing, failure paths and manual validation are in [B81 notes](docs/development/B81_CHAT_CONTACT.md).
 - Two `TEST` DM commands for prefix `916589325200` received `01 02` from Heltec. Upstream maps this to missing contact before RF transmission, not a bridge loss. PDA had cached the contact; its detail-send also lacked a linked outgoing bubble. B81 opens that chat and keeps its bubble/error there; non-TX errors no longer get attributed to a previous send. Direct delivery ACKs are correlated by hash.

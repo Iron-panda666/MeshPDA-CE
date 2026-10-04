@@ -25,6 +25,7 @@
 #include <Wire.h>
 #include <string.h>
 #include <errno.h>
+#include <time.h>
 #include <lwip/sockets.h>
 #include <freertos/FreeRTOS.h>
 #include <esp_heap_caps.h>
@@ -62,6 +63,86 @@ static WiFiClient meshTcpClient;
 static BluetoothSerial SerialBT;
 #endif
 static Preferences prefs;
+
+// BM8563 is a passive UTC backup. It never supplies a SET_TIME to a node.
+static bool backupRtcPresent = false;
+static bool backupRtcValid = false;
+static uint32_t backupRtcUtc = 0;
+static uint32_t backupRtcSyncCount = 0;
+static unsigned long backupRtcLastRead = 0;
+static const char *backupRtcSource = "unset";
+static const char *backupRtcError = "none";
+static const char *backupRtcSyncError = "none";
+
+static bool rtcLeapYear(int year)
+{
+    return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+}
+
+static void refreshBackupRtc(bool force = false)
+{
+    if (!force && millis() - backupRtcLastRead < 1000) return;
+    backupRtcLastRead = millis();
+#if defined(MESH_PDA_BOARD_M5STICKC_PLUS2)
+    backupRtcPresent = M5.Rtc.isEnabled();
+    m5::rtc_datetime_t value;
+    backupRtcValid = false;
+    backupRtcUtc = 0;
+    if (!backupRtcPresent) { backupRtcError = "not_present"; return; }
+    if (!M5.Rtc.getDateTime(&value)) { backupRtcError = "read_failed"; return; }
+    if (M5.Rtc.getVoltLow()) { backupRtcError = "voltage_low"; return; }
+    int year = value.date.year, month = value.date.month, day = value.date.date;
+    static const int monthDays[] = {31,28,31,30,31,30,31,31,30,31,30,31};
+    if (year < 2020 || year > 2099 || month < 1 || month > 12 || day < 1 ||
+        day > monthDays[month - 1] + ((month == 2 && rtcLeapYear(year)) ? 1 : 0) ||
+        value.time.hours < 0 || value.time.hours > 23 || value.time.minutes < 0 || value.time.minutes > 59 ||
+        value.time.seconds < 0 || value.time.seconds > 59)
+    { backupRtcError = "invalid_date"; return; }
+    uint32_t days = day - 1;
+    for (int y = 1970; y < year; ++y) days += rtcLeapYear(y) ? 366 : 365;
+    for (int m = 1; m < month; ++m) days += monthDays[m - 1] + ((m == 2 && rtcLeapYear(year)) ? 1 : 0);
+    backupRtcUtc = days * 86400UL + value.time.hours * 3600UL + value.time.minutes * 60UL + value.time.seconds;
+    backupRtcValid = true;
+    backupRtcError = "none";
+    if (strcmp(backupRtcSource, "unset") == 0) backupRtcSource = "retained";
+#endif
+}
+
+static void mirrorPdaUtcToBackupRtc(const uint8_t *data, size_t length)
+{
+#if defined(MESH_PDA_BOARD_M5STICKC_PLUS2)
+    if (length != 5 || data[0] != 0x06) return;
+    uint32_t epoch = (uint32_t)data[1] | ((uint32_t)data[2] << 8) |
+                     ((uint32_t)data[3] << 16) | ((uint32_t)data[4] << 24);
+    if (epoch < 1577836800UL || epoch >= 4102444800UL) { backupRtcSyncError = "pda_date_invalid"; return; }
+    if (!M5.Rtc.isEnabled()) { backupRtcSyncError = "not_present"; return; }
+    // Convert UTC directly, also on SDKs whose time_t ends in 2038.
+    struct tm calendar = {};
+    uint32_t days = epoch / 86400UL, remaining = days;
+    int year = 1970;
+    while (remaining >= (rtcLeapYear(year) ? 366U : 365U))
+    { remaining -= rtcLeapYear(year) ? 366U : 365U; ++year; }
+    static const int monthDays[] = {31,28,31,30,31,30,31,31,30,31,30,31};
+    int month = 0;
+    while (remaining >= (uint32_t)(monthDays[month] + ((month == 1 && rtcLeapYear(year)) ? 1 : 0)))
+    { remaining -= monthDays[month] + ((month == 1 && rtcLeapYear(year)) ? 1 : 0); ++month; }
+    calendar.tm_year = year - 1900; calendar.tm_mon = month; calendar.tm_mday = remaining + 1;
+    calendar.tm_wday = (days + 4) % 7;
+    calendar.tm_hour = epoch % 86400UL / 3600UL;
+    calendar.tm_min = epoch % 3600UL / 60UL; calendar.tm_sec = epoch % 60UL;
+    M5.Rtc.setDateTime(&calendar);
+    refreshBackupRtc(true);
+    if (backupRtcValid && backupRtcUtc >= epoch && backupRtcUtc - epoch <= 2)
+    {
+        backupRtcSource = "pda";
+        backupRtcSyncError = "none";
+        backupRtcSyncCount++;
+        Serial.printf("RTC backup synchronized from PDA utc=%lu count=%lu\n",
+                      (unsigned long)backupRtcUtc, (unsigned long)backupRtcSyncCount);
+    }
+    else { backupRtcSyncError = "write_unverified"; }
+#endif
+}
 
 static BridgeMode bridgeMode = BRIDGE_MODE_WIFI_TCP;
 static String targetIp = BRIDGE_DEFAULT_TARGET_IP;
@@ -1928,6 +2009,7 @@ static bool writeBle(NimBLERemoteCharacteristic *characteristic, const uint8_t *
 
     if (ok)
     {
+        if (bleConnectedProfile == "MESHCORE") mirrorPdaUtcToBackupRtc(data, length);
         bytesBleTx += (uint32_t)length;
         lastBleTxAt = millis();
         return true;
@@ -2732,6 +2814,13 @@ static String statusResponse()
     response += String(rxStats.cleared);
     response += " pda_frames=";
     response += String(pdaForwardedFrames);
+    response += " rtc_present="; response += backupRtcPresent ? "1" : "0";
+    response += " rtc_valid="; response += backupRtcValid ? "1" : "0";
+    response += " rtc_utc="; response += String(backupRtcUtc);
+    response += " rtc_source="; response += backupRtcSource;
+    response += " rtc_sync="; response += String(backupRtcSyncCount);
+    response += " rtc_error="; response += backupRtcError;
+    response += " rtc_sync_error="; response += backupRtcSyncError;
     response += " pda_partial=";
     response += String(pdaPartialWrites);
     response += " pda_retry=";
@@ -4180,6 +4269,7 @@ void setup()
 #endif
     b64Diag("hardware", "initializing M5 display and buttons");
     setupM5Hardware();
+    refreshBackupRtc(true);
     b64Diag("hardware", "M5 initialization complete");
 
     b64Diag("config", "preferences load begin");
@@ -4206,6 +4296,7 @@ void setup()
 void loop()
 {
     M5.update();
+    refreshBackupRtc();
     // Completion is intentionally handled in the main loop.  The BLE callback
     // only sets a flag, so it never draws to the LCD or touches Wi-Fi state.
     serviceBleScanAsync();
