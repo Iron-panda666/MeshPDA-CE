@@ -4,6 +4,8 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## Unreleased
 
+- Internal B85: MSG Channels cycles configured node slots with wraparound, hardware Left/Right and a title picker with unread counts. CAN rows open their chat; channel/contact drafts and scroll positions survive view switching during the session. Background DMs no longer silently change the recipient. M5 changes only its paired version identifier; current B84 firmware remains compatible. [Implementation notes](docs/development/B85_CHANNEL_CHAT.md); physical UI acceptance pending.
+
 - Internal B84: per-node six-digit MeshCore BLE PIN, redacted transport commands and automatic Windows Mobile keyboard with visible Hotovo, portrait/landscape geometry and QVGA/VGA support. Unified M5 retains B83 physical B lock and all four modes. [Implementation notes](docs/development/B84_PIN_KEYBOARD.md); device acceptance pending.
 
 - Internal B83: replace M5 hardware scan with a three-second B control lock, show header/footer LOCK and block physical A/joystick mode changes. Keep app scan and forwarding active during holds; PDA changes are version metadata only. [Issue #23](https://github.com/Iron-panda666/MeshPDA-CE/issues/23) / [implementation notes](docs/development/B83_BUTTON_LOCK.md); device validation pending. A82 downloads remain unchanged.

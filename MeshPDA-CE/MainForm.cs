@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B84";
-        private const string AppChangeTitle = "Per-node BLE PIN and adaptive system keyboard";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B85";
+        private const string AppChangeTitle = "Channel switching and per-conversation drafts";
         private const string AppBuildDate = "2026-10-04";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -172,7 +172,7 @@ namespace MeshPDACE
         private readonly Button chatRoomPrev = new Button();
         private readonly Button chatRoomNext = new Button();
         private readonly Button chatRoomClose = new Button();
-        private readonly Label chatChannelInfo = new Label();
+        private readonly Button chatChannelInfo = new Button();
         private readonly Panel chatCanvas = new Panel();
         private readonly Panel chatInputPanel = new Panel();
         private readonly TextBox chatInput = new TextBox();
@@ -200,6 +200,32 @@ namespace MeshPDACE
         private readonly ArrayList chatHistory = new ArrayList();
         private readonly Hashtable privateChatNames = new Hashtable();
         private readonly ArrayList privateChatNodes = new ArrayList();
+        // Store only edited/scrolled views; the shared message history is not copied.
+        private readonly Hashtable chatViewStates = new Hashtable();
+        private string displayedChatStateKey = "";
+        private int meshCoreChatChannelIndex = -1;
+        private bool meshCoreChatSlotIsAmbiguous;
+        private uint lastPrivateChatNode;
+
+        private sealed class ChatViewState
+        {
+            public string Draft = "";
+            public int ScrollOffset;
+        }
+
+        private sealed class ChatChannelChoice
+        {
+            public int Index;
+            public string Tag = "";
+            public string Name = "";
+            public int Unread;
+
+            public override string ToString()
+            {
+                return Name + " [" + Index.ToString() + "]" +
+                    (Unread > 0 ? " (" + Unread.ToString() + ")" : "");
+            }
+        }
         private readonly Hashtable meshCoreContactsById = new Hashtable();
         private readonly ArrayList meshCoreContactIds = new ArrayList();
         private readonly Hashtable meshCoreContactRowsById = new Hashtable();
@@ -209,6 +235,7 @@ namespace MeshPDACE
         private readonly string[] meshCoreHashtagCatalog = new string[] { "#meshcore", "#praha", "#brno", "#ostrava", "#test", "#info", "#sos", "#cz", "#sk", "#bbs" };
         private readonly ArrayList meshCoreHashtags = new ArrayList();
         private readonly Hashtable meshCoreChannelUnread = new Hashtable();
+        private readonly Hashtable meshCoreChannelUnreadSlots = new Hashtable();
         private string selectedMeshCoreChannel = "";
         private string meshCorePublicHashtag = "";
         private int meshCoreChannelScrollOffset;
@@ -3725,6 +3752,7 @@ namespace MeshPDACE
             chatChannelInfo.Dock = DockStyle.Top;
             chatChannelInfo.Height = 24;
             chatChannelInfo.Text = "Disconnected";
+            chatChannelInfo.Click += new EventHandler(ChatChannelPickerClick);
             chatPanel.Controls.Add(chatChannelInfo);
 
             chatTabsPanel.Dock = DockStyle.Top;
@@ -3796,6 +3824,7 @@ namespace MeshPDACE
             chatTargetPanel.BringToFront();
             LayoutChatTabs();
             LayoutChatInput();
+            chatPanel.Resize += delegate { UpdateChatChannelInfo(); };
         }
 
         private void ChatTabsPanelResize(object sender, EventArgs e)
@@ -3813,19 +3842,21 @@ namespace MeshPDACE
             int w = chatTabsPanel.Width;
             if (w <= 0) return;
             int x = 2;
-            int closeW = 22;
+            bool showClose = activeChatTab == 1 && directChatNode != 0;
+            chatRoomClose.Visible = showClose;
+            int closeW = showClose ? 22 : 0;
             int arrowW = 22;
             int adminW = 48;
-            int privateW = Math.Max(68, Math.Min(108, w / 4));
-            int longW = Math.Max(74, Math.Min(112, w - privateW - adminW - arrowW * 2 - closeW - 6));
             if (w < 260)
             {
                 arrowW = 20;
-                adminW = 48;
-                int room = Math.Max(116, w - 2 - adminW - arrowW * 2 - closeW);
-                privateW = Math.Max(58, room / 2);
-                longW = Math.Max(58, room - privateW);
+                adminW = 42;
             }
+            int room = Math.Max(2, w - 4 - adminW - arrowW * 2 - closeW);
+            int privateW = room / 2;
+            int longW = room - privateW;
+            if (activeProtocol == ProtocolMeshCore)
+                chatMainTab.Text = longW < 64 ? "CAN" : "Channels";
 
             chatMainTab.Left = x; chatMainTab.Top = 1; chatMainTab.Width = longW; chatMainTab.Height = 27; x += longW;
             chatPrivateTab.Left = x; chatPrivateTab.Top = 1; chatPrivateTab.Width = privateW; chatPrivateTab.Height = 27; x += privateW;
@@ -3834,6 +3865,13 @@ namespace MeshPDACE
             chatRoomPrev.Left = x; chatRoomPrev.Top = 1; chatRoomPrev.Width = arrowW; chatRoomPrev.Height = 27; x += arrowW;
             chatRoomNext.Left = x; chatRoomNext.Top = 1; chatRoomNext.Width = arrowW; chatRoomNext.Height = 27; x += arrowW;
             chatRoomClose.Left = x; chatRoomClose.Top = 1; chatRoomClose.Width = closeW; chatRoomClose.Height = 27;
+            int count = activeChatTab == 1 ? privateChatNodes.Count :
+                (activeProtocol == ProtocolMeshCore && activeChatTab == 0 ? GetChatChannelChoices().Count : 0);
+            ChannelInfo current = GetLoadedMeshCoreChannel(GetActiveMeshCoreChatChannelIndex());
+            bool canMove = count > 1 || (count == 1 && activeChatTab == 0 &&
+                activeProtocol == ProtocolMeshCore && (current == null || current.Role == 0));
+            chatRoomPrev.Enabled = canMove;
+            chatRoomNext.Enabled = canMove;
         }
 
         private void LayoutChatInput()
@@ -7512,7 +7550,7 @@ namespace MeshPDACE
         {
             if (activeProtocol == ProtocolMeshCore)
             {
-                chatMainTab.Text = "Public";
+                chatMainTab.Text = "Channels";
                 chatPrivateTab.Text = "Contacts";
                 chatAdminTab.Text = chatAdminTab.Width < 58 ? "Room" : "Rooms";
                 chatChannelInfo.Text = "MeshCore - live adapter";
@@ -7598,6 +7636,7 @@ namespace MeshPDACE
                 button.BackColor = active ? Color.FromArgb(11, 85, 180) : uiPanel;
             }
             panel.BringToFront();
+            if (panel == chatPanel) UpdateChatChannelInfo();
             if (panel == mapPanel) mapPanel.Invalidate();
         }
 
@@ -10041,9 +10080,9 @@ namespace MeshPDACE
             string resolvedTag = GetMeshCoreChannelTag(channel.Index);
             if (String.Compare(previousTag, resolvedTag, true) != 0)
             {
-                int unread = GetMeshCoreChannelUnread(previousTag);
+                int unread = GetLegacyMeshCoreChannelUnread(previousTag);
                 SetMeshCoreChannelUnread(previousTag, 0);
-                SetMeshCoreChannelUnread(resolvedTag, GetMeshCoreChannelUnread(resolvedTag) + unread);
+                SetMeshCoreChannelUnread(resolvedTag, GetLegacyMeshCoreChannelUnread(resolvedTag) + unread);
             }
             // A queued message can arrive before the channel-info response.
             // Retain its numeric slot and resolve the display name when known.
@@ -10055,6 +10094,8 @@ namespace MeshPDACE
                     stored.ChannelTag = GetMeshCoreChannelTag(channel.Index);
             }
             RefreshMeshCoreChannelList();
+            UpdateChatChannelInfo();
+            LayoutChatTabs();
             meshCoreChannelsPanel.Invalidate();
             chatCanvas.Invalidate();
             AppendRawLog("MESHCORE channel " + channel.Index.ToString() + " " + Shorten(channel.Name, 16) + " " + channel.KeyText);
@@ -10082,11 +10123,6 @@ namespace MeshPDACE
                 ChatMessage received = AddChatLine("MeshCore -> " + GetMeshCoreChannelDisplayName(msg.ChannelIndex) + ": " + text, 0, false, DateTime.Now, msg.ChannelIndex);
                 if (msg.Timestamp != 0) received.SenderTime = EpochToLocal(msg.Timestamp);
                 meshCoreParsedChannelMessages++;
-                if (activeChatTab != 0)
-                {
-                    meshCoreUnreadPublicCount++;
-                    overviewNodes.Text = GetOverviewCountText();
-                }
                 AppendRawLog("MESHCORE channel msg ch" + msg.ChannelIndex.ToString() + " " + GetMeshCoreChannelDisplayName(msg.ChannelIndex) + " " + MeshCoreProtocol.MessageRouteStatus(msg.PathLength));
                 return;
             }
@@ -10106,7 +10142,7 @@ namespace MeshPDACE
                 ListViewItem row = nodeItemsByNumber[node] as ListViewItem;
                 NodeRecord record = row == null ? null : row.Tag as NodeRecord;
                 if (record != null) record.LastMessageAt = msgTime;
-                MarkMeshCoreContactMessage(contact, msgTime, activeChatTab != 1 || directChatNode != node);
+                MarkMeshCoreContactMessage(contact, msgTime, activeChatTab != 1 || directChatNode != node || !chatPanel.Visible);
             }
             else
             {
@@ -10977,7 +11013,8 @@ namespace MeshPDACE
 
         private void ChatPrivateTabClick(object sender, EventArgs e)
         {
-            if (directChatNode == 0 && privateChatNodes.Count > 0) directChatNode = (uint)privateChatNodes[0];
+            if (directChatNode == 0 && privateChatNodes.Count > 0)
+                directChatNode = privateChatNodes.Contains(lastPrivateChatNode) ? lastPrivateChatNode : (uint)privateChatNodes[0];
             SetChatTab(1);
         }
 
@@ -10988,12 +11025,12 @@ namespace MeshPDACE
 
         private void ChatRoomPrevClick(object sender, EventArgs e)
         {
-            MovePrivateRoom(-1);
+            MoveChatConversation(-1);
         }
 
         private void ChatRoomNextClick(object sender, EventArgs e)
         {
-            MovePrivateRoom(1);
+            MoveChatConversation(1);
         }
 
         private void ChatRoomCloseClick(object sender, EventArgs e)
@@ -11004,15 +11041,15 @@ namespace MeshPDACE
         private void SetChatTab(int tab)
         {
             activeChatTab = tab;
-            chatScrollOffset = 0;
             meshCoreContactAddButton.Visible = tab == 1 && activeProtocol == ProtocolMeshCore && directChatNode != 0;
+            chatSendButton.Enabled = activeProtocol != ProtocolMeshCore || tab == 0 || (tab == 1 && directChatNode != 0);
             if (tab == 0)
             {
                 directChatNode = 0;
-                if (activeProtocol == ProtocolMeshCore) meshCoreUnreadPublicCount = 0;
             }
             if (tab == 1)
             {
+                if (directChatNode != 0) lastPrivateChatNode = directChatNode;
                 privateUnreadCount = 0;
                 if (activeProtocol == ProtocolMeshCore && directChatNode != 0)
                     ClearMeshCoreUnreadForNode(directChatNode);
@@ -11039,6 +11076,7 @@ namespace MeshPDACE
             }
             UpdatePrivateTabText();
             UpdateChatChannelInfo();
+            LayoutChatTabs();
             overviewNodes.Text = GetOverviewCountText();
             LayoutChatInput();
             chatCanvas.Invalidate();
@@ -11063,17 +11101,17 @@ namespace MeshPDACE
         private void HandleIncomingPrivate(uint fromNode, string displayName)
         {
             EnsurePrivateRoom(fromNode, displayName);
-            directChatNode = fromNode;
             OptionItem mode = privateMessageModeBox.SelectedItem as OptionItem;
             bool autoOpen = mode != null && mode.Value == 1;
             if (autoOpen)
             {
+                directChatNode = fromNode;
                 SetChatTab(1);
                 ShowPanel(chatPanel);
             }
             else
             {
-                if (activeChatTab != 1) privateUnreadCount++;
+                if (activeChatTab != 1 || directChatNode != fromNode || !chatPanel.Visible) privateUnreadCount++;
                 UpdatePrivateTabText();
                 UpdateChatChannelInfo();
             }
@@ -11172,19 +11210,30 @@ namespace MeshPDACE
             else
             {
                 if (index >= privateChatNodes.Count) index = privateChatNodes.Count - 1;
+                if (index < 0) index = 0;
                 directChatNode = (uint)privateChatNodes[index];
             }
             SetChatTab(1);
+            chatViewStates.Remove(activeProtocol.ToString() + ":1:" + node.ToString("x8"));
         }
 
         private void UpdateChatChannelInfo()
         {
+            ActivateChatViewState();
             if (activeProtocol == ProtocolMeshCore)
             {
                 if (activeChatTab == 0)
                 {
                     string tag = NormalizeMeshCoreHashtag(meshCorePublicHashtag);
-                    chatChannelInfo.Text = tag.Length == 0 ? "MeshCore - Public" : "MeshCore - " + tag;
+                    ArrayList choices = GetChatChannelChoices();
+                    int selected = GetActiveMeshCoreChatChannelIndex();
+                    int position = -1;
+                    for (int i = 0; i < choices.Count; i++)
+                        if (((ChatChannelChoice)choices[i]).Index == selected) { position = i; break; }
+                    string name = tag.Length == 0 ? "Public" : tag;
+                    string suffix = position >= 0 ? "  " + (position + 1).ToString() + "/" + choices.Count.ToString() + " v" : "  v";
+                    int chars = Math.Max(10, (chatChannelInfo.Width - suffix.Length * 7 - 12) / 7);
+                    chatChannelInfo.Text = Shorten(name, chars) + suffix;
                 }
                 else
                 {
@@ -11198,6 +11247,175 @@ namespace MeshPDACE
             OptionItem item = regionBox.SelectedItem as OptionItem;
             if (item != null) region = item.Text;
             chatChannelInfo.Text = shortState + " - " + GetActiveChatName() + " - " + region;
+        }
+
+        private string GetChatViewStateKey()
+        {
+            string prefix = activeProtocol.ToString() + ":" + activeChatTab.ToString() + ":";
+            if (activeChatTab == 1) return prefix + directChatNode.ToString("x8");
+            if (activeProtocol == ProtocolMeshCore && activeChatTab == 0)
+            {
+                string tag = MeshCoreChannelUnreadKey(meshCorePublicHashtag).ToLower();
+                // An explicit slot makes duplicate names safe to choose and send to.
+                if (meshCoreChatSlotIsAmbiguous && meshCoreChatChannelIndex >= 0)
+                    tag += ":slot:" + meshCoreChatChannelIndex.ToString();
+                return prefix + tag;
+            }
+            return prefix + GetActiveChatName();
+        }
+
+        private void SaveChatViewState()
+        {
+            if (displayedChatStateKey.Length == 0) return;
+            if (chatInput.Text.Length == 0 && chatScrollOffset == 0)
+            {
+                chatViewStates.Remove(displayedChatStateKey);
+                return;
+            }
+            ChatViewState state = new ChatViewState();
+            state.Draft = chatInput.Text;
+            state.ScrollOffset = chatScrollOffset;
+            chatViewStates[displayedChatStateKey] = state;
+        }
+
+        private void ActivateChatViewState()
+        {
+            string key = GetChatViewStateKey();
+            if (key != displayedChatStateKey)
+            {
+                SaveChatViewState();
+                HideTextKeyboard();
+                if (chatInput.Focused && chatPanel.Visible) chatMainTab.Focus();
+                displayedChatStateKey = key;
+                ChatViewState state = chatViewStates[key] as ChatViewState;
+                chatInput.Text = state == null ? "" : state.Draft;
+                chatScrollOffset = state == null ? 0 : state.ScrollOffset;
+            }
+            if (activeProtocol == ProtocolMeshCore && activeChatTab == 0 && chatPanel.Visible)
+                ClearActiveMeshCoreChannelUnread();
+        }
+
+        private ArrayList GetChatChannelChoices()
+        {
+            ArrayList choices = new ArrayList();
+            for (int i = 0; i < MeshCoreChannelReadLimit; i++)
+            {
+                ChannelInfo channel = GetLoadedMeshCoreChannel(i);
+                if (channel == null || channel.Role == 0) continue;
+                ChatChannelChoice choice = new ChatChannelChoice();
+                choice.Index = i;
+                choice.Tag = GetMeshCoreChannelTag(i);
+                choice.Name = choice.Tag.Length == 0 ? "Public" : choice.Tag;
+                object unread = meshCoreChannelUnreadSlots[i];
+                choice.Unread = (unread is int ? (int)unread : 0) + GetLegacyMeshCoreChannelUnread(choice.Tag);
+                choices.Add(choice);
+            }
+            return choices;
+        }
+
+        private int GetActiveMeshCoreChatChannelIndex()
+        {
+            ChannelInfo pinned = GetLoadedMeshCoreChannel(meshCoreChatChannelIndex);
+            if (pinned != null && pinned.Role != 0 && String.Compare(GetMeshCoreChannelTag(pinned.Index),
+                NormalizeMeshCoreHashtag(meshCorePublicHashtag), true) == 0) return pinned.Index;
+            return FindMeshCoreChannelIndex(meshCorePublicHashtag);
+        }
+
+        private void OpenMeshCoreChannelSlot(int slot)
+        {
+            ChannelInfo channel = GetLoadedMeshCoreChannel(slot);
+            if (channel == null || channel.Role == 0) return;
+            OpenMeshCoreChannel(GetMeshCoreChannelTag(slot), slot);
+        }
+
+        private void MoveChatConversation(int delta)
+        {
+            if (activeChatTab == 1) { MovePrivateRoom(delta); return; }
+            if (activeProtocol != ProtocolMeshCore || activeChatTab != 0) return;
+            ArrayList choices = GetChatChannelChoices();
+            if (choices.Count == 0) return;
+            int current = GetActiveMeshCoreChatChannelIndex();
+            int position = -1;
+            for (int i = 0; i < choices.Count; i++)
+                if (((ChatChannelChoice)choices[i]).Index == current) { position = i; break; }
+            int next = position < 0 ? (delta < 0 ? choices.Count - 1 : 0) :
+                (position + delta + choices.Count) % choices.Count;
+            OpenMeshCoreChannelSlot(((ChatChannelChoice)choices[next]).Index);
+        }
+
+        private void ChatChannelPickerClick(object sender, EventArgs e)
+        {
+            if (activeProtocol != ProtocolMeshCore || activeChatTab != 0) return;
+            HideTextKeyboard();
+            ArrayList choices = GetChatChannelChoices();
+            if (choices.Count == 0)
+            {
+                MessageBox.Show("No configured channels have been read from the node yet. Connect and wait for channel sync.", "Channels");
+                return;
+            }
+            using (Form picker = new Form())
+            {
+                picker.Text = "Channels";
+                picker.Width = Math.Min(ClientSize.Width, 420);
+                picker.Height = Math.Min(ClientSize.Height, smallDisplayProfile ? 300 : 460);
+                picker.BackColor = uiBg;
+                Label info = new Label();
+                info.Text = "Node channels - (unread messages)";
+                info.ForeColor = uiText;
+                info.Font = uiFont;
+                ListBox list = new ListBox();
+                list.Font = uiFont;
+                list.BackColor = uiInputBg;
+                list.ForeColor = uiInputText;
+                int selected = GetActiveMeshCoreChatChannelIndex();
+                for (int i = 0; i < choices.Count; i++)
+                {
+                    ChatChannelChoice choice = (ChatChannelChoice)choices[i];
+                    list.Items.Add(choice);
+                    if (choice.Index == selected) list.SelectedIndex = i;
+                }
+                if (list.SelectedIndex < 0) list.SelectedIndex = 0;
+                Button open = new Button();
+                open.Text = "Open";
+                open.Font = uiFontBold;
+                open.BackColor = uiPanel;
+                open.ForeColor = uiText;
+                Button cancel = new Button();
+                cancel.Text = "Cancel";
+                cancel.Font = uiFontBold;
+                cancel.BackColor = uiPanel;
+                cancel.ForeColor = uiText;
+                picker.Controls.Add(info);
+                picker.Controls.Add(list);
+                picker.Controls.Add(open);
+                picker.Controls.Add(cancel);
+                EventHandler layout = delegate
+                {
+                    int w = picker.ClientSize.Width;
+                    int h = picker.ClientSize.Height;
+                    int bottom = smallDisplayProfile ? 32 : 42;
+                    info.Bounds = new Rectangle(4, 2, Math.Max(1, w - 8), 24);
+                    list.Bounds = new Rectangle(4, 28, Math.Max(1, w - 8), Math.Max(20, h - bottom - 36));
+                    open.Bounds = new Rectangle(4, h - bottom - 4, Math.Max(1, (w - 12) / 2), bottom);
+                    cancel.Bounds = new Rectangle(open.Right + 4, open.Top, open.Width, bottom);
+                };
+                picker.Resize += layout;
+                layout(picker, EventArgs.Empty);
+                open.Click += delegate { picker.DialogResult = DialogResult.OK; picker.Close(); };
+                cancel.Click += delegate { picker.DialogResult = DialogResult.Cancel; picker.Close(); };
+                list.KeyDown += delegate(object source, KeyEventArgs key)
+                {
+                    if (key.KeyCode == Keys.Return)
+                    { picker.DialogResult = DialogResult.OK; picker.Close(); key.Handled = true; }
+                    else if (key.KeyCode == Keys.Escape)
+                    { picker.DialogResult = DialogResult.Cancel; picker.Close(); key.Handled = true; }
+                };
+                if (picker.ShowDialog() == DialogResult.OK)
+                {
+                    ChatChannelChoice choice = list.SelectedItem as ChatChannelChoice;
+                    if (choice != null) OpenMeshCoreChannelSlot(choice.Index);
+                }
+            }
         }
 
         private void ApplyChannelToChatTabs(ChannelInfo channel)
@@ -11362,6 +11580,8 @@ namespace MeshPDACE
             AddMeshCoreHashtagValue(tag);
             selectedMeshCoreChannel = tag;
             meshCorePublicHashtag = tag;
+            meshCoreChatChannelIndex = -1;
+            meshCoreChatSlotIsAmbiguous = false;
             SaveMeshCoreHashtags();
             RefreshMeshCoreChannelList();
             UpdateChatChannelInfo();
@@ -11396,7 +11616,11 @@ namespace MeshPDACE
             }
             if (index >= 0) meshCoreHashtags.RemoveAt(index);
             if (String.Compare(meshCorePublicHashtag, tag, true) == 0)
+            {
                 meshCorePublicHashtag = "";
+                meshCoreChatChannelIndex = -1;
+                meshCoreChatSlotIsAmbiguous = false;
+            }
             selectedMeshCoreChannel = meshCorePublicHashtag;
             SaveMeshCoreHashtags();
             RefreshMeshCoreChannelList();
@@ -11502,6 +11726,7 @@ namespace MeshPDACE
 
         private void MeshCoreChannelsPanelMouseDown(object sender, MouseEventArgs e)
         {
+            if (e.Y < MeshCoreChannelListTop) return;
             if (e.X >= meshCoreChannelsPanel.Width - 24 && e.Y >= MeshCoreChannelListTop)
             {
                 if (e.Y < meshCoreChannelsPanel.Height / 2) ScrollMeshCoreChannelsBy(-MeshCoreChannelRowHeight * 2);
@@ -11511,14 +11736,7 @@ namespace MeshPDACE
             Rectangle publicTile = MeshCoreChannelRowRect(0);
             if (publicTile.Contains(e.X, e.Y))
             {
-                if (e.X >= publicTile.Right - 38)
-                {
-                    OpenMeshCoreChannel("");
-                    return;
-                }
-                selectedMeshCoreChannel = "";
-                RefreshMeshCoreChannelDetails();
-                meshCoreChannelsPanel.Invalidate();
+                OpenMeshCoreChannel("");
                 return;
             }
             int i;
@@ -11528,14 +11746,7 @@ namespace MeshPDACE
                 if (tile.Contains(e.X, e.Y))
                 {
                     string tag = meshCoreHashtags[i].ToString();
-                    if (e.X >= tile.Right - 38)
-                    {
-                        OpenMeshCoreChannel(tag);
-                        return;
-                    }
-                    selectedMeshCoreChannel = tag;
-                    RefreshMeshCoreChannelDetails();
-                    meshCoreChannelsPanel.Invalidate();
+                    OpenMeshCoreChannel(tag);
                     return;
                 }
             }
@@ -11543,11 +11754,19 @@ namespace MeshPDACE
 
         private void OpenMeshCoreChannel(string tag)
         {
+            OpenMeshCoreChannel(tag, -1);
+        }
+
+        private void OpenMeshCoreChannel(string tag, int slot)
+        {
             tag = NormalizeMeshCoreHashtag(tag);
+            if (slot <= MeshCoreProtocol.PublicChannelIndex && tag == "#public") tag = "";
             if (tag.Length > 0) AddMeshCoreHashtagValue(tag);
+            meshCoreChatChannelIndex = slot;
+            meshCoreChatSlotIsAmbiguous = slot >= 0 && FindMeshCoreChannelIndex(tag) != slot;
             selectedMeshCoreChannel = tag;
             meshCorePublicHashtag = tag;
-            SetMeshCoreChannelUnread(tag, 0);
+            ClearActiveMeshCoreChannelUnread();
             SaveMeshCoreHashtags();
             RefreshMeshCoreChannelList();
             SetChatTab(0);
@@ -11560,6 +11779,18 @@ namespace MeshPDACE
 
         private int GetMeshCoreChannelUnread(string tag)
         {
+            int count = GetLegacyMeshCoreChannelUnread(tag);
+            for (int i = 0; i < MeshCoreChannelReadLimit; i++)
+            {
+                if (String.Compare(GetMeshCoreChannelTag(i), NormalizeMeshCoreHashtag(tag), true) != 0) continue;
+                object value = meshCoreChannelUnreadSlots[i];
+                if (value is int) count += (int)value;
+            }
+            return count;
+        }
+
+        private int GetLegacyMeshCoreChannelUnread(string tag)
+        {
             object value = meshCoreChannelUnread[MeshCoreChannelUnreadKey(tag)];
             if (value is int) return (int)value;
             return 0;
@@ -11570,20 +11801,47 @@ namespace MeshPDACE
             string key = MeshCoreChannelUnreadKey(tag);
             if (value <= 0) meshCoreChannelUnread.Remove(key);
             else meshCoreChannelUnread[key] = value;
+            UpdateMeshCoreChannelUnreadTotal();
         }
 
-        private void IncrementMeshCoreChannelUnread(string tag)
+        private void ClearActiveMeshCoreChannelUnread()
+        {
+            meshCoreChannelUnread.Remove(MeshCoreChannelUnreadKey(meshCorePublicHashtag));
+            meshCoreChannelUnreadSlots.Remove(GetActiveMeshCoreChatChannelIndex());
+            UpdateMeshCoreChannelUnreadTotal();
+            meshCoreChannelsPanel.Invalidate();
+        }
+
+        private void UpdateMeshCoreChannelUnreadTotal()
+        {
+            meshCoreUnreadPublicCount = 0;
+            foreach (DictionaryEntry entry in meshCoreChannelUnread)
+                if (entry.Value is int) meshCoreUnreadPublicCount += (int)entry.Value;
+            foreach (DictionaryEntry entry in meshCoreChannelUnreadSlots)
+                if (entry.Value is int) meshCoreUnreadPublicCount += (int)entry.Value;
+            overviewNodes.Text = GetOverviewCountText();
+        }
+
+        private void IncrementMeshCoreChannelUnread(string tag, int slot)
         {
             tag = NormalizeMeshCoreHashtag(tag);
-            if (String.Compare(tag, meshCorePublicHashtag, true) == 0 && activeChatTab == 0 && chatPanel.Visible) return;
-            SetMeshCoreChannelUnread(tag, GetMeshCoreChannelUnread(tag) + 1);
+            bool active = slot >= 0 ? slot == GetActiveMeshCoreChatChannelIndex() :
+                String.Compare(tag, meshCorePublicHashtag, true) == 0;
+            if (active && activeChatTab == 0 && chatPanel.Visible) return;
+            if (slot >= 0)
+            {
+                object value = meshCoreChannelUnreadSlots[slot];
+                meshCoreChannelUnreadSlots[slot] = (value is int ? (int)value : 0) + 1;
+                UpdateMeshCoreChannelUnreadTotal();
+            }
+            else SetMeshCoreChannelUnread(tag, GetLegacyMeshCoreChannelUnread(tag) + 1);
             meshCoreChannelsPanel.Invalidate();
         }
 
         private string MeshCoreChannelUnreadKey(string tag)
         {
             tag = NormalizeMeshCoreHashtag(tag);
-            return tag.Length == 0 ? "__public__" : tag;
+            return tag.Length == 0 || tag == "#public" ? "__public__" : tag;
         }
 
         private void SaveMeshCoreHashtags()
@@ -12094,7 +12352,11 @@ namespace MeshPDACE
         {
             if (meshCoreRawStream == null)
                 throw new InvalidOperationException("MeshCore proxy is not connected.");
-            if (activeChatTab == 0 || directChatNode == 0)
+            if (activeChatTab == 2)
+                throw new InvalidOperationException("Room sending is not implemented yet. Select Channels or a contact.");
+            if (activeChatTab == 1 && directChatNode == 0)
+                throw new InvalidOperationException("Select a contact before sending a private message.");
+            if (activeChatTab == 0)
             {
                 int channelIndex = RequireMeshCoreChannelIndex(meshCorePublicHashtag);
                 string outgoing = text == null ? "" : text.Trim();
@@ -12319,7 +12581,6 @@ namespace MeshPDACE
             EnsurePrivateRoom(record.Node.Number, record.Node.DisplayName);
             SetChatTab(1);
             UpdateDirectChatTargetText();
-            chatInput.Text = "";
             ShowPanel(chatPanel);
         }
 
@@ -12467,7 +12728,7 @@ namespace MeshPDACE
             {
                 if (message.ChannelTag.Length > 0 && (meshCoreChannelIndex < 0 || GetLoadedMeshCoreChannel(meshCoreChannelIndex) != null))
                     AddMeshCoreHashtagValue(message.ChannelTag);
-                if (!message.Outgoing) IncrementMeshCoreChannelUnread(message.ChannelTag);
+                if (!message.Outgoing) IncrementMeshCoreChannelUnread(message.ChannelTag, meshCoreChannelIndex);
                 if (message.ChannelTag.Length > 0 && meshCoreChannelIndex < 0)
                 {
                     string displayText = RemoveLeadingHashtagForDisplay(message.Text, message.ChannelTag);
@@ -13263,7 +13524,8 @@ namespace MeshPDACE
 
         private int RequireMeshCoreChannelIndex(string tag)
         {
-            int index = FindMeshCoreChannelIndex(tag);
+            int index = String.Compare(NormalizeMeshCoreHashtag(tag), NormalizeMeshCoreHashtag(meshCorePublicHashtag), true) == 0
+                ? GetActiveMeshCoreChatChannelIndex() : FindMeshCoreChannelIndex(tag);
             if (index < 0) throw new InvalidOperationException("The selected channel is not configured or has an ambiguous name on the connected node. Select a configured channel in CAN.");
             ChannelInfo channel = GetLoadedMeshCoreChannel(index);
             if (channel == null || channel.Role == 0)
@@ -13836,7 +14098,7 @@ namespace MeshPDACE
                 string tag = NormalizeMeshCoreHashtag(msg.ChannelTag);
                 if (msg.MeshCoreChannelIndex >= 0)
                 {
-                    int selectedChannelIndex = FindMeshCoreChannelIndex(active);
+                    int selectedChannelIndex = GetActiveMeshCoreChatChannelIndex();
                     return selectedChannelIndex >= 0 ? msg.MeshCoreChannelIndex == selectedChannelIndex : String.Compare(tag, active, true) == 0;
                 }
                 if (active.Length == 0 || active == "#public") return tag.Length == 0;
@@ -15548,6 +15810,10 @@ namespace MeshPDACE
                 if (e.KeyCode == Keys.PageDown) { ScrollChatBy(-page); e.Handled = true; return; }
                 if (e.KeyCode == Keys.Home) { ScrollChatBy(GetChatContentHeight()); e.Handled = true; return; }
                 if (e.KeyCode == Keys.End) { chatScrollOffset = 0; chatCanvas.Invalidate(); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Left) { MoveChatConversation(-1); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Right) { MoveChatConversation(1); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Return && activeProtocol == ProtocolMeshCore && activeChatTab == 0)
+                { ChatChannelPickerClick(this, EventArgs.Empty); e.Handled = true; return; }
             }
             if (mapPanel.Visible)
             {
