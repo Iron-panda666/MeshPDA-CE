@@ -37,6 +37,7 @@
   <ItemGroup>
     <Compile Include="Core\MeshtasticCodec.cs" />
     <Compile Include="Core\MeshCoreProtocol.cs" />
+    <Compile Include="Core\AdvertRefreshQueue.cs" />
     <Compile Include="Core\DeviceClock.cs" />
     <Compile Include="Core\NativeInputPanel.cs" />
     <Compile Include="Core\ChannelKey.cs" />
@@ -46,6 +47,8 @@
     <Compile Include="Core\TcpConnection.cs" />
     <Compile Include="Core\TcpTransport.cs" />
     <Compile Include="MainForm.cs" />
+    <Compile Include="MainForm.ProtocolState.cs" />
+    <Compile Include="MainForm.ContactRefresh.cs" />
     <Compile Include="MainForm.MeshCoreChannelsRooms.cs" />
     <Compile Include="MainForm.AdvertChatActions.cs" />
     <Compile Include="Models.cs" />

@@ -16,8 +16,8 @@ def main():
     parser.add_argument("--build-record", type=Path)
     parser.add_argument("--validation", required=True)
     args = parser.parse_args()
-    if not re.fullmatch(r"A\d+", args.version):
-        parser.error("Only public A-series identifiers may be packaged")
+    if not re.fullmatch(r"[AB]\d+", args.version):
+        parser.error("An A-series milestone or B-series development identifier is required")
     if args.source_commit and not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
         parser.error("source-commit must be a complete Git commit ID")
     version = args.version
@@ -45,8 +45,10 @@ def main():
     payloads[f"MeshPDA-CE/RELEASE_NOTES-{version}.txt"] = match.group().strip().encode("utf-8")
     for guide in ("BRIDGE_SETUP.md", "CHANNELS_AND_CHAT.md", "CLOCK_AND_MESSAGES.md", "ADVERT_AND_CONTACT_ACTIONS.md"):
         payloads[f"MeshPDA-CE/docs/{guide}"] = (repo / "docs" / "user-guides" / guide).read_bytes()
+    status = "Development candidate: hardware acceptance pending." if version.startswith("B") else "Working milestone; see validation details."
     readme = f"""MeshPDA-CE {version} - paired build
 PDA: 03-{version} / 0.3.{number}.0. The unified M5StickC PLUS2 image reports {version}.
+Status: {status}
 Validation: {args.validation}
 
 Portable installation: extract the ZIP to the SD root. Start MeshPDACE.exe there;
@@ -55,8 +57,8 @@ when updating. No personal files or map tiles are included.
 Alternatively install MeshPDA-CE/CAB/MeshPDA-CE-{version}.ARM.CAB to Program Files.
 CAB installation remains unvalidated. Do not run both copies of the application.
 
-The A87 PDA features work with the existing B84/B86 unified M5 firmware.
-The included M5 image updates the identifier to A87; behavior stays the same.
+Use the paired PDA/M5 build for this version's transport capabilities.
+Keep the previous working A87 package for rollback.
 For a new M5, install firmware/Unified's single application. Use button A to choose
 WiFi>Bridge>BLE, BT>Bridge>BLE, WiFi>Bridge>TCP or BT>Bridge>TCP; choose the same
 mode in PDA SET. Mode switching requires no restart or firmware replacement.

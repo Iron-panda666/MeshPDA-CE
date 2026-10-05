@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Ports;
 using System.Net.Sockets;
 
 namespace MeshPDACE.Core
@@ -8,7 +9,8 @@ namespace MeshPDACE.Core
     {
         private const int MaxPayload = 512;
         private TcpClient client;
-        private NetworkStream stream;
+        private Stream stream;
+        private SerialPort serialPort;
         private readonly object writeLock = new object();
 
         public void Connect(string host, int port)
@@ -19,6 +21,18 @@ namespace MeshPDACE.Core
             stream = client.GetStream();
         }
 
+        // The bridge command handshake must finish on this same open SPP
+        // handle before ownership is transferred to the binary transport.
+        public void Connect(SerialPort port)
+        {
+            Close();
+            if (port == null || !port.IsOpen) throw new IOException("SPP port is not open.");
+            serialPort = port;
+            serialPort.ReadTimeout = SerialPort.InfiniteTimeout;
+            serialPort.WriteTimeout = 5000;
+            stream = serialPort.BaseStream;
+        }
+
         public void WriteFrame(byte[] payload)
         {
             if (payload == null || payload.Length > MaxPayload) throw new ArgumentException("Invalid payload length.");
@@ -26,9 +40,19 @@ namespace MeshPDACE.Core
             lock (writeLock)
             {
                 if (stream == null) throw new IOException("Not connected.");
-                stream.Write(header, 0, header.Length);
-                stream.Write(payload, 0, payload.Length);
-                stream.Flush();
+                try
+                {
+                    stream.Write(header, 0, header.Length);
+                    stream.Write(payload, 0, payload.Length);
+                    stream.Flush();
+                }
+                catch
+                {
+                    // A failed write may have sent a prefix. Never append a
+                    // later frame to that uncertain packet or retry it here.
+                    Close();
+                    throw;
+                }
             }
         }
 
@@ -70,8 +94,10 @@ namespace MeshPDACE.Core
         {
             try { if (stream != null) stream.Close(); } catch { }
             try { if (client != null) client.Close(); } catch { }
+            try { if (serialPort != null) serialPort.Close(); } catch { }
             stream = null;
             client = null;
+            serialPort = null;
         }
     }
 }

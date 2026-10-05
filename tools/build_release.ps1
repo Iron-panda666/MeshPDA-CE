@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory=$true)][ValidatePattern('^A\d+$')][string]$Version,
+    [Parameter(Mandatory=$true)][ValidatePattern('^[AB]\d+$')][string]$Version,
     [Parameter(Mandatory=$true)][string]$PackageName,
     [string]$Validation = 'Builds compiled; physical validation pending.',
     [string]$ResourceCompiler = 'C:\Program Files\Microsoft SDKs\Windows\v6.0A\Bin\RC.Exe',

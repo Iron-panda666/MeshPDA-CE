@@ -2,8 +2,17 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
-## Unreleased
+## B88 - Development: protocol transport, storage and advert refresh
 
+- B88 development candidate: Meshtastic FromNum/read queue, confirmed
+  512-byte ATT operations, PDA SPP routes, TCP partial-write handling and
+  protocol-specific restart data/DEV logs. Both components remain B-series;
+  hardware acceptance is pending. [Implementation notes](docs/development/B88_MESHTASTIC_PROTOCOL_STORAGE.md).
+- Handle known-contact advert `0x80`: bounded, deduplicated low-priority `0x1E`
+  readbacks refresh contact/map data while preserving local notes and favorites.
+  Validate the complete public key and contact payload; defer SD persistence.
+- The observed 365 entries were 364 cached contacts plus the local node, not a
+  demonstrated capacity limit. Keep existing capacity settings unchanged.
 - Remaining device acceptance and planned features are tracked in TODO; overheard-repeat feedback and QR/contact sharing are not part of A87.
 
 ## A87 - Working milestone: adverts, channels and chat contacts

@@ -6,6 +6,15 @@ Last reviewed: 2026-10-05. A87 is the working milestone at the user's request, i
 
 ## Current MeshCore defects
 
+B88 work: Meshtastic transport/storage changes are implemented and
+compile; protocol handoff, security, complete 512-byte frames and MeshCore
+regression still need device acceptance. Publication/deployment is now authorized.
+[Candidate notes](docs/development/B88_MESHTASTIC_PROTOCOL_STORAGE.md).
+- [ ] Physically verify known-advert refresh (`0x80`) in B88; bounded key readback
+  is implemented and offline checks pass. [Details](docs/development/B88_ADVERT_REFRESH.md).
+- [ ] Diagnose prolonged raw RF silence with dual-node cumulative counters and
+  a second nearby node; 365 entries was not a confirmed contact capacity limit.
+
 - [ ] [Investigate missing Public and #test replies on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/22)
 - [ ] [Reload configured node channels after Android changes](https://github.com/Iron-panda666/MeshPDA-CE/issues/20) — B86 adds explicit Reload, advertised capacity and slot reconciliation; verify Android handoff, renamed/removed slots and capacity above eight on PDA.
 - [ ] [Stop using a stale node clock for chat timestamps](https://github.com/Iron-panda666/MeshPDA-CE/issues/18) — A82 adds PDA UTC read/set/readback for our timestamps, retains correct remote sender timestamps and arrival order, and adds manual SNTP/M5 backup RTC; physical clock/RTC/GPS validation remains pending.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.IO.Ports;
 using System.Threading;
 
 namespace MeshPDACE.Core
@@ -7,16 +8,34 @@ namespace MeshPDACE.Core
     internal sealed class FromRadioEventArgs : EventArgs
     {
         public readonly FromRadioItem Item;
-        public FromRadioEventArgs(FromRadioItem item) { Item = item; }
+        public readonly int SessionId;
+        public readonly int PayloadLength;
+        public FromRadioEventArgs(FromRadioItem item, int sessionId, int payloadLength)
+        { Item = item; SessionId = sessionId; PayloadLength = payloadLength; }
+    }
+
+    internal sealed class RadioStatusEventArgs : EventArgs
+    {
+        public readonly int SessionId;
+        public readonly string Status;
+        public RadioStatusEventArgs(int sessionId, string status) { SessionId = sessionId; Status = status; }
     }
 
     internal sealed class RadioClient
     {
-        private readonly TcpTransport transport = new TcpTransport();
+        private TcpTransport transport = new TcpTransport();
+        private sealed class Session
+        {
+            public readonly TcpTransport Transport = new TcpTransport();
+            public string Host;
+            public int Port, Id;
+            public SerialPort Serial;
+            public bool AutoReconnect = true;
+            public volatile bool Stopped;
+        }
+        private Session session;
+        private int generation;
         private Thread worker;
-        private volatile bool stopping;
-        private string host;
-        private int port;
         private uint nonce;
         private uint localNodeNumber;
         private uint packetCounter;
@@ -30,14 +49,43 @@ namespace MeshPDACE.Core
         public event EventHandler ItemReceived;
         public string Status = "Disconnected";
         public uint LocalNodeNumber { get { return localNodeNumber; } }
+        public int SessionId { get { return generation; } }
+        public uint ConfigurationNonce { get { return nonce; } }
 
         public void Start(string host, int port)
+        { Start(host, port, true); }
+
+        public void Start(string host, int port, bool autoReconnect)
         {
             Stop();
-            this.host = host;
-            this.port = port;
-            stopping = false;
-            worker = new Thread(new ThreadStart(Run));
+            Session next = new Session();
+            next.Host = host; next.Port = port;
+            next.AutoReconnect = autoReconnect;
+            StartSession(next);
+        }
+
+        public void StartSerial(SerialPort port)
+        {
+            Stop();
+            Session next = new Session();
+            next.Serial = port;
+            StartSession(next);
+        }
+
+        private void StartSession(Session next)
+        {
+            lock (sendLock)
+            {
+                next.Id = ++generation;
+                session = next;
+                transport = next.Transport;
+                localNodeNumber = 0;
+                configRequestPending = false;
+                pendingPositionPrecision = -1;
+                pendingPrecisionChannels.Clear();
+                positionPrecisionTransactionStarted = false;
+            }
+            worker = new Thread(new ThreadStart(delegate { Run(next); }));
             // Do not set Thread.IsBackground here.  Some WM 5/6 .NET CF 3.5
             // runtimes (notably Dolphin-class devices) do not expose it and
             // throw MissingMethodException before the transport can start.
@@ -46,57 +94,101 @@ namespace MeshPDACE.Core
 
         public void Stop()
         {
-            stopping = true;
+            lock (sendLock)
+            {
+                ++generation;
+                if (session != null) session.Stopped = true;
+                localNodeNumber = 0;
+            }
             transport.Close();
+            try { if (session != null && session.Serial != null) session.Serial.Close(); } catch { }
             if (worker != null && worker != Thread.CurrentThread)
             {
                 worker.Join(1500);
                 worker = null;
             }
+            SetStatus("Disconnected");
         }
 
-        private void Run()
+        private void Run(Session current)
         {
-            while (!stopping)
+            bool firstAttempt = true;
+            while (!current.Stopped)
             {
                 try
                 {
-                    SetStatus("Connecting " + host + ":" + port.ToString());
-                    transport.Connect(host, port);
-                    nonce = unchecked((uint)Environment.TickCount);
-                    if (nonce == 0) nonce = 1;
-                    transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));
-                    configRequestPending = true;
-                    SetStatus("Connected, loading configuration");
-                    while (!stopping)
+                    lock (sendLock)
                     {
-                        FromRadioItem item = MeshtasticCodec.DecodeFromRadio(transport.ReadFrame());
-                        if (item.Kind != FromRadioKind.Unknown)
+                        if (current.Stopped || current.Id != generation) break;
+                        // An automatic TCP reconnect is a new radio session
+                        // too. Already queued UI events keep the preceding ID.
+                        if (!firstAttempt) current.Id = ++generation;
+                        firstAttempt = false;
+                        localNodeNumber = 0;
+                    }
+                    SetSessionStatus(current, "Connecting " + (current.Serial == null ? current.Host + ":" + current.Port.ToString() : "Bluetooth SPP"));
+                    if (current.Serial == null) current.Transport.Connect(current.Host, current.Port);
+                    else current.Transport.Connect(current.Serial);
+                    lock (sendLock)
+                    {
+                        if (current.Stopped || current.Id != generation) break;
+                        nonce = unchecked((uint)Environment.TickCount);
+                        if (nonce == 0) nonce = 1;
+                        current.Transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));
+                        configRequestPending = true;
+                        SetSessionStatus(current, "Connected, loading configuration");
+                    }
+                    while (!current.Stopped)
+                    {
+                        byte[] payload = current.Transport.ReadFrame();
+                        FromRadioItem item = MeshtasticCodec.DecodeFromRadio(payload);
+                        lock (sendLock)
                         {
+                            if (current.Stopped || current.Id != generation) break;
                             if (item.Kind == FromRadioKind.MyInfo) localNodeNumber = item.Number;
-                            if (item.Kind == FromRadioKind.ConfigComplete && item.Number == nonce) configRequestPending = false;
+                            bool configComplete = item.Kind == FromRadioKind.ConfigComplete && item.Number == nonce;
+                            if (configComplete) configRequestPending = false;
                             if (item.Kind == FromRadioKind.AdminChannel) ApplyPendingPositionPrecision(item);
-                            OnItemReceived(item);
-                            if (item.Kind == FromRadioKind.ConfigComplete && item.Number == nonce)
-                                SetStatus("Connected");
+                            OnItemReceived(item, current.Id, payload.Length);
+                            if (configComplete) SetSessionStatus(current, "Connected");
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    if (!stopping) SetStatus("Connection failed: " + ex.Message);
+                    if (!current.Stopped) SetSessionStatus(current, "Connection failed: " + ex.Message);
                 }
                 finally
                 {
-                    transport.Close();
-                    configRequestPending = false;
-                    pendingPositionPrecision = -1;
-                    pendingPrecisionChannels.Clear();
-                    positionPrecisionTransactionStarted = false;
+                    current.Transport.Close();
+                    lock (sendLock)
+                    {
+                        if (current.Id == generation)
+                        {
+                            localNodeNumber = 0;
+                            configRequestPending = false;
+                            pendingPositionPrecision = -1;
+                            pendingPrecisionChannels.Clear();
+                            positionPrecisionTransactionStarted = false;
+                        }
+                    }
                 }
-                if (!stopping) Thread.Sleep(3000);
+                // SPP needs a fresh PMB command handshake. Leave reconnect to
+                // CONNECT, instead of reopening a COM port as a binary stream.
+                if (current.Serial != null || !current.AutoReconnect) break;
+                for (int wait = 0; wait < 12 && !current.Stopped; wait++) Thread.Sleep(250);
             }
-            SetStatus("Disconnected");
+        }
+
+        private void SetSessionStatus(Session current, string value)
+        {
+            lock (sendLock)
+            {
+                if (current.Stopped || current.Id != generation) return;
+                Status = value;
+                EventHandler handler = StatusChanged;
+                if (handler != null) handler(this, new RadioStatusEventArgs(current.Id, value));
+            }
         }
 
         public void ApplyNodeSettings(string longName, string shortName, int role, int region, int modemPreset, int hopLimit)
@@ -250,6 +342,8 @@ namespace MeshPDACE.Core
             if (text == null || text.Trim().Length == 0) throw new ArgumentException("Message is empty.");
             lock (sendLock)
             {
+                if (localNodeNumber == 0 || configRequestPending)
+                    throw new InvalidOperationException("Wait for the node configuration to finish loading.");
                 transport.WriteFrame(MeshtasticCodec.EncodeTextMessage(toNode, NextPacketId(), text));
             }
             SetStatus(toNode == 0xffffffff ? "Channel message sent" : "Direct message sent");
@@ -277,13 +371,13 @@ namespace MeshPDACE.Core
         {
             Status = value;
             EventHandler handler = StatusChanged;
-            if (handler != null) handler(this, EventArgs.Empty);
+            if (handler != null) handler(this, new RadioStatusEventArgs(generation, value));
         }
 
-        private void OnItemReceived(FromRadioItem item)
+        private void OnItemReceived(FromRadioItem item, int sessionId, int payloadLength)
         {
             EventHandler handler = ItemReceived;
-            if (handler != null) handler(this, new FromRadioEventArgs(item));
+            if (handler != null) handler(this, new FromRadioEventArgs(item, sessionId, payloadLength));
         }
     }
 }

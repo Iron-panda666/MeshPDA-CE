@@ -194,6 +194,7 @@ namespace MeshPDACE
 
     public sealed class ChannelInfo
     {
+        public bool IsCached;
         public int Index;
         public int Role;
         public string Name = "";
@@ -224,6 +225,7 @@ namespace MeshPDACE
         {
             get
             {
+                if (IsCached) return "Saved; sync required";
                 if (!HasPskLength) return "Unknown";
                 if (PskLength == 0) return "None";
                 if (PskLength == 1) return "Default";

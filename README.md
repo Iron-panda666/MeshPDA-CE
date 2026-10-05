@@ -1,8 +1,19 @@
 # MeshPDA-CE
 
+## B88 development candidate
+
+B88 adds Meshtastic transport/storage isolation and refreshes contact details on
+known MeshCore adverts. It remains a **B-series candidate**, with physical
+acceptance pending. A87 and protected earlier firmware packages remain available.
+See [B88 implementation and validation](docs/development/B88_MESHTASTIC_PROTOCOL_STORAGE.md).
+
 Lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class PDAs and Honeywell Dolphin devices. Supports MeshCore and Meshtastic; current development focuses on MeshCore.
 
 ## Current paired build: A87 — working milestone
+
+Local source is now a **B88 development candidate** for Meshtastic transport
+and protocol storage. It has not been uploaded or deployed; A87 remains the
+working release. [B88 implementation and pending device checks](docs/development/B88_MESHTASTIC_PROTOCOL_STORAGE.md).
 
 PDA: **03-A87 / 0.3.87.0**. M5StickC PLUS2: **A87**. Promoted to the working A-series at the user's request; no B87 binary is distributed.
 

@@ -266,6 +266,13 @@ namespace MeshPDACE.Core
             return false;
         }
 
+        public static bool IsContactReplyForKey(byte[] data, string contactId)
+        {
+            // A readback must contain the complete contact, not just a key.
+            return data != null && data.Length >= 144 && data[0] == ResponseContact &&
+                "mc:" + Hex(data, 1, 32) == contactId;
+        }
+
         public static MeshCoreContactFrame ParseContact(byte[] data)
         {
             if (data == null || data.Length < 36) return null;

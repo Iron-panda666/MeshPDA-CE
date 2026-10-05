@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A87";
-        private const string AppChangeTitle = "Working: adverts, channels and chat contacts";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B88";
+        private const string AppChangeTitle = "Development: Meshtastic transport and protocol storage";
         private const string AppBuildDate = "2026-10-05";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -707,6 +707,7 @@ namespace MeshPDACE
             public int TimeSyncStage;
             public MeshCoreContactInfo ContactToAdd;
             public int ContactAddStage;
+            public string AdvertRefreshKey;
             public int ChannelWriteStage;
             public string RoomId = "";
             public int RoomStage;
@@ -815,9 +816,6 @@ namespace MeshPDACE
             meshCoreCommandTimer.Enabled = false;
             Activated += new EventHandler(MainFormActivated);
             Deactivate += new EventHandler(MainFormDeactivated);
-            EnsureDefaultMeshCoreHashtags();
-            LoadMeshCoreHashtags();
-            RefreshMeshCoreChannelList();
             meshCoreContactStoreLoadTimer.Interval = 1;
             meshCoreContactStoreLoadTimer.Tick += new EventHandler(MeshCoreContactStoreLoadTimerTick);
             Activated += new EventHandler(MainFormShown);
@@ -825,6 +823,7 @@ namespace MeshPDACE
 
         private void MainFormShown(object sender, EventArgs e)
         {
+            if (!protocolChosen || activeProtocol != ProtocolMeshCore) return;
             if (meshCoreContactStoreLoadStarted) return;
             meshCoreContactStoreLoadStarted = true;
             meshCoreContactStoreLoadTimer.Enabled = true;
@@ -3482,6 +3481,7 @@ namespace MeshPDACE
             if (e.X >= listX && e.X <= listX + 40)
             {
                 record.Favorite = !record.Favorite;
+                protocolStoreDirty = true;
                 if (activeProtocol == ProtocolMeshCore && record.MeshCoreContact != null)
                 {
                     record.MeshCoreContact.Favorite = record.Favorite;
@@ -5525,6 +5525,12 @@ namespace MeshPDACE
 
             if (activeProtocol != ProtocolMeshCore)
             {
+                if (GetConnectMode() == 2 || GetConnectMode() == 6)
+                {
+                    ConnectMeshtasticBridgeSerial(GetConnectMode());
+                    return;
+                }
+                if (GetConnectMode() == 3 && !PrepareBridgeBleConnection()) return;
                 int radioPort = ParsePortOrDefault(portBox.Text, 4403);
                 if (GetConnectMode() == 1 || GetConnectMode() == 3)
                 {
@@ -5534,7 +5540,7 @@ namespace MeshPDACE
                 }
                 try
                 {
-                    radio.Start(host.Text.Trim(), radioPort);
+                    radio.Start(host.Text.Trim(), radioPort, GetConnectMode() != 3);
                     status.Text = "Meshtastic reconnecting";
                     UpdateOverviewStatus("RCN");
                     bridgeAutoReconnectAttempt = 0;
@@ -5866,7 +5872,7 @@ namespace MeshPDACE
 
         private static string BlePinKey(BridgeBleDeviceItem item)
         {
-            if (item == null || item.Profile != "MESHCORE") return "";
+            if (item == null || (item.Profile != "MESHCORE" && item.Profile != "MESHTASTIC")) return "";
             string address = item.Address.ToUpper();
             if (address.Length != 17) return "";
             for (int i = 0; i < address.Length; i++)
@@ -5875,7 +5881,7 @@ namespace MeshPDACE
                 if (i % 3 == 2) { if (c != ':') return ""; }
                 else if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F'))) return "";
             }
-            return "MESHCORE|" + address;
+            return item.Profile + "|" + address;
         }
 
         private void LoadBlePins()
@@ -5890,10 +5896,12 @@ namespace MeshPDACE
                     for (int n = 0; n < 128 && (line = reader.ReadLine()) != null; n++)
                     {
                         int split = line.IndexOf('=');
-                        if (split != 26) continue;
+                        if (split < 0) continue;
                         string key = line.Substring(0, split);
                         string pin = line.Substring(split + 1);
-                        BridgeBleDeviceItem item = new BridgeBleDeviceItem(0, "MESHCORE", key.Substring(9), "", "");
+                        int separator = key.IndexOf('|');
+                        if (separator < 0) continue;
+                        BridgeBleDeviceItem item = new BridgeBleDeviceItem(0, key.Substring(0, separator), key.Substring(separator + 1), "", "");
                         if (key == BlePinKey(item) && IsValidBlePin(pin)) blePinsByAddress[key] = pin;
                     }
                 }
@@ -5931,8 +5939,7 @@ namespace MeshPDACE
             string saved = blePinsByAddress[editingBlePinKey] as string;
             bridgeBlePin.Text = saved == null ? "123456" : saved;
             loadingBlePin = false;
-            bridgeBlePin.Enabled = !bridgeBleScanBusy && !applyingBlePin &&
-                GetBridgeBleProfileToken() != "MESHTASTIC";
+            bridgeBlePin.Enabled = !bridgeBleScanBusy && !applyingBlePin;
             bridgeBlePinDone.Enabled = bridgeBlePin.Enabled;
         }
 
@@ -6277,7 +6284,7 @@ namespace MeshPDACE
                 "Normal modes\r\n" +
                 "- WiFi>Bridge>BLE: default M5 bridge path.\r\n" +
                 "- WiFi>TCP: PDA connects directly to a node/server IP.\r\n" +
-                "- BT>Bridge>BLE: MeshCore bridge via the paired Bluetooth SPP COM port.\r\n\r\n" +
+                "- BT>Bridge>BLE: bridge via the paired Bluetooth SPP COM port.\r\n\r\n" +
                 "Expert mode\r\n" +
                 "- Shows manual bridge IP, COM, upstream target and proxy options.\r\n\r\n" +
                 "1) WiFi>TCP\r\n" +
@@ -6289,7 +6296,7 @@ namespace MeshPDACE
                 "3) BT COM -> TCP\r\n" +
                 "- PDA talks to bridge as Bluetooth serial COM.\r\n" +
                 "- Bridge forwards to Wi-Fi/TCP target.\r\n" +
-                "- Planned; not stable in this build.\r\n\r\n" +
+                "- Meshtastic support is new in B88 and needs hardware checks.\r\n\r\n" +
                 "4) WiFi>Bridge>BLE\r\n" +
                 "- PDA joins MeshPDA-Bridge AP.\r\n" +
                 "- Bridge talks BLE to SenseCAP/Heltec.\r\n" +
@@ -6298,9 +6305,9 @@ namespace MeshPDACE
                 "- On the M5, use its A button until the display shows BT>Bridge>BLE.\r\n" +
                 "- Pair MeshPDA-Bridge in Windows Mobile and select its outgoing SPP COM port below.\r\n" +
                 "- BLE Scan and Connect then use that same Bluetooth COM link.\r\n" +
-                "- Wi-Fi>Bridge>BLE uses the M5 Wi-Fi TCP listener; BT>Bridge>BLE uses Bluetooth Classic SPP to the PDA and BLE to the MeshCore node.\r\n\r\n" +
+                "- Select the matching BLE profile and exact node.\r\n\r\n" +
                 "- MeshCore raw data uses the paired Bluetooth COM stream to the M5, then BLE to the node.\r\n" +
-                "- The PDA SPP route currently carries MeshCore; Meshtastic over PDA SPP is not connected.\r\n\r\n" +
+                "- Meshtastic now uses this same SPP route with its own framing. B88 needs hardware checks.\r\n\r\n" +
                 "6) PC/USB proxy\r\n" +
                 "- PC talks USB/COM to node and exposes local TCP.\r\n" +
                 "- Good for development and protocol tests.\r\n\r\n" +
@@ -6378,7 +6385,7 @@ namespace MeshPDACE
             bridgeTargetIp.Enabled = bridgeWifiTcp || bridgeBtTcp || pcUsb || ntBle;
             bridgeTargetPort.Enabled = bridgeWifiTcp || bridgeBtTcp || pcUsb || ntBle;
             bridgeBleProfileBox.Enabled = bridgeBleMode;
-            bridgeBlePin.Enabled = bridgeBleMode && GetBridgeBleProfileToken() != "MESHTASTIC" && !bridgeBleScanBusy;
+            bridgeBlePin.Enabled = bridgeBleMode && !bridgeBleScanBusy;
             bridgeBlePinDone.Enabled = bridgeBlePin.Enabled;
             bridgeBleDevices.Enabled = bridgeBleMode;
             bridgeBleStatus.Enabled = bridgeBleMode;
@@ -6418,7 +6425,7 @@ namespace MeshPDACE
                 else if (mode == 6)
                 {
                     connectModeTitle.Text = "BT>Bridge>BLE";
-                    connectModeDetails.Text = "PDA opens MeshPDA-Bridge as Bluetooth SPP/COM.\r\nBridge talks BLE to MeshCore device.\r\nPlanned after BT COM is stable.";
+                    connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>BLE with A.\r\nBLE Scan -> pick MeshCore -> BLE Conn.";
                 }
                 else
                 {
@@ -6444,7 +6451,7 @@ namespace MeshPDACE
             else if (mode == 2)
             {
                 connectModeTitle.Text = "BT COM -> Wi-Fi TCP";
-                connectModeDetails.Text = "PDA opens MeshPDA-Bridge as Bluetooth SPP/COM.\r\nSingle COM client in first FW. Bridge forwards to Heltec TCP/Wi-Fi.\r\nApp serial backend is planned.";
+                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>TCP with A.\r\nSet a TCP-enabled Meshtastic target, then Connect. B88: verify on hardware.";
             }
             else if (mode == 3)
             {
@@ -6467,7 +6474,7 @@ namespace MeshPDACE
             else
             {
                 connectModeTitle.Text = "BT>Bridge>BLE";
-                connectModeDetails.Text = "PDA opens MeshPDA-Bridge as Bluetooth SPP/COM.\r\nBridge talks BLE to Meshtastic/SenseCAP.\r\nPlanned after BT COM backend is stable.";
+                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>BLE with A.\r\nBLE Scan -> pick Meshtastic -> BLE Conn -> Connect. B88: verify on hardware.";
             }
         }
 
@@ -6826,7 +6833,7 @@ namespace MeshPDACE
 
         private string SendBridgeCommandForMode(int mode, string ip, string command, int timeoutMs, bool pumpUi)
         {
-            if (mode == 6) return SendBridgeBtCommand(command, timeoutMs, pumpUi);
+            if (mode == 2 || mode == 6) return SendBridgeBtCommand(command, timeoutMs, pumpUi);
             return SendBridgeCommandTo(ip, command, timeoutMs, pumpUi);
         }
 
@@ -7041,7 +7048,7 @@ namespace MeshPDACE
             bridgeBleScanButton.Enabled = true;
             bridgeBleConnectButton.Enabled = !scanning;
             bridgeBleDevices.Enabled = !scanning;
-            bridgeBlePin.Enabled = !scanning && GetBridgeBleProfileToken() != "MESHTASTIC";
+            bridgeBlePin.Enabled = !scanning;
             bridgeBlePinDone.Enabled = bridgeBlePin.Enabled;
         }
 
@@ -7196,7 +7203,7 @@ namespace MeshPDACE
                 applyingBlePin = false;
                 bridgeBleDevices.Enabled = bridgeBleProfileBox.Enabled = connectModeBox.Enabled = true;
                 bridgeBleScanButton.Enabled = bridgeBleConnectButton.Enabled = true;
-                bridgeBlePin.Enabled = GetBridgeBleProfileToken() != "MESHTASTIC";
+                bridgeBlePin.Enabled = true;
                 bridgeBlePinDone.Enabled = bridgeBlePin.Enabled;
             }
         }
@@ -7208,9 +7215,9 @@ namespace MeshPDACE
 
             BridgeBleDeviceItem item = bridgeBleDevices.SelectedItem as BridgeBleDeviceItem;
             string connectTarget = item == null ? "LAST" : item.Index.ToString();
-            bool meshCorePin = item != null ? item.Profile == "MESHCORE" : GetBridgeBleProfileToken() == "MESHCORE";
+            bool applyNodePin = item != null || GetBridgeBleProfileToken() != "AUTO";
             string pin = bridgeBlePin.Text;
-            if (meshCorePin && !IsValidBlePin(pin))
+            if (applyNodePin && !IsValidBlePin(pin))
             { MessageBox.Show("BLE PIN must contain exactly six digits.", "MeshPDA-CE"); return false; }
             HideTextKeyboard();
 
@@ -7247,7 +7254,7 @@ namespace MeshPDACE
             {
                 bridgeBleStatus.Text = "Connecting saved BLE target...";
             }
-            if (meshCorePin)
+            if (applyNodePin)
             {
                 // Both transports receive the same validated snapshot. Never log its value.
                 string pinResponse = SendBridgeCommandForMode(mode, commandIp, "PMB BLEPIN " + pin, 4000, true);
@@ -7435,7 +7442,7 @@ namespace MeshPDACE
         private string BridgeBleNotReadyText()
         {
             if (GetConnectMode() == 6)
-                return "BT>Bridge>BLE did not become ready.\r\n\r\nCheck:\r\n- M5 display shows BT>Bridge>BLE (use its A button to cycle modes)\r\n- Windows Mobile Bluetooth is on and paired with MeshPDA-Bridge\r\n- the paired outgoing SPP COM port is selected below\r\n- the M5 is near the T1000-E and MeshCore is selected.";
+                return "BT>Bridge>BLE did not become ready.\r\n\r\nCheck:\r\n- M5 display shows BT>Bridge>BLE (use its A button to cycle modes)\r\n- Windows Mobile Bluetooth is on and paired with MeshPDA-Bridge\r\n- the paired outgoing SPP COM port is selected below\r\n- the M5 is near the selected node and " + ActiveProtocolName() + " is selected.";
             if (bridgeBleDevices.SelectedItem == null)
                 return "Bridge BLE target is not selected yet.\r\n\r\nRun BLE Scan, choose the SenseCAP/Heltec target, then press BLE Conn.";
             if (bridgeMeshCoreProbe.Length > 0 && bridgeMeshCoreProbe != "-" && bridgeMeshCoreProbe != "idle")
@@ -7515,6 +7522,11 @@ namespace MeshPDACE
 
         private void SelectProtocol(int protocol)
         {
+            if (protocolChosen && protocol != activeProtocol)
+            {
+                MessageBox.Show("Exit the app before selecting another protocol.", "MeshPDA-CE");
+                return;
+            }
             activeProtocol = protocol;
             // The M5 bridge is the normal MeshCore path.  Apply it when the
             // user explicitly chooses MeshCore; advanced users may still pick
@@ -7523,6 +7535,7 @@ namespace MeshPDACE
                 SelectOption(connectModeBox, 3);
             SelectBridgeBleProfileForProtocol();
             EnsureProtocolDataFolders();
+            RestoreProtocolState();
             UpdateMemoryStatus("");
             UpdateProtocolUi();
             if (activeProtocol == ProtocolMeshCore)
@@ -8465,6 +8478,7 @@ namespace MeshPDACE
 
         private void ConnectClick(object sender, EventArgs e)
         {
+            FlushProtocolState();
             CleanTransportBeforeConnect();
 
             if (activeProtocol == ProtocolMeshCore)
@@ -8519,6 +8533,18 @@ namespace MeshPDACE
             {
                 host.Text = bridgeIp.Text;
                 portBox.Text = bridgePort.Text;
+                if (mode == 1)
+                {
+                    try
+                    {
+                        if (!PrepareMeshtasticTcpBridge(mode)) throw new IOException("M5 TCP configuration was not accepted.");
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("WiFi>Bridge>TCP prepare failed:\r\n" + SafeExceptionText(ex), "MeshPDA-CE");
+                        return;
+                    }
+                }
                 if (mode == 3)
                 {
                     bool bridgeReady = false;
@@ -8541,7 +8567,7 @@ namespace MeshPDACE
             }
             else if (mode == 2 || mode == 6)
             {
-                MessageBox.Show("Bridge BT COM backend is planned for the next bridge milestone.\r\nFor now use Direct TCP, WiFi>TCP, PC/USB proxy or WiFi>Bridge>BLE.", "MeshPDA-CE");
+                ConnectMeshtasticBridgeSerial(mode);
                 return;
             }
 
@@ -8557,7 +8583,7 @@ namespace MeshPDACE
             {
                 EnsurePcUsbProxyRunning();
             }
-            radio.Start(host.Text.Trim(), port);
+            radio.Start(host.Text.Trim(), port, mode != 3);
             ShowPanel(devPanel);
         }
 
@@ -9214,6 +9240,7 @@ namespace MeshPDACE
 
         private void ClearMeshCoreCommandQueue()
         {
+            meshCoreAdvertRefresh.Clear();
             if (meshCoreClockSyncBusy) FinishMeshCoreClockSync("Node clock: session stopped before verification");
             ResetChannelRoomSession();
             ResetSelfAdvertSession();
@@ -9247,7 +9274,7 @@ namespace MeshPDACE
             if (meshCoreCurrentCommand != null)
             {
                 // A UTC correction must not change command timeout duration.
-                int deadlineTick = meshCoreCurrentCommand.TimeSyncStage == 0 && meshCoreCurrentCommand.ChannelWriteStage == 0 && meshCoreCurrentCommand.RoomStage == 0 && meshCoreCurrentCommand.CommandCode != MeshCoreProtocol.CommandSendSelfAdvert ? meshCoreCurrentCommand.ActivityTick : meshCoreCurrentCommand.StartedTick;
+                int deadlineTick = meshCoreCurrentCommand.AdvertRefreshKey == null && meshCoreCurrentCommand.TimeSyncStage == 0 && meshCoreCurrentCommand.ChannelWriteStage == 0 && meshCoreCurrentCommand.RoomStage == 0 && meshCoreCurrentCommand.CommandCode != MeshCoreProtocol.CommandSendSelfAdvert ? meshCoreCurrentCommand.ActivityTick : meshCoreCurrentCommand.StartedTick;
                 if (unchecked((uint)(Environment.TickCount - deadlineTick)) > meshCoreCurrentCommand.TimeoutMs)
                 {
                     meshCoreTimeoutCount++;
@@ -9265,6 +9292,8 @@ namespace MeshPDACE
                         return;
                     }
                     bool retryQueued = RetryMeshCoreCurrentCommand("timeout");
+                    if (meshCoreCurrentCommand.AdvertRefreshKey != null)
+                        meshCoreAdvertRefresh.BackOff(Environment.TickCount);
                     if (meshCoreCurrentCommand.CommandCode == MeshCoreProtocol.CommandSendSelfAdvert)
                         FinishSelfAdvert("Advert timeout: result unknown. No automatic retry.");
                     if(meshCoreCurrentCommand.ChannelWriteStage!=0) FinishChannelWrite(false,"Channel command timed out; result unverified. Reload the node before retrying.");
@@ -9301,9 +9330,10 @@ namespace MeshPDACE
                 }
             }
 
+            ScheduleMeshCoreAdvertRefresh();
             if (meshCoreCommandQueue.Count == 0)
             {
-                meshCoreCommandTimer.Enabled = HasJoinedRooms();
+                meshCoreCommandTimer.Enabled = HasJoinedRooms() || meshCoreAdvertRefresh.Count > 0;
                 return;
             }
 
@@ -9337,6 +9367,8 @@ namespace MeshPDACE
                 meshCoreTxFailCount++;
                 AppendRawLog("MESHCORE tx failed " + SafeExceptionText(ex));
                 bool retryQueued = RetryMeshCoreCurrentCommand("write failed");
+                if (meshCoreCurrentCommand.AdvertRefreshKey != null)
+                    meshCoreAdvertRefresh.BackOff(Environment.TickCount);
                 if(meshCoreCurrentCommand.ChannelWriteStage!=0) FinishChannelWrite(false,"Channel command could not be sent; check the node before retrying.");
                 if(meshCoreCurrentCommand.RoomStage!=0) FailRoomCommand(meshCoreCurrentCommand,"Room command could not be sent");
                 WipeSensitiveCommand(meshCoreCurrentCommand);
@@ -9620,7 +9652,7 @@ namespace MeshPDACE
                     else if (err == "6") reason = "Node rejected the message arguments or size.";
                     AddMeshCoreChatNotice(failed, reason);
                 }
-                else if (meshCoreCurrentCommand == null || (meshCoreCurrentCommand.ContactToAdd == null && meshCoreCurrentCommand.TimeSyncStage == 0))
+                else if (meshCoreCurrentCommand == null || (meshCoreCurrentCommand.ContactToAdd == null && meshCoreCurrentCommand.TimeSyncStage == 0 && meshCoreCurrentCommand.AdvertRefreshKey == null))
                     status.Text = "MeshCore command error " + err + ". See DEV.";
             }
             else if (code == MeshCoreProtocol.ResponseContactsStart && payload.Length >= 5)
@@ -9641,7 +9673,7 @@ namespace MeshPDACE
                 MeshCoreContactInfo contact = ParseMeshCoreContactPayload(payload);
                 // Transfer readback is merged only after the requested full key
                 // has been verified by CompleteMeshCoreContactAddStep.
-                if (contact != null && (meshCoreCurrentCommand == null || meshCoreCurrentCommand.ContactToAdd == null))
+                if (contact != null && (meshCoreCurrentCommand == null || (meshCoreCurrentCommand.ContactToAdd == null && meshCoreCurrentCommand.AdvertRefreshKey == null)))
                 {
                     UpsertMeshCoreContact(contact, false);
                     if (meshCoreContactSyncActive)
@@ -9771,13 +9803,17 @@ namespace MeshPDACE
             {
                 ParseMeshCoreTraceData(payload);
             }
+            else if (code == MeshCoreProtocol.PushAdvert)
+            {
+                QueueMeshCoreAdvertRefresh(payload);
+            }
             else if (code == MeshCoreProtocol.PushNewAdvert)
             {
                 MeshCoreContactInfo contact = ParseMeshCoreContactPayload(payload);
                 if (contact != null)
                 {
                     UpsertMeshCoreContact(contact, false);
-                    FlushMeshCoreContactStoreIfDirty();
+                    FlushMeshCoreContactStoreIfDue(false);
                     AppendRawLog("MESHCORE new advert " + Shorten(contact.DisplayName, 16));
                 }
             }
@@ -9902,6 +9938,8 @@ namespace MeshPDACE
                 meshCoreLastAck = responseCode.ToString("X2");
             }
             meshCoreCurrentCommand = null;
+            if (completed.AdvertRefreshKey != null)
+                CompleteMeshCoreAdvertRefresh(completed, responseCode, payload);
             if (completed.TimeSyncStage != 0)
                 CompleteMeshCoreClockStep(completed, responseCode, payload);
             if (completed.ContactToAdd != null)
@@ -9951,6 +9989,8 @@ namespace MeshPDACE
         {
             if (meshCoreCurrentCommand == null) return false;
             byte cmd = meshCoreCurrentCommand.CommandCode;
+            if (meshCoreCurrentCommand.AdvertRefreshKey != null)
+                return AdvertRefreshResponseMatches(responseCode, payload);
             if(meshCoreCurrentCommand.RoomStage!=0)return RoomResponseMatches(meshCoreCurrentCommand,responseCode,payload);
             if(meshCoreCurrentCommand.ChannelWriteStage!=0){
                 if(responseCode==MeshCoreProtocol.ResponseError)return true;
@@ -12747,6 +12787,7 @@ namespace MeshPDACE
                 RefreshMeshCoreChannelList();
             }
             chatHistory.Add(message);
+            protocolStoreDirty = true;
             if (hasPeerNode)
             {
                 ListViewItem row = nodeItemsByNumber[peerNode] as ListViewItem;
@@ -12785,6 +12826,7 @@ namespace MeshPDACE
         {
             if (message == null) return;
             message.Status = status == null ? "" : status;
+            protocolStoreDirty = true;
             chatCanvas.Invalidate();
         }
 
@@ -12848,7 +12890,8 @@ namespace MeshPDACE
         private void InitializeDevSessionLog()
         {
             string primary = GetDevSessionLogFolder();
-            string fallback = Path.Combine(GetExecutableDirectory(), "logs");
+            string fallback = Path.Combine(Path.Combine(GetExecutableDirectory(), "logs"),
+                protocolChosen ? GetProtocolStorageName(activeProtocol) : "bootstrap");
             string[] folders = new string[] { primary, fallback };
             int i;
             for (i = 0; i < folders.Length; i++)
@@ -12866,7 +12909,7 @@ namespace MeshPDACE
                         writer.WriteLine("MeshPDA-CE DEV session log");
                         writer.WriteLine("Start: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                         writer.WriteLine("App: " + AppDisplayName + " - " + AppChangeTitle);
-                        writer.WriteLine("Protocol: startup default; selected protocol is logged at runtime");
+                        writer.WriteLine("Protocol: " + (protocolChosen ? ActiveProtocolName() : "bootstrap"));
                         writer.WriteLine("Path: " + devSessionLogFile);
                         writer.WriteLine("----");
                     }
@@ -12892,10 +12935,12 @@ namespace MeshPDACE
             try
             {
                 if (storage != null && storage.Length > 0 && Directory.Exists(storage))
-                    return Path.Combine(Path.Combine(storage, "MeshPDA-CE"), "logs");
+                    return Path.Combine(Path.Combine(Path.Combine(storage, "MeshPDA-CE"), "logs"),
+                        protocolChosen ? GetProtocolStorageName(activeProtocol) : "bootstrap");
             }
             catch { }
-            return Path.Combine(GetExecutableDirectory(), "logs");
+            return Path.Combine(Path.Combine(GetExecutableDirectory(), "logs"),
+                protocolChosen ? GetProtocolStorageName(activeProtocol) : "bootstrap");
         }
 
         private void AppendDevSessionLog(string line)
@@ -15250,11 +15295,15 @@ namespace MeshPDACE
         private void RadioStatusChanged(object sender, EventArgs e)
         {
             if (InvokeRequired) { BeginInvoke(new EventHandler(RadioStatusChanged), new object[] { sender, e }); return; }
-            status.Text = radio.Status;
-            AppendRawLog("STATUS " + radio.Status);
-            UpdateOverviewStatus(radio.Status);
+            RadioStatusEventArgs change = e as RadioStatusEventArgs;
+            if (activeProtocol != ProtocolMeshtastic || change == null || change.SessionId != radio.SessionId) return;
+            if (change.Status == "Connected, loading configuration" || change.Status == "Config requested")
+                BeginMeshtasticConfiguration();
+            status.Text = change.Status;
+            AppendRawLog("STATUS session=" + change.SessionId.ToString() + " " + change.Status);
+            UpdateOverviewStatus(change.Status);
             UpdateChatChannelInfo();
-            UpdateReconnectNotice(radio.Status);
+            UpdateReconnectNotice(change.Status);
         }
 
         private void UpdateOverviewStatus(string value)
@@ -15296,6 +15345,7 @@ namespace MeshPDACE
         {
             if (value == null) return false;
             string text = value.ToLower();
+            if (text.IndexOf("disconnected") >= 0 || text.IndexOf("failed") >= 0) return false;
             if (text.IndexOf("connected") >= 0) return true;
             if (text.IndexOf("loading") >= 0) return true;
             if (text.IndexOf("synced") >= 0) return true;
@@ -15339,7 +15389,9 @@ namespace MeshPDACE
             if (value.IndexOf("Connection failed") >= 0)
             {
                 expectingRadioRestart = true;
-                ShowReconnectNotice("Connection lost. Reconnecting automatically...");
+                ShowReconnectNotice(GetConnectMode() == 2 || GetConnectMode() == 3 || GetConnectMode() == 6 ?
+                    "Bridge session ended. Use Connect to open a new bridge data session." :
+                    "Connection lost. Reconnecting automatically...");
             }
             else if (expectingRadioRestart && value.IndexOf("Connecting") >= 0)
             {
@@ -15361,9 +15413,15 @@ namespace MeshPDACE
         private void RadioItemReceived(object sender, EventArgs e)
         {
             if (InvokeRequired) { BeginInvoke(new EventHandler(RadioItemReceived), new object[] { sender, e }); return; }
-            FromRadioItem item = ((FromRadioEventArgs)e).Item;
+            FromRadioEventArgs received = e as FromRadioEventArgs;
+            if (activeProtocol != ProtocolMeshtastic || received == null || received.SessionId != radio.SessionId) return;
+            FromRadioItem item = received.Item;
             if (item == null) return;
-            AppendRawLog("RX " + item.Kind.ToString() + " !" + item.Number.ToString("x8"));
+            protocolStoreDirty = true;
+            if (item.Kind == FromRadioKind.MyInfo) meshtasticConfigurationLoaded = false;
+            if (item.Kind == FromRadioKind.ConfigComplete && item.Number == radio.ConfigurationNonce) meshtasticConfigurationLoaded = true;
+            AppendRawLog("RX session=" + received.SessionId.ToString() + " len=" + received.PayloadLength.ToString() +
+                " " + item.Kind.ToString() + " !" + item.Number.ToString("x8"));
             if (item.Kind == FromRadioKind.MyInfo)
             {
                 meshtasticNodeDbReported = (int)item.ExpectedNodeCount;
@@ -15768,6 +15826,9 @@ namespace MeshPDACE
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
+            FlushProtocolState();
+            protocolStoreTimer.Enabled = false;
+            CloseMeshtasticStoreReader();
             CancelChatSenderHold();
             chatSenderHoldTimer.Dispose();
             if (chatSenderMenu != null) { chatSenderMenu.Dispose(); chatSenderMenu = null; }
