@@ -1,6 +1,10 @@
 # Codex handoff for MeshPDA-CE
 
-Current state: **2026-10-05, A87 working milestone published on private GitHub; last deployed SD/M5 is B86**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories remain private.
+Current state: **2026-10-05, B88 deployed to SD/M5; Heltec diagnostics 254df8 deployed**.
+A87 remains the protected working milestone. B88 is experimental and physical
+PDA/regression acceptance is pending. See [exact deployment evidence](docs/development/B88_DEPLOYMENT.md),
+[transport/storage](docs/development/B88_MESHTASTIC_PROTOCOL_STORAGE.md) and
+[advert repair](docs/development/B88_ADVERT_REFRESH.md). Both repositories remain private.
 
 ## A87 working milestone
 

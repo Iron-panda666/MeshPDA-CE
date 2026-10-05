@@ -9,10 +9,10 @@ See [B88 implementation and validation](docs/development/B88_MESHTASTIC_PROTOCOL
 
 Lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class PDAs and Honeywell Dolphin devices. Supports MeshCore and Meshtastic; current development focuses on MeshCore.
 
-## Current paired build: A87 — working milestone
+## Retained working milestone: A87
 
-Local source is now a **B88 development candidate** for Meshtastic transport
-and protocol storage. It has not been uploaded or deployed; A87 remains the
+Current source is a **B88 development candidate** for Meshtastic transport
+and protocol storage, now deployed to SD/M5. A87 remains the
 working release. [B88 implementation and pending device checks](docs/development/B88_MESHTASTIC_PROTOCOL_STORAGE.md).
 
 PDA: **03-A87 / 0.3.87.0**. M5StickC PLUS2: **A87**. Promoted to the working A-series at the user's request; no B87 binary is distributed.
@@ -24,7 +24,7 @@ PDA: **03-A87 / 0.3.87.0**. M5StickC PLUS2: **A87**. Promoted to the working A-s
 - Actual hashtag/private node channel Add/Reload; separate channel/contact/Room conversations; per-node BLE PIN and native keyboard.
 - SET self-advert Zero Hop/Flood, hold a sender for contact/message actions, and centered map cluster counts. [User guide](docs/user-guides/ADVERT_AND_CONTACT_ACTIONS.md).
 
-The working designation follows the user's successful connection/message reports and promotion request. New A87 UI/advert features compile and are packaged; their physical acceptance is recorded separately in [A87 notes](docs/development/A87_WORKING.md). This publication does not flash devices or change SD. Last deployment is B86; existing B84/B86 unified M5 firmware supports these PDA features. The paired A87 M5 image changes its version identifier only.
+The working designation follows the user's successful connection/message reports and promotion request. A87 physical acceptance is recorded separately in [A87 notes](docs/development/A87_WORKING.md). A87 publication did not flash devices; the subsequent B88 deployment is recorded in [B88 evidence](docs/development/B88_DEPLOYMENT.md). The paired A87 M5 image changed its version identifier only.
 
 ## One firmware, four modes
 
