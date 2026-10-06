@@ -2,6 +2,11 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B89 - Development: Meshtastic Bluetooth SPP receive reliability
+
+- Use `SerialPort.ReadByte`/`Read` with a bounded 500 ms idle timeout for Meshtastic SPP framing, retaining partial frame-header and payload state across idle periods. TCP framing and MeshCore behavior are unchanged. Physical retest through the PDA is pending; Meshtastic over Wi-Fi remains unverified.
+- M5 firmware has no functional change; the B89 identifier is paired for build/package provenance. Do not reflash M5 for this PDA-side candidate.
+
 ## B88 - Development: protocol transport, storage and advert refresh
 
 - B88 development candidate: Meshtastic FromNum/read queue, confirmed

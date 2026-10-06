@@ -13,9 +13,9 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B88";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B89";
         private const string AppChangeTitle = "Development: Meshtastic transport and protocol storage";
-        private const string AppBuildDate = "2026-10-05";
+        private const string AppBuildDate = "2026-10-06";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -6307,7 +6307,7 @@ namespace MeshPDACE
                 "- BLE Scan and Connect then use that same Bluetooth COM link.\r\n" +
                 "- Select the matching BLE profile and exact node.\r\n\r\n" +
                 "- MeshCore raw data uses the paired Bluetooth COM stream to the M5, then BLE to the node.\r\n" +
-                "- Meshtastic now uses this same SPP route with its own framing. B88 needs hardware checks.\r\n\r\n" +
+                "- Meshtastic now uses this same SPP route with its own framing. B89 SPP receive fix needs hardware checks.\r\n\r\n" +
                 "6) PC/USB proxy\r\n" +
                 "- PC talks USB/COM to node and exposes local TCP.\r\n" +
                 "- Good for development and protocol tests.\r\n\r\n" +
@@ -6451,7 +6451,7 @@ namespace MeshPDACE
             else if (mode == 2)
             {
                 connectModeTitle.Text = "BT COM -> Wi-Fi TCP";
-                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>TCP with A.\r\nSet a TCP-enabled Meshtastic target, then Connect. B88: verify on hardware.";
+                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>TCP with A.\r\nSet a TCP-enabled Meshtastic target, then Connect. B89: verify on hardware.";
             }
             else if (mode == 3)
             {
@@ -6474,7 +6474,7 @@ namespace MeshPDACE
             else
             {
                 connectModeTitle.Text = "BT>Bridge>BLE";
-                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>BLE with A.\r\nBLE Scan -> pick Meshtastic -> BLE Conn -> Connect. B88: verify on hardware.";
+                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>BLE with A.\r\nBLE Scan -> pick Meshtastic -> BLE Conn -> Connect. B89: verify on hardware.";
             }
         }
 

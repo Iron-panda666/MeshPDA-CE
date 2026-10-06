@@ -28,7 +28,11 @@ namespace MeshPDACE.Core
             Close();
             if (port == null || !port.IsOpen) throw new IOException("SPP port is not open.");
             serialPort = port;
-            serialPort.ReadTimeout = SerialPort.InfiniteTimeout;
+            // Windows Mobile's Bluetooth SPP driver is more reliable when
+            // reads are periodically released. Idle periods are normal for
+            // Meshtastic, so the framing reader below treats these bounded
+            // timeouts as an idle poll instead of closing the session.
+            serialPort.ReadTimeout = 500;
             serialPort.WriteTimeout = 5000;
             stream = serialPort.BaseStream;
         }
@@ -61,14 +65,14 @@ namespace MeshPDACE.Core
             int state = 0;
             while (true)
             {
-                int value = stream.ReadByte();
+                int value = ReadByteKeepingSerialSession();
                 if (value < 0) throw new EndOfStreamException();
                 if (state == 0) { if (value == 0x94) state = 1; }
                 else if (state == 1) { state = value == 0xc3 ? 2 : (value == 0x94 ? 1 : 0); }
                 else
                 {
                     int high = value;
-                    int low = stream.ReadByte();
+                    int low = ReadByteKeepingSerialSession();
                     if (low < 0) throw new EndOfStreamException();
                     int length = (high << 8) | low;
                     if (length > MaxPayload) { state = 0; continue; }
@@ -84,9 +88,34 @@ namespace MeshPDACE.Core
             int offset = 0;
             while (offset < length)
             {
-                int read = stream.Read(buffer, offset, length - offset);
+                int read;
+                try
+                {
+                    read = serialPort != null
+                        ? serialPort.Read(buffer, offset, length - offset)
+                        : stream.Read(buffer, offset, length - offset);
+                }
+                catch (TimeoutException)
+                {
+                    if (serialPort == null) throw;
+                    continue;
+                }
                 if (read <= 0) throw new EndOfStreamException();
                 offset += read;
+            }
+        }
+
+        private int ReadByteKeepingSerialSession()
+        {
+            while (true)
+            {
+                try { return serialPort != null ? serialPort.ReadByte() : stream.ReadByte(); }
+                catch (TimeoutException)
+                {
+                    if (serialPort == null) throw;
+                    // Keep waiting for the next byte without losing the
+                    // partially parsed 94 C3 frame header.
+                }
             }
         }
 
