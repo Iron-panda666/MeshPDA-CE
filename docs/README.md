@@ -26,6 +26,8 @@
 - [B91 Meshtastic UI, RX and node details](development/B91_MESHTASTIC_UI_AND_RX.md)
 - [B92 BLE flow and map details](development/B92_BLE_FLOW_AND_MAP_DETAILS.md)
 - [B93 Meshtastic channel management](development/B93_MESHTASTIC_CHANNELS.md)
+- [B94 MeshCore contact QR and Honeywell scan](development/B94_MESHCORE_CONTACT_QR.md)
+- [MeshCore contact QR user guide](user-guides/MESHCORE_CONTACT_QR.md)
 - [MeshCore channel reload and delivery investigation](development/MESHCORE_CHANNEL_DELIVERY.md)
 - [Current release and download inventory](../ReleasePackages/README.md)
 - [Chronological release history](../CHANGELOG.md)

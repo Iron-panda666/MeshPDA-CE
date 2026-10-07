@@ -15,6 +15,8 @@ namespace MeshPDACE.Core
         public const byte CommandSendSelfAdvert = 0x07;
         public const byte CommandAddUpdateContact = 0x09;
         public const byte CommandSyncNextMessage = 0x0A;
+        public const byte CommandRemoveContact = 0x0F;
+        public const byte CommandImportContact = 0x12;
         public const byte CommandGetBatteryAndStorage = 0x14;
         public const byte CommandDeviceQuery = 0x16;
         public const byte CommandSendLogin = 0x1A;
@@ -33,6 +35,7 @@ namespace MeshPDACE.Core
         public const byte ResponseContact = 0x03;
         public const byte ResponseEndOfContacts = 0x04;
         public const byte ResponseSelfInfo = 0x05;
+        public const byte ResponseExportContact = 0x0B;
         public const byte ResponseSent = 0x06;
         public const byte ResponseContactMessage = 0x07;
         public const byte ResponseChannelMessage = 0x08;
@@ -208,6 +211,26 @@ namespace MeshPDACE.Core
             WriteUInt32(payload, 132, contact.LastAdvert);
             WriteUInt32(payload, 136, contact.HasPosition ? unchecked((uint)contact.LatitudeI) : 0);
             WriteUInt32(payload, 140, contact.HasPosition ? unchecked((uint)contact.LongitudeI) : 0);
+            return payload;
+        }
+
+        public static byte[] CreateRemoveContact(string contactId)
+        {
+            byte[] key = FullPublicKey(contactId);
+            if (key == null) throw new ArgumentException("A complete 32-byte contact public key is required.");
+            byte[] payload = new byte[33];
+            payload[0] = CommandRemoveContact;
+            Array.Copy(key, 0, payload, 1, 32);
+            return payload;
+        }
+
+        public static byte[] CreateImportContactPacket(byte[] packet)
+        {
+            if (packet == null || packet.Length < 1 || packet.Length > 240)
+                throw new ArgumentException("Contact QR packet size is invalid.");
+            byte[] payload = new byte[packet.Length + 1];
+            payload[0] = CommandImportContact;
+            Array.Copy(packet, 0, payload, 1, packet.Length);
             return payload;
         }
 

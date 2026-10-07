@@ -1,6 +1,14 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **B93 development candidate**, branch `codex/meshcore-mtu-compatibility`. Retained working milestone: **A87**. This handoff is updated for the current source and documentation change.
+Current source: **B94 development candidate**, branch `codex/meshcore-mtu-compatibility`. Retained working milestone: **A87**. This handoff is updated for the current source, SD staging and documentation change.
+
+## Current task: B94 MeshCore contact QR and Honeywell scan
+
+B94 adds public MeshCore contact QR display/import, manual contact-key import, legacy packet import, and verified public contact transfer to a connected node. If the node contact table is full, a stale repeater is offered only after a complete node contact sync and conservative history/favorite/age checks. The user confirms removal; the PDA's local contact remains.
+
+The Honeywell DecodeAssembly SDK is detected from a local installation at build time and is not committed. The hardware scan key is active only in the contact import dialog after the user arms scanning. The decoder assembly is staged beside the executable on H:. Runtime availability and physical QR scanning still need device validation.
+
+The B94 Release executable is staged on H:. `H:\maps` contains about 5 GB of tiles and remains because the local file-operation guard rejected recursive deletion. The Honeywell downloader archive, logs, app data, backups, settings, and nested map documentation are intact. M5 firmware was not changed. See [B94 implementation notes](docs/development/B94_MESHCORE_CONTACT_QR.md) and the [contact QR guide](docs/user-guides/MESHCORE_CONTACT_QR.md).
 
 ## Current task: B93 Meshtastic channel management
 

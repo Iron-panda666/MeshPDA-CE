@@ -28,15 +28,26 @@
     <OutputPath>bin\Release\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="Exists('C:\Program Files (x86)\Honeywell\SDK for Windows Embedded Handheld\Assemblies_CF3\HSM.Embedded.Decoding.DecodeAssembly.dll')">
+    <DefineConstants>$(DefineConstants);HONEYWELL_SCANNER_SDK</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
+  <ItemGroup Condition="Exists('C:\Program Files (x86)\Honeywell\SDK for Windows Embedded Handheld\Assemblies_CF3\HSM.Embedded.Decoding.DecodeAssembly.dll')">
+    <Reference Include="HSM.Embedded.Decoding.DecodeAssembly">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>C:\Program Files (x86)\Honeywell\SDK for Windows Embedded Handheld\Assemblies_CF3\HSM.Embedded.Decoding.DecodeAssembly.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+  </ItemGroup>
   <ItemGroup>
     <Compile Include="Core\MeshtasticCodec.cs" />
     <Compile Include="Core\MeshCoreProtocol.cs" />
+    <Compile Include="Core\QrCodeV10L.cs" />
     <Compile Include="Core\AdvertRefreshQueue.cs" />
     <Compile Include="Core\DeviceClock.cs" />
     <Compile Include="Core\NativeInputPanel.cs" />
@@ -51,6 +62,7 @@
     <Compile Include="MainForm.ProtocolState.cs" />
     <Compile Include="MainForm.ContactRefresh.cs" />
     <Compile Include="MainForm.MeshCoreChannelsRooms.cs" />
+    <Compile Include="MainForm.MeshCoreContactQr.cs" />
     <Compile Include="MainForm.AdvertChatActions.cs" />
     <Compile Include="Models.cs" />
     <Compile Include="Program.cs" />

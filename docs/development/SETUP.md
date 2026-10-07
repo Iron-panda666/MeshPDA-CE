@@ -17,7 +17,7 @@ Install Visual Studio 2008, the Windows Mobile 6 Professional SDK and .NET Compa
 & 'C:\Windows\Microsoft.NET\Framework\v3.5\MSBuild.exe' 'MeshPDA-CE\MeshPDACE.csproj' /t:Build /p:Configuration=Release /v:minimal
 ```
 
-The generated `MeshPDACE.exe` is under `MeshPDA-CE\bin\Release`. It is local build output. Confirm its version metadata before packaging. The retained A87 bundle and protected historical packages are indexed under `ReleasePackages/`.
+The generated `MeshPDACE.exe` is under `MeshPDA-CE\bin\Release`. It is local build output. Confirm its version metadata before packaging. B94 optionally references the locally installed Honeywell DecodeAssembly SDK at `C:\Program Files (x86)\Honeywell\SDK for Windows Embedded Handheld\Assemblies_CF3`; the proprietary DLL is not in Git. Builds without it keep manual QR/key import and disable Honeywell scanning. The retained A87 bundle and protected historical packages are indexed under `ReleasePackages/`.
 
 ## M5StickC PLUS2 bridge
 

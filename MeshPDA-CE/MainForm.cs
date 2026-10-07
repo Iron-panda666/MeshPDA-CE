@@ -13,9 +13,9 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B93";
-        private const string AppChangeTitle = "Development: Meshtastic channel management and PSK generation";
-        private const string AppBuildDate = "2026-10-07";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B94";
+        private const string AppChangeTitle = "Development: MeshCore QR contact sharing and Honeywell scan";
+        private const string AppBuildDate = "2026-10-08";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -312,6 +312,8 @@ namespace MeshPDACE
         private int meshCoreExpectedContacts;
         private int meshCoreSyncedContacts;
         private bool meshCoreContactSyncActive;
+        private readonly ArrayList meshCoreNodeContactIds = new ArrayList();
+        private bool meshCoreNodeContactSnapshotComplete;
         private bool loadingMeshCoreContactStore;
         private StreamReader meshCoreContactStoreReader;
         private bool meshCoreContactStoreLoadStarted;
@@ -711,7 +713,9 @@ namespace MeshPDACE
             public int StartedTick;
             public int TimeSyncStage;
             public MeshCoreContactInfo ContactToAdd;
+            public MeshCoreContactInfo ContactToRemove;
             public int ContactAddStage;
+            public bool IsQrLegacyImport;
             public string AdvertRefreshKey;
             public int ChannelWriteStage;
             public string RoomId = "";
@@ -4102,7 +4106,7 @@ namespace MeshPDACE
 
             Label contactQrHint = new Label();
             contactQrHint.Left = 8; contactQrHint.Top = y; contactQrHint.Width = 210; contactQrHint.Height = 54;
-            contactQrHint.Text = "Planned: My Contact QR in INFO, manual QR/text import, camera scan later.";
+            contactQrHint.Text = "Show your MeshCore contact as a QR, or import a contact QR/text. The Honeywell scan key is active only in the open import dialog.";
             settingsPanel.Controls.Add(contactQrHint);
             y += 64;
 
@@ -6640,63 +6644,6 @@ namespace MeshPDACE
             ShowPanel(devPanel);
         }
 
-        private void MeshCoreMyContactClick(object sender, EventArgs e)
-        {
-            AppendRawLog("MESHCORE My Contact: show/export planned");
-            MessageBox.Show("MeshCore My Contact is planned for the first live adapter.\r\n\r\nRead-only first:\r\n- public identity / contact card\r\n- QR/text export\r\n- manual import before camera scan\r\n\r\nNo private keys or secrets will be shown in DEV logs.", "MeshPDA-CE");
-        }
-
-        private void MeshCoreImportContactClick(object sender, EventArgs e)
-        {
-            Form form = new Form();
-            form.Text = "Import MeshCore contact";
-            form.Width = 238;
-            form.Height = 276;
-            Label label = new Label();
-            label.Left = 8; label.Top = 8; label.Width = 210; label.Height = 34;
-            label.Text = "Paste QR/contact text:";
-            form.Controls.Add(label);
-            TextBox payload = new TextBox();
-            payload.Left = 8; payload.Top = 44; payload.Width = 210; payload.Height = 120;
-            payload.Multiline = true;
-            form.Controls.Add(payload);
-            TextBox alias = new TextBox();
-            alias.Left = 8; alias.Top = 172; alias.Width = 210;
-            alias.Text = "";
-            form.Controls.Add(alias);
-            Label aliasLabel = new Label();
-            aliasLabel.Left = 8; aliasLabel.Top = 152; aliasLabel.Width = 210; aliasLabel.Text = "Alias (optional):";
-            form.Controls.Add(aliasLabel);
-            Button ok = new Button();
-            ok.Left = 8; ok.Top = 204; ok.Width = 92; ok.Height = 30; ok.Text = "Import";
-            ok.DialogResult = DialogResult.OK;
-            form.Controls.Add(ok);
-            Button cancel = new Button();
-            cancel.Left = 126; cancel.Top = 204; cancel.Width = 92; cancel.Height = 30; cancel.Text = "Cancel";
-            cancel.DialogResult = DialogResult.Cancel;
-            form.Controls.Add(cancel);
-            DialogResult result = form.ShowDialog();
-            try
-            {
-                if (result != DialogResult.OK) return;
-                MeshCoreContactInfo contact = ParseMeshCoreContact(payload.Text, alias.Text);
-                UpsertMeshCoreContact(contact, true);
-                FlushMeshCoreContactStoreIfDirty();
-                AppendRawLog("MESHCORE contact imported " + Shorten(contact.ContactId, 12));
-                MessageBox.Show("Contact imported locally:\r\n" + contact.DisplayName + "\r\n\r\nRoute: unknown\r\nHW sync: pending", "MeshPDA-CE");
-                SelectProtocol(ProtocolMeshCore);
-                ShowPanel(nodesPanel);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Contact import failed:\r\n" + ex.Message, "MeshPDA-CE");
-            }
-            finally
-            {
-                form.Dispose();
-            }
-        }
-
         private void MeshCoreRoomsPlanClick(object sender, EventArgs e)
         {
             SetChatTab(2);ShowPanel(chatPanel);ShowRoomPicker();
@@ -9120,6 +9067,8 @@ namespace MeshPDACE
             meshCoreRawSessionId++;
             meshCoreRawVerified = false;
             meshCoreRawStartedAt = DateTime.MinValue;
+            meshCoreNodeContactIds.Clear();
+            meshCoreNodeContactSnapshotComplete = false;
             ClearMeshCoreCommandQueue();
             try { if (meshCoreRawStream != null) meshCoreRawStream.Close(); } catch { }
             try { if (meshCoreRawClient != null) meshCoreRawClient.Close(); } catch { }
@@ -9265,6 +9214,8 @@ namespace MeshPDACE
             meshCoreExpectedContacts = 0;
             meshCoreSyncedContacts = 0;
             meshCoreContactSyncActive = false;
+            meshCoreNodeContactIds.Clear();
+            meshCoreNodeContactSnapshotComplete = false;
             meshCoreContactRawLogCounter = 0;
             meshCoreRawRxLogCounter = 0;
             meshCoreRequestedChannels = false;
@@ -9781,6 +9732,8 @@ namespace MeshPDACE
                 meshCoreExpectedContacts = ReadUInt32(payload, 1) > 1000 ? 0 : (int)ReadUInt32(payload, 1);
                 meshCoreSyncedContacts = 0;
                 meshCoreContactSyncActive = true;
+                meshCoreNodeContactIds.Clear();
+                meshCoreNodeContactSnapshotComplete = false;
                 suppressNodeUiRefresh = true;
                 meshCoreContactRawLogCounter = 0;
                 meshCoreRawRxLogCounter = 0;
@@ -9800,6 +9753,7 @@ namespace MeshPDACE
                     if (meshCoreContactSyncActive)
                     {
                         meshCoreSyncedContacts++;
+                        if (!MeshCoreHasNodeContact(contact.ContactId)) meshCoreNodeContactIds.Add(contact.ContactId);
                         LogMeshCoreContactProgress(contact);
                     }
                 }
@@ -9807,6 +9761,8 @@ namespace MeshPDACE
             else if (code == MeshCoreProtocol.ResponseEndOfContacts)
             {
                 meshCoreContactSyncActive = false;
+                meshCoreNodeContactSnapshotComplete = meshCoreSyncedContacts == meshCoreExpectedContacts &&
+                    meshCoreNodeContactIds.Count == meshCoreExpectedContacts;
                 suppressNodeUiRefresh = false;
                 // Defer the SD-card snapshot.  Rendering and first scroll must win
                 // over persisting a large contact database on slow cards.
@@ -9815,6 +9771,7 @@ namespace MeshPDACE
                 status.Text = "MeshCore contacts synced";
                 UpdateOverviewStatus(status.Text);
                 AppendRawLog("MESHCORE contacts done " + meshCoreSyncedContacts.ToString() + "/" + meshCoreExpectedContacts.ToString());
+                AppendRawLog("MESHCORE contact snapshot " + (meshCoreNodeContactSnapshotComplete ? "complete" : "incomplete"));
                 LogRamTelemetry("contacts end", true);
             }
             else if (code == MeshCoreProtocol.ResponseSelfInfo)
@@ -10065,6 +10022,8 @@ namespace MeshPDACE
                 CompleteMeshCoreClockStep(completed, responseCode, payload);
             if (completed.ContactToAdd != null)
                 CompleteMeshCoreContactAddStep(completed, responseCode, payload);
+            if (completed.IsQrLegacyImport)
+                HandleMeshCoreQrLegacyImport(completed, responseCode, payload);
             if(completed.ChannelWriteStage!=0) CompleteChannelStep(completed,responseCode,payload);
             if(completed.RoomStage!=0) CompleteRoomStep(completed,responseCode,payload);
             if (completed.CommandCode == MeshCoreProtocol.CommandSendSelfAdvert)
@@ -12709,10 +12668,43 @@ namespace MeshPDACE
             MeshCoreContactInfo contact = command.ContactToAdd;
             try
             {
+                if (command.ContactAddStage == 4)
+                {
+                    if (responseCode == MeshCoreProtocol.ResponseOk && command.ContactToRemove != null)
+                    {
+                        meshCoreNodeContactIds.Remove(command.ContactToRemove.ContactId);
+                        // A second eviction needs a fresh full sync; never chain deletions from one old snapshot.
+                        meshCoreNodeContactSnapshotComplete = false;
+                        AppendRawLog("MESHCORE QR removed repeater from node; PDA copy retained " + Shorten(command.ContactToRemove.ContactId, 12));
+                        QueueMeshCoreContactAddStep(contact, 2, MeshCoreProtocol.CreateAddContact(contact));
+                        return;
+                    }
+                    FinishMeshCoreContactAdd(contact, "The node could not remove the selected repeater. The QR contact remains saved on the PDA.");
+                    return;
+                }
                 if (command.ContactAddStage == 1 && responseCode == MeshCoreProtocol.ResponseError &&
                     payload.Length >= 2 && payload[1] == 2)
                 {
                     QueueMeshCoreContactAddStep(contact, 2, MeshCoreProtocol.CreateAddContact(contact));
+                    return;
+                }
+                if (command.ContactAddStage == 2 && responseCode == MeshCoreProtocol.ResponseError &&
+                    payload.Length >= 2 && payload[1] == 3)
+                {
+                    MeshCoreContactInfo candidate = FindSafeMeshCoreRouterForQrEviction();
+                    if (candidate == null)
+                    {
+                        FinishMeshCoreContactAdd(contact, meshCoreNodeContactSnapshotComplete
+                            ? "Node contact storage is full. No repeater meets the safe removal rules (non-favourite, no unread/direct-message history, last heard at least 30 days ago). The QR contact is saved on the PDA."
+                            : "Node contact storage is full, but its complete contact list has not been verified in this session. No contact was removed; the QR contact is saved on the PDA.");
+                        return;
+                    }
+                    if (!ConfirmMeshCoreQrRouterEviction(candidate))
+                    {
+                        FinishMeshCoreContactAdd(contact, "No node contact was removed. The QR contact is saved on the PDA.");
+                        return;
+                    }
+                    QueueMeshCoreQrEviction(contact, candidate);
                     return;
                 }
                 if (command.ContactAddStage == 2 && responseCode == MeshCoreProtocol.ResponseOk)
@@ -12732,6 +12724,7 @@ namespace MeshPDACE
                     if (!same) throw new InvalidOperationException("Contact readback key did not match; transfer is not verified.");
                     MeshCoreContactInfo verified = ParseMeshCoreContactPayload(payload);
                     if (verified != null) UpsertMeshCoreContact(verified, false);
+                    if (!MeshCoreHasNodeContact(contact.ContactId)) meshCoreNodeContactIds.Add(contact.ContactId);
                     FinishMeshCoreContactAdd(contact, command.ContactAddStage == 1
                         ? "Contact is already stored on this node. You can send again."
                         : "Contact added to this node and verified. You can send again.");
@@ -13259,65 +13252,6 @@ namespace MeshPDACE
                 GetBackupFolderForProtocol(ProtocolMeshCore);
             }
             catch { }
-        }
-
-        private MeshCoreContactInfo ParseMeshCoreContact(string payload, string alias)
-        {
-            payload = payload == null ? "" : payload.Trim();
-            alias = alias == null ? "" : alias.Trim();
-            if (payload.Length == 0) throw new InvalidOperationException("Contact text is empty.");
-
-            MeshCoreContactInfo contact = new MeshCoreContactInfo();
-            contact.RawPayload = payload;
-            contact.ContactId = ExtractMeshCoreContactId(payload);
-            if (contact.ContactId.Length == 0)
-                contact.ContactId = "mc-local-" + StableHash(payload).ToString("x8");
-            contact.Alias = alias.Length > 0 ? alias : ExtractMeshCoreAlias(payload, contact.ContactId);
-            contact.RouteStatus = "unknown";
-            contact.PathSummary = "route unknown";
-            contact.HardwareStatus = "pending";
-            contact.ImportedAt = DateTime.Now;
-            return contact;
-        }
-
-        private static string ExtractMeshCoreContactId(string payload)
-        {
-            string[] lines = payload.Replace("\r", "\n").Split(new char[] { '\n' });
-            int i;
-            for (i = 0; i < lines.Length; i++)
-            {
-                string line = lines[i] == null ? "" : lines[i].Trim();
-                if (line.Length == 0) continue;
-                string lower = line.ToLower();
-                if (lower.StartsWith("meshcore:") || lower.StartsWith("mc:")) return line;
-                if (lower.StartsWith("contact:") || lower.StartsWith("id:"))
-                {
-                    int colon = line.IndexOf(':');
-                    if (colon >= 0 && colon + 1 < line.Length) return line.Substring(colon + 1).Trim();
-                }
-            }
-            return "";
-        }
-
-        private static string ExtractMeshCoreAlias(string payload, string fallback)
-        {
-            string[] lines = payload.Replace("\r", "\n").Split(new char[] { '\n' });
-            int i;
-            for (i = 0; i < lines.Length; i++)
-            {
-                string line = lines[i] == null ? "" : lines[i].Trim();
-                if (line.Length == 0) continue;
-                string lower = line.ToLower();
-                if (lower.StartsWith("name:") || lower.StartsWith("alias:"))
-                {
-                    int colon = line.IndexOf(':');
-                    if (colon >= 0 && colon + 1 < line.Length) return line.Substring(colon + 1).Trim();
-                }
-                if (line.Length <= 28 && lower.IndexOf("meshcore:") < 0 && lower.IndexOf("mc:") < 0)
-                    return line;
-            }
-            if (fallback == null || fallback.Length == 0) return "MeshCore contact";
-            return ShortContactId(fallback);
         }
 
         private static string ShortContactId(string contactId)

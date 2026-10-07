@@ -6,7 +6,7 @@ This is the English development plan. The Czech counterpart is `NAVRH-CZ.md`. Cu
 
 MeshPDA-CE is a lightweight native Windows Mobile/Windows CE client for MeshCore and Meshtastic radios. It gives older PDAs a practical second life as a mesh-radio console.
 
-The **A87** is the retained working milestone. **B93** is the current source-only development candidate for Meshtastic channel management and PSK generation. Its channel editor has compiled, but physical PDA/node acceptance is pending. No B93 package or firmware deployment is part of the current source update.
+The **A87** is the retained working milestone. **B94** is the current PDA development candidate for MeshCore contact QR sharing/import and Honeywell scanner input. Its Release build and SD staging are complete; physical Honeywell scanner acceptance is pending. B93's Meshtastic channel editor also awaits physical PDA/node acceptance. B94 is not an A-series release and does not change M5 firmware.
 
 ## Target platform
 
@@ -39,6 +39,7 @@ The **A87** is the retained working milestone. **B93** is the current source-onl
 - Separate node detail with node ID, hardware, last-heard, hops, GPS, signal, battery and available telemetry.
 - Public and secondary channel conversations with channel-index-aware sending/receiving.
 - B93 adds channel slot add/edit/delete, PSK generation and authenticated node readback from CAN.
+- B94 displays the MeshCore identity QR, imports standard QR/contact text and legacy contact-packet QR, syncs supported public contacts to the node, and enables Honeywell scan-key input only in an armed import dialog.
 - MeshCore keys and Meshtastic PSKs follow separate protocol formats; the UI may reuse the cryptographic random generator, but must not merge their channel semantics.
 
 ### Unified M5 bridge

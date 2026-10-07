@@ -2,7 +2,7 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-07. A87 remains the retained working milestone. B90-B93 are source-only development candidates; B93 has not been deployed to the SD card or M5. MeshCore remains the primary focus and Meshtastic is actively supported.
+Last reviewed: 2026-10-08. A87 remains the retained working milestone. B90-B94 are development candidates; B94 PDA executable is staged on SD for evaluation, while M5 firmware is unchanged. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
 
 ## Current MeshCore defects and protocol acceptance
 
@@ -54,7 +54,7 @@ Last reviewed: 2026-10-07. A87 remains the retained working milestone. B90-B93 a
 
 - [ ] Validate Meshtastic chat and channel editing on a PDA
 
-  **What:** Verify the B90-B93 client changes against a real Meshtastic node. **How:** Test BT and WiFi bridge routes, node/channel loading, Public send/receive, secondary-channel add/edit/delete/readback, PSK agreement with a second client, map details and disconnect/rescan. **Done when:** The UI remains responsive, messages reach the expected slots and no MeshCore regression appears. B93 has only compiled so far.
+  **What:** Verify the B90-B93 client changes against a real Meshtastic node. **How:** Test BT and WiFi bridge routes, node/channel loading, Public send/receive, secondary-channel add/edit/delete/readback, PSK agreement with a second client, map details and disconnect/rescan. **Done when:** The UI remains responsive, messages reach the expected slots and no MeshCore regression appears. The channel editor has compiled; hardware acceptance is pending.
 
 ## Product work
 
@@ -84,7 +84,7 @@ Last reviewed: 2026-10-07. A87 remains the retained working milestone. B90-B93 a
 
 - [ ] [Add MeshCore self-advert and contact sharing](https://github.com/Iron-panda666/MeshPDA-CE/issues/17)
 
-  **What:** Let the local user advertise themselves and share contact details. **How:** A87 already implements Zero Hop/Flood through the standard node command; validate device behavior and design local contact-code/QR sharing. **Done when:** Advert outcomes are confirmed on hardware and another client can add the intended contact without exposing unrelated private data.
+  **What:** Complete physical acceptance of self-advert and QR contact sharing. B94 displays the public identity QR, imports supported contact QR/text, adds compatible public contacts to a connected node with key readback, and offers guarded stale-repeater removal when full. **How:** On Honeywell, scan a phone/displayed QR with the hardware scan key; on a second MeshCore client, scan the PDA's own QR and confirm it adds the correct public identity. Test manual text import and a full contact table without removing a favorite/recent/message-bearing router. **Done when:** The other client adds the PDA identity, Honeywell scans a QR, and any full-table cleanup is explicitly confirmed and leaves the PDA copy intact. Physical scan acceptance remains open.
 
 ## Documentation
 
@@ -108,7 +108,7 @@ Last reviewed: 2026-10-07. A87 remains the retained working milestone. B90-B93 a
 
 - [ ] [Tie shipped builds to annotated tags and GitHub Releases](https://github.com/Iron-panda666/MeshPDA-CE/issues/6)
 
-  **What:** Bind each intentionally distributed A-series build to exact source and binary inputs. **How:** Build, hash and tag only after a release has been requested and validated. B-series source candidates such as B93 stay out of product packages/releases unless the user explicitly requests one. **Done when:** An A-series release has an auditable source tag, matching package and clear physical-validation status.
+  **What:** Bind each intentionally distributed A-series build to exact source and binary inputs. **How:** Build, hash and tag only after a release has been requested and validated. B-series source candidates such as B94 stay out of product packages/releases unless the user explicitly requests one. **Done when:** An A-series release has an auditable source tag, matching package and clear physical-validation status.
 
 - [ ] [Triage the legacy handoff and bridge backlog](https://github.com/Iron-panda666/MeshPDA-CE/issues/11)
 

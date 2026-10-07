@@ -1,8 +1,8 @@
 # MeshPDA-CE
 
-## Current development candidate: B93
+## Current development candidate: B94
 
-B93 adds Meshtastic channel add/edit/delete, secure PSK generation and node readback verification. It also carries the B90-B92 Meshtastic diagnostics, BLE flow and map detail work. This is a **source-only development candidate**; physical channel-management acceptance is pending. B93 has not been packaged as a product version or deployed to the SD card/M5.
+B94 adds MeshCore contact QR display/import and Honeywell scan-key input in the import dialog. The B94 PDA executable is staged on the SD card for device evaluation; physical Honeywell scanning still needs confirmation. B94 is a **development candidate**, not a product release, and M5 firmware is unchanged. The source also carries B90-B93 Meshtastic diagnostics, BLE flow, map details and channel editing; physical channel-management acceptance is pending.
 
 MeshPDA-CE is a lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class PDAs and Honeywell Dolphin devices. It supports MeshCore and Meshtastic, each with separate protocol state and channel models.
 
@@ -12,7 +12,7 @@ The PDA still boots, has real buttons and a stylus, and deserves a more interest
 
 ## Retained working milestone: A87
 
-The retained working milestone is **A87**. The current B93 source candidate is newer, but its Meshtastic channel editor has not yet passed physical PDA/node acceptance. A87 remains the user's confirmed working reference. See the [A87 evidence](docs/development/A87_WORKING.md) and the current [B93 notes](docs/development/B93_MESHTASTIC_CHANNELS.md).
+The retained working milestone is **A87**. Newer B-series work remains under device evaluation until its acceptance is complete. A87 remains the user's confirmed working reference. See the [A87 evidence](docs/development/A87_WORKING.md), [B94 notes](docs/development/B94_MESHCORE_CONTACT_QR.md), and [B93 channel notes](docs/development/B93_MESHTASTIC_CHANNELS.md).
 
 PDA: **03-A87 / 0.3.87.0**. M5StickC PLUS2: **A87**. Promoted to the working A-series at the user's request; no B87 binary is distributed.
 
@@ -23,7 +23,7 @@ PDA: **03-A87 / 0.3.87.0**. M5StickC PLUS2: **A87**. Promoted to the working A-s
 - Actual hashtag/private node channel Add/Reload; separate channel/contact/Room conversations; per-node BLE PIN and native keyboard.
 - SET self-advert Zero Hop/Flood, hold a sender for contact/message actions, and centered map cluster counts. [User guide](docs/user-guides/ADVERT_AND_CONTACT_ACTIONS.md).
 
-The working designation follows the user's successful connection/message reports and promotion request. A87 physical acceptance is recorded separately in [A87 notes](docs/development/A87_WORKING.md). The B93 source upload does not change the SD card or either device. No B93 release, binary package, firmware image or Git tag is created by this work.
+The working designation follows the user's successful connection/message reports and promotion request. A87 physical acceptance is recorded separately in [A87 notes](docs/development/A87_WORKING.md). B94 is staged on SD for evaluation; this does not change M5 firmware or promote B94 to a product release. No B94 binary package, firmware image, version tag or GitHub Release is created by this work.
 
 ## One firmware, four modes
 
@@ -35,11 +35,11 @@ WiFi>Bridge>TCP and BT>Bridge>TCP: M5 forwards to a configured TCP endpoint
 
 The two normal PDA routes are **WiFi>Bridge>BLE** and **BT>Bridge>BLE**. The TCP target routes, **WiFi>Bridge>TCP** and **BT>Bridge>TCP**, are available in the PDA's Expert mode. Button A selects among the four M5 modes; hold B for three seconds to lock/unlock physical mode selection. Scan from the PDA app and match its connection mode to the M5 display. One Bluedroid host serves BLE and Classic SPP on the shared controller; `m5stickc_plus2_bt_bridge` is the single firmware image. Protected A74/A76/A77 rollback references remain intact.
 
-First configure a standard node in its Android app: radio settings, name, channels/rooms and BLE PIN. Disconnect Android before the PDA connects. CAN is the Channels page. MeshCore supports hashtag and private channels; Meshtastic uses numbered radio slots. The B93 Meshtastic editor can add, edit and remove secondary slots and verify a node readback; generated PSKs must be shared with the other participating nodes. See the [Channels and conversations guide](docs/user-guides/CHANNELS_AND_CHAT.md). Overheard retransmission feedback remains [#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21); a node's send acceptance does not prove RF delivery or an answer from another user.
+First configure a standard node in its Android app: radio settings, name, channels/rooms and BLE PIN. Disconnect Android before the PDA connects. CAN is the Channels page. MeshCore supports hashtag and private channels; Meshtastic uses numbered radio slots. B93 adds Meshtastic slot editing with PSK generation and readback; B94 adds MeshCore contact QR sharing/import. See the [Channels and conversations guide](docs/user-guides/CHANNELS_AND_CHAT.md) and [contact QR guide](docs/user-guides/MESHCORE_CONTACT_QR.md). Overheard retransmission feedback remains [#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21); a node's send acceptance does not prove RF delivery or an answer from another user.
 
 ## Development and validation
 
-The unified M5 firmware retains the A87 working identifier. B93 is an internal PDA candidate and is not a product release. No custom node firmware is required. Room permissions, clock/RTC/GPS, prolonged operation, TCP targets, more PDA models, Meshtastic channel writes and CAB installation retain separate acceptance checks.
+The unified M5 firmware retains the A87 working identifier. B94 is an internal PDA candidate and is not a product release. No custom node firmware is required. Room permissions, clock/RTC/GPS, prolonged operation, TCP targets, more PDA models, Meshtastic channel writes, Honeywell QR scanning and CAB installation retain separate acceptance checks.
 
 The project may be published later. The repository remains private for now.
 
