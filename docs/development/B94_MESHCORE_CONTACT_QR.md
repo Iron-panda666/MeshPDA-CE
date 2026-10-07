@@ -17,6 +17,7 @@ Date: 2026-10-08. B94 is an internal PDA development candidate; A87 remains the 
 - The B94 executable and decoder assembly are copied to both the root of SD volume `H:` and the existing `H:\MeshPDA-CE` app folder. A pre-update copy of each old executable is retained under `H:\MeshPDA-CE\backup\Before-B94-Deployment-20261008`.
 - `H:\maps` contains 528,528 tile files (5,016,221,408 bytes). Recursive deletion was attempted after resolving the exact path but rejected by the local file-operation guard; the tiles remain. `HoneywellSoftwareDownloaderDMSetup.zip`, settings, app data, logs, backups, and `H:\MeshPDA-CE\maps\README.txt` remain intact.
 - No M5 firmware was changed. No B94 product ZIP, CAB, Git tag or GitHub Release was created. The source and documentation are pushed on the development branch.
+- Compiled source commit: `155f36993b23937e628220672db2d889f25321c8` on `codex/meshcore-mtu-compatibility`. Deployed EXE SHA-256: `B89B208545B7118177E20413F444BEB516DF55AE964931C95E60E1B4348E3533`. Honeywell decode assembly SHA-256: `5B41BF66276B92E7D2ED0A0E388A45B9F6CF29399399423C8F25EDC68ED7474E`. Both hashes are recorded in `H:\BUILD_RECORD.json` and the SD checksum manifests.
 
 ## Validation boundary
 
