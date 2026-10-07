@@ -1,34 +1,28 @@
-# CompactFlash rozhrani
+# CompactFlash interface
 
-## Prakticky predpoklad
+## Practical assumption
 
-CompactFlash umi pracovat v rezimech pametove karty, True IDE a I/O karty.
-Pro `COMx` nestaci pouze napajeni z CF slotu. Adapter musi byt skutecna CF I/O
-seriova karta nebo se tak musi dost verne tvarit.
+CompactFlash can operate in memory-card, True IDE and I/O-card modes. Power from the CF slot alone does not provide a `COMx` port. The adapter must be a genuine CF I/O serial card or emulate one closely enough for the host driver.
 
-## Signaly relevantni pro Rev. A
+## Signals relevant to Rev. A
 
-Presne piny se musi zkontrolovat proti konkretni CF konektor knihovne a
-specifikaci pred kreslenim PCB. Tohle je navrhova mapa signalu, ne finalni
-pinlist pro vyrobu.
+Verify exact pin names against the selected CF connector library and the CompactFlash specification before designing a PCB. This is a planning signal map, not a production pin list.
 
-| Skupina | Signaly | Proc jsou dulezite |
+| Group | Signals | Why they matter |
 |---|---|---|
-| Napajeni | `VCC`, `GND` | PDA napajeni karty, mereni proudu, power mux |
-| Data | `D0..D15` | 8/16bit CF data bus, UART registry typicky staci 8bit |
-| Adresy | `A0..A10` | vyber I/O registru a CIS oblasti |
-| Ridici | `-IORD`, `-IOWR`, `-OE`, `-WE` | cteni/zapis I/O nebo pameti |
-| Chip select | `-CE1`, `-CE2`, `-CS0`, `-CS1` podle rezimu | vyber oblasti/registru |
-| Reset | `-RESET` | inicializace po vlozeni a resume |
-| Interrupt | `IREQ` / `INTRQ` | signalizace RX/TX UART udalosti |
-| Detekce | `-CD1`, `-CD2`, `-VS1`, `-VS2` | vlozeni karty a napetova kompatibilita |
-| Stav | `READY`, `WAIT`, `-REG` | timing, I/O rezim, attribute/common space |
+| Power | `VCC`, `GND` | PDA card power, current measurement and power mux |
+| Data | `D0..D15` | 8/16-bit CF data bus; UART registers usually need only 8 bits |
+| Address | `A0..A10` | Select I/O registers and CIS area |
+| Control | `-IORD`, `-IOWR`, `-OE`, `-WE` | Read/write I/O or memory |
+| Chip select | `-CE1`, `-CE2`, `-CS0`, `-CS1` depending on mode | Select register/address range |
+| Reset | `-RESET` | Initialization after insertion and resume |
+| Interrupt | `IREQ` / `INTRQ` | Signal UART RX/TX events |
+| Detect | `-CD1`, `-CD2`, `-VS1`, `-VS2` | Card insertion and voltage compatibility |
+| Status | `READY`, `WAIT`, `-REG` | Timing, I/O mode and attribute/common space |
 
-## Orientacni CF 50pin mapa
+## Approximate 50-pin CF map
 
-Overit proti datasheetu konkretniho konektoru a CF specifikaci pred PCB. Nazvy
-se mezi Memory/I/O/True IDE rezimy lisi; pro Rev. A jsou nejdulezitejsi I/O
-signaly, napajeni, detekce a interrupt.
+Verify this against the selected connector datasheet and the CF specification before PCB work. Names differ between Memory, I/O and True IDE modes; for Rev. A, focus on I/O, power, detection and interrupt signals.
 
 | Pin | Signal | Pin | Signal |
 |---:|---|---:|---|
@@ -58,52 +52,43 @@ signaly, napajeni, detekce a interrupt.
 | 24 | `WP/-IOIS16` | 49 | `D10` |
 | 25 | `-CD2` | 50 | `GND` |
 
-## Co musi CF serial cast umet
+## CF serial-section requirements
 
-- Poskytnout identifikaci karty tak, aby ji Windows Mobile dokazal navazat na
-  seriovy driver.
-- Mapovat UART registry na ocekavanou bazi v I/O prostoru.
-- Podporovat minimalne `RBR/THR`, `IER`, `IIR/FCR`, `LCR`, `MCR`, `LSR`, `MSR`,
-  `SCR` a divisor latch pro baudrate.
-- Generovat interrupt pri prijmu a dle potreby pri prazdnem TX FIFO.
-- Spravne reagovat na reset, suspend/resume a vyjmuti karty.
+- Provide card identification that lets Windows Mobile load a serial driver.
+- Map UART registers to the expected I/O-space base.
+- Support at least `RBR/THR`, `IER`, `IIR/FCR`, `LCR`, `MCR`, `LSR`, `MSR`, `SCR` and the baud-rate divisor latch.
+- Generate interrupts on receive and, if needed, when the TX FIFO becomes empty.
+- Respond correctly to reset, suspend/resume and card removal.
 
-## 16C550 registry
+## 16C550 registers
 
-| Offset | Registr | Smer | Poznamka |
+| Offset | Register | Direction | Notes |
 |---:|---|---|---|
-| 0 | `RBR/THR` nebo DLL | R/W | data nebo divisor low pri `DLAB=1` |
-| 1 | `IER` nebo DLM | R/W | interrupt enable nebo divisor high |
-| 2 | `IIR/FCR` | R/W | interrupt ident / FIFO control |
-| 3 | `LCR` | R/W | format linky, `DLAB` |
-| 4 | `MCR` | R/W | modem control |
-| 5 | `LSR` | R | line status |
-| 6 | `MSR` | R | modem status |
-| 7 | `SCR` | R/W | scratch |
+| 0 | `RBR/THR` or DLL | R/W | Data or divisor low when `DLAB=1` |
+| 1 | `IER` or DLM | R/W | Interrupt enable or divisor high |
+| 2 | `IIR/FCR` | R/W | Interrupt identification / FIFO control |
+| 3 | `LCR` | R/W | Line format, `DLAB` |
+| 4 | `MCR` | R/W | Modem control |
+| 5 | `LSR` | R | Line status |
+| 6 | `MSR` | R | Modem status |
+| 7 | `SCR` | R/W | Scratch |
 
-## Rizika Windows Mobile enumerace
+## Windows Mobile enumeration risks
 
-- WM muze potrebovat konkretni CIS tuple pro seriovou kartu, ne jen obecny I/O
-  rozsah.
-- Nektere CF serial karty dodavaly vlastni driver CAB; bez nej se `COMx`
-  nemusi objevit.
-- COM cislo muze byt obsazene internim IrDA/Bluetooth/diagnostickym portem.
-- Power management WM muze kartu vypinat pri suspendu a driver nemusi spravne
-  obnovit stav.
-- hx4700 muze rozlisovat mezi PCMCIA/CF ovladaci vrstvou a True IDE rezimem;
-  storage CF karta neni dukaz, ze I/O serial bude fungovat.
+- Windows Mobile may require a specific CIS tuple for a serial card, not just a generic I/O range.
+- Some CF serial cards shipped with their own driver CAB; without that driver, `COMx` may not appear.
+- The COM number may already be used by an internal IrDA, Bluetooth or diagnostic port.
+- Windows Mobile power management may disable the card during suspend, and the driver may fail to restore it.
+- The hx4700 may distinguish PCMCIA/CF driver layers from True IDE mode. A storage CF card does not prove that serial I/O will work.
 
-## Merici body pro Rev. A
+## Rev. A measurement points
 
-- `D0..D7`, volitelne `D8..D15`
-- `A0..A3` minimalne, lepe `A0..A10`
-- `-IORD`, `-IOWR`, `-CE1`, `-CE2`, `-REG`, `IREQ`, `-RESET`, `READY/WAIT`
-- `UART_TX`, `UART_RX`, `RTS`, `CTS`
-- `CF_VCC`, `USB_5V`, `3V3`, `GND`
+- `D0..D7`, optionally `D8..D15`.
+- At least `A0..A3`; preferably `A0..A10`.
+- `-IORD`, `-IOWR`, `-CE1`, `-CE2`, `-REG`, `IREQ`, `-RESET` and `READY/WAIT`.
+- `UART_TX`, `UART_RX`, `RTS`, `CTS`.
+- `CF_VCC`, `USB_5V`, `3V3` and `GND`.
 
-## Poznamka k CF extenderu
+## CF extender note
 
-20 cm extender je pro ladeni uzitecny, ale zhorsuje signalovou integritu. Datove
-a ridici linky mit kratke na PCB, pridat footprinty pro seriove odpory
-cca 22-47 ohm blizko budice a mit pevnou zem. Pri prvnim testu zacit s co
-nejpomalejsimi cykly, pokud je timing ovlivnitelny.
+A 20 cm extender is useful for debugging but worsens signal integrity. Keep data and control traces short on the PCB, provide footprints for 22–47 Ω series resistors near the driver, and maintain a solid ground plane. Start with the slowest cycles if timing is configurable.

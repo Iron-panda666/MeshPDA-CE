@@ -2,6 +2,14 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B93 - Development candidate: Meshtastic channel management
+
+- Add Meshtastic channel add/edit/delete controls to CAN. New channels use an empty secondary slot; the primary slot cannot be deleted. Edits preserve unrelated channel settings, and name/key writes use the node's authenticated admin session.
+- Read the target channel first to obtain the session passkey, apply the change, then request the channel again and compare the returned name, role and PSK. The app reports success only after the readback matches.
+- Add no-encryption, default/simple-key and AES-128/AES-256 choices. AES keys are generated with the same cryptographic random generator already used for MeshCore private-channel keys. Channel secrets remain in memory for the live operation; they are not written to protocol stores or logs.
+- B90 captures Meshtastic UI callbacks safely and adds worker/session receive telemetry. B91 adds stable node details, RX packet/port diagnostics, chat receipt time and centered map cluster labels. B92 unifies BLE Conn/Disconnect behavior and Meshtastic map details. See the [B90](docs/development/B90_MESHTASTIC_UI_EVENTS.md), [B91](docs/development/B91_MESHTASTIC_UI_AND_RX.md), [B92](docs/development/B92_BLE_FLOW_AND_MAP_DETAILS.md) and [B93](docs/development/B93_MESHTASTIC_CHANNELS.md) notes.
+- B93 is source-only development work. No B93 ZIP, CAB, firmware package, Git tag or GitHub Release is created, and the candidate is not deployed to SD/M5. Physical UI, PSK agreement, node readback and RF reception still need PDA/node acceptance.
+
 ## B89 - Development: Meshtastic Bluetooth SPP receive reliability
 
 - Use `SerialPort.ReadByte`/`Read` with a bounded 500 ms idle timeout for Meshtastic SPP framing, retaining partial frame-header and payload state across idle periods. TCP framing and MeshCore behavior are unchanged. Physical retest through the PDA is pending; Meshtastic over Wi-Fi remains unverified.

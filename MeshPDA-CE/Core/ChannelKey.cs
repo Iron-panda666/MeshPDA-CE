@@ -55,24 +55,52 @@ namespace MeshPDACE.Core
         }
         public static byte[] Parse(string value)
         {
-            string hex = value == null ? "" : value.Trim();
-            if (hex.Length != 32) throw new ArgumentException("Private key must contain exactly 32 hexadecimal characters (16 bytes). Copy it from your other client.");
-            byte[] key = new byte[16]; int nonzero=0;
-            for (int i=0;i<16;i++) {
-                int a=Digit(hex[i*2]),b=Digit(hex[i*2+1]);
-                if (a<0||b<0) throw new ArgumentException("Use hexadecimal characters 0-9, a-f only.");
-                key[i]=(byte)((a<<4)|b);nonzero|=key[i];
-            }
-            if (nonzero==0) throw new ArgumentException("An all-zero channel key is not allowed.");
-            return key;
+            return ParseHex(value, 16);
         }
         private static int Digit(char c) { if(c>='0'&&c<='9')return c-'0';if(c>='a'&&c<='f')return c-'a'+10;if(c>='A'&&c<='F')return c-'A'+10;return -1; }
         public static string Generate()
         {
-            byte[] key=new byte[16];
+            return MeshCoreProtocol.Hex(GenerateBytes(16),0,16);
+        }
+        public static string Generate(int byteCount)
+        {
+            byte[] key=GenerateBytes(byteCount);
+            return MeshCoreProtocol.Hex(key,0,key.Length);
+        }
+        public static byte[] GenerateBytes(int byteCount)
+        {
+            if(byteCount!=4&&byteCount!=16&&byteCount!=32)throw new ArgumentOutOfRangeException("byteCount");
+            byte[] key=new byte[byteCount];
+            // Keep MeshCore private keys and Meshtastic AES PSKs on the same
+            // Compact Framework-compatible cryptographic random source.
             // CF's provider is not IDisposable; its native handle is finalized.
             RNGCryptoServiceProvider rng=new RNGCryptoServiceProvider();rng.GetBytes(key);
-            return MeshCoreProtocol.Hex(key,0,key.Length);
+            return key;
+        }
+        public static byte[] ParseMeshtastic(string value)
+        {
+            string hex=value==null?"":value.Trim();
+            if(hex.Length!=32&&hex.Length!=64)throw new ArgumentException("Use 32 hexadecimal characters for AES-128 or 64 for AES-256.");
+            byte[] key=ParseHex(hex,hex.Length/2);
+            return key;
+        }
+        public static string Hex(byte[] value)
+        {
+            if(value==null)return "";
+            return MeshCoreProtocol.Hex(value,0,value.Length);
+        }
+        private static byte[] ParseHex(string value,int byteCount)
+        {
+            string hex=value==null?"":value.Trim();
+            if(hex.Length!=byteCount*2)throw new ArgumentException("Private key must contain exactly "+(byteCount*2).ToString()+" hexadecimal characters.");
+            byte[] key=new byte[byteCount];int nonzero=0;
+            for(int i=0;i<byteCount;i++){
+                int a=Digit(hex[i*2]),b=Digit(hex[i*2+1]);
+                if(a<0||b<0)throw new ArgumentException("Use hexadecimal characters 0-9, a-f only.");
+                key[i]=(byte)((a<<4)|b);nonzero|=key[i];
+            }
+            if(nonzero==0)throw new ArgumentException("An all-zero channel key is not allowed.");
+            return key;
         }
         public static bool Same(byte[] a, byte[] b)
         {

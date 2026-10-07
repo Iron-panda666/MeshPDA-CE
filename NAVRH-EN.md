@@ -1,129 +1,72 @@
 # MeshPDA-CE project plan
 
-English-language version of the development plan. The Czech version is [`NAVRH-CZ.md`](NAVRH-CZ.md); current priorities are indexed in [`TODO.md`](TODO.md) and tracked in linked GitHub Issues.
+This is the English development plan. The Czech counterpart is `NAVRH-CZ.md`. Current accepted work and device acceptance criteria are tracked in `TODO.md` and the linked GitHub Issues.
 
 ## Project direction
 
-MeshPDA-CE is a lightweight native client for Windows Mobile / Windows CE PDAs. **MeshCore is the current primary development focus. Meshtastic remains a supported protocol** with its own features and regression checks; it is not being replaced by MeshCore.
+MeshPDA-CE is a lightweight native Windows Mobile/Windows CE client for MeshCore and Meshtastic radios. It gives older PDAs a practical second life as a mesh-radio console.
 
-- Current paired test build: **A78 / 0.3.78.0** on PDA, **A78** on M5. Wi-Fi connected on hardware; fresh incoming messages and prolonged stability remain pending.
-- Both PLUS2 firmware variants compile. BT A78 and CAB installation remain untested; A76 retains the previous user-confirmed Wi-Fi connection/UI pair.
-- Target: ARM-compatible `.exe` for .NET Compact Framework 3.5. Include CAB in each paired ZIP and state installation validation separately.
+The **A87** is the retained working milestone. **B93** is the current source-only development candidate for Meshtastic channel management and PSK generation. Its channel editor has compiled, but physical PDA/node acceptance is pending. No B93 package or firmware deployment is part of the current source update.
 
 ## Target platform
 
-- Build baseline: Windows Mobile 6 Professional SDK; Visual Studio 2008.
-- Runtime goal: Windows Mobile 5/6 and Windows CE-class PDAs.
-- Low-RAM reference device: HP iPAQ hx4700, VGA 480 × 640.
-- Practical test device: Honeywell Dolphin 6110 / WM6.
-- Keep the working set reasonable for 64 MB-class hardware.
-- Avoid WebView, SQLite, Material UI and a full protobuf runtime.
+- Windows Mobile 5/6 and Windows CE-class handhelds.
+- HP iPAQ hx4700 reference PDA with VGA 480 × 640 display and limited RAM.
+- Honeywell Dolphin 6110 as a practical small-screen test device.
+- Visual Studio 2008, Windows Mobile 6 Professional SDK and .NET Compact Framework 3.5.
+- Native controls and compact layouts; avoid WebView, SQLite and a full protobuf runtime.
 
-## Architecture and scope
+## Architecture
 
-### Shared foundation `[SHARED]`
+### Shared foundation
 
-- Windows Mobile UI, hardware-key navigation, small-screen layout and low-RAM rendering.
-- Offline map engine, tile cache, pan/zoom, local-device marker and shared map controls.
-- Connection UX, connection status, logging, RAM telemetry, storage and backups.
-- Share controls and data containers only when their meaning is the same in both protocols.
+- Low-memory UI, hardware-key navigation and QVGA/VGA/landscape layouts.
+- Offline raster maps, tile cache, panning, zoom and map hit-testing.
+- Connection state, bridge configuration, logging, memory telemetry, storage and backups.
+- Reuse UI/rendering components only where the two protocols have the same meaning.
 
-### MeshCore `[MESHCORE]` — primary development
+### MeshCore
 
-- Contacts and advert records, true advert age, position, path/route, favorites and local cache.
-- MeshCore-specific roles: client/contact, repeater, sensor and room server.
-- Public/direct messages, KAN/hashtag channels and connections through LinkTool or the bridge.
-- Contact detail: Contact ID, role, true advert age, path, signal/distance, available telemetry and Msg/Fav/Tele/Map actions.
-- Validate local storage and contact restoration, large-list performance, reconnect and room-server limits.
-- Room login/posting, traceroute and configuration writes remain separate protocol-validation tasks.
+- Contacts, advert records, role, path, age, signal/distance, favorites and local cache.
+- Public/direct messages, hashtag/private channels and Room conversations.
+- Contact detail and map actions.
+- Configured channel sync, channel add/reload, selected-contact transfer and channel chat switching.
+- MeshCore hashtag keys are derived from the exact hashtag. Private-channel keys are 16 random bytes generated on the PDA and shared by the participants.
 
-### Meshtastic `[MESHTASTIC]` — maintenance and dedicated features
+### Meshtastic
 
-- Preserve TCP API, NodeDB, channels, position, roles, hops, administration and reconnect.
-- Node detail: Node ID, role/hardware, last heard, hops, GPS, RSSI/SNR, battery/voltage and available telemetry.
-- The parser already reads temperature, humidity, pressure, gas/IAQ, light, wind, rain, soil values, power and node statistics. The current UI summary exposes only a few selected values; a complete scrollable telemetry view is a separate task.
-- Every shared change to MAP, details, chat or connection UX must preserve the Meshtastic flow and be checked for regressions.
+- BLE/TCP transport, NodeDB, channel slots, position, roles, hops, administration and reconnect.
+- Separate node detail with node ID, hardware, last-heard, hops, GPS, signal, battery and available telemetry.
+- Public and secondary channel conversations with channel-index-aware sending/receiving.
+- B93 adds channel slot add/edit/delete, PSK generation and authenticated node readback from CAN.
+- MeshCore keys and Meshtastic PSKs follow separate protocol formats; the UI may reuse the cryptographic random generator, but must not merge their channel semantics.
 
-The current `MainForm` still contains many `activeProtocol` branches; clean protocol adapters are not complete. Keep new work isolated in small steps instead of replacing working code in a broad refactor.
+### Unified M5 bridge
 
-## MAP: shared rendering, separate meanings
+One M5StickC PLUS2 firmware supports four routes selected on the device:
 
-- Share tiles, scale, panning, zooming, hit testing and basic rendering components.
-- Keep separate legends and map categories based on each protocol's actual data.
-- MeshCore distinguishes contact/client, local device, repeater, sensor, room server, age/signal and cluster.
-- Meshtastic distinguishes node, local device, router/repeater, old/unknown or weak node and cluster.
-- Do not encode environmental telemetry as a node role. Design weather/sensor overlays separately from the base legend.
+- BT>Bridge>BLE and WiFi>Bridge>BLE are the normal PDA modes.
+- BT>Bridge>TCP and WiFi>Bridge>TCP are expert modes for a configured TCP endpoint.
+- Button A cycles modes. Holding B locks/unlocks physical mode changes.
+- One Bluedroid host serves Classic SPP and BLE/GATT. Do not reintroduce simultaneous NimBLE/Bluedroid initialization.
 
-MeshCore contact detail and Meshtastic node detail may share layout/navigation primitives, but their fields and labels remain protocol-specific.
+## Maps
 
-## Prioritized plan
+Share tiles, scale, panning, zoom, hit testing and basic rendering. Keep map roles, legends and details specific to each protocol. Center cluster counts using measured text width. Do not infer an environmental sensor role from telemetry.
 
-The live priority index is [`TODO.md`](TODO.md); each accepted item links to its GitHub Issue for scope, decisions and acceptance checks. Keep this plan focused on product direction rather than duplicating the task list.
+The optional Map Prep tool should process local MBTiles or already downloaded raster XYZ/TMS folders, estimate output size, validate samples, preserve attribution and avoid bulk-downloading public tile servers. Raw vector OSM data is not currently rendered by the PDA app.
 
-## Map preparation tool `[TOOL]`
+## Priorities
 
-The current visual direction is a simple guided workflow with a possible advanced view. The tool must offer English and Czech UI strings. Keep developer docs in English. Before implementation, agree on the source/licensing panel and make the supported-format limits visible.
+Use `TODO.md` as the prioritized index. Keep one independently verifiable result per GitHub Issue. The current device-validation backlog includes MeshCore adverts/message reception, Meshtastic BLE receive and channel management, long-running operation, room behavior and shared map/UI checks.
 
-### First-version proposal
+## Development and distribution
 
-- Input: local MBTiles or an already downloaded raster XYZ/TMS folder or ZIP. Rendering vector `.pbf`/OSM data is a later phase because it needs styling and a renderer.
-- Select an area, zoom range and output folder; show estimated tile count, output size and available disk space before conversion.
-- Output matching the app: `maps/{z}/{x}/{y}.jpg` or `.png` (256 × 256 tiles).
-- Show progress, allow cancellation, validate sample tiles and write a short report with source and destination.
-- Process source files locally; do not bulk-download public map tile servers automatically.
-- Require the user to have rights to use the source and preserve required attribution/licensing.
-- Provide a source-links panel for official data/download pages and current terms. Do not label a source universally "free/legal"; terms depend on dataset, format and intended use.
-- Keep OSM data extracts separate from rendered raster tiles. Raw `.osm.pbf` and vector MBTiles are not currently readable by MeshPDA-CE; future rendering support is a separate scope.
-- Do not fetch offline tiles from `tile.openstreetmap.org`; its current policy prohibits bulk/offline tile downloads. See [`docs/user-guides/MAP_DATA_SOURCES.md`](docs/user-guides/MAP_DATA_SOURCES.md) for reviewed links and compatibility notes.
-
-## Development and completion rules
-
-Follow [`docs/development/WORKFLOW.md`](docs/development/WORKFLOW.md) for Issues, Project status, milestones, code-comment scope, annotated tags, and GitHub Release assets.
-
-Before work:
-
-1. Inspect branch, Git status, remote and local/ignored files. Preserve existing user changes.
-2. Tag each task `[SHARED]`, `[MESHCORE]`, `[MESHTASTIC]`, `[BRIDGE]` or `[TOOL]` and state which protocols may change.
-3. Inspect the relevant source paths and current behavior; do not repeat completed work.
-
-After work:
-
-1. Build the affected targets. State separately what compiled and what was verified on physical PDA/M5 hardware.
-2. For a PDA version change, synchronize `MainForm.cs`, `AssemblyInfo.cs`, `Assets/MeshPDACE_version.rc/.res` and a new `CHANGELOG.md` entry.
-3. Update `README.md` for public behavior/current status, `CODEX_HANDOFF.md` for current technical state and the plan only when priorities/TODO change.
-4. Update `ReleasePackages/README.md` and prepare a complete portable folder + ZIP. Include the ARM CAB in each complete paired ZIP; mark installation validation separately from compilation.
-5. Review the diff, stage only intended files and use an English Conventional Commit subject no longer than 72 characters.
-6. Under the established workflow, push reviewed source/docs to GitHub `main` after completion and report the commit/build result.
-
-### Portable package contents
-
-- `MeshPDACE.exe`, `README.txt`, release notes, and placeholder directories for `logs`, `data`, `backup` and `maps`, all beside the executable in the target `\Storage Card\MeshPDA-CE` folder.
-- Do not include personal data, logs, backups or map tiles in the ZIP. Users prepare or provide their own maps.
-- On each requested Git publication, compile the matching PDA EXE, both M5 alternatives and ARM CAB into a tracked versioned ZIP in ReleasePackages with empty maps/log/data/backup folders, instructions, source/build identity and hashes. Keep private data and map tiles out. GitHub Release publication is separate. Retain named milestones A52/A54/A74 plus latest builds A76/A77/A78; label test validation honestly.
-- Never overwrite the user's `maps` folder. When deploying to a card, replace only the explicitly selected EXE/package and add missing empty directories.
-- The release index must state exact version, type (test/stable), contents, validated hardware, date and package location. Mark old builds historical instead of current.
-
-## Map data
-
-The app reads offline raster tiles from a `maps` folder beside the executable or `\Storage Card\MeshPDA-CE\maps`.
-
-```text
-maps/
-  12/
-    2205/
-      1376.jpg
-```
-
-Application packages contain instructions only, not tile datasets. Neither the app nor the preparation tool should bulk-download public OSM tiles.
-
-## Device acceptance
-
-- **MeshCore:** connect the bridge, sync contacts/messages, try MAP/detail, reconnect and SD storage.
-- **Meshtastic:** connect a test node, load NodeDB/channels and verify position, messages and known telemetry values.
-- **Shared:** repeat after UI/transport changes; inspect RAM, minimize/wake behavior and confirm the user's map data is untouched.
-
-## Development environment
-
-- Visual Studio 2008 / Windows Mobile 6 Professional SDK.
-- .NET Compact Framework 3.5.
-- PlatformIO for M5 firmware; record the board environment and build result.
+- Keep source, documentation and code comments in English; `NAVRH-CZ.md` is the sole Czech documentation exception.
+- Use the legacy VS2008/.NET CF 3.5 toolchain and build affected targets.
+- Report successful compilation separately from physical PDA/M5/node validation.
+- Add comments for protocol assumptions, state sequencing, compatibility behavior and safety guards.
+- Keep TODO items human-readable with short **What / How / Done when** notes linked to their Issues.
+- A source push and changelog entry do not constitute a product release.
+- Do not create B-series packages, tags or GitHub Releases, or deploy B-series code to SD/M5, unless the user explicitly requests that action.
+- A product release must identify its exact source, matching PDA/M5 binaries, CAB, checksums and actual validation status. Keep personal data and map tiles out of packages.

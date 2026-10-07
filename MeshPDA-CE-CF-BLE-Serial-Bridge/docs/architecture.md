@@ -1,91 +1,78 @@
-# Architektura adapteru
+# Adapter architecture
 
-## Datova cesta
+## Data path
 
 ```text
 MeshPDA-CE -> WinMobile SerialPort/COMx -> CF serial controller -> UART
           -> ESP32 bridge -> BLE / Wi-Fi / USB debug
 ```
 
-PDA nesmi znat BLE, Wi-Fi ani USB periferie za adapterem. Z pohledu Windows
-Mobile i MeshPDA-CE je adapter obycejny seriovy port.
+The PDA does not need to know about the BLE, Wi-Fi or USB peripherals behind the adapter. From the Windows Mobile and MeshPDA-CE perspective, the adapter is a standard serial port.
 
-## Vrstvy
+## Layers
 
-| Vrstva | Odpovednost | Poznamka |
+| Layer | Responsibility | Notes |
 |---|---|---|
-| MeshPDA-CE serial transport | otevreni `COMx`, cteni/zapis streamu | az budouci faze |
-| Windows Mobile driver | enumerace CF I/O karty jako COM | nejvetsi riziko |
-| CF serial hardware | 16C550-kompatibilni registry, IRQ, FIFO | musi byt realny UART/controller |
-| ESP firmware | UART stream, BLE/Wi-Fi bridge, reconnect | oddelene od PDA |
-| Raspberry Pi fallback | serial daemon, Wi-Fi/BLE/USB knihovny | jen laboratorni zaloha |
-| Heltec V4 / USB / Wi-Fi cil | koncova periferie nebo sit | podle zvoleneho rezimu |
+| MeshPDA-CE serial transport | Open `COMx` and read/write the stream | Future phase |
+| Windows Mobile driver | Enumerate the CF I/O card as a COM port | Main risk |
+| CF serial hardware | 16C550-compatible registers, IRQ and FIFO | Must be a real UART/controller |
+| ESP firmware | UART stream, BLE/Wi-Fi bridge and reconnect | Isolated from the PDA |
+| Raspberry Pi fallback | Serial daemon and Wi-Fi/BLE/USB libraries | Laboratory fallback only |
+| Heltec V4 / USB / Wi-Fi target | End peripheral or network | Depends on selected mode |
 
-## Varianty CF serial casti
+## CF serial options
 
-### Varianta A: existujici CF serial karta jako zaklad
+### Option A: Use an existing CF serial card as a reference
 
-Nejrychlejsi cesta k overeni `COMx`. Najit kartu, kterou hx4700/WM rozpozna, a
-merit jeji chovani. Pokud jde o dostupny cip/controller, muze se pouzit stejne
-reseni nebo jeho moderni nahrada.
+The fastest way to check whether the hx4700 exposes a `COMx` port. Find a card recognized by the hx4700/Windows Mobile and measure its behavior. If its controller is available, the same design or a modern replacement may be usable.
 
-Plusy:
-- nejmensi riziko driveru;
-- rychle overeni MeshPDA-CE serial transportu;
-- realne timingy a registry.
+Advantages:
+- Lowest driver risk.
+- Fast validation of the MeshPDA-CE serial transport.
+- Real timing and register behavior.
 
-Minusy:
-- dostupnost starsich karet;
-- nejasna dokumentace cipu;
-- mechanicky hack muze byt krehky.
+Disadvantages:
+- Old cards may be hard to find.
+- Controller documentation may be unavailable.
+- A mechanical modification may be fragile.
 
-### Varianta B: CF I/O + 16C550 kompatibilni UART
+### Option B: CF I/O plus a 16C550-compatible UART
 
-Klasicky seriovy model: CF I/O prostor mapuje registry UARTu typu 16550/16C550.
-Windows Mobile driver musi kartu identifikovat jako seriovou.
+A conventional serial model: CF I/O space maps to 16550/16C550-style UART registers. The Windows Mobile driver must identify the card as a serial device.
 
-Plusy:
-- znamy programovy model;
-- dobre se meri a simuluje;
-- ESP dostane obycejny UART.
+Advantages:
+- Familiar programming model.
+- Straightforward to measure and simulate.
+- The ESP receives a standard UART.
 
-Minusy:
-- je nutna spravna CIS/identifikace;
-- WM nemusi vzit genericky UART bez driveru;
-- IRQ a power management se musi trefit presne.
+Disadvantages:
+- Correct CIS/card identification is required.
+- Windows Mobile may not accept a generic UART without a driver.
+- IRQ and power management must be implemented accurately.
 
-### Varianta C: CPLD/FPGA + UART core
+### Option C: CPLD/FPGA plus a UART core
 
-CPLD dekoduje CF signaly, poskytne I/O registry, FIFO a interrupt. UART core muze
-byt v CPLD/FPGA nebo jako externi UART cip.
+A CPLD decodes CF signals and provides I/O registers, FIFO and interrupts. The UART core can be implemented in the CPLD/FPGA or provided by an external UART chip.
 
-Plusy:
-- maximalni kontrola nad timingem a registry;
-- lze emulovat konkretni kartu;
-- vhodne pro Rev. A ladeni.
+Advantages:
+- Maximum control over timing and registers.
+- Can emulate a specific card.
+- Suitable for Rev. A laboratory work.
 
-Minusy:
-- vetsi vyvojova narocnost;
-- potreba analyzovat, co WM driver ocekava;
-- pozor na 5 V toleranci a napajeci sekvence.
+Disadvantages:
+- More development effort.
+- The Windows Mobile driver's expectations must be investigated.
+- Check 5 V tolerance and power sequencing carefully.
 
-## Doporuceni
+## Recommendation
 
-Pro Rev. A nejprve overit realnou komercni CF serial kartu v hx4700. Pokud ji
-WM vidi jako `COMx`, opsat driver/registry a signalove chovani. Paralelne
-navrhnout PCB tak, aby unesla variantu CPLD + externi 16C550 UART. ESP32 cast
-drzet oddelene pres jumpery, aby slo samostatne testovat CF UART, ESP32 i PC
-USB-UART diagnostiku.
+First test a commercial CF serial card in the hx4700. If Windows Mobile exposes it as `COMx`, document its driver, registers and signal behavior. In parallel, design the PCB to support a CPLD plus an external 16C550 UART. Keep the ESP32 section separate with jumpers so the CF UART, ESP32 and PC USB-UART diagnostics can be tested independently.
 
-## Proc ESP32-first
+## Why ESP32 first
 
-| Volba | Plusy | Minusy | Napajeni |
+| Option | Advantages | Disadvantages | Power |
 |---|---|---|---|
-| ESP32-C3/S3 | nizka spotreba, jednoduche UART/BLE/Wi-Fi, vhodne pro finalni modul | USB host je omezenejsi, knihovny pro BLE/Meshtastic je nutne doladit | mozna z CF po mereni, vyvojove z USB-C |
-| Raspberry Pi Zero/CM | Linux, hotove knihovny, Wi-Fi/BLE/USB host, snadne logovani | vyssi spotreba, pomalejsi boot, vetsi mechanika | externi napajeni, ne z CF |
+| ESP32-C3/S3 | Low power; simple UART, BLE and Wi-Fi; suitable for the final module | USB host is more limited; BLE/Meshtastic libraries need validation | Possibly from CF after measurement; USB-C during development |
+| Raspberry Pi Zero/CM | Linux, ready-made libraries, Wi-Fi/BLE/USB host and easy logging | Higher power, slower boot and larger footprint | External supply, not CF |
 
-Hlavni smer je ESP32. Raspberry Pi ponechat jen jako docasny laboratorni nastroj,
-pokud bude potreba rychle overit protokol v Linuxu. Prakticky postup: Rev. A
-navrhnout tak, aby CF serial cast koncila normalnim 3.3 V UARTem na headeru.
-Na tento header pak lze pripojit ESP32 nebo PC USB-UART bez zmeny CF casti.
-
+ESP32 is the primary direction. Keep Raspberry Pi as a temporary laboratory tool if Linux is needed to validate a protocol quickly. For Rev. A, terminate the CF serial section at a standard 3.3 V UART header. An ESP32 or PC USB-UART adapter can then be connected without changing the CF section.

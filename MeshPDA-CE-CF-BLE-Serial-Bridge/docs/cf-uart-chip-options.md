@@ -1,96 +1,91 @@
 # CF-to-UART chip options
 
-Stav po prvnim hledani: hotovy, bezne dostupny moderni "CF-to-UART" cip nevypada
-jako jednoducha katalogova soucastka. Komercni CF serial karty existovaly, ale
-jejich radice jsou dnes casto spatne dohledatelne, zastarale nebo bez verejne
-dokumentace.
+Initial research is complete: a modern, readily available “CF-to-UART” chip does not appear to be a simple off-the-shelf component. Commercial CF serial cards existed, but their controllers are now often difficult to identify, obsolete or undocumented publicly.
 
-## Co realne potrebujeme
+## What the design needs
 
-Adapter musi mit dve casti:
+The adapter needs two sections:
 
 ```text
-hx4700 CF slot -> CF/PCMCIA I/O logika -> 16550-compatible UART -> ESP32
+hx4700 CF slot -> CF/PCMCIA I/O logic -> 16550-compatible UART -> ESP32
 ```
 
-ESP32 neni vhodne davat primo na CF paralelni sbernici. Potrebuje az hotovy
-TTL UART.
+Do not connect the ESP32 directly to the CF parallel bus. It needs a standard TTL UART.
 
-## Kandidat A: CPLD/FPGA + 16550 UART
+## Candidate A: CPLD/FPGA plus 16550 UART
 
-Nejrealistictejsi vyvojova cesta.
+The most realistic custom development path.
 
-Bloky:
+Blocks:
 
-- CPLD/FPGA dekoduje CF/PCMCIA I/O cykly.
-- CPLD/FPGA poskytne CIS/attribute space nebo pristup k male ROM/EEPROM.
-- UART cip typu 16C550/TL16C550D poskytne seriove registry a FIFO.
-- ESP32 je pripojeno na UART `TX/RX/RTS/CTS`.
+- CPLD/FPGA decodes CF/PCMCIA I/O cycles.
+- CPLD/FPGA provides CIS/attribute space or access to a small ROM/EEPROM.
+- A UART such as the 16C550/TL16C550D provides serial registers and FIFO.
+- ESP32 connects to UART `TX/RX/RTS/CTS`.
 
-Vyhody:
+Advantages:
 
-- nejvetsi kontrola nad timingem a identifikaci karty;
-- 16550 register model je znamy a historicky kompatibilni;
-- da se ladit logickym analyzatorem;
-- ESP firmware zustava jednoduchy.
+- Maximum control over timing and card identification.
+- The 16550 register model is familiar and historically compatible.
+- Can be debugged with a logic analyzer.
+- Keeps ESP firmware simple.
 
-Nevyhody:
+Disadvantages:
 
-- CPLD/FPGA se musi programovat;
-- CIS/tuple obsah se musi vytvorit a ulozit;
-- Windows Mobile kompatibilita se musi overit na realnem hx4700.
+- CPLD/FPGA logic must be programmed.
+- CIS/tuple data must be created and stored.
+- Windows Mobile compatibility must be tested on a real hx4700.
 
-## Kandidat B: stara komercni CF serial karta jako donor/reference
+## Candidate B: Old commercial CF serial card as donor/reference
 
-Prvni prakticky overovaci krok.
+The first practical validation step.
 
-Vyhody:
+Advantages:
 
-- nejrychleji zjistime, jestli hx4700 ukaze `COMx`;
-- muzeme opsat driver, registry, COM cislo a chovani suspend/resume;
-- muze poslouzit jako donor nebo signalova reference.
+- Quickly shows whether the hx4700 exposes a `COMx` port.
+- Can reveal the driver, registers, COM number and suspend/resume behavior.
+- May serve as a donor or signal reference.
 
-Nevyhody:
+Disadvantages:
 
-- karta muze potrebovat vlastni Windows CE/Windows Mobile driver;
-- cip muze byt nedostupny nebo bez datasheetu;
-- mechanicky hack je krehky.
+- The card may need its own Windows CE/Windows Mobile driver.
+- The controller may be unavailable or undocumented.
+- A mechanical modification may be fragile.
 
-## Kandidat C: mikrokontroler emulujici CF zarizeni
+## Candidate C: Microcontroller emulating a CF device
 
-Zatim nedoporucena cesta.
+Not recommended at this stage.
 
 Problem:
 
-- CF je paralelni host bus s rychlymi ridicimi signaly;
-- mikrokontroler musi reagovat na cteni/zapis v presnem case;
-- navic musi poskytnout CIS/identifikaci a UART register model;
-- ESP32 by na to pravdepodobne nebylo vhodne bez externi logiky.
+- CF is a parallel host bus with fast control signals.
+- The microcontroller must answer reads and writes within tight timing.
+- It must also provide CIS/card identification and a UART register model.
+- ESP32 is unlikely to be suitable without external logic.
 
-## Budeme muset neco flashovat?
+## Does anything need to be flashed/programmed?
 
-Ano, ale zalezi na variante:
+Yes, depending on the option:
 
-| Cast | Flash/programovani | Poznamka |
+| Section | Flash/programming | Notes |
 |---|---|---|
-| ESP32 | ano | bridge firmware: UART, BLE, Wi-Fi, debug |
-| 16550 UART cip | ne | bezny UART nema firmware |
-| CPLD/FPGA | ano | logika CF dekodovani, glue logic, pripadne UART core |
-| CIS/attribute ROM | ano nebo pevne v logice | identita karty pro Windows Mobile |
-| komercni CF serial karta | obvykle ne | muze ale potrebovat driver v PDA |
+| ESP32 | Yes | Bridge firmware: UART, BLE, Wi-Fi and debug |
+| 16550 UART chip | No | A standard UART has no firmware |
+| CPLD/FPGA | Yes | CF decoding, glue logic and possibly a UART core |
+| CIS/attribute ROM | Programmed or implemented in logic | Card identity for Windows Mobile |
+| Commercial CF serial card | Usually no | It may need a PDA driver |
 
-## Doporuceny Rev. A smer
+## Recommended Rev. A direction
 
-1. Koupit/testnout komercni CF serial kartu v hx4700.
-2. Paralelne navrhnout CPLD/FPGA + 16550 UART prototyp.
-3. ESP32 firmware delat nezavisle pres obycejny UART.
-4. Nezacit primou emulaci CF na ESP32.
+1. Buy/test a commercial CF serial card in the hx4700.
+2. In parallel, prototype a CPLD/FPGA plus 16550 UART.
+3. Develop ESP32 firmware independently over a standard UART.
+4. Do not start by emulating CF directly on ESP32.
 
-## Soucastky k dalsimu provereni
+## Parts to investigate further
 
-- UART: TI `TL16C550D` nebo podobny 16550-compatible UART.
-- CPLD/FPGA: Lattice MachXO2/MachXO3 nebo podobny maly PLD s dostatkem I/O.
-- Volitelne: mala paralelni ROM/EEPROM nebo interni flash v PLD pro CIS data.
+- UART: TI `TL16C550D` or a similar 16550-compatible part.
+- CPLD/FPGA: Lattice MachXO2/MachXO3 or a similar small PLD with enough I/O.
+- Optional: a small parallel ROM/EEPROM or internal PLD flash for CIS data.
 
-Konkretni vyber soucastek udelat az po overeni dostupnosti pouzitelnych pouzder,
-3.3 V/5 V tolerance a po kontrole, co presne ocekava Windows Mobile driver.
+Choose exact parts after checking package availability, 3.3 V/5 V tolerance and the Windows Mobile driver's requirements.

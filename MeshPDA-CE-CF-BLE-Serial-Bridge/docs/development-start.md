@@ -1,92 +1,86 @@
-# Bodovy start vyvoje CF karty
+# CF card development starting point
 
-Tento dokument je startovni seznam pro novy samostatny vyvoj CF karty pro
-HP iPAQ hx4700. Cilem zatim neni finalni miniaturizace, ale overit komunikaci,
-napajeni a praktickou architekturu.
+This document is a starting checklist for a separate CF card project for the HP iPAQ hx4700. The goal is not miniaturization yet, but to validate communication, power and a practical architecture.
 
-## Zakladni smer
+## Main direction
 
-- PDA komunikuje pres CompactFlash.
-- CF cast musi byt skutecne I/O/serial zarizeni, ktere Windows Mobile uvidi
-  jako `COMx`.
-- Za CF serial casti bude vyvojove pripojen primarne ESP32:
-  - ESP32 pro nizkou spotrebu, BLE, Wi-Fi a jednodussi firmware.
-  - Raspberry Pi jen jako laboratorni fallback pro rychle Linux testy knihoven.
-- USB-A a USB-C budou vyvojove konektory pro napajeni, debug a volitelne USB
-  periferie.
-- Prvni prototyp muze byt na nepajivem poli, perfboardu nebo velike ladici PCB.
-- Prakticky Rev. A smer: ESP32-S3 DevKit, ale pouze za CF serial/UART casti.
-  ESP32 se nepripojuje primo na paralelni CF sbernici.
+- The PDA communicates through CompactFlash.
+- The CF section must be a real I/O/serial device that Windows Mobile exposes as `COMx`.
+- During development, connect an ESP32 behind the CF serial section:
+  - ESP32 offers low power, BLE, Wi-Fi and straightforward firmware development.
+  - Raspberry Pi is only a laboratory fallback for quick Linux library tests.
+- USB-A and USB-C are development connectors for power, debug and optional USB peripherals.
+- The first prototype can use a breadboard, perfboard or a large test PCB.
+- Practical Rev. A direction: ESP32-S3 DevKit, but only behind the CF serial/UART section. Do not connect ESP32 directly to the CF parallel bus.
 
-## Mechanika Rev. A
+## Rev. A mechanical design
 
-- Velikost zatim neni limit.
-- CF cast muze byt jen mala zasuvna cast do PDA.
-- Vetsi elektronika muze byt vyvedena kabelem mimo CF prostor.
-- Prakticke formy:
-  - mala externi krabicka na kabelu;
-  - zadni pouzdro pro PDA;
-  - magneticky pripojeny modul podobny principem MagSafe;
-  - laboratorni deska na stole s CF extenderem.
-- Finalni CF-only mechanika je az pozdejsi Rev. C/D cil.
+- Size is not a constraint yet.
+- The CF section can be a small plug-in part for the PDA.
+- Larger electronics can be placed outside the CF area and connected by cable.
+- Practical form factors:
+  - Small external box on a cable.
+  - Rear PDA enclosure.
+  - Magnetically attached module, similar in principle to MagSafe.
+  - Laboratory board on a desk with a CF extender.
+- A CF-only final form factor is a later Rev. C/D goal.
 
-## Datove varianty
+## Data path options
 
-| Varianta | Tok dat | Proc ji zvazit |
+| Option | Data path | Why consider it |
 |---|---|---|
-| ESP32 BLE bridge | `PDA -> CF COMx -> ESP32 -> BLE -> Heltec` | nejblizsi puvodnimu Meshtastic napadu |
-| ESP32 Wi-Fi bridge | `PDA -> CF COMx -> ESP32 -> Wi-Fi` | jednodussi testy se siti, TCP/UDP gateway |
-| ESP32 USB debug | `PDA -> CF COMx -> ESP32 -> USB-C debug` | dobra diagnostika bez radia |
-| Raspberry Pi fallback | `PDA -> CF COMx -> RPi -> Wi-Fi/BLE/USB` | jen laboratorni overeni Linux knihoven |
-| USB hub s externim napajenim | `USB host -> powered hub -> periferie` | jen pokud bude opravdu potreba USB host rezim |
+| ESP32 BLE bridge | `PDA -> CF COMx -> ESP32 -> BLE -> Heltec` | Closest to the original Meshtastic idea |
+| ESP32 Wi-Fi bridge | `PDA -> CF COMx -> ESP32 -> Wi-Fi` | Simpler network tests and TCP/UDP gateway |
+| ESP32 USB debug | `PDA -> CF COMx -> ESP32 -> USB-C debug` | Useful diagnostics without a radio |
+| Raspberry Pi fallback | `PDA -> CF COMx -> RPi -> Wi-Fi/BLE/USB` | Laboratory validation of Linux libraries only |
+| Externally powered USB hub | `USB host -> powered hub -> peripherals` | Only if USB host mode is actually needed |
 
-## Napajeci otazky
+## Power questions
 
-- ESP32 mozna pujde napajet z CF slotu PDA, ale musi se to zmerit.
-- Raspberry Pi z CF slotu nepredpokladat; brat jen jako externi laboratorni test.
-- USB hub vzdy radeji s externim napajenim.
-- CF VCC z PDA na zacatku pouze merit pres proudovy rezistor.
-- Rev. A musi mit prepinani zdroje:
-  - `CF`;
-  - `USB-C`;
-  - `OFF`;
-  - volitelne oddelene napajeni pro ESP.
-- Nutne jsou polyfuse/pojistka, TVS/ESD ochrany, power mux nebo ideal diode a
-  mereni proudu.
+- The ESP32 may be powered from the PDA CF slot, but this must be measured.
+- Do not plan to power Raspberry Pi from CF; use it only as an externally powered laboratory test.
+- Prefer an externally powered USB hub.
+- Initially, measure PDA CF VCC through a current-sense resistor.
+- Rev. A needs selectable power sources:
+  - `CF`
+  - `USB-C`
+  - `OFF`
+  - Optional separate ESP power
+- Protection and measurement are required: polyfuse/fuse, TVS/ESD protection, power mux or ideal diode, and current measurement.
 
-## Software a firmware
+## Software and firmware
 
-- PDA strana:
-  - nejdrive terminalovy test `COMx`;
-  - potom jednoduchy testovaci program pro otevreni portu a loopback;
-  - pozdeji MeshPDA-CE transport `CONNECT -> SERIAL/COM`.
-- ESP32 strana:
-  - UART echo a log pres USB;
-  - BLE scan/connect;
-  - Wi-Fi test;
-  - bridge `UART <-> BLE` nebo `UART <-> TCP/UDP`;
-  - konfigurace pres debug konzoli.
-- Volitelna Raspberry Pi laboratorni strana:
-  - serial daemon nad `/dev/tty*`;
-  - Wi-Fi/BLE/USB knihovny z Linuxu;
-  - systemd service pro gateway;
-  - logovani a konfigurace pres SSH nebo lokalni konzoli.
+- PDA:
+  - First test `COMx` with a terminal.
+  - Then use a small test program to open the port and perform loopback.
+  - Later add the MeshPDA-CE `CONNECT -> SERIAL/COM` transport.
+- ESP32:
+  - UART echo and logging over USB.
+  - BLE scan/connect.
+  - Wi-Fi test.
+  - `UART <-> BLE` or `UART <-> TCP/UDP` bridge.
+  - Configuration through a debug console.
+- Optional Raspberry Pi laboratory path:
+  - Serial daemon over `/dev/tty*`.
+  - Linux Wi-Fi/BLE/USB libraries.
+  - systemd gateway service.
+  - Logging and configuration over SSH or a local console.
 
-## Prvni overovaci kroky
+## Initial validation steps
 
-1. Overit, jestli hx4700 vidi existujici CF serial kartu jako `COMx`.
-2. Zmerit napeti a dostupny proud z CF slotu pri vlozeni karty.
-3. Samostatne rozchodit ESP32 UART echo z PC.
-4. Samostatne rozchodit ESP32 BLE/Wi-Fi test.
-5. Drzet Rev. A jako ESP32-first a RPi pouzit jen pokud ESP knihovny zablokuji test.
-6. Navrhnout breadboard/lab zapojeni s oddelenym napajenim a testpointy.
-7. Teprve potom spojit CF serial cast s bridge modulem.
-8. Drzet zapojovaci navrh v `docs/breadboard-esp32-prototype.md`.
+1. Check whether the hx4700 exposes an existing CF serial card as `COMx`.
+2. Measure CF-slot voltage and available current with a card inserted.
+3. Bring up ESP32 UART echo from a PC independently.
+4. Bring up ESP32 BLE/Wi-Fi tests independently.
+5. Keep Rev. A ESP32-first; use RPi only if ESP libraries block a test.
+6. Design a breadboard/lab setup with separate power and test points.
+7. Connect the CF serial section to the bridge only after these checks.
+8. Keep the wiring proposal in `docs/breadboard-esp32-prototype.md`.
 
-## Otevrene rozhodnuti
+## Open decisions
 
-- Ktery ESP32 modul bude hlavni: C3, S3, pripadne S2/S3 kvuli USB?
-- Chceme nejdrive BLE Meshtastic, nebo obecny Wi-Fi/USB gateway rezim?
-- Jak velky proud realne umi dodat hx4700 CF slot bez nestability?
-- Existuje dostupna CF serial karta, kterou hx4700 rozpozna bez vlastniho driveru?
-- Ma externi modul byt kabelovy, zadni pouzdro, nebo magneticky pripojeny?
+- Which ESP32 module should be primary: C3, S3, or S2/S3 for USB?
+- Should BLE Meshtastic or a general Wi-Fi/USB gateway be tested first?
+- How much current can the hx4700 CF slot supply reliably?
+- Is there a CF serial card the hx4700 can recognize without a custom driver?
+- Should the external module be cabled, attached to the back, or magnetic?

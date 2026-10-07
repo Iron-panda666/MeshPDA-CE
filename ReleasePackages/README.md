@@ -28,7 +28,7 @@ The user reports current hardware after B82 preparation. A82 changes distributio
 
 ## Retained downloads
 
-Current source is A87. B83-B86 are internal development history; B-series binaries are not distributed. A82 and protected reference packages remain byte-identical. The older A78 ZIP leaves the current catalog; it remains in Git history and its historical build notes.
+The current paired product build is A87. B90-B93 are source-only development candidates; B-series binaries are not distributed. A82 and protected reference packages remain byte-identical. The older A78 ZIP leaves the current catalog; it remains in Git history and its historical build notes.
 
 Milestones: **A52/A54/A74/A79/A82/A87**. Latest three paired builds: **A79/A82/A87**. Permanent exceptions: A74 BT and A76/A77 Wi-Fi images, ZIPs and source references remain protected. See [ProtectedBaselines](ProtectedBaselines/README.md). No B-series package is distributed.
 

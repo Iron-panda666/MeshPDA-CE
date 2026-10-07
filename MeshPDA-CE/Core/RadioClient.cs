@@ -32,6 +32,8 @@ namespace MeshPDACE.Core
             public SerialPort Serial;
             public bool AutoReconnect = true;
             public volatile bool Stopped;
+            public volatile string Stage = "created";
+            public volatile int FramesReceived;
         }
         private Session session;
         private int generation;
@@ -44,6 +46,15 @@ namespace MeshPDACE.Core
         private int pendingPositionPrecision = -1;
         private readonly ArrayList pendingPrecisionChannels = new ArrayList();
         private bool positionPrecisionTransactionStarted;
+        private int pendingChannelWriteIndex = -1;
+        private bool pendingChannelWriteDelete;
+        private bool pendingChannelWriteCreate;
+        private string pendingChannelWriteName = "";
+        private byte[] pendingChannelWritePsk;
+        private int pendingChannelVerifyIndex = -1;
+        private bool pendingChannelVerifyDelete;
+        private string pendingChannelVerifyName = "";
+        private byte[] pendingChannelVerifyPsk;
 
         public event EventHandler StatusChanged;
         public event EventHandler ItemReceived;
@@ -51,6 +62,15 @@ namespace MeshPDACE.Core
         public uint LocalNodeNumber { get { return localNodeNumber; } }
         public int SessionId { get { return generation; } }
         public uint ConfigurationNonce { get { return nonce; } }
+        public string Diagnostics
+        {
+            get
+            {
+                Session current = session;
+                return current == null ? "none" : "session=" + current.Id.ToString() +
+                    " stage=" + current.Stage + " rx_frames=" + current.FramesReceived.ToString();
+            }
+        }
 
         public void Start(string host, int port)
         { Start(host, port, true); }
@@ -84,6 +104,7 @@ namespace MeshPDACE.Core
                 pendingPositionPrecision = -1;
                 pendingPrecisionChannels.Clear();
                 positionPrecisionTransactionStarted = false;
+                ClearPendingChannelOperations();
             }
             worker = new Thread(new ThreadStart(delegate { Run(next); }));
             // Do not set Thread.IsBackground here.  Some WM 5/6 .NET CF 3.5
@@ -99,6 +120,7 @@ namespace MeshPDACE.Core
                 ++generation;
                 if (session != null) session.Stopped = true;
                 localNodeNumber = 0;
+                ClearPendingChannelOperations();
             }
             transport.Close();
             try { if (session != null && session.Serial != null) session.Serial.Close(); } catch { }
@@ -112,6 +134,7 @@ namespace MeshPDACE.Core
 
         private void Run(Session current)
         {
+            current.Stage = "worker_started";
             bool firstAttempt = true;
             while (!current.Stopped)
             {
@@ -134,13 +157,17 @@ namespace MeshPDACE.Core
                         if (current.Stopped || current.Id != generation) break;
                         nonce = unchecked((uint)Environment.TickCount);
                         if (nonce == 0) nonce = 1;
+                        current.Stage = "sending_config_request";
                         current.Transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));
                         configRequestPending = true;
                         SetSessionStatus(current, "Connected, loading configuration");
                     }
                     while (!current.Stopped)
                     {
+                        current.Stage = "reading_frame";
                         byte[] payload = current.Transport.ReadFrame();
+                        current.FramesReceived++;
+                        current.Stage = "decoding_frame";
                         FromRadioItem item = MeshtasticCodec.DecodeFromRadio(payload);
                         lock (sendLock)
                         {
@@ -148,7 +175,12 @@ namespace MeshPDACE.Core
                             if (item.Kind == FromRadioKind.MyInfo) localNodeNumber = item.Number;
                             bool configComplete = item.Kind == FromRadioKind.ConfigComplete && item.Number == nonce;
                             if (configComplete) configRequestPending = false;
-                            if (item.Kind == FromRadioKind.AdminChannel) ApplyPendingPositionPrecision(item);
+                            if (item.Kind == FromRadioKind.AdminChannel)
+                            {
+                                ApplyPendingPositionPrecision(item);
+                                bool writeHandled = ApplyPendingMeshtasticChannelWrite(item);
+                                if (!writeHandled) VerifyPendingMeshtasticChannelWrite(item);
+                            }
                             OnItemReceived(item, current.Id, payload.Length);
                             if (configComplete) SetSessionStatus(current, "Connected");
                         }
@@ -156,6 +188,7 @@ namespace MeshPDACE.Core
                 }
                 catch (Exception ex)
                 {
+                    current.Stage = "failed:" + ex.GetType().Name + ":" + ex.Message;
                     if (!current.Stopped) SetSessionStatus(current, "Connection failed: " + ex.Message);
                 }
                 finally
@@ -170,6 +203,7 @@ namespace MeshPDACE.Core
                             pendingPositionPrecision = -1;
                             pendingPrecisionChannels.Clear();
                             positionPrecisionTransactionStarted = false;
+                            ClearPendingChannelOperations();
                         }
                     }
                 }
@@ -196,6 +230,7 @@ namespace MeshPDACE.Core
             if (localNodeNumber == 0) throw new InvalidOperationException("Connect first and wait for local node info.");
             lock (sendLock)
             {
+                EnsureNoPendingChannelOperation();
                 transport.WriteFrame(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber, NextPacketId()));
                 transport.WriteFrame(MeshtasticCodec.EncodeSetOwner(localNodeNumber, NextPacketId(), longName, shortName));
                 transport.WriteFrame(MeshtasticCodec.EncodeSetDeviceRole(localNodeNumber, NextPacketId(), role));
@@ -211,6 +246,7 @@ namespace MeshPDACE.Core
         {
             lock (sendLock)
             {
+                EnsureNoPendingChannelOperation();
                 if (configRequestPending) return;
                 nonce = unchecked((uint)Environment.TickCount);
                 if (nonce == 0) nonce = 1;
@@ -227,6 +263,9 @@ namespace MeshPDACE.Core
             if (precisionBits < 0 || precisionBits > 32) throw new ArgumentOutOfRangeException("precisionBits");
             lock (sendLock)
             {
+                // Both operations use the node's shared admin transaction; do
+                // not interleave channel writes with privacy-setting updates.
+                EnsureNoPendingChannelOperation();
                 pendingPrecisionChannels.Clear();
                 positionPrecisionTransactionStarted = false;
                 int i;
@@ -287,12 +326,156 @@ namespace MeshPDACE.Core
             SetStatus(pendingPositionPrecision < 0 ? "Position privacy sent to all active channels" : "Position privacy sent; updating next channel");
         }
 
+        public void AddMeshtasticChannel(int index, string name, byte[] psk)
+        {
+            RequestMeshtasticChannelWrite(index, name, psk, false, true);
+        }
+
+        public void UpdateMeshtasticChannel(int index, string name, byte[] psk)
+        {
+            RequestMeshtasticChannelWrite(index, name, psk, false, false);
+        }
+
+        public void DeleteMeshtasticChannel(int index)
+        {
+            RequestMeshtasticChannelWrite(index, "", new byte[0], true, false);
+        }
+
+        private void RequestMeshtasticChannelWrite(int index, string name, byte[] psk, bool delete, bool create)
+        {
+            if (index < 0 || index > 7) throw new ArgumentOutOfRangeException("index");
+            if (localNodeNumber == 0) throw new InvalidOperationException("Connect and wait for local node information before editing channels.");
+            lock (sendLock)
+            {
+                if (pendingPositionPrecision >= 0 || pendingChannelWriteIndex >= 0 || pendingChannelVerifyIndex >= 0)
+                    throw new InvalidOperationException("Another secure channel update is in progress. Wait for it to finish first.");
+                pendingChannelWriteIndex = index;
+                pendingChannelWriteDelete = delete;
+                pendingChannelWriteCreate = create;
+                pendingChannelWriteName = name == null ? "" : name;
+                pendingChannelWritePsk = CopyBytes(psk);
+                try { transport.WriteFrame(MeshtasticCodec.EncodeGetChannel(localNodeNumber, NextPacketId(), index)); }
+                catch { ClearPendingChannelOperations(); throw; }
+            }
+            SetStatus(delete ? "Reading channel before removal" : create ? "Reading free slot before channel creation" : "Reading channel before update");
+        }
+
+        // The channel response carries the radio's session passkey. Reuse the
+        // original settings protobuf when editing so unrelated options survive.
+        private bool ApplyPendingMeshtasticChannelWrite(FromRadioItem item)
+        {
+            lock (sendLock)
+            {
+                if (pendingChannelWriteIndex < 0 || item == null || item.Channel == null ||
+                    item.Channel.Index != pendingChannelWriteIndex) return false;
+                if (item.SessionPasskey == null || item.SessionPasskey.Length == 0 || item.Channel.RawChannelBytes == null)
+                {
+                    ClearPendingChannelOperations();
+                    SetStatus("Channel update failed: node did not provide a session passkey and channel data");
+                    return true;
+                }
+                if (pendingChannelWriteCreate && item.Channel.Role != 0)
+                {
+                    ClearPendingChannelOperations();
+                    SetStatus("Channel add cancelled: selected slot is no longer empty");
+                    return true;
+                }
+
+                int index = pendingChannelWriteIndex;
+                bool delete = pendingChannelWriteDelete;
+                bool create = pendingChannelWriteCreate;
+                string name = pendingChannelWriteName;
+                byte[] psk = CopyBytes(pendingChannelWritePsk);
+                try
+                {
+                    byte[] updated;
+                    if (delete) updated = MeshtasticCodec.CreateDisabledChannel(index);
+                    else if (create) updated = MeshtasticCodec.CreateSecondaryChannel(index, name, psk);
+                    else updated = MeshtasticCodec.UpdateChannelIdentity(item.Channel.RawChannelBytes, name, psk, index == 0);
+
+                    transport.WriteFrame(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber, NextPacketId()));
+                    transport.WriteFrame(MeshtasticCodec.EncodeSetChannel(localNodeNumber, NextPacketId(), updated, item.SessionPasskey));
+                    transport.WriteFrame(MeshtasticCodec.EncodeCommitEditSettings(localNodeNumber, NextPacketId()));
+
+                    pendingChannelVerifyIndex = index;
+                    pendingChannelVerifyDelete = delete;
+                    pendingChannelVerifyName = name;
+                    pendingChannelVerifyPsk = CopyBytes(psk);
+                    ClearPendingChannelWriteOnly();
+                    // A fresh admin readback gives the UI a concrete confirmation
+                    // and avoids treating command transmission as success.
+                    transport.WriteFrame(MeshtasticCodec.EncodeGetChannel(localNodeNumber, NextPacketId(), index));
+                }
+                catch (Exception ex)
+                {
+                    ClearPendingChannelOperations();
+                    SetStatus("Channel update failed: " + ex.Message);
+                    return true;
+                }
+                finally { if (psk != null) Array.Clear(psk, 0, psk.Length); }
+            }
+            SetStatus("Channel command sent; checking node readback");
+            return true;
+        }
+
+        private void VerifyPendingMeshtasticChannelWrite(FromRadioItem item)
+        {
+            lock (sendLock)
+            {
+                if (pendingChannelVerifyIndex < 0 || item == null || item.Channel == null ||
+                    item.Channel.Index != pendingChannelVerifyIndex) return;
+                bool matches;
+                if (pendingChannelVerifyDelete) matches = item.Channel.Role == 0;
+                else matches = item.Channel.Role != 0 && item.Channel.Name == pendingChannelVerifyName &&
+                    ChannelKey.Same(item.Channel.Psk, pendingChannelVerifyPsk);
+                int index = pendingChannelVerifyIndex;
+                ClearPendingChannelVerifyOnly();
+                SetStatus(matches ? "Channel " + index.ToString() + " verified on node" :
+                    "Channel " + index.ToString() + " readback did not match the requested settings");
+            }
+        }
+
+        private static byte[] CopyBytes(byte[] source)
+        {
+            if (source == null) return null;
+            byte[] copy = new byte[source.Length];
+            if (source.Length > 0) Buffer.BlockCopy(source, 0, copy, 0, source.Length);
+            return copy;
+        }
+
+        private void ClearPendingChannelWriteOnly()
+        {
+            if (pendingChannelWritePsk != null) Array.Clear(pendingChannelWritePsk, 0, pendingChannelWritePsk.Length);
+            pendingChannelWriteIndex = -1; pendingChannelWriteDelete = false; pendingChannelWriteCreate = false;
+            pendingChannelWriteName = ""; pendingChannelWritePsk = null;
+        }
+
+        private void ClearPendingChannelVerifyOnly()
+        {
+            if (pendingChannelVerifyPsk != null) Array.Clear(pendingChannelVerifyPsk, 0, pendingChannelVerifyPsk.Length);
+            pendingChannelVerifyIndex = -1; pendingChannelVerifyDelete = false;
+            pendingChannelVerifyName = ""; pendingChannelVerifyPsk = null;
+        }
+
+        private void ClearPendingChannelOperations()
+        {
+            ClearPendingChannelWriteOnly();
+            ClearPendingChannelVerifyOnly();
+        }
+
+        private void EnsureNoPendingChannelOperation()
+        {
+            if (pendingChannelWriteIndex >= 0 || pendingChannelVerifyIndex >= 0 || pendingPositionPrecision >= 0)
+                throw new InvalidOperationException("Wait for the current secure channel/privacy update to finish before starting another node configuration operation.");
+        }
+
         public void ApplyPositionSettings(int broadcastSecs, bool smartEnabled, bool fixedPosition, int gpsMode, int gpsUpdateInterval, bool setFixedPosition, double lat, double lon, int alt)
         {
             if (localNodeNumber == 0) throw new InvalidOperationException("Connect first and wait for local node info.");
             if (broadcastSecs < 0) broadcastSecs = 0;
             lock (sendLock)
             {
+                EnsureNoPendingChannelOperation();
                 transport.WriteFrame(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber, NextPacketId()));
                 transport.WriteFrame(MeshtasticCodec.EncodeSetPositionConfig(localNodeNumber, NextPacketId(), broadcastSecs, smartEnabled, fixedPosition, gpsMode, gpsUpdateInterval));
                 if (setFixedPosition)
@@ -310,6 +493,7 @@ namespace MeshPDACE.Core
             if (seconds < 1) seconds = 1;
             lock (sendLock)
             {
+                EnsureNoPendingChannelOperation();
                 transport.WriteFrame(MeshtasticCodec.EncodeReboot(localNodeNumber, NextPacketId(), seconds));
             }
             SetStatus("Reboot command sent");
@@ -321,6 +505,7 @@ namespace MeshPDACE.Core
             if (seconds < 1) seconds = 1;
             lock (sendLock)
             {
+                EnsureNoPendingChannelOperation();
                 transport.WriteFrame(MeshtasticCodec.EncodeShutdown(localNodeNumber, NextPacketId(), seconds));
             }
             SetStatus("Shutdown command sent");
@@ -332,6 +517,7 @@ namespace MeshPDACE.Core
             if (seconds < 1) seconds = 1;
             lock (sendLock)
             {
+                EnsureNoPendingChannelOperation();
                 transport.WriteFrame(MeshtasticCodec.EncodeFactoryResetConfig(localNodeNumber, NextPacketId(), seconds));
             }
             SetStatus("Factory reset command sent");

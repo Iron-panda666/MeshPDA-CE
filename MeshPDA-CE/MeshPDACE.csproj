@@ -42,6 +42,7 @@
     <Compile Include="Core\NativeInputPanel.cs" />
     <Compile Include="Core\ChannelKey.cs" />
     <Compile Include="Core\CompanionEditorDialog.cs" />
+    <Compile Include="Core\MeshtasticChannelEditorDialog.cs" />
     <Compile Include="Core\ProtoReader.cs" />
     <Compile Include="Core\RadioClient.cs" />
     <Compile Include="Core\TcpConnection.cs" />

@@ -13,9 +13,9 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B89";
-        private const string AppChangeTitle = "Development: Meshtastic transport and protocol storage";
-        private const string AppBuildDate = "2026-10-06";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B93";
+        private const string AppChangeTitle = "Development: Meshtastic channel management and PSK generation";
+        private const string AppBuildDate = "2026-10-07";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -158,6 +158,11 @@ namespace MeshPDACE
         private bool meshCoreContactAddBusy;
         private readonly ListView channelList = new ListView();
         private readonly Label channelDetails = new Label();
+        private readonly Panel meshtasticChannelActions = new Panel();
+        private readonly Button meshtasticChannelAddButton = new Button();
+        private readonly Button meshtasticChannelEditButton = new Button();
+        private readonly Button meshtasticChannelDeleteButton = new Button();
+        private readonly Button meshtasticChannelSyncButton = new Button();
         private readonly Panel meshCoreChannelsPanel = new Panel();
         private readonly TextBox meshCoreChannelInput = new TextBox();
         private readonly Button meshCoreChannelAdd = new Button();
@@ -1000,8 +1005,8 @@ namespace MeshPDACE
             BuildEasterEggPanel();
             Controls.Add(easterEggPanel);
 
-            string[] names = new string[] { "MAP", "MSG", "NODE", "CAN", "CON", "SET" };
-            Panel[] panels = new Panel[] { mapPanel, chatPanel, nodesPanel, channelPanel, connectPanel, settingsPanel };
+            string[] names = new string[] { "MAP", "NODE", "MSG", "CAN", "CON", "SET" };
+            Panel[] panels = new Panel[] { mapPanel, nodesPanel, chatPanel, channelPanel, connectPanel, settingsPanel };
             int i;
             int menuWidth = Math.Max(44, Width / names.Length);
             for (i = 0; i < names.Length; i++)
@@ -1380,7 +1385,7 @@ namespace MeshPDACE
         {
             if (activeProtocol == ProtocolMeshCore)
                 return new Panel[] { nodesPanel, channelPanel, mapPanel, chatPanel, settingsPanel };
-            return new Panel[] { mapPanel, chatPanel, nodesPanel, channelPanel, settingsPanel };
+            return new Panel[] { mapPanel, nodesPanel, chatPanel, channelPanel, settingsPanel };
         }
 
         private void RelayoutMenuButtons()
@@ -2188,12 +2193,10 @@ namespace MeshPDACE
         {
             BuildMeshCoreChannelsPanel();
 
-            channelDetails.Dock = DockStyle.Bottom;
-            channelDetails.Height = 132;
+            channelDetails.Height = 104;
             channelDetails.Text = "No channel selected.";
             channelPanel.Controls.Add(channelDetails);
 
-            channelList.Dock = DockStyle.Fill;
             channelList.View = View.Details;
             channelList.FullRowSelect = true;
             channelList.HeaderStyle = ColumnHeaderStyle.Nonclickable;
@@ -2203,7 +2206,20 @@ namespace MeshPDACE
             AddChannelColumn("Key", 58);
             channelList.SelectedIndexChanged += new EventHandler(ChannelSelectedIndexChanged);
             channelPanel.Controls.Add(channelList);
-            channelList.BringToFront();
+
+            meshtasticChannelActions.Height = 34;
+            meshtasticChannelActions.BackColor = uiBg;
+            channelPanel.Controls.Add(meshtasticChannelActions);
+            ConfigureMeshtasticChannelButton(meshtasticChannelAddButton, "Add", MeshtasticChannelAddClick);
+            ConfigureMeshtasticChannelButton(meshtasticChannelEditButton, "Edit", MeshtasticChannelEditClick);
+            ConfigureMeshtasticChannelButton(meshtasticChannelDeleteButton, "Del", MeshtasticChannelDeleteClick);
+            ConfigureMeshtasticChannelButton(meshtasticChannelSyncButton, "Sync", MeshtasticChannelSyncClick);
+            meshtasticChannelActions.Controls.Add(meshtasticChannelAddButton);
+            meshtasticChannelActions.Controls.Add(meshtasticChannelEditButton);
+            meshtasticChannelActions.Controls.Add(meshtasticChannelDeleteButton);
+            meshtasticChannelActions.Controls.Add(meshtasticChannelSyncButton);
+            channelPanel.Resize += new EventHandler(MeshtasticChannelPanelResize);
+            LayoutMeshtasticChannelPanel();
 
             EnsureChannelRows();
             RefreshMeshCoreChannelList();
@@ -2295,6 +2311,123 @@ namespace MeshPDACE
             channelList.Columns.Add(column);
         }
 
+        private void ConfigureMeshtasticChannelButton(Button button, string text, EventHandler handler)
+        {
+            button.Text = text;
+            button.Height = 28;
+            button.Click += handler;
+        }
+
+        private void MeshtasticChannelPanelResize(object sender, EventArgs e)
+        {
+            LayoutMeshtasticChannelPanel();
+        }
+
+        private void LayoutMeshtasticChannelPanel()
+        {
+            int width = channelPanel.ClientSize.Width;
+            int height = channelPanel.ClientSize.Height;
+            if (width <= 0 || height <= 0) return;
+            int margin = 3;
+            int buttonWidth = Math.Max(32, (width - margin * 5) / 4);
+            meshtasticChannelActions.Bounds = new Rectangle(0, 0, width, 34);
+            meshtasticChannelAddButton.Bounds = new Rectangle(margin, 2, buttonWidth, 28);
+            meshtasticChannelEditButton.Bounds = new Rectangle(margin * 2 + buttonWidth, 2, buttonWidth, 28);
+            meshtasticChannelDeleteButton.Bounds = new Rectangle(margin * 3 + buttonWidth * 2, 2, buttonWidth, 28);
+            meshtasticChannelSyncButton.Bounds = new Rectangle(margin * 4 + buttonWidth * 3, 2,
+                Math.Max(24, width - (margin * 4 + buttonWidth * 3) - margin), 28);
+            channelDetails.Bounds = new Rectangle(0, Math.Max(34, height - 104), width, Math.Min(104, Math.Max(48, height - 34)));
+            channelList.Bounds = new Rectangle(0, 34, width, Math.Max(20, channelDetails.Top - 34));
+            UpdateMeshtasticChannelActions();
+        }
+
+        private int FindFreeMeshtasticSecondarySlot()
+        {
+            int i;
+            for (i = 1; i < 8; i++)
+            {
+                ChannelInfo channel = channelInfosByIndex[i] as ChannelInfo;
+                if (channel == null || channel.Role == 0) return i;
+            }
+            return -1;
+        }
+
+        private ChannelInfo GetSelectedMeshtasticChannel()
+        {
+            if (channelList.SelectedIndices.Count == 0) return null;
+            return channelList.Items[channelList.SelectedIndices[0]].Tag as ChannelInfo;
+        }
+
+        private void UpdateMeshtasticChannelActions()
+        {
+            bool connected = activeProtocol == ProtocolMeshtastic && meshtasticConfigurationLoaded && radio.Status == "Connected";
+            ChannelInfo selected = GetSelectedMeshtasticChannel();
+            meshtasticChannelAddButton.Enabled = connected && FindFreeMeshtasticSecondarySlot() >= 1;
+            meshtasticChannelEditButton.Enabled = connected && selected != null && (selected.Role == 1 || selected.Role == 2) && selected.HasPskLength;
+            meshtasticChannelDeleteButton.Enabled = connected && selected != null && selected.Role == 2;
+            meshtasticChannelSyncButton.Enabled = activeProtocol == ProtocolMeshtastic && radio.Status == "Connected";
+        }
+
+        private void MeshtasticChannelAddClick(object sender, EventArgs e)
+        {
+            int index = FindFreeMeshtasticSecondarySlot();
+            if (index < 1) { MessageBox.Show("No free secondary channel slot is available.", "Meshtastic channels"); return; }
+            MeshtasticChannelEditorDialog dialog = null;
+            try
+            {
+                dialog = new MeshtasticChannelEditorDialog(null, "");
+                using (dialog)
+                {
+                    if (dialog.ShowDialog() != DialogResult.OK) return;
+                    DialogResult confirm = MessageBox.Show("Add this as secondary channel slot " + index.ToString() + "? Every participating node needs the same PSK.",
+                        "Meshtastic channels", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                    if (confirm != DialogResult.Yes) return;
+                    byte[] key = dialog.ChannelPsk;
+                    try { radio.AddMeshtasticChannel(index, dialog.ChannelName, key); }
+                    finally { if (key != null) Array.Clear(key, 0, key.Length); }
+                }
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Meshtastic channels"); }
+        }
+
+        private void MeshtasticChannelEditClick(object sender, EventArgs e)
+        {
+            ChannelInfo channel = GetSelectedMeshtasticChannel();
+            if (channel == null || (channel.Role != 1 && channel.Role != 2)) return;
+            try
+            {
+                using (MeshtasticChannelEditorDialog dialog = new MeshtasticChannelEditorDialog(channel, channel.Name))
+                {
+                    if (dialog.ShowDialog() != DialogResult.OK) return;
+                    string warning = channel.Role == 1
+                        ? "Editing PRIMARY affects which encrypted channel this radio uses. Confirm all users will receive the same PSK before continuing. Save changes?"
+                        : "Save this channel's name and PSK on the node? Every participating node needs the same PSK.";
+                    if (MessageBox.Show(warning, "Meshtastic channels", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                    byte[] key = dialog.ChannelPsk;
+                    try { radio.UpdateMeshtasticChannel(channel.Index, dialog.ChannelName, key); }
+                    finally { if (key != null) Array.Clear(key, 0, key.Length); }
+                }
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Meshtastic channels"); }
+        }
+
+        private void MeshtasticChannelDeleteClick(object sender, EventArgs e)
+        {
+            ChannelInfo channel = GetSelectedMeshtasticChannel();
+            if (channel == null || channel.Role != 2) return;
+            string name = channel.Name == null || channel.Name.Length == 0 ? "slot " + channel.Index.ToString() : channel.Name;
+            if (MessageBox.Show("Remove secondary channel " + name + " from this node?", "Meshtastic channels",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            try { radio.DeleteMeshtasticChannel(channel.Index); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Meshtastic channels"); }
+        }
+
+        private void MeshtasticChannelSyncClick(object sender, EventArgs e)
+        {
+            try { radio.RequestConfig(); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Meshtastic channels"); }
+        }
+
         private void BuildMapPanel()
         {
             mapPanel.BackColor = Color.White;
@@ -2340,7 +2473,7 @@ namespace MeshPDACE
             Rectangle rect = nodesCanvas.ClientRectangle;
             g.Clear(uiBg);
 
-            if (IsMeshCoreContactDetailOpen())
+            if (IsNodeDetailPageOpen())
             {
                 DrawMeshCoreContactDetailPage(g, rect);
                 return;
@@ -2390,15 +2523,14 @@ namespace MeshPDACE
             DrawNodeScrollBar(g, rect);
         }
 
-        private bool IsMeshCoreContactDetailOpen()
+        private bool IsNodeDetailPageOpen()
         {
-            return activeProtocol == ProtocolMeshCore && expandedNodeRecord != null && expandedNodeRecord.Node != null;
+            return expandedNodeRecord != null && expandedNodeRecord.Node != null;
         }
 
         private int GetNodeInlineDetailHeight(NodeRecord record)
         {
-            if (activeProtocol == ProtocolMeshCore) return 0;
-            return record == expandedNodeRecord ? NodeExpandedHeight : 0;
+            return 0;
         }
 
         private void DrawNodeToolbar(Graphics g, Rectangle rect)
@@ -3059,7 +3191,7 @@ namespace MeshPDACE
         {
             if (record == null || record.Node == null) return 0;
             NodeInfo node = record.Node;
-            int rows = 5; // Name, ID, type, last advert and route.
+            int rows = 5; // Name, ID, role/type, last seen/advert and hops/route.
             if (node.HasPosition) rows++;
             if (record.HasBestDistance) rows++;
             if (record.HasBestRssi) rows++;
@@ -3078,7 +3210,7 @@ namespace MeshPDACE
             int y = 4;
 
             g.DrawString("<", uiLargeFont, titleBrush, x + 6, y + 3);
-            g.DrawString("Contact", uiFontBold, titleBrush, x + 30, y + 9);
+            g.DrawString(activeProtocol == ProtocolMeshCore ? "Contact" : "Node", uiFontBold, titleBrush, x + 30, y + 9);
             g.DrawString(smallDisplayProfile ? "Back: close" : "Back/Esc: close", uiFont, mutedBrush, x + width - (smallDisplayProfile ? 82 : 104), y + 10);
             y += 32;
 
@@ -3094,7 +3226,9 @@ namespace MeshPDACE
             DrawPictogramTextLine(g, FitTextToWidth(g, displayName, uiLargeFont, textWidth), textX, y + 10, uiText, uiLargeFont);
             string entityId = ShortenIdentifierMiddle(GetEntityIdText(node), smallDisplayProfile ? 18 : 26);
             g.DrawString(FitTextToWidth(g, entityId, uiFont, textWidth), uiFont, mutedBrush, textX, y + 34);
-            string path = FormatRecordAge(record) + " - " + GetPathText(node);
+            string path = activeProtocol == ProtocolMeshCore
+                ? FormatRecordAge(record) + " - " + GetPathText(node)
+                : "Seen " + FormatRecordAge(record) + " - Hops " + GetPathText(node);
             path = Shorten(path, smallDisplayProfile ? 22 : 34);
             g.DrawString(FitTextToWidth(g, path, uiFontBold, textWidth), uiFontBold, new SolidBrush(path.ToLower().IndexOf("unknown") >= 0 ? uiYellow : uiGreen), textX, y + 52);
             y += headerH + 8;
@@ -3106,11 +3240,21 @@ namespace MeshPDACE
             NodeInfo node = record.Node;
             MeshCoreContactInfo contact = record.MeshCoreContact;
             DrawNodeDetailRow(g, x, y, width, "Name", node.DisplayName, uiText); y += 20;
-            string contactId = contact == null ? GetEntityIdText(node) : contact.ContactId;
-            DrawNodeDetailRow(g, x, y, width, "Contact ID", ShortenIdentifierMiddle(contactId, smallDisplayProfile ? 18 : 30), uiBlue); y += 20;
-            DrawNodeDetailRow(g, x, y, width, "Type", GetNodeEntityKind(record), uiText); y += 20;
-            DrawNodeDetailRow(g, x, y, width, "Last advert", FormatMeshCoreLastAdvertAge(contact), uiText); y += 20;
-            DrawNodeDetailRow(g, x, y, width, "Route", GetPathText(node), uiText); y += 20;
+            if (activeProtocol == ProtocolMeshCore)
+            {
+                string contactId = contact == null ? GetEntityIdText(node) : contact.ContactId;
+                DrawNodeDetailRow(g, x, y, width, "Contact ID", ShortenIdentifierMiddle(contactId, smallDisplayProfile ? 18 : 30), uiBlue); y += 20;
+                DrawNodeDetailRow(g, x, y, width, "Type", GetNodeEntityKind(record), uiText); y += 20;
+                DrawNodeDetailRow(g, x, y, width, "Last advert", FormatMeshCoreLastAdvertAge(contact), uiText); y += 20;
+                DrawNodeDetailRow(g, x, y, width, "Route", GetPathText(node), uiText); y += 20;
+            }
+            else
+            {
+                DrawNodeDetailRow(g, x, y, width, "Node ID", ShortenIdentifierMiddle(GetEntityIdText(node), smallDisplayProfile ? 18 : 30), uiBlue); y += 20;
+                DrawNodeDetailRow(g, x, y, width, "Role", GetNodeEntityKind(record), uiText); y += 20;
+                DrawNodeDetailRow(g, x, y, width, "Last heard", FormatRecordAge(record), uiText); y += 20;
+                DrawNodeDetailRow(g, x, y, width, "Hops", GetPathText(node), uiText); y += 20;
+            }
             if (node.HasPosition) { DrawNodeDetailRow(g, x, y, width, "Position", node.PositionText, uiGreen); y += 20; }
             if (record.HasBestDistance) { DrawNodeDetailRow(g, x, y, width, "Distance", FormatDistance(record.BestDistanceMeters), uiText); y += 20; }
             if (record.HasBestRssi) { DrawNodeDetailRow(g, x, y, width, "RSSI", record.BestRssi.ToString() + " dBm", SignalColor(record.BestRssi)); y += 20; }
@@ -3135,7 +3279,7 @@ namespace MeshPDACE
 
         private void ScrollMeshCoreContactDetailBy(int delta)
         {
-            if (!IsMeshCoreContactDetailOpen()) return;
+            if (!IsNodeDetailPageOpen()) return;
             int viewportHeight = Math.Max(1, nodesCanvas.ClientRectangle.Height - GetMeshCoreContactDetailTop() - 3);
             int maxScroll = Math.Max(0, GetMeshCoreContactDetailContentHeight(expandedNodeRecord) - viewportHeight);
             ScrollMeshCoreContactDetailTo(meshCoreContactDetailScrollOffset + delta, maxScroll);
@@ -3173,8 +3317,10 @@ namespace MeshPDACE
             int gap = smallDisplayProfile ? 3 : 5;
             int buttonW = Math.Max(42, (width - gap * 3) / 4);
             DrawMeshCoreContactActionButton(g, x, y, buttonW, "Msg", selectedAction == 0);
-            DrawMeshCoreContactActionButton(g, x + buttonW + gap, y, buttonW, record != null && record.Favorite ? "Fav*" : "Fav", selectedAction == 1);
-            DrawMeshCoreContactActionButton(g, x + (buttonW + gap) * 2, y, buttonW, "Tele", selectedAction == 2);
+            DrawMeshCoreContactActionButton(g, x + buttonW + gap, y, buttonW,
+                activeProtocol == ProtocolMeshCore ? (record != null && record.Favorite ? "Fav*" : "Fav") : "Ping", selectedAction == 1);
+            DrawMeshCoreContactActionButton(g, x + (buttonW + gap) * 2, y, buttonW,
+                activeProtocol == ProtocolMeshCore ? "Tele" : "Trace", selectedAction == 2);
             DrawMeshCoreContactActionButton(g, x + (buttonW + gap) * 3, y, buttonW, "Map", selectedAction == 3);
         }
 
@@ -3446,7 +3592,7 @@ namespace MeshPDACE
 
         private void NodesCanvasMouseDown(object sender, MouseEventArgs e)
         {
-            if (IsMeshCoreContactDetailOpen())
+            if (IsNodeDetailPageOpen())
             {
                 HandleMeshCoreContactDetailPageClick(e.X, e.Y);
                 return;
@@ -3466,16 +3612,8 @@ namespace MeshPDACE
             int index;
             NodeRecord record = HitTestNodeCard(e.Y, out index);
             if (record == null || record.Node == null) return;
-            int yInCard = HitTestNodeCardTop(index);
-            int absoluteY = e.Y + nodeListScrollOffset;
             Rectangle rect = nodesCanvas.ClientRectangle;
             int listX = GetNodeDrawLeft(rect);
-            int listWidth = GetNodeDrawWidth(rect);
-            if (record == expandedNodeRecord && absoluteY > yInCard + NodeCardHeight)
-            {
-                HandleExpandedNodeClick(e.X - listX, absoluteY - yInCard - NodeCardHeight);
-                return;
-            }
             selectedNodeRecord = record;
             SelectNodeRecord(record);
             if (e.X >= listX && e.X <= listX + 40)
@@ -3494,32 +3632,11 @@ namespace MeshPDACE
                 nodesCanvas.Invalidate();
                 return;
             }
-            if (e.X >= listX + listWidth - 58)
-            {
-                if (expandedNodeRecord == record)
-                {
-                    expandedNodeRecord = null;
-                    meshCoreContactDetailScrollOffset = 0;
-                    meshCoreContactDetailSelectedAction = 0;
-                }
-                else
-                {
-                    expandedNodeRecord = record;
-                    nodeDetailMode = "Info";
-                    meshCoreContactDetailScrollOffset = 0;
-                    meshCoreContactDetailSelectedAction = 0;
-                    meshCoreDetailOpenedFromMap = false;
-                }
-                if (activeProtocol != ProtocolMeshCore) MarkNodeViewDirty();
-            }
-            else if (activeProtocol == ProtocolMeshCore)
-            {
-                expandedNodeRecord = record;
-                nodeDetailMode = "Info";
-                meshCoreContactDetailScrollOffset = 0;
-                meshCoreContactDetailSelectedAction = 0;
-                meshCoreDetailOpenedFromMap = false;
-            }
+            expandedNodeRecord = record;
+            nodeDetailMode = "Info";
+            meshCoreContactDetailScrollOffset = 0;
+            meshCoreContactDetailSelectedAction = 0;
+            meshCoreDetailOpenedFromMap = false;
             nodesCanvas.Invalidate();
         }
 
@@ -3599,8 +3716,16 @@ namespace MeshPDACE
             if (expandedNodeRecord == null) return;
             selectedNodeRecord = expandedNodeRecord;
             if (action == 0) OpenSelectedNodeChat();
-            else if (action == 1) ToggleSelectedMeshCoreFavorite();
-            else if (action == 2) RequestMeshCoreTelemetryForSelected();
+            else if (action == 1)
+            {
+                if (activeProtocol == ProtocolMeshCore) ToggleSelectedMeshCoreFavorite();
+                else NodeDetailPingClick(this, EventArgs.Empty);
+            }
+            else if (action == 2)
+            {
+                if (activeProtocol == ProtocolMeshCore) RequestMeshCoreTelemetryForSelected();
+                else NodeDetailTracerouteClick(this, EventArgs.Empty);
+            }
             else if (action == 3) ShowSelectedNodeOnMap();
         }
 
@@ -4846,7 +4971,8 @@ namespace MeshPDACE
             infoChanges.Text =
                 "- Advert: Zero Hop / Flood\r\n" +
                 "- Hold sender: contact / message\r\n" +
-                "- Channels, Rooms, centered map counts";
+                "- Channels / Rooms / map counts\r\n" +
+                "- Meshtastic channel editor and PSK generation";
 
             infoHardware.Text =
                 "OS: " + SafeText(GetOsText()) + "\r\n" +
@@ -4907,6 +5033,7 @@ namespace MeshPDACE
                 " raw_rx=" + meshCoreRawRxBytes.ToString() +
                 " bridge_tx=" + bridgePdaToM5Bytes.ToString() +
                 " bridge_rx=" + bridgeM5ToPdaBytes.ToString();
+            if (activeProtocol == ProtocolMeshtastic) text += " radio=" + radio.Diagnostics;
             if (visible) AppendRawLog(text);
             else AppendRawLogFileOnly(text);
         }
@@ -5646,13 +5773,10 @@ namespace MeshPDACE
             OptionItem item = screenFullscreenBox.SelectedItem as OptionItem;
             int mode = item == null ? 0 : item.Value;
             bool enabled = mode > 0;
-            OptionItem display = screenDisplayModeBox.SelectedItem as OptionItem;
-            int displayMode = display == null ? 0 : display.Value;
             try
             {
                 FormBorderStyle = enabled ? FormBorderStyle.None : FormBorderStyle.FixedSingle;
-                if (enabled || displayMode == 0) WindowState = FormWindowState.Maximized;
-                else WindowState = FormWindowState.Normal;
+                WindowState = enabled ? FormWindowState.Maximized : FormWindowState.Normal;
             }
             catch { }
 
@@ -6307,7 +6431,7 @@ namespace MeshPDACE
                 "- BLE Scan and Connect then use that same Bluetooth COM link.\r\n" +
                 "- Select the matching BLE profile and exact node.\r\n\r\n" +
                 "- MeshCore raw data uses the paired Bluetooth COM stream to the M5, then BLE to the node.\r\n" +
-                "- Meshtastic now uses this same SPP route with its own framing. B89 SPP receive fix needs hardware checks.\r\n\r\n" +
+                "- Meshtastic now uses this same SPP route with its own framing. B92 BLE Conn opens the PDA session too.\r\n\r\n" +
                 "6) PC/USB proxy\r\n" +
                 "- PC talks USB/COM to node and exposes local TCP.\r\n" +
                 "- Good for development and protocol tests.\r\n\r\n" +
@@ -6325,7 +6449,7 @@ namespace MeshPDACE
                 "- Press BLE Scan.\r\n" +
                 "- Pick exact device from the list.\r\n" +
                 "- MeshCore: press BLE Conn once to start bridge and PDA sync.\r\n" +
-                "- Meshtastic: press BLE Conn, then Connect.\r\n\r\n" +
+                "- Meshtastic: press BLE Conn once; it opens the PDA data session too.\r\n\r\n" +
                 "Current safe test order\r\n" +
                 "- WiFi>TCP\r\n" +
                 "- PC/USB proxy\r\n" +
@@ -6451,13 +6575,13 @@ namespace MeshPDACE
             else if (mode == 2)
             {
                 connectModeTitle.Text = "BT COM -> Wi-Fi TCP";
-                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>TCP with A.\r\nSet a TCP-enabled Meshtastic target, then Connect. B89: verify on hardware.";
+                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>TCP with A.\r\nSet a TCP-enabled Meshtastic target, then Connect.";
             }
             else if (mode == 3)
             {
                 connectModeTitle.Text = "WiFi>Bridge>BLE";
                 ApplyBridgeApDefaults();
-                connectModeDetails.Text = "Default bridge path.\r\nPDA joins MeshPDA-Bridge AP.\r\nBLE Scan -> pick target -> Connect.";
+                connectModeDetails.Text = "Default bridge path.\r\nPDA joins MeshPDA-Bridge AP.\r\nBLE Scan -> pick target -> BLE Conn starts the full session.";
             }
             else if (mode == 4)
             {
@@ -6474,7 +6598,7 @@ namespace MeshPDACE
             else
             {
                 connectModeTitle.Text = "BT>Bridge>BLE";
-                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>BLE with A.\r\nBLE Scan -> pick Meshtastic -> BLE Conn -> Connect. B89: verify on hardware.";
+                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>BLE with A.\r\nBLE Scan -> pick Meshtastic -> BLE Conn starts the full session.";
             }
         }
 
@@ -7300,18 +7424,9 @@ namespace MeshPDACE
                     MessageBox.Show(BridgeBleNotReadyText(), "MeshPDA-Bridge");
                     return;
                 }
-                int mode = GetConnectMode();
-                if (activeProtocol != ProtocolMeshCore || (mode != 3 && mode != 6))
-                {
-                    bool ready = PrepareBridgeBleConnection(false);
-                    if (ready)
-                        MessageBox.Show("Bridge BLE target is connected. Press Connect to open the PDA data session.", "MeshPDA-Bridge");
-                    else
-                        MessageBox.Show(BridgeBleNotReadyText(), "MeshPDA-Bridge");
-                    return;
-                }
-                CleanTransportBeforeConnect();
-                ConnectMeshCoreBridgeBle();
+                // BLE Conn is the single action for both protocols: ConnectClick
+                // prepares M5->node BLE and then opens the PDA data session.
+                ConnectClick(sender, e);
             }
             catch (Exception ex)
             {
@@ -7724,8 +7839,7 @@ namespace MeshPDACE
             mapPointerDown = new Point(e.X, e.Y);
             mapDragStartPixelX = LonToPixelX(mapCenterLon, mapZoom);
             mapDragStartPixelY = LatToPixelY(mapCenterLat, mapZoom);
-            if (activeProtocol == ProtocolMeshCore && mapZoom >= 12)
-                mapLongPressTimer.Enabled = true;
+            if (mapZoom >= 12) mapLongPressTimer.Enabled = true;
         }
 
         private void MapPanelMouseMove(object sender, MouseEventArgs e)
@@ -7766,7 +7880,9 @@ namespace MeshPDACE
         private void MapLongPressTimerTick(object sender, EventArgs e)
         {
             mapLongPressTimer.Enabled = false;
-            if (mapZoom < 12 || !mapDragging || activeProtocol != ProtocolMeshCore || !MapRootHasTilesCached(mapPath.Text)) return;
+            if (mapZoom < 12 || !mapDragging || !MapRootHasTilesCached(mapPath.Text)) return;
+            // Map records are protocol-neutral. Keep this gesture available for
+            // both MeshCore contacts and Meshtastic nodes in the shared NodeDB.
             NodeRecord record = HitTestMapContact(mapPointerDown, out mapPopupAnchor);
             if (record == null) return;
             mapPopupRecord = record;
@@ -7987,7 +8103,7 @@ namespace MeshPDACE
                 graphics.DrawString(FitTextToWidth(graphics, role, uiFont, width - 16), uiFont, muted, x + 8, y + 52);
                 graphics.FillRectangle(button, mapPopupDetailButton);
                 graphics.DrawRectangle(buttonEdge, mapPopupDetailButton);
-                string action = "Detail contact  >";
+                string action = activeProtocol == ProtocolMeshCore ? "Contact details  >" : "Node details  >";
                 int actionWidth = MeasureTextWidth(graphics, action, uiFontBold);
                 graphics.DrawString(action, uiFontBold, buttonText, x + Math.Max(8, (width - actionWidth) / 2), y + height - 27);
             }
@@ -8345,8 +8461,6 @@ namespace MeshPDACE
             string count = bucket.Count > 99 ? "99+" : bucket.Count.ToString();
             SizeF textSize = graphics.MeasureString(count, uiFontBold);
             radius = Math.Max(radius, (int)Math.Ceiling(Math.Max(textSize.Width, textSize.Height) / 2) + 2);
-            int textX = x - (int)Math.Round(textSize.Width / 2);
-            int textY = y - (int)Math.Round(textSize.Height / 2);
             using (Brush fill = new SolidBrush(clusterColor))
             using (Pen pen = new Pen(Color.White))
             using (Brush shadow = new SolidBrush(Color.Black))
@@ -8354,8 +8468,15 @@ namespace MeshPDACE
             {
                 graphics.FillEllipse(fill, x - radius, y - radius, radius * 2, radius * 2);
                 graphics.DrawEllipse(pen, x - radius, y - radius, radius * 2, radius * 2);
-                graphics.DrawString(count, uiFontBold, shadow, textX + 1, textY + 1);
-                graphics.DrawString(count, uiFontBold, label, textX, textY);
+                RectangleF textRect = new RectangleF(x - radius, y - radius, radius * 2, radius * 2);
+                using (StringFormat centered = new StringFormat())
+                {
+                    centered.Alignment = StringAlignment.Center;
+                    centered.LineAlignment = StringAlignment.Center;
+                    RectangleF shadowRect = new RectangleF(textRect.X + 1, textRect.Y + 1, textRect.Width, textRect.Height);
+                    graphics.DrawString(count, uiFontBold, shadow, shadowRect, centered);
+                    graphics.DrawString(count, uiFontBold, label, textRect, centered);
+                }
             }
         }
 
@@ -10885,12 +11006,39 @@ namespace MeshPDACE
         private void DisconnectClick(object sender, EventArgs e)
         {
             bridgeAutoReconnectWanted = false;
+            int mode = GetConnectMode();
             if (activeProtocol == ProtocolMeshCore)
             {
                 StopMeshCoreRawSession(true);
-                return;
             }
-            radio.Stop();
+            else
+            {
+                radio.Stop();
+            }
+
+            if (mode == 3 || mode == 6)
+                DisconnectBridgeBleTarget(mode);
+        }
+
+        private void DisconnectBridgeBleTarget(int mode)
+        {
+            string response = "";
+            try
+            {
+                response = SendBridgeCommandForMode(mode, BridgeCommandIp(), "PMB BLEDISCONNECT", 5000, true);
+                if (response.IndexOf("PMB OK ble_disconnected") >= 0)
+                {
+                    AppendRawLog("BRIDGE BLE target disconnect confirmed");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                response = SafeExceptionText(ex);
+            }
+
+            AppendRawLog("BRIDGE BLE target disconnect not confirmed " + Shorten(response.Replace("\r", " ").Replace("\n", " "), 100));
+            MessageBox.Show("The PDA data session is closed, but the M5 did not confirm that its BLE connection to the node was closed. The node may remain connected.\r\n\r\n" + Shorten(response, 220), "MeshPDA-Bridge");
         }
 
         private void DemoClick(object sender, EventArgs e)
@@ -11513,8 +11661,10 @@ namespace MeshPDACE
         private void ApplyChannelToChatTabs(ChannelInfo channel)
         {
             if (activeProtocol == ProtocolMeshCore) return;
-            if (channel == null || channel.Name == null || channel.Name.Length == 0) return;
-            if (channel.Index == 0) chatMainTab.Text = Shorten(channel.Name, 9);
+            if (channel == null) return;
+            if (channel.Index == 0)
+                chatMainTab.Text = channel.Name == null || channel.Name.Length == 0
+                    ? (channel.Role == 1 ? "Public" : "Main") : Shorten(channel.Name, 9);
             else if (channel.Index == 2) chatAdminTab.Text = Shorten(channel.Name, 9);
             SetChatTab(activeChatTab);
         }
@@ -11545,12 +11695,13 @@ namespace MeshPDACE
             AddOrUpdateChannelRow(channel);
             ApplyChannelToChatTabs(channel);
             RefreshSelectedChannelDetails();
+            UpdateMeshtasticChannelActions();
         }
 
         private void AddOrUpdateChannelRow(ChannelInfo channel)
         {
             ListViewItem row = FindChannelRow(channel.Index);
-            string name = channel.Name == null || channel.Name.Length == 0 ? "- empty slot -" : channel.Name;
+            string name = GetChannelListName(channel);
             if (row == null)
             {
                 row = new ListViewItem(channel.Index.ToString());
@@ -11570,6 +11721,14 @@ namespace MeshPDACE
             }
         }
 
+        private string GetChannelListName(ChannelInfo channel)
+        {
+            if (channel == null) return "- empty slot -";
+            if (channel.Name != null && channel.Name.Length > 0) return channel.Name;
+            if (channel.Index == 0 && channel.Role == 1) return "Public / Primary";
+            return "- empty slot -";
+        }
+
         private ListViewItem FindChannelRow(int index)
         {
             int i;
@@ -11584,6 +11743,7 @@ namespace MeshPDACE
         private void ChannelSelectedIndexChanged(object sender, EventArgs e)
         {
             RefreshSelectedChannelDetails();
+            UpdateMeshtasticChannelActions();
         }
 
         private void UpdateChannelPanelMode()
@@ -11593,6 +11753,7 @@ namespace MeshPDACE
             channelList.Visible = !meshCore;
             channelDetails.Visible = !meshCore;
             if (meshCore) meshCoreChannelsPanel.BringToFront();
+            UpdateMeshtasticChannelActions();
         }
 
         private void EnsureDefaultMeshCoreHashtags()
@@ -11990,9 +12151,11 @@ namespace MeshPDACE
 
         private string BuildChannelDetailText(ChannelInfo channel)
         {
-            string name = channel.Name == null || channel.Name.Length == 0 ? "- empty slot -" : channel.Name;
+            string name = GetChannelListName(channel);
             string text = "Slot " + channel.Index.ToString() + "  " + name + "\r\n";
             text += "Role: " + channel.RoleText + "  Key: " + channel.KeyText + "\r\n";
+            if (channel.Index == 0 && channel.Role == 1 && (channel.Name == null || channel.Name.Length == 0))
+                text += "Display label only: slot 0 is primary and has no custom name. LoRa preset is configured separately.\r\n";
             text += "Uplink: " + BoolText(channel.HasUplinkEnabled, channel.UplinkEnabled) + "  Downlink: " + BoolText(channel.HasDownlinkEnabled, channel.DownlinkEnabled) + "\r\n";
             text += "Muted: " + BoolText(channel.HasMuted, channel.Muted) + "  Pos precision: " + (channel.HasPositionPrecision ? channel.PositionPrecision.ToString() : "-") + "\r\n";
 
@@ -13749,21 +13912,9 @@ namespace MeshPDACE
         {
             if (record == null) return;
             selectedNodeRecord = record;
-            // MeshCore contacts are painted by nodesCanvas.  Touching every
-            // hidden ListViewItem here made a 350-contact detail open stall.
-            if (activeProtocol == ProtocolMeshCore) return;
-            int i;
-            for (i = 0; i < nodes.Items.Count; i++)
-            {
-                ListViewItem item = nodes.Items[i];
-                bool selected = item.Tag == record;
-                try
-                {
-                    item.Selected = selected;
-                    item.Focused = selected;
-                }
-                catch { }
-            }
+            // Both protocol views are painted by nodesCanvas; the backing
+            // ListView is never shown. Avoid changing native selection during
+            // hardware-key navigation, which only causes extra repaints.
         }
 
         private void LoadPictogramImages()
@@ -13933,11 +14084,9 @@ namespace MeshPDACE
                 string statusText = msg.Status == null ? "" : msg.Status;
                 bool tickStatus = msg.Outgoing && (statusText == "OK" || statusText == "SENT" || statusText == "ACK");
                 string shownStatus = statusText == "ACK" ? "SENT" : statusText;
-                // Remote sender timestamps were correct; retain them for display.
-                // msg.Time still records PDA receipt time; chat order stays append order.
-                DateTime shownTime = !msg.Outgoing && msg.SenderTime != DateTime.MinValue
-                    ? msg.SenderTime : msg.Time;
-                string meta = shownTime.ToString("HH:mm") +
+                // Show local receipt time. Remote timestamps can be stale or use
+                // an unsynchronized node clock; SenderTime remains stored as metadata.
+                string meta = msg.Time.ToString("HH:mm") +
                     ((shownStatus.Length > 0 && (shownStatus == "SENT" || !tickStatus)) ? " " + shownStatus : "");
                 int metaWidth = MeasureTextWidth(g, meta, uiFont);
                 if (tickStatus) metaWidth += statusText == "ACK" ? 18 : 10;
@@ -15294,7 +15443,13 @@ namespace MeshPDACE
 
         private void RadioStatusChanged(object sender, EventArgs e)
         {
-            if (InvokeRequired) { BeginInvoke(new EventHandler(RadioStatusChanged), new object[] { sender, e }); return; }
+            if (InvokeRequired)
+            {
+                // Capture the payload independently of the runtime's EventHandler
+                // invocation arguments, which may be replaced by EventArgs.Empty.
+                BeginInvoke(new EventHandler(delegate(object ignored, EventArgs unused) { RadioStatusChanged(sender, e); }));
+                return;
+            }
             RadioStatusEventArgs change = e as RadioStatusEventArgs;
             if (activeProtocol != ProtocolMeshtastic || change == null || change.SessionId != radio.SessionId) return;
             if (change.Status == "Connected, loading configuration" || change.Status == "Config requested")
@@ -15304,6 +15459,7 @@ namespace MeshPDACE
             UpdateOverviewStatus(change.Status);
             UpdateChatChannelInfo();
             UpdateReconnectNotice(change.Status);
+            UpdateMeshtasticChannelActions();
         }
 
         private void UpdateOverviewStatus(string value)
@@ -15412,7 +15568,11 @@ namespace MeshPDACE
 
         private void RadioItemReceived(object sender, EventArgs e)
         {
-            if (InvokeRequired) { BeginInvoke(new EventHandler(RadioItemReceived), new object[] { sender, e }); return; }
+            if (InvokeRequired)
+            {
+                BeginInvoke(new EventHandler(delegate(object ignored, EventArgs unused) { RadioItemReceived(sender, e); }));
+                return;
+            }
             FromRadioEventArgs received = e as FromRadioEventArgs;
             if (activeProtocol != ProtocolMeshtastic || received == null || received.SessionId != radio.SessionId) return;
             FromRadioItem item = received.Item;
@@ -15420,8 +15580,12 @@ namespace MeshPDACE
             protocolStoreDirty = true;
             if (item.Kind == FromRadioKind.MyInfo) meshtasticConfigurationLoaded = false;
             if (item.Kind == FromRadioKind.ConfigComplete && item.Number == radio.ConfigurationNonce) meshtasticConfigurationLoaded = true;
-            AppendRawLog("RX session=" + received.SessionId.ToString() + " len=" + received.PayloadLength.ToString() +
-                " " + item.Kind.ToString() + " !" + item.Number.ToString("x8"));
+            string rxDescription = "RX session=" + received.SessionId.ToString() + " len=" + received.PayloadLength.ToString() +
+                " " + item.Kind.ToString() + " variant=" + item.FromRadioVariant + " !" + item.Number.ToString("x8");
+            if (item.PortNum >= 0) rxDescription += " port=" + MeshtasticCodec.PortNumName(item.PortNum) + "(" + item.PortNum.ToString() + ")";
+            if (item.PacketId != 0) rxDescription += " packet_id=" + item.PacketId.ToString("x8");
+            if (item.Kind == FromRadioKind.TextMessage) rxDescription += " to=!" + item.ToNode.ToString("x8") + " channel=" + item.ChannelIndex.ToString();
+            AppendRawLog(rxDescription);
             if (item.Kind == FromRadioKind.MyInfo)
             {
                 meshtasticNodeDbReported = (int)item.ExpectedNodeCount;
@@ -15440,12 +15604,17 @@ namespace MeshPDACE
                     return;
                 }
                 meshtasticNodeDbParsed++;
-                UpsertNode(item.Node);
-                if (item.Node.Number == radio.LocalNodeNumber && nodeLongName.Text.Length == 0)
+                ApplyMeshtasticNodePacket(item.Node, false);
+            }
+            else if ((item.Kind == FromRadioKind.UserInfo || item.Kind == FromRadioKind.Position) && item.Node != null)
+            {
+                if (item.Node.Number == 0)
                 {
-                    nodeLongName.Text = item.Node.DisplayName;
-                    nodeShortName.Text = item.Node.ShortName;
+                    AppendRawLog("RX " + item.Kind.ToString() + " from !00000000 ignored");
+                    return;
                 }
+                meshtasticLastNodeRx = DateTime.Now;
+                ApplyMeshtasticNodePacket(item.Node, true);
             }
             else if (item.Kind == FromRadioKind.Telemetry && item.Telemetry != null && telemetryEnabled.Checked)
             {
@@ -15472,6 +15641,57 @@ namespace MeshPDACE
             {
                 ApplyRadioConfigToSettings(item.Config);
             }
+        }
+
+        private void ApplyMeshtasticNodePacket(NodeInfo incoming, bool markHeardNow)
+        {
+            if (incoming == null || incoming.Number == 0) return;
+            NodeInfo node = MergeMeshtasticNodeData(incoming);
+            if (markHeardNow)
+                node.LastHeard = unchecked((uint)(DateTime.UtcNow.Subtract(new DateTime(1970, 1, 1)).TotalSeconds));
+            UpsertNode(node);
+            if (node.Number == radio.LocalNodeNumber)
+            {
+                if (node.LongName.Length > 0) nodeLongName.Text = node.LongName;
+                if (node.ShortName.Length > 0) nodeShortName.Text = node.ShortName;
+            }
+        }
+
+        private NodeInfo MergeMeshtasticNodeData(NodeInfo incoming)
+        {
+            ListViewItem row = (ListViewItem)nodeItemsByNumber[incoming.Number];
+            NodeRecord record = row == null ? null : row.Tag as NodeRecord;
+            NodeInfo existing = record == null ? null : record.Node;
+            NodeInfo merged = new NodeInfo();
+            if (existing != null)
+            {
+                merged.Id = existing.Id;
+                merged.LongName = existing.LongName;
+                merged.ShortName = existing.ShortName;
+                merged.Snr = existing.Snr; merged.HasSnr = existing.HasSnr;
+                merged.LastHeard = existing.LastHeard;
+                merged.HopsAway = existing.HopsAway; merged.HasHopsAway = existing.HasHopsAway;
+                merged.LatitudeI = existing.LatitudeI; merged.LongitudeI = existing.LongitudeI; merged.HasPosition = existing.HasPosition;
+                merged.BatteryLevel = existing.BatteryLevel; merged.HasBatteryLevel = existing.HasBatteryLevel;
+                merged.Voltage = existing.Voltage; merged.HasVoltage = existing.HasVoltage;
+            }
+            merged.Number = incoming.Number;
+            if (incoming.Id != null && incoming.Id.Length > 0) merged.Id = incoming.Id;
+            if (incoming.LongName != null && incoming.LongName.Length > 0) merged.LongName = incoming.LongName;
+            if (incoming.ShortName != null && incoming.ShortName.Length > 0) merged.ShortName = incoming.ShortName;
+            if (incoming.HasSnr) { merged.Snr = incoming.Snr; merged.HasSnr = true; }
+            if (incoming.LastHeard != 0) merged.LastHeard = incoming.LastHeard;
+            if (incoming.HasHopsAway) { merged.HopsAway = incoming.HopsAway; merged.HasHopsAway = true; }
+            if (incoming.HasPosition)
+            {
+                merged.LatitudeI = incoming.LatitudeI;
+                merged.LongitudeI = incoming.LongitudeI;
+                merged.HasPosition = true;
+            }
+            if (incoming.HasBatteryLevel) { merged.BatteryLevel = incoming.BatteryLevel; merged.HasBatteryLevel = true; }
+            if (incoming.HasVoltage) { merged.Voltage = incoming.Voltage; merged.HasVoltage = true; }
+            if (merged.Id == null || merged.Id.Length == 0) merged.Id = "!" + merged.Number.ToString("x8");
+            return merged;
         }
 
         private void ApplyRadioConfigToSettings(RadioConfigInfo config)
@@ -15898,7 +16118,7 @@ namespace MeshPDACE
             }
             if (nodesPanel.Visible)
             {
-                if (activeProtocol == ProtocolMeshCore && IsMeshCoreContactDetailOpen())
+                if (IsNodeDetailPageOpen())
                 {
                     if (e.KeyCode == Keys.Up) { ScrollMeshCoreContactDetailBy(-72); e.Handled = true; return; }
                     if (e.KeyCode == Keys.Down) { ScrollMeshCoreContactDetailBy(72); e.Handled = true; return; }

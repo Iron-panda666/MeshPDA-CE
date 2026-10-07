@@ -200,6 +200,8 @@ namespace MeshPDACE
         public string Name = "";
         public int PskLength = -1;
         public bool HasPskLength;
+        // Kept in memory only for confirmed admin readback; protocol stores never serialize this key.
+        public byte[] Psk;
         public bool UplinkEnabled;
         public bool HasUplinkEnabled;
         public bool DownlinkEnabled;

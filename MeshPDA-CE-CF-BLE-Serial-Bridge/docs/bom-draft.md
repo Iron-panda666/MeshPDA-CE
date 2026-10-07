@@ -1,76 +1,70 @@
-# BOM navrh Rev. A
+# Rev. A draft bill of materials
 
-Hruby vyvojovy BOM. Konkretni soucastky vybrat az po overeni napeti CF slotu,
-dostupnosti knihoven pro PCB a zvolene CF serial varianty.
+This is a preliminary development BOM. Select exact parts after measuring the CF slot voltage, checking PCB library availability and choosing a CF serial implementation.
 
-## Povinne bloky
+## Required blocks
 
-| Blok | Soucastka / typ | Poznamka |
+| Block | Part/type | Notes |
 |---|---|---|
-| CF konektor | CF Type I/II socket nebo edge/extender konektor | pro Rev. A klidne nekompaktni |
-| CF serial logic | CPLD/FPGA nebo CF UART controller | jadro projektu |
-| UART | externi 16C550/16550-compatible UART nebo UART core | FIFO vyhodou |
-| ESP BLE | ESP32-S3-WROOM / ESP32-S3 DevKit | doporuceny hlavni smer kvuli pinove rezerve |
-| Regulator | buck/LDO 5 V -> 3.3 V podle proudu | ESP spicky nepodcenit |
-| USB-C | USB-C receptacle, 5.1k CC rezistory | jen 5 V sink |
-| USB-A | USB-A host/periferie konektor podle varianty | volitelne, hlavne pokud ESP varianta umi USB host |
-| Externi zdroj | 5 V zdroj / powered USB hub | pro lab testy a USB periferie |
-| Power mux | ideal diode / load switch / jumpery | CF vs USB napajeni |
-| Ochrany | polyfuse, TVS, ESD arrays | CF i USB |
-| Ladeni | pinheadery, testpointy, LED | logicky analyzator a UART dongl |
+| CF connector | CF Type I/II socket or edge/extender connector | Compactness is not required for Rev. A |
+| CF serial logic | CPLD/FPGA or CF UART controller | Core of the project |
+| UART | External 16C550/16550-compatible UART or UART core | FIFO is preferred |
+| ESP BLE | ESP32-S3-WROOM / ESP32-S3 DevKit | Recommended direction for available GPIO |
+| Regulator | Buck/LDO 5 V to 3.3 V, sized for current | Account for ESP peaks |
+| USB-C | USB-C receptacle and 5.1 kΩ CC resistors | 5 V sink only |
+| USB-A | USB-A host/peripheral connector, depending on design | Optional, mainly if the ESP variant supports USB host |
+| External supply | 5 V supply / powered USB hub | Lab tests and USB peripherals |
+| Power mux | Ideal diode / load switch / jumpers | Select CF or USB power |
+| Protection | Polyfuse, TVS and ESD arrays | CF and USB |
+| Debug | Headers, test points and LEDs | Logic analyzer and UART dongle |
 
-## Kandidati pro ESP
+## ESP candidates
 
-| Volba | Plusy | Minusy |
+| Option | Advantages | Disadvantages |
 |---|---|---|
-| ESP32-C3-WROOM | BLE 5, levny, nizsi spotreba, RISC-V | mensi rezerva RAM/flash |
-| ESP32-S3-WROOM | vetsi vykon a RAM, dobre dev moduly | vyssi spotreba, vetsi pouzdro |
+| ESP32-C3-WROOM | BLE 5, inexpensive, lower power, RISC-V | Less RAM/flash headroom |
+| ESP32-S3-WROOM | More performance and RAM; good development boards | Higher power and larger package |
 
-Pro Rev. A je prakticke pouzit hotovy ESP32-S3 DevKit nebo modul s certifikovanou
-RF casti a nechat kolem anteny keepout. ESP32-C3 ponechat jako pozdejsi
-minimalni/uspornou variantu, pokud se ukaze, ze pinova rezerva neni potreba.
+For Rev. A, use an ESP32-S3 DevKit or a module with a certified RF section, and keep the antenna area clear. Keep ESP32-C3 as a later compact/low-power option if the design does not need the extra GPIO.
 
-## Volitelny Raspberry Pi fallback
+## Optional Raspberry Pi fallback
 
-| Volba | Plusy | Minusy |
+| Option | Advantages | Disadvantages |
 |---|---|---|
-| Raspberry Pi Zero 2 W | Wi-Fi/BLE, Linux, relativne male | externi napajeni, vyssi spotreba |
-| Raspberry Pi Zero W | dostupnejsi, nizsi naroky | slabsi vykon |
-| Compute Module | flexibilni IO, vhodne pro vlastni nosnou desku | slozitejsi a drazsi Rev. A |
+| Raspberry Pi Zero 2 W | Wi-Fi/BLE, Linux, relatively small | External supply and higher power |
+| Raspberry Pi Zero W | More available, lower requirements | Lower performance |
+| Compute Module | Flexible I/O, suitable for a custom carrier board | More complex and costly for Rev. A |
 
-RPi nedavat do hlavni Rev. A architektury a nebrat jako cil pro napajeni z CF
-slotu. Je vhodne jen jako laboratorni gateway, pokud rychlost vyvoje prevazi
-spotrebu a velikost.
+Do not include an RPi in the primary Rev. A architecture or plan to power it from the CF slot. It is suitable only as a laboratory gateway when faster Linux development is more valuable than power use and size.
 
-## CF serial kandidati
+## CF serial candidates
 
-| Volba | Poznamka |
+| Option | Notes |
 |---|---|
-| Komercni CF serial karta | nejlepsi reference pro WM enumeraci |
-| CPLD/FPGA + externi 16550 UART | hlavni realisticky vlastni smer Rev. A |
-| FPGA dev modul | rychle ladeni, horsi finalni integrace |
-| Mikrocontroller jako CF device | rizikove kvuli timingum CF paralelni sbernice |
+| Commercial CF serial card | Best reference for Windows Mobile enumeration |
+| CPLD/FPGA plus external 16550 UART | Most realistic custom Rev. A design |
+| FPGA development board | Fast iteration, harder final integration |
+| Microcontroller as a CF device | Risky because of CF parallel bus timing |
 
-Podrobneji viz `docs/cf-uart-chip-options.md`.
+See `docs/cf-uart-chip-options.md` for details.
 
-## Minimalni osazeni pro prvni PCB
+## Minimum assembly for the first PCB
 
-- CF konektor/extender vstup
-- napajeci mux CF/USB
-- 3.3 V regulator s merenim proudu
-- CPLD/FPGA footprint nebo modulovy konektor
-- 16C550-kompatibilni UART nebo konektor na UART logiku
-- ESP32-C3/S3 modul
-- UART header pro PC debug nebo volitelny externi Linux fallback
-- USB-UART konektor pro ESP debug
-- USB-C 5 V vstup a volitelny USB-A/powered hub konektor podle varianty
-- jumpery `ESP_UART_DIS`, `UART_LOOPBACK`, `PWR_SRC`, `ESP_PWR`
-- analyzator header pro CF signaly
+- CF connector/extender input.
+- CF/USB power mux.
+- 3.3 V regulator with current measurement.
+- CPLD/FPGA footprint or module connector.
+- 16C550-compatible UART or connector for UART logic.
+- ESP32-C3/S3 module.
+- UART header for PC debug or an optional external Linux fallback.
+- USB-UART connector for ESP debug.
+- USB-C 5 V input and optional USB-A/powered-hub connector as required.
+- Jumpers `ESP_UART_DIS`, `UART_LOOPBACK`, `PWR_SRC` and `ESP_PWR`.
+- Analyzer header for CF signals.
 
-## Poznamky k nakupu
+## Purchasing notes
 
-- Pred objednavkou Rev. A koupit a otestovat aspon jednu starsi CF serial kartu.
-- Vybrat CF konektor s dostupnym KiCad footprintem nebo ho peclive zmerit.
-- U ESD poli hlidat kapacitu, aby zbytecne nezpomalila CF linky.
-- U CPLD/FPGA hlidat 3.3 V I/O a 5 V toleranci. Nepredpokladat, ze hx4700 CF je
-  vzdy jen 3.3 V bez overeni.
+- Before ordering the Rev. A board, buy and test at least one older CF serial card.
+- Select a CF connector with an available KiCad footprint or measure it carefully.
+- Check ESD array capacitance so it does not unnecessarily slow the CF signals.
+- Check CPLD/FPGA I/O voltage and 5 V tolerance. Do not assume the hx4700 CF interface is always 3.3 V.

@@ -5,11 +5,14 @@ using System.Text;
 
 namespace MeshPDACE.Core
 {
-    internal enum FromRadioKind { Unknown, MyInfo, Node, Channel, Config, ConfigComplete, Telemetry, TextMessage, AdminChannel }
+    internal enum FromRadioKind { Unknown, MyInfo, Node, UserInfo, Position, Channel, Config, ConfigComplete, Telemetry, TextMessage, AdminChannel }
 
     internal sealed class FromRadioItem
     {
         public FromRadioKind Kind;
+        public string FromRadioVariant = "unknown";
+        public int PortNum = -1;
+        public uint PacketId;
         public uint Number;
         public uint ExpectedNodeCount;
         public uint ToNode;
@@ -184,6 +187,81 @@ namespace MeshPDACE.Core
             return EncodeAdminPacket(toNode, packetId, admin.ToArray());
         }
 
+        // New Meshtastic channels are secondary so adding one cannot change
+        // the node's primary LoRa channel or modem preset.
+        public static byte[] CreateSecondaryChannel(int index, string name, byte[] psk)
+        {
+            ValidateMeshtasticChannelName(name);
+            if (index < 0 || index > 7) throw new ArgumentOutOfRangeException("index");
+            if (!IsSupportedChannelPsk(psk))
+                throw new ArgumentException("Meshtastic PSK must be empty, a supported one-byte key, 16-byte AES-128, or 32-byte AES-256.");
+
+            MemoryStream settings = new MemoryStream(64);
+            WriteBytes(settings, 2, psk);
+            WriteString(settings, 3, name);
+            WriteFixed32(settings, 4, CreateRandomChannelId()); // ChannelSettings.id
+
+            MemoryStream channel = new MemoryStream(80);
+            WriteVarintField(channel, 1, (uint)index);
+            WriteBytes(channel, 2, settings.ToArray());
+            WriteVarintField(channel, 3, 2); // Channel.Role.SECONDARY
+            return channel.ToArray();
+        }
+
+        public static byte[] UpdateChannelIdentity(byte[] rawChannel, string name, byte[] psk, bool allowEmptyName)
+        {
+            if (rawChannel == null || rawChannel.Length == 0) throw new ArgumentException("Channel data is unavailable.");
+            ValidateMeshtasticChannelName(name, allowEmptyName);
+            if (!IsSupportedChannelPsk(psk))
+                throw new ArgumentException("Meshtastic PSK must be empty, a supported one-byte key, 16-byte AES-128, or 32-byte AES-256.");
+            byte[] settings = GetBytesField(rawChannel, 2);
+            settings = ReplaceBytesField(settings, 2, psk);
+            settings = ReplaceBytesField(settings, 3, Encoding.UTF8.GetBytes(name));
+            // ChannelSettings.id participates in the globally unique name.id
+            // value and must change when the wire-visible channel identity changes.
+            settings = ReplaceRawField(settings, 4, EncodeRawFixed32Field(4, CreateRandomChannelId()));
+            return ReplaceBytesField(rawChannel, 2, settings);
+        }
+
+        public static byte[] CreateDisabledChannel(int index)
+        {
+            if (index < 0 || index > 7) throw new ArgumentOutOfRangeException("index");
+            MemoryStream channel = new MemoryStream(8);
+            WriteVarintField(channel, 1, (uint)index);
+            WriteVarintField(channel, 3, 0); // Channel.Role.DISABLED
+            return channel.ToArray();
+        }
+
+        private static void ValidateMeshtasticChannelName(string name)
+        {
+            ValidateMeshtasticChannelName(name, false);
+        }
+
+        private static void ValidateMeshtasticChannelName(string name, bool allowEmpty)
+        {
+            if (name == null || (!allowEmpty && name.Length == 0) || name != name.Trim() || Encoding.UTF8.GetBytes(name).Length >= 12)
+                throw new ArgumentException(allowEmpty ? "Meshtastic channel name must contain 0-11 UTF-8 bytes without leading or trailing spaces." : "Meshtastic channel name must contain 1-11 UTF-8 bytes without leading or trailing spaces.");
+            for (int i = 0; i < name.Length; i++)
+                if (Char.IsControl(name[i])) throw new ArgumentException("Channel name contains a control character.");
+        }
+
+        private static bool IsSupportedChannelPsk(byte[] psk)
+        {
+            if (psk == null) return false;
+            if (psk.Length == 0 || psk.Length == 16 || psk.Length == 32) return true;
+            // Meshtastic reserves one-byte values for no crypto, the default
+            // key, and its simple-key variants.
+            return psk.Length == 1 && psk[0] <= 10;
+        }
+
+        private static uint CreateRandomChannelId()
+        {
+            byte[] bytes = ChannelKey.GenerateBytes(4);
+            uint id = (uint)bytes[0] | ((uint)bytes[1] << 8) | ((uint)bytes[2] << 16) | ((uint)bytes[3] << 24);
+            Array.Clear(bytes, 0, bytes.Length);
+            return id == 0 ? 1u : id;
+        }
+
         public static byte[] SetChannelPositionPrecision(byte[] rawChannel, int precisionBits)
         {
             byte[] settings = GetBytesField(rawChannel, 2);
@@ -276,6 +354,13 @@ namespace MeshPDACE.Core
             return stream.ToArray();
         }
 
+        private static byte[] EncodeRawFixed32Field(int field, uint value)
+        {
+            MemoryStream stream = new MemoryStream(8);
+            WriteFixed32(stream, field, value);
+            return stream.ToArray();
+        }
+
         public static byte[] EncodePing(uint toNode, uint packetId)
         {
             byte[] payload = Encoding.ASCII.GetBytes("ping");
@@ -310,37 +395,62 @@ namespace MeshPDACE.Core
             int field, wire;
             while (reader.ReadTag(out field, out wire))
             {
-                if (field == 2 && wire == 2) return ParseMeshPacket(reader.ReadMessage());
-                if (field == 3 && wire == 2) return ParseMyInfo(reader.ReadMessage());
+                if (field == 2 && wire == 2) { result = ParseMeshPacket(reader.ReadMessage()); result.FromRadioVariant = "packet"; return result; }
+                if (field == 3 && wire == 2) { result = ParseMyInfo(reader.ReadMessage()); result.FromRadioVariant = "my_info"; return result; }
                 if (field == 4 && wire == 2)
                 {
                     result.Kind = FromRadioKind.Node;
+                    result.FromRadioVariant = "node_info";
                     result.Node = ParseNode(reader.ReadMessage());
                     return result;
                 }
                 if (field == 5 && wire == 2)
                 {
                     result.Kind = FromRadioKind.Config;
+                    result.FromRadioVariant = "config";
                     result.Config = ParseConfig(reader.ReadMessage());
                     return result;
                 }
                 if (field == 7 && wire == 0)
                 {
                     result.Kind = FromRadioKind.ConfigComplete;
+                    result.FromRadioVariant = "config_complete_id";
                     result.Number = (uint)reader.ReadVarint();
                     return result;
                 }
                 if (field == 10 && wire == 2)
                 {
                     result.Kind = FromRadioKind.Channel;
+                    result.FromRadioVariant = "channel";
                     byte[] channelBytes = reader.ReadBytes();
                     result.Channel = ParseChannel(new ProtoReader(channelBytes));
                     result.Channel.RawChannelBytes = channelBytes;
                     return result;
                 }
+                result.FromRadioVariant = FromRadioVariantName(field);
                 reader.Skip(wire);
             }
             return result;
+        }
+
+        private static string FromRadioVariantName(int field)
+        {
+            if (field == 1) return "id";
+            if (field == 2) return "packet";
+            if (field == 3) return "my_info";
+            if (field == 4) return "node_info";
+            if (field == 5) return "config";
+            if (field == 6) return "log_record";
+            if (field == 7) return "config_complete_id";
+            if (field == 8) return "rebooted";
+            if (field == 9) return "module_config";
+            if (field == 10) return "channel";
+            if (field == 11) return "queue_status";
+            if (field == 12) return "xmodem_packet";
+            if (field == 13) return "metadata";
+            if (field == 14) return "mqtt_proxy";
+            if (field == 15) return "file_info";
+            return "field_" + field.ToString();
         }
 
         private static RadioConfigInfo ParseConfig(ProtoReader reader)
@@ -442,41 +552,56 @@ namespace MeshPDACE.Core
                 else if (field == 2 && wire == 5) to = reader.ReadFixed32();
                 else if (field == 3 && wire == 0) { result.ChannelIndex = (int)reader.ReadVarint(); result.HasChannelIndex = true; }
                 else if (field == 4 && wire == 2) packetData = ParsePacketData(reader.ReadMessage());
+                else if (field == 6 && wire == 5) result.PacketId = reader.ReadFixed32();
                 else if (field == 8 && wire == 5) { result.Snr = reader.ReadFloat(); result.HasSnr = true; }
                 else if (field == 12 && wire == 0) { result.Rssi = unchecked((int)reader.ReadVarint()); result.HasRssi = true; }
                 else reader.Skip(wire);
             }
+            result.Number = from;
+            result.ToNode = to;
+            if (packetData != null) result.PortNum = packetData.PortNum;
             if (packetData != null && packetData.Channel != null)
             {
                 result.Kind = FromRadioKind.AdminChannel;
-                result.Number = from;
                 result.Channel = packetData.Channel;
                 result.SessionPasskey = packetData.SessionPasskey;
             }
             else if (packetData != null && packetData.Telemetry != null && packetData.Telemetry.HasAny)
             {
                 result.Kind = FromRadioKind.Telemetry;
-                result.Number = from;
                 if (!result.HasChannelIndex) result.ChannelIndex = 0;
                 result.Telemetry = packetData.Telemetry;
             }
             else if (packetData != null && packetData.Text != null)
             {
                 result.Kind = FromRadioKind.TextMessage;
-                result.Number = from;
-                result.ToNode = to;
                 if (!result.HasChannelIndex) result.ChannelIndex = 0;
                 result.Text = packetData.Text;
+            }
+            else if (packetData != null && packetData.UserInfo != null)
+            {
+                result.Kind = FromRadioKind.UserInfo;
+                packetData.UserInfo.Number = from;
+                result.Node = packetData.UserInfo;
+            }
+            else if (packetData != null && packetData.Position != null && packetData.Position.HasPosition)
+            {
+                result.Kind = FromRadioKind.Position;
+                packetData.Position.Number = from;
+                result.Node = packetData.Position;
             }
             return result;
         }
 
         private sealed class PacketData
         {
+            public int PortNum = -1;
             public TelemetryInfo Telemetry;
             public string Text;
             public ChannelInfo Channel;
             public byte[] SessionPasskey;
+            public NodeInfo UserInfo;
+            public NodeInfo Position;
         }
 
         private static PacketData ParsePacketData(ProtoReader reader)
@@ -490,12 +615,43 @@ namespace MeshPDACE.Core
                 else if (field == 2 && wire == 2) payload = reader.ReadBytes();
                 else reader.Skip(wire);
             }
-            if (payload == null) return null;
             PacketData result = new PacketData();
+            result.PortNum = portnum;
+            if (payload == null) return result;
             if (portnum == 6) ParseAdminChannelResponse(payload, result); // ADMIN_APP
             else if (portnum == 67) result.Telemetry = ParseTelemetry(new ProtoReader(payload)); // TELEMETRY_APP
-            else if (portnum == 1 || portnum == 7 || portnum == 32) result.Text = Encoding.UTF8.GetString(payload, 0, payload.Length);
+            else if (portnum == 3)
+            {
+                result.Position = new NodeInfo();
+                ParsePosition(new ProtoReader(payload), result.Position);
+                if (!result.Position.HasPosition) result.Position = null;
+            }
+            else if (portnum == 4)
+            {
+                result.UserInfo = new NodeInfo();
+                ParseUser(new ProtoReader(payload), result.UserInfo);
+                if (result.UserInfo.Id.Length == 0 && result.UserInfo.LongName.Length == 0 && result.UserInfo.ShortName.Length == 0)
+                    result.UserInfo = null;
+            }
+            else if (portnum == 1 || portnum == 7 || portnum == 10 || portnum == 11 || portnum == 32)
+                result.Text = Encoding.UTF8.GetString(payload, 0, payload.Length);
             return result;
+        }
+
+        public static string PortNumName(int portnum)
+        {
+            if (portnum == 0) return "UNKNOWN_APP";
+            if (portnum == 1) return "TEXT_MESSAGE_APP";
+            if (portnum == 3) return "POSITION_APP";
+            if (portnum == 4) return "NODEINFO_APP";
+            if (portnum == 5) return "ROUTING_APP";
+            if (portnum == 6) return "ADMIN_APP";
+            if (portnum == 7) return "TEXT_MESSAGE_COMPRESSED_APP";
+            if (portnum == 10) return "DETECTION_SENSOR_APP";
+            if (portnum == 11) return "ALERT_APP";
+            if (portnum == 32) return "REPLY_APP";
+            if (portnum == 67) return "TELEMETRY_APP";
+            return "APP_" + portnum.ToString();
         }
 
         private static void ParseAdminChannelResponse(byte[] payload, PacketData result)
@@ -787,12 +943,19 @@ namespace MeshPDACE.Core
 
         private static void ParseChannelSettings(ProtoReader reader, ChannelInfo channel)
         {
+            // Proto3 omits an empty bytes field. Treat a missing PSK as the
+            // canonical no-encryption value so edit/readback remains usable.
+            channel.Psk = new byte[0];
+            channel.PskLength = 0;
+            channel.HasPskLength = true;
             int field, wire;
             while (reader.ReadTag(out field, out wire))
             {
                 if (field == 2 && wire == 2)
                 {
                     byte[] psk = reader.ReadBytes();
+                    if (psk != null && psk.Length == 1 && psk[0] == 0) psk = new byte[0];
+                    channel.Psk = psk;
                     channel.PskLength = psk == null ? 0 : psk.Length;
                     channel.HasPskLength = true;
                 }
@@ -801,6 +964,13 @@ namespace MeshPDACE.Core
                 else if (field == 6 && wire == 0) { channel.DownlinkEnabled = reader.ReadVarint() != 0; channel.HasDownlinkEnabled = true; }
                 else if (field == 7 && wire == 2) ParseChannelModuleSettings(reader.ReadMessage(), channel);
                 else reader.Skip(wire);
+            }
+            // An omitted psk is the valid no-encryption form, not unknown data.
+            if (!channel.HasPskLength)
+            {
+                channel.Psk = new byte[0];
+                channel.PskLength = 0;
+                channel.HasPskLength = true;
             }
         }
 

@@ -1,6 +1,25 @@
-# Channels and conversations in A87
+# Channels and conversations
 
-A87 is the working milestone, including B85/B86 channel and Room features. Detailed device acceptance remains in the development notes.
+A87 is the retained working milestone for MeshCore channel and Room features. Meshtastic channel editing is implemented in source candidate B93; PDA/node acceptance remains open.
+
+## Meshtastic channel slots
+
+Meshtastic channels are radio slots, not MeshCore hashtag channels or Room servers. A single-radio node normally uses slot 0 as PRIMARY to set the radio frequency. SECONDARY slots use that same frequency and provide additional encryption channels. The radio preset is configured separately.
+
+1. Select Meshtastic in the app, connect and wait for channel synchronization. CAN is the compact Channels page.
+2. Press **Sync** to reread the node's current channel configuration, including changes made in Android.
+3. Press **Add** to create a named SECONDARY channel in the first available slot from 1 through 7. Slot 0 is not used for Add.
+4. Choose no encryption, the default/simple key, AES-128 or AES-256. For AES, use **Generate** or enter the shared PSK as hexadecimal. Record/share the key with every participating node before saving; MeshPDA-CE does not retain it in its channel cache.
+5. Select a configured slot and press **Edit** to change its name or PSK. Other channel settings are preserved. Editing PRIMARY asks for an extra confirmation because it changes the radio's primary channel configuration.
+6. **Del** removes a SECONDARY slot after confirmation. PRIMARY cannot be deleted. The app rereads the slot and reports success only when node readback matches.
+
+Channel names can contain 1-11 UTF-8 bytes; the existing blank PRIMARY name can be preserved when editing that slot. No encryption, the public default key and simple-key variants are compatibility choices. The short built-in keys are minimally secure; use a generated AES key for a private channel. Every participating node must use the same PSK.
+
+B93 channel editing has compiled but still needs physical acceptance on a PDA and target radio. It does not change the M5 firmware. See [B93 implementation notes](../development/B93_MESHTASTIC_CHANNELS.md) and the [Meshtastic channel protobuf](https://github.com/meshtastic/protobufs/blob/master/meshtastic/channel.proto).
+
+## MeshCore channels
+
+MeshCore hashtag channels derive their 16-byte key from the exact hashtag name. A MeshCore private channel uses a shared 16-byte random secret. Its **Generate key** button uses the PDA's cryptographic random generator; users must copy/share the key with the other participants. The PDA does not save the secret to its channel cache. The protocols' channel formats and keys are not interchangeable.
 
 ## Add a real node channel
 
