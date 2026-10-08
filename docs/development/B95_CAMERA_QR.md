@@ -25,7 +25,7 @@ The Windows Mobile camera dialog is provided by the platform's `Microsoft.Window
 ## Validation boundary
 
 - Release compile and dependency staging are the software build checks for B95.
-- Built Release artifact hashes: `MeshPDACE.exe` 687,616 bytes / SHA-256 `2E9D1C4889196B8FC5533BA404B72094D81D53C890AF059627610D4F48CA2EB1`; `zxing.ce3.5.dll` 532,480 bytes / `6DBFE6E4E385C0448DA5D0481026190CE782E12ACEAAD73F68C9147F6B9EF0FC`; Honeywell DecodeAssembly 33,480 bytes / `5B41BF66276B92E7D2ED0A0E388A45B9F6CF29399399423C8F25EDC68ED7474E`.
+- Built Release artifact hashes: `MeshPDACE.exe` 687,616 bytes / SHA-256 `8EC6A0A501909208484A312C3348BC5D44728B31A48BD122B5E68128C4AFAA9F`; `zxing.ce3.5.dll` 532,480 bytes / `6DBFE6E4E385C0448DA5D0481026190CE782E12ACEAAD73F68C9147F6B9EF0FC`; Honeywell DecodeAssembly 33,480 bytes / `5B41BF66276B92E7D2ED0A0E388A45B9F6CF29399399423C8F25EDC68ED7474E`.
 - No camera is available on the build PC. Physical acceptance is still required on a Windows Mobile device with a camera: open Camera, capture a MeshCore contact QR, confirm the URI appears in the import field, import and verify public key, then verify the temporary image is removed.
 - Also retest Honeywell scanning and manual text import to ensure the new source picker did not change those workflows.
 - No M5 or node firmware changes are included.

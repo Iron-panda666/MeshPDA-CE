@@ -448,6 +448,10 @@ namespace MeshPDACE
 
         private void CaptureCameraQr(string honeywellMessage)
         {
+#if HONEYWELL_SCANNER_SDK
+            scanSessionArmed = false;
+            ReleaseDecoder();
+#endif
             object camera = null;
             string imagePath = null;
             try
