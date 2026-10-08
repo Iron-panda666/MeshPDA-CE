@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B94";
-        private const string AppChangeTitle = "Development: MeshCore QR contact sharing and Honeywell scan";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B95";
+        private const string AppChangeTitle = "Development: MeshCore QR import by Honeywell or camera";
         private const string AppBuildDate = "2026-10-08";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";

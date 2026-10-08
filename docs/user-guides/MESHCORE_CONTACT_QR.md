@@ -13,8 +13,10 @@ The code contains the public name, public key and contact type. It does not expo
 ## Import a contact
 
 1. Choose **Import Contact**.
-2. On a Honeywell device, tap **Enable scan**, then hold the hardware scan key over the other device's contact QR. The button is inert outside this import dialog. On other hardware/builds, paste the MeshCore QR URI or full 64-character public key into the text field.
+2. Leave the source on **Auto** to try the Honeywell scan engine first and fall back to the Windows Mobile camera if the scanner is unavailable. Choose **Honeywell scanner** or **Camera** to force one source. For a Honeywell scan, tap **Scan QR**, then hold its hardware scan key over the other device's QR. The scan key is handled only while this import dialog is open. You can also paste a MeshCore QR URI or full 64-character public key into the text field.
 3. Tap **Import**. A valid public contact is saved in the PDA. With a MeshCore node connected, the PDA checks whether the node already has the contact, adds it if needed and verifies the public key by reading the contact back. Without a node connection, it remains local; after connecting, open that contact's direct chat and tap **Add to node**.
+
+Camera capture uses the Windows Mobile still-camera dialog. The captured JPEG is decoded on the PDA and removed after the scan. No photo is kept. Camera availability and memory use depend on the device; if the camera API is missing or capture fails, paste the QR text manually.
 
 Current `meshcore://contact/add` contact QRs and older `meshcore://` hexadecimal advert-packet QRs are recognized. Legacy packet QRs require a connected MeshCore node because the node imports the advert packet.
 
@@ -24,4 +26,4 @@ When a connected node reports a full contact list, the PDA may offer one stale r
 
 ## Honeywell setup note
 
-The Honeywell scanning path requires a build made with the locally installed Honeywell DecodeAssembly SDK and a compatible decoder runtime on the device. The vendor SDK DLL is not included in the Git repository. If scanning cannot start, paste the QR text instead and check that the decoder runtime is installed. Physical scan behavior remains device-specific.
+The Honeywell scanning path requires a build made with the locally installed Honeywell DecodeAssembly SDK and a compatible decoder runtime on the device. The vendor SDK DLL is not included in the Git repository. Camera decoding uses the included ZXing.Net CE 3.5 assembly. Physical scan behavior and camera availability remain device-specific.

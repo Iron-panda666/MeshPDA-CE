@@ -2,6 +2,13 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B95 - Development candidate: automatic QR reader selection
+
+- Extend MeshCore contact import with a source selector: **Auto**, **Honeywell scanner**, or **Camera**. Auto uses the Honeywell scanner when its SDK and device decoder connect; otherwise it opens the Windows Mobile still-camera dialog.
+- Decode captured JPEG QR images locally with the ZXing.Net Windows CE/.NET Compact Framework 3.5 build. Captured photos are temporary and are removed after decoding; no photo is retained. Manual QR text entry remains available.
+- Add the 532,480-byte ZXing.Net decoder beside the PDA executable. B95's built EXE plus Honeywell and ZXing decoder DLLs total 1,253,576 bytes, about 75% above B94's 717,000-byte EXE-plus-Honeywell payload. Camera use also allocates image memory, so behavior on low-memory PDA models still needs device acceptance.
+- B95 remains a development candidate. Build validation does not confirm camera availability or QR decoding on each PDA model. See [B95 camera QR notes](docs/development/B95_CAMERA_QR.md) and [MeshCore contact QR guide](docs/user-guides/MESHCORE_CONTACT_QR.md).
+
 ## B94 - Development candidate: MeshCore QR contacts and Honeywell scanner
 
 - Display the connected MeshCore identity as a `meshcore://contact/add` QR. Import standard contact QR/text, a full public key, or a legacy MeshCore contact-packet QR. Standard contacts are saved locally and added to a connected node with public-key readback verification.

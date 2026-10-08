@@ -1,8 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Windows.Forms;
+using ZXing;
 #if HONEYWELL_SCANNER_SDK
 using HSM.Embedded.Decoding;
 #endif
@@ -338,6 +342,7 @@ namespace MeshPDACE
         private readonly TextBox qrText = new TextBox();
         private readonly Label scanStatus = new Label();
         private readonly Button scanButton = new Button();
+        private readonly ComboBox scanSource = new ComboBox();
         private bool scanSessionArmed;
         private bool scanInProgress;
 #if HONEYWELL_SCANNER_SDK
@@ -349,67 +354,180 @@ namespace MeshPDACE
         public MeshCoreContactQrImportDialog()
         {
             Text = "Import MeshCore contact";
-            Width = 238; Height = 310;
+            Width = 238; Height = 286;
             MinimizeBox = false;
             KeyPreview = true;
 
             Label hint = new Label();
-            hint.Left = 8; hint.Top = 8; hint.Width = 210; hint.Height = 32;
-            hint.Text = "Scan a contact QR or paste MeshCore QR text:";
+            hint.Left = 8; hint.Top = 6; hint.Width = 210; hint.Height = 28;
+            hint.Text = "Scan with Auto, or paste QR text below:";
             Controls.Add(hint);
 
-            qrText.Left = 8; qrText.Top = 42; qrText.Width = 210; qrText.Height = 118;
+            scanSource.Left = 8; scanSource.Top = 34; scanSource.Width = 210; scanSource.Height = 22;
+            scanSource.DropDownStyle = ComboBoxStyle.DropDownList;
+            scanSource.Items.Add("Auto");
+            scanSource.Items.Add("Honeywell scanner");
+            scanSource.Items.Add("Camera");
+            scanSource.SelectedIndex = 0;
+            Controls.Add(scanSource);
+
+            qrText.Left = 8; qrText.Top = 60; qrText.Width = 210; qrText.Height = 84;
             qrText.Multiline = true; qrText.ScrollBars = ScrollBars.Vertical;
             Controls.Add(qrText);
 
-            scanButton.Left = 8; scanButton.Top = 166; scanButton.Width = 100; scanButton.Height = 30;
-            scanButton.Text = "Enable scan";
+            scanButton.Left = 8; scanButton.Top = 150; scanButton.Width = 100; scanButton.Height = 28;
+            scanButton.Text = "Scan QR";
             scanButton.Click += new EventHandler(EnableScanClick);
             Controls.Add(scanButton);
 
-            scanStatus.Left = 8; scanStatus.Top = 200; scanStatus.Width = 210; scanStatus.Height = 32;
+            scanStatus.Left = 8; scanStatus.Top = 182; scanStatus.Width = 210; scanStatus.Height = 34;
 #if HONEYWELL_SCANNER_SDK
-            scanStatus.Text = "Tap Enable scan, then hold the Honeywell scan key.";
+            scanStatus.Text = "Auto selects an available scanner, then the camera.";
 #else
-            scanStatus.Text = "Scanner SDK not found at build time; paste QR text.";
-            scanButton.Enabled = false;
+            scanStatus.Text = "Honeywell SDK not included; Auto will try the camera.";
 #endif
             Controls.Add(scanStatus);
 
             Button import = new Button();
-            import.Left = 8; import.Top = 238; import.Width = 100; import.Height = 30;
+            import.Left = 8; import.Top = 222; import.Width = 100; import.Height = 28;
             import.Text = "Import"; import.DialogResult = DialogResult.OK;
             Controls.Add(import);
             Button cancel = new Button();
-            cancel.Left = 118; cancel.Top = 238; cancel.Width = 100; cancel.Height = 30;
+            cancel.Left = 118; cancel.Top = 222; cancel.Width = 100; cancel.Height = 28;
             cancel.Text = "Cancel"; cancel.DialogResult = DialogResult.Cancel;
             Controls.Add(cancel);
         }
 
         private void EnableScanClick(object sender, EventArgs e)
         {
+            int source = scanSource.SelectedIndex;
+            bool honeywellError = false;
+            string honeywellMessage = "";
+            if (source == 0 || source == 1)
+            {
 #if HONEYWELL_SCANNER_SDK
+                try
+                {
+                    if (decoder == null)
+                    {
+                        decoder = new DecodeAssembly();
+                        decoder.Connect();
+                        decoder.DecodeEvent += new DecodeAssembly.DecodeEventHandler(DecoderDecodeEvent);
+                        decoder.SetDecoderProperty(DecodeAssembly.MatrixCodes.QRCodeEnabled, 1);
+                    }
+                    scanSessionArmed = true;
+                    scanStatus.Text = "Scanner ready. Hold the Honeywell scan key.";
+                    scanButton.Text = "Scanner ready";
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    scanSessionArmed = false;
+                    honeywellError = true;
+                    honeywellMessage = ex.Message;
+                    ReleaseDecoder();
+                    if (source == 1)
+                    {
+                        scanStatus.Text = "Honeywell scanner is unavailable.";
+                        MessageBox.Show("Honeywell scanner is unavailable:\r\n" + ex.Message, "MeshPDA-CE");
+                        return;
+                    }
+                }
+#else
+                if (source == 1)
+                {
+                    scanStatus.Text = "This build has no Honeywell scanner SDK.";
+                    MessageBox.Show("This build does not include the Honeywell scanner SDK. Select Auto or Camera.", "MeshPDA-CE");
+                    return;
+                }
+#endif
+            }
+
+            CaptureCameraQr(honeywellError ? honeywellMessage : "");
+        }
+
+        private void CaptureCameraQr(string honeywellMessage)
+        {
+            object camera = null;
+            string imagePath = null;
             try
             {
-                if (decoder == null)
+                Type cameraType = Type.GetType("Microsoft.WindowsMobile.Forms.CameraCaptureDialog, Microsoft.WindowsMobile.Forms", false);
+                if (cameraType == null)
+                    throw new InvalidOperationException("Windows Mobile CameraCaptureDialog is not installed on this device.");
+
+                camera = Activator.CreateInstance(cameraType);
+                SetCameraProperty(cameraType, camera, "Title", "Scan MeshCore contact QR");
+                SetCameraProperty(cameraType, camera, "InitialDirectory", Path.GetTempPath());
+                SetCameraProperty(cameraType, camera, "DefaultFileName", "MeshPDAContactQR.jpg");
+                PropertyInfo modeProperty = cameraType.GetProperty("Mode");
+                if (modeProperty != null && modeProperty.PropertyType.IsEnum)
+                    modeProperty.SetValue(camera, Enum.Parse(modeProperty.PropertyType, "Still", true), null);
+
+                MethodInfo showDialog = cameraType.GetMethod("ShowDialog", Type.EmptyTypes);
+                if (showDialog == null)
+                    throw new InvalidOperationException("The Windows Mobile camera dialog does not expose ShowDialog().");
+                object dialogResult = showDialog.Invoke(camera, null);
+                if (dialogResult == null || dialogResult.ToString() != "OK")
                 {
-                    decoder = new DecodeAssembly();
-                    decoder.Connect();
-                    decoder.DecodeEvent += new DecodeAssembly.DecodeEventHandler(DecoderDecodeEvent);
-                    decoder.SetDecoderProperty(DecodeAssembly.MatrixCodes.QRCodeEnabled, 1);
+                    scanStatus.Text = "Camera capture cancelled.";
+                    return;
                 }
-                scanSessionArmed = true;
-                scanStatus.Text = "Scanner ready. Hold the Honeywell scan key.";
-                scanButton.Text = "Scan ready";
+
+                PropertyInfo fileNameProperty = cameraType.GetProperty("FileName");
+                imagePath = fileNameProperty == null ? null : fileNameProperty.GetValue(camera, null) as string;
+                if (String.IsNullOrEmpty(imagePath) || !File.Exists(imagePath))
+                {
+                    string fallbackPath = Path.Combine(Path.GetTempPath(), "MeshPDAContactQR.jpg");
+                    if (File.Exists(fallbackPath)) imagePath = fallbackPath;
+                }
+                if (String.IsNullOrEmpty(imagePath) || !File.Exists(imagePath))
+                    throw new InvalidOperationException("The camera did not return a captured image file.");
+
+                scanStatus.Text = "Decoding QR image...";
+                using (Bitmap image = new Bitmap(imagePath))
+                {
+                    BarcodeReader reader = new BarcodeReader();
+                    reader.Options.PossibleFormats = new List<BarcodeFormat>();
+                    reader.Options.PossibleFormats.Add(BarcodeFormat.QR_CODE);
+                    Result result = reader.Decode(image);
+                    if (result == null || String.IsNullOrEmpty(result.Text))
+                    {
+                        scanStatus.Text = "No QR code found. Try again or paste text.";
+                        MessageBox.Show("No QR code was found in the photo. Make the QR larger and keep it in focus, then try again.", "MeshPDA-CE");
+                        return;
+                    }
+                    ApplyDecodedQr(result.Text.Trim());
+                }
             }
             catch (Exception ex)
             {
-                scanSessionArmed = false;
-                scanStatus.Text = "Scanner could not start.";
-                MessageBox.Show("Honeywell scanner is unavailable:\r\n" + ex.Message, "MeshPDA-CE");
-                ReleaseDecoder();
+                Exception actual = ex is TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex;
+                scanStatus.Text = "Camera scan is unavailable.";
+                string message = actual.Message;
+                if (!String.IsNullOrEmpty(honeywellMessage))
+                    message = "Honeywell scanner unavailable: " + honeywellMessage + "\r\n\r\nCamera: " + message;
+                MessageBox.Show("Could not scan a QR code:\r\n" + message + "\r\n\r\nYou can still paste QR text manually.", "MeshPDA-CE");
             }
-#endif
+            finally
+            {
+                if (camera is IDisposable)
+                {
+                    try { ((IDisposable)camera).Dispose(); } catch { }
+                }
+                if (!String.IsNullOrEmpty(imagePath))
+                {
+                    try { if (File.Exists(imagePath)) File.Delete(imagePath); } catch { }
+                }
+                scanButton.Text = "Scan QR";
+            }
+        }
+
+        private static void SetCameraProperty(Type cameraType, object camera, string name, object value)
+        {
+            PropertyInfo property = cameraType.GetProperty(name);
+            if (property != null && property.CanWrite && property.PropertyType.IsInstanceOfType(value))
+                property.SetValue(camera, value, null);
         }
 
 #if HONEYWELL_SCANNER_SDK
@@ -476,7 +594,7 @@ namespace MeshPDACE
             scanStatus.Text = decoded.Length == 0 ? "No QR data was returned." : "QR captured. Tap Import to continue.";
             scanSessionArmed = false;
             scanInProgress = false;
-            scanButton.Text = "Enable scan";
+            scanButton.Text = "Scan QR";
         }
 
         protected override void OnClosed(EventArgs e)
