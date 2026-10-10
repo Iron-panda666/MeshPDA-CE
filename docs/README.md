@@ -9,7 +9,7 @@
 - [Self-advert, chat sender actions and map clusters](user-guides/ADVERT_AND_CONTACT_ACTIONS.md)
 - [Preparing offline maps](user-guides/OFFLINE_MAPS.md)
 - [Map data sources and licensing](user-guides/MAP_DATA_SOURCES.md)
-- [QVGA/VGA screenshots](screenshots/README.md)
+- [Screenshots and UI reference images](screenshots/README.md)
 
 ## Developing MeshPDA-CE
 
