@@ -104,13 +104,24 @@ Return to **COM Ports** and check that your bridge is listed with the port you s
 
 This is a recommended verification step. The source includes a COM Ports screen with that entry, but does not establish that it was captured after completing this wizard. The original document does not show MeshPDA-CE opening the port or exchanging data. Continue with the bridge status check in step 9.
 
-### 9. Check the bridge status after connecting
+### 9. Connect the application and verify communication
 
-In MeshPDA-CE, use the outgoing COM port assigned above and open the connection. On the M5StickC PLUS2, check the PDA status and watch for TX/RX counter activity during communication.
+Pairing in Windows Mobile and assigning an outgoing COM port only prepare the PDA transport. They do not establish a MeshPDA-CE application session or prove communication with the NODE.
 
-The second supplied photo shows **MODE BT>Bridge>BLE**, **PDA OK**, **LINK READY**, **NODE BLE OK**, and nonzero counters (**TX 241 RX 54k**). Use it as a reference for the displayed connected state. The photo does not identify the PDA application or COM port in use, and the exact counter values are not targets to reproduce.
+1. Open **CONNECT** in MeshPDA-CE. Select **BT → Bridge → BLE** and the outgoing PDA COM port assigned above. The application mode must match the M5 mode.
+2. Use the application's connection controls to connect to the intended NODE. Complete the node selection and BLE connection, then wait for the application session and initial communication.
+3. Check the bridge display and confirm that the **TX/RX counters change during communication**. A static nonzero value can reflect earlier traffic; the exact values in the photo are not targets to reproduce.
 
-<img src="images/10-m5stickc-plus2-connected-cropped.png" alt="M5StickC PLUS2 bridge showing the required mode, PDA OK, NODE BLE OK, and nonzero TX RX counters" width="640">
+Read the status rows separately:
+
+- **LINK READY:** the bridge endpoint is ready to accept the PDA connection. It can already appear while **PDA WAIT** is displayed; it does not prove that CONNECT succeeded.
+- **PDA OK:** a PDA client is connected to the bridge transport. It is not, by itself, proof that data has been exchanged or that the NODE is ready.
+- **NODE BLE OK:** the bridge's BLE connection to the NODE is ready. It is separate from the PDA connection and does not alone prove PDA-to-NODE traffic.
+- **TX/RX activity:** changing counters show transport traffic. Check application responses as well; the counters do not prove that a message was delivered over the mesh radio network.
+
+The supplied photo illustrates a later connected state with **PDA OK**, **LINK READY**, **NODE BLE OK**, and counters **TX 241 RX 54k**. This is a reference for checking the application connection after using **CONNECT**, rather than an expected result immediately after Windows Mobile pairing or COM-port setup. A single photo cannot show whether counters are currently increasing.
+
+<img src="images/10-m5stickc-plus2-connected-cropped.png" alt="M5StickC PLUS2 connected-state reference after application connection, showing PDA OK, NODE BLE OK, and TX RX counters" width="640">
 
 ## If setup does not proceed
 
