@@ -1,15 +1,23 @@
 # Documentation index
 
-## Using MeshPDA-CE
+## Installation and first connection
 
-- [PDA and bridge setup](user-guides/BRIDGE_SETUP.md)
-- [Illustrated Windows Mobile Bluetooth serial port setup](user-guides/bluetooth-serial-port/README.md) ([PDF](user-guides/bluetooth-serial-port/MeshPDA-CE-Bluetooth-Setup.pdf))
+New users should follow these guides in order. The complete release ZIP already contains the prepared PDA directory layout.
+
+1. [Install the M5 firmware, copy the PDA package and start the app](user-guides/INSTALLATION_AND_FIRST_START.md). Download the prepared package from [ReleasePackages](../ReleasePackages/README.md).
+2. [Pair Windows Mobile Bluetooth and assign an outgoing COM port](user-guides/bluetooth-serial-port/README.md) ([PDF](user-guides/bluetooth-serial-port/MeshPDA-CE-Bluetooth-Setup.pdf)).
+3. [Connect the application to the NODE through the M5](user-guides/application-connection/README.md) ([PDF](user-guides/application-connection/MeshPDA-CE-Application-Connection.pdf)).
+
+For other routes and bridge settings, see [PDA and M5 bridge setup](user-guides/BRIDGE_SETUP.md).
+
+## Using the application
+
+- [Current screenshots with basic explanations](screenshots/current/README.md) — small previews; DEMO and connected states are identified.
 - [Clock, chat scrolling and selected contacts](user-guides/CLOCK_AND_MESSAGES.md)
 - [Channel configuration, switching and Room conversations (A87)](user-guides/CHANNELS_AND_CHAT.md)
 - [Self-advert, chat sender actions and map clusters](user-guides/ADVERT_AND_CONTACT_ACTIONS.md)
 - [Preparing offline maps](user-guides/OFFLINE_MAPS.md)
 - [Map data sources and licensing](user-guides/MAP_DATA_SOURCES.md)
-- [Screenshots and UI reference images](screenshots/README.md)
 
 ## Developing MeshPDA-CE
 

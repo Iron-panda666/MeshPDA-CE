@@ -24,6 +24,8 @@ The TCP modes forward to a configured network TCP target instead of a BLE compan
 
 ## BT>Bridge>BLE
 
+After Windows Mobile pairing, follow the [illustrated application connection guide](application-connection/README.md) ([PDF](application-connection/MeshPDA-CE-Application-Connection.pdf)) for CONNECT, NODE selection and BLE PIN entry. For a new installation, start with [installation and first start](INSTALLATION_AND_FIRST_START.md).
+
 For illustrated pairing and outgoing COM-port instructions, see the [Windows Mobile Bluetooth serial port setup guide](bluetooth-serial-port/README.md) ([PDF download](bluetooth-serial-port/MeshPDA-CE-Bluetooth-Setup.pdf)).
 
 1. Select BT>Bridge>BLE on M5 and PDA. The installed Unified image already supports this and the Wi-Fi modes.
