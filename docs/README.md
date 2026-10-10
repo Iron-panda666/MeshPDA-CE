@@ -3,6 +3,7 @@
 ## Using MeshPDA-CE
 
 - [PDA and bridge setup](user-guides/BRIDGE_SETUP.md)
+- [Illustrated Windows Mobile Bluetooth serial port setup](user-guides/bluetooth-serial-port/README.md) ([PDF](user-guides/bluetooth-serial-port/MeshPDA-CE-Bluetooth-Setup.pdf))
 - [Clock, chat scrolling and selected contacts](user-guides/CLOCK_AND_MESSAGES.md)
 - [Channel configuration, switching and Room conversations (A87)](user-guides/CHANNELS_AND_CHAT.md)
 - [Self-advert, chat sender actions and map clusters](user-guides/ADVERT_AND_CONTACT_ACTIONS.md)

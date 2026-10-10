@@ -53,4 +53,4 @@ A82 reads/sets/verifies node UTC from PDA and preserves correct remote timestamp
 
 Record exact paired versions, selected mode/port, time, LCD rows and PDA log. M5 UART uses 115200 baud; discover its USB COM port and avoid toggling DTR/RTS during monitoring. Close the owned monitor before flashing. Never issue competing inbox commands while the PDA owns the companion session. Keep private logs, contact data, channel/identity keys and map tiles local.
 
-This is the current text guide; the illustrated/photo guide remains [Issue #13](https://github.com/Iron-panda666/MeshPDA-CE/issues/13).
+For step-by-step PDA screenshots and M5 reference photos, see the [illustrated Windows Mobile Bluetooth serial port guide](bluetooth-serial-port/README.md) or [download its PDF](bluetooth-serial-port/MeshPDA-CE-Bluetooth-Setup.pdf). It covers the outgoing Classic Bluetooth COM port; this guide covers the application and node setup. Related documentation work is tracked in [Issue #13](https://github.com/Iron-panda666/MeshPDA-CE/issues/13).
