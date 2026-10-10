@@ -15,9 +15,7 @@ Configure a Bluetooth Serial Port service and an outgoing COM port on your PDA f
 
 ## When to use this bridge
 
-Use the M5StickC PLUS2 in **BT → Bridge → BLE** mode for a PDA that supports classic Bluetooth but does **not** support BLE. In this setup, the PDA connects to the M5StickC PLUS2 through Bluetooth Serial Port (SPP), and the bridge connects onward to the NODE through BLE.
-
-A PDA with BLE support can connect directly to the NODE instead. That direct BLE connection follows a different setup and does not use the outgoing Bluetooth SPP COM port described here.
+Use the M5StickC PLUS2 in **BT → Bridge → BLE** mode to connect the Windows Mobile 6.5 PDA through classic Bluetooth. In this setup, the PDA connects to the M5StickC PLUS2 through Bluetooth Serial Port (SPP), and the bridge connects onward to the NODE through BLE.
 
 ## Before you begin
 
