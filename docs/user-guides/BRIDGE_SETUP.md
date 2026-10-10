@@ -24,6 +24,8 @@ The TCP modes forward to a configured network TCP target instead of a BLE compan
 
 ## BT>Bridge>BLE
 
+For illustrated pairing and outgoing COM-port instructions, see the [Windows Mobile Bluetooth serial port setup guide](bluetooth-serial-port/README.md) ([PDF download](bluetooth-serial-port/MeshPDA-CE-Bluetooth-Setup.pdf)).
+
 1. Select BT>Bridge>BLE on M5 and PDA. The installed Unified image already supports this and the Wi-Fi modes.
 2. In Windows Mobile Bluetooth, pair with `MeshPDA-Bridge` using the Classic SPP factory PIN `1234`; assign an outgoing serial port.
 3. Select that PDA port under Mode in SET. COM4 was used on the development PDA; the PC USB port (such as COM3) is unrelated. Do not guess another device's assignment.
