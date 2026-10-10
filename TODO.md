@@ -1,8 +1,21 @@
 # MeshPDA-CE TODO
 
-This is the concise, human-readable priority list. GitHub Issues hold the full task scope, discussion and acceptance checks. Keep this list synchronized when an Issue is created, reprioritized, completed or deferred; a checked box means the linked Issue is closed. The GitHub Project board is intended to show live status once it is created.
+This is the concise, human-readable priority list. GitHub Issues hold the full task scope, discussion and acceptance checks. Keep this list synchronized when an Issue is created, reprioritized, completed or deferred; a checked box in the open-work sections means the linked Issue is closed. The completed-deliverables section checks only the named implementation or documentation part; related broader Issues can remain open. The GitHub Project board is intended to show live status once it is created.
 
-Last reviewed: 2026-10-05. A87 is the working milestone at the user's request, including B83-B86 work and adverts/chat actions. Individual physical acceptance checks remain below. MeshCore is the primary development focus; Meshtastic remains supported.
+Last reviewed: 2026-10-10. A87 is the working milestone at the user's request, including B83-B86 work and adverts/chat actions. Individual physical acceptance checks remain below. MeshCore is the primary development focus; Meshtastic remains supported.
+
+## Completed deliverables with evidence
+
+These checks record shipped work, not completion of every related device-acceptance criterion. All linked backlog Issues were still open when reviewed on 2026-10-10.
+
+- [x] One Unified M5 firmware for four modes; initial Wi-Fi and BT BLE contact/channel transfer observed — [A79 evidence](docs/development/B79_MODE_REPAIR.md); extended checks remain in #10.
+- [x] Clock repair implementation, PDA UTC read/set/readback, chat scrolling and selected-contact transfer — [A82 evidence](docs/development/B82_CLOCK.md); device acceptance remains in #18/#7.
+- [x] B-button control lock and app-only scan implementation — [B83 evidence](docs/development/B83_BUTTON_LOCK.md); physical checks remain in #23.
+- [x] Per-node BLE PIN and native keyboard — [B84 evidence](docs/development/B84_PIN_KEYBOARD.md).
+- [x] Actual node channel Add/readback, Reload and separate Room conversation implementation — [B86 evidence](docs/development/B86_CHANNELS_ROOMS.md); full acceptance remains in #19/#20/#24.
+- [x] Zero Hop/Flood self-advert, sender contact/chat actions and map cluster labels — [A87 evidence](docs/development/A87_WORKING.md); QR/contact sharing and advert acceptance remain in #17.
+- [x] A87 EXE/CAB/Unified BIN package, annotated source tag, manifests and verified Release download — [release inventory](ReleasePackages/README.md); historical identities and device checks remain in #6.
+- [x] Bluetooth pairing/COM-port and application-connection illustrated guides, PDF and GitHub versions, installation guide and 33-caption screenshot gallery — [documentation index](docs/README.md); remaining Wi-Fi/hx4700 and packaged/SD guide acceptance remains in #13.
 
 ## Current MeshCore defects
 
@@ -25,13 +38,13 @@ Last reviewed: 2026-10-05. A87 is the working milestone at the user's request, i
 - [ ] [Build the bilingual Map Prep tool with licensed source links](https://github.com/Iron-panda666/MeshPDA-CE/issues/2)
 - [ ] [Show parsed environmental telemetry in Meshtastic node details](https://github.com/Iron-panda666/MeshPDA-CE/issues/8)
 - [ ] [Persist separate MeshCore and Meshtastic settings profiles](https://github.com/Iron-panda666/MeshPDA-CE/issues/9)
-- [ ] [Add local-only T1000-E GPS updates and position privacy controls](https://github.com/Iron-panda666/MeshPDA-CE/issues/12)
-- [ ] [Reduce BLE discovery time without losing reliability](https://github.com/Iron-panda666/MeshPDA-CE/issues/14)
+- [ ] [Add local-only T1000-E GPS updates and position privacy controls](https://github.com/Iron-panda666/MeshPDA-CE/issues/12) — controls and local-refresh code are present (#12 merged implementation); physical T1000-E/no-LoRa and persistence/readback acceptance remains.
+- [ ] [Reduce BLE discovery time without losing reliability](https://github.com/Iron-panda666/MeshPDA-CE/issues/14) — progress and successful discovery are visible in current screenshots; comparative timing/reliability measurements remain.
 - [ ] [Add MeshCore self-advert and contact sharing](https://github.com/Iron-panda666/MeshPDA-CE/issues/17) — A87 implements Zero Hop/Flood through the standard node command; device acceptance and local contact-code/QR sharing remain.
 
 ## Documentation
 
-- [ ] [Rewrite the MeshPDA-CE photo connection guide](https://github.com/Iron-panda666/MeshPDA-CE/issues/13)
+- [ ] [Complete the remaining photo-guide acceptance](https://github.com/Iron-panda666/MeshPDA-CE/issues/13) — Bluetooth/COM and application guides, PDFs, installation instructions and gallery are published and user-reviewed. Wi-Fi/hx4700 WPA-PSK/TKIP illustration and validated SD/release-bundle updates remain.
 
 ## Project and release hygiene
 

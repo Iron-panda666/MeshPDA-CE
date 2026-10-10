@@ -6,9 +6,10 @@ English-language version of the development plan. The Czech version is [`NAVRH-C
 
 MeshPDA-CE is a lightweight native client for Windows Mobile / Windows CE PDAs. **MeshCore is the current primary development focus. Meshtastic remains a supported protocol** with its own features and regression checks; it is not being replaced by MeshCore.
 
-- Current paired test build: **A78 / 0.3.78.0** on PDA, **A78** on M5. Wi-Fi connected on hardware; fresh incoming messages and prolonged stability remain pending.
-- Both PLUS2 firmware variants compile. BT A78 and CAB installation remain untested; A76 retains the previous user-confirmed Wi-Fi connection/UI pair.
-- Target: ARM-compatible `.exe` for .NET Compact Framework 3.5. Include CAB in each paired ZIP and state installation validation separately.
+- Current paired working milestone: **A87 / 0.3.87.0** on PDA and **A87** on M5. One Unified PLUS2 firmware supports all four modes; historical NimBLE alternatives are rollback references.
+- Initial Wi-Fi/BLE and Bluetooth/BLE transfers were observed in the B79 candidate; A87 screenshots show application connection and loaded contacts. This does not establish prolonged stability, RF delivery, all PDA models or CAB installation.
+- Target: ARM `.exe` for .NET Compact Framework 3.5. The paired ZIP includes the matching CAB; compilation and installation acceptance are separate.
+- Updated 2026-10-10 against current Issues, source and release/device notes. See the checked completed deliverables and remaining acceptance in [TODO](TODO.md).
 
 ## Target platform
 
@@ -35,7 +36,7 @@ MeshPDA-CE is a lightweight native client for Windows Mobile / Windows CE PDAs. 
 - Public/direct messages, KAN/hashtag channels and connections through LinkTool or the bridge.
 - Contact detail: Contact ID, role, true advert age, path, signal/distance, available telemetry and Msg/Fav/Tele/Map actions.
 - Validate local storage and contact restoration, large-list performance, reconnect and room-server limits.
-- Room login/posting, traceroute and configuration writes remain separate protocol-validation tasks.
+- Room login/posting and channel configuration writes are implemented in A87; server permissions, hardware/radio behavior and error paths remain separate acceptance tasks. Traceroute remains separate work.
 
 ### Meshtastic `[MESHTASTIC]` — maintenance and dedicated features
 
@@ -63,6 +64,8 @@ The live priority index is [`TODO.md`](TODO.md); each accepted item links to its
 ## Map preparation tool `[TOOL]`
 
 The current visual direction is a simple guided workflow with a possible advanced view. The tool must offer English and Czech UI strings. Keep developer docs in English. Before implementation, agree on the source/licensing panel and make the supported-format limits visible.
+
+The raster reader and SET → MAPS folder/dataset selector already exist. The bilingual PC converter is still planned: no Python map converter is shipped in this repository. See the [map preparation and SD workflow](docs/user-guides/OFFLINE_MAPS.md).
 
 ### First-version proposal
 
@@ -97,11 +100,10 @@ After work:
 
 ### Portable package contents
 
-- `MeshPDACE.exe`, `README.txt`, release notes, and placeholder directories for `logs`, `data`, `backup` and `maps`, all beside the executable in the target `\Storage Card\MeshPDA-CE` folder.
-- Do not include personal data, logs, backups or map tiles in the ZIP. Users prepare or provide their own maps.
-- On each requested Git publication, compile the matching PDA EXE, both M5 alternatives and ARM CAB into a tracked versioned ZIP in ReleasePackages with empty maps/log/data/backup folders, instructions, source/build identity and hashes. Keep private data and map tiles out. GitHub Release publication is separate. Retain named milestones A52/A54/A74 plus latest builds A76/A77/A78; label test validation honestly.
-- Never overwrite the user's `maps` folder. When deploying to a card, replace only the explicitly selected EXE/package and add missing empty directories.
-- The release index must state exact version, type (test/stable), contents, validated hardware, date and package location. Mark old builds historical instead of current.
+- The complete ZIP is already laid out for the SD root: `MeshPDACE.exe`, root `maps/`, and `MeshPDA-CE/` with maps/logs/data/backup/UART, CAB, one Unified firmware, guides, build record and hashes. Follow [installation and first start](docs/user-guides/INSTALLATION_AND_FIRST_START.md).
+- No personal data, logs, backups or map tiles are included. Preserve existing user folders when updating.
+- Retain named milestones A52/A54/A74/A79/A82/A87 and latest three A79/A82/A87, with permanently protected A74 BT and A76/A77 Wi-Fi references. The release catalog owns the current inventory; do not duplicate obsolete retention lists.
+- Documentation-only publication does not require rebuilding immutable released binaries. New paired release builds and device deployment are separate actions under the development workflow.
 
 ## Map data
 

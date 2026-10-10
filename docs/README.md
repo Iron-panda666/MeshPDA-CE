@@ -16,7 +16,7 @@ For other routes and bridge settings, see [PDA and M5 bridge setup](user-guides/
 - [Clock, chat scrolling and selected contacts](user-guides/CLOCK_AND_MESSAGES.md)
 - [Channel configuration, switching and Room conversations (A87)](user-guides/CHANNELS_AND_CHAT.md)
 - [Self-advert, chat sender actions and map clusters](user-guides/ADVERT_AND_CONTACT_ACTIONS.md)
-- [Preparing offline maps](user-guides/OFFLINE_MAPS.md)
+- [Offline maps: sources, raster preparation, SD layout and SET → MAPS](user-guides/OFFLINE_MAPS.md)
 - [Map data sources and licensing](user-guides/MAP_DATA_SOURCES.md)
 
 ## Developing MeshPDA-CE

@@ -6,9 +6,10 @@
 
 MeshPDA-CE je lehký nativní klient pro Windows Mobile / Windows CE PDA. Aktuální hlavní vývojový směr je **MeshCore**. **Meshtastic zůstává podporovaným protokolem** s vlastními funkcemi a regresní kontrolou; není odsunutý ani přejmenovaný na MeshCore.
 
-- Aktuální párová testovací verze: **A78 / 0.3.78.0** na PDA, **A78** na M5. Wi-Fi spojení na zařízení proběhlo; čerstvé příchozí zprávy a dlouhodobá stabilita zbývají.
-- Obě varianty PLUS2 se sestaví. BT A78 a instalace CAB zůstávají neověřené; A76 je předchozí verze s uživatelem potvrzeným Wi-Fi připojením a svižným UI.
-- Cílová platforma: ARM-compatible `.exe` pro .NET Compact Framework 3.5; CAB patří do kompletního párového ZIP; ověření instalace se uvádí zvlášť od kompilace.
+- Aktuální párový pracovní milník: **A87 / 0.3.87.0** na PDA a **A87** na M5. Jeden Unified firmware PLUS2 podporuje všechny čtyři režimy; starší NimBLE varianty jsou historické návratové reference.
+- První přenosy Wi-Fi/BLE i BT/BLE byly doloženy u kandidáta B79; snímky A87 ukazují připojení aplikace a načtené kontakty. Neznamená to ověření dlouhodobé stability, rádiového doručení, všech PDA ani instalace CAB.
+- Cíl: ARM `.exe` pro .NET Compact Framework 3.5. Kompletní ZIP obsahuje odpovídající CAB; kompilace a ověření instalace jsou oddělené.
+- Aktualizováno 2026-10-10 podle Issues, kódu a záznamů sestavení/zařízení. Dokončené dílčí výstupy a zbývající akceptace jsou v [TODO](TODO.md).
 
 ## Cílová platforma
 
@@ -35,7 +36,7 @@ MeshPDA-CE je lehký nativní klient pro Windows Mobile / Windows CE PDA. Aktuá
 - Veřejné a přímé zprávy, KAN/hashtag kanály a připojení přes LinkTool nebo bridge.
 - Detail kontaktu: Contact ID, role, stáří skutečného advertu, cesta, signál/vzdálenost, případná telemetrie a akce Msg/Fav/Tele/Map.
 - Ověřit místní uložení a obnovení kontaktů, zátěž velkých seznamů, reconnect a omezení místnosti/room serveru.
-- Room login/posting, traceroute a zápis konfigurace zůstávají oddělené úkoly vyžadující potvrzení protokolu.
+- Room login/posting a zápis konfigurace kanálů jsou v A87 implementované; oprávnění serveru, chybové stavy a chování na zařízení/v rádiové síti stále vyžadují akceptaci. Traceroute zůstává samostatná práce.
 
 ### Meshtastic `[MESHTASTIC]` — udržování a vlastní funkce
 
@@ -63,6 +64,8 @@ Aktuální pořadí priorit je v [`TODO.md`](TODO.md). Každá přijatá položk
 ## Nástroj pro přípravu map `[NÁSTROJ]`
 
 Nejdřív dodat srozumitelný průvodce a ověřovací nástroj pro PC; samotný převodník se začne programovat až po schválení obrazového návrhu.
+
+Čtení rasterových dlaždic a výběr složky/datové sady v SET → MAPS již existují. Dvojjazyčný PC převodník je stále plánovaný; v repozitáři zatím není dodaný Python převodník map. Viz [příprava map a SD](docs/user-guides/OFFLINE_MAPS.md).
 
 ### Návrh první verze
 
@@ -99,11 +102,10 @@ Po práci:
 
 ### Obsah přenosného balíčku
 
-- `MeshPDACE.exe`, `README.txt`, poznámky k verzi a prázdné adresáře `MeshPDA-CE/logs`, `data`, `backup` a `maps` s krátkým vysvětlujícím README.
-- Do ZIP nepřidávat osobní data, logy, zálohy ani mapové dlaždice. Uživatel si dodá/připraví vlastní mapy podle návodu.
-- Při požadovaném nahrání na Git sestavit PDA EXE, obě varianty M5 a ARM CAB do verzovaného ZIP v ReleasePackages: prázdné maps/logs/data/backup, návod, identita zdroje/sestavení a kontrolní součty. Osobní data a dlaždice map nebalit. GitHub Release je samostatná akce. Uchovat milníky A52/A54/A74 a poslední sestavení A76/A77/A78; ověření testovací verze uvést pravdivě.
-- Nikdy nepřepisovat uživatelovu složku `maps`; při nasazení na kartu nahradit pouze výslovně určený EXE/balíček a doplnit chybějící prázdné složky.
-- Release index musí uvádět přesnou verzi, typ (test/stable), obsah, ověřený hardware, datum a cestu k balíčku. Starší verze označit jako historické, ne jako aktuální.
+- Kompletní ZIP je připravený pro kořen SD: `MeshPDACE.exe`, kořenové `maps/` a `MeshPDA-CE/` s maps/logs/data/backup/UART, CAB, jedním Unified firmwarem, návody, záznamem sestavení a kontrolními součty. Viz [instalace a první spuštění](docs/user-guides/INSTALLATION_AND_FIRST_START.md).
+- Osobní data, logy, zálohy a mapové dlaždice nejsou přibalené. Při aktualizaci zachovat uživatelovy naplněné složky.
+- Uchovat milníky A52/A54/A74/A79/A82/A87 a poslední tři A79/A82/A87; A74 BT a A76/A77 Wi-Fi zůstávají trvale chráněné. Aktuální inventář spravuje release katalog, nikoli zastaralý seznam v návrhu.
+- Změna pouze dokumentace nevyžaduje přestavět neměnné vydané binárky. Nové párové sestavení a nasazení na zařízení jsou samostatné kroky podle vývojového postupu.
 
 ## Mapové podklady
 
