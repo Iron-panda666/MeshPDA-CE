@@ -13,9 +13,9 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B95";
-        private const string AppChangeTitle = "Development: MeshCore QR import by Honeywell or camera";
-        private const string AppBuildDate = "2026-10-08";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B96";
+        private const string AppChangeTitle = "Development: automatic node recovery and WAIT status";
+        private const string AppBuildDate = "2026-10-11";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -257,6 +257,8 @@ namespace MeshPDACE
         private volatile bool meshCoreRawConnectBusy;
         private MeshCoreRawConnectRequest meshCoreRawConnectRequest;
         private bool meshCoreRawVerified;
+        private readonly BridgeNodeState bridgeNodeState = new BridgeNodeState();
+        private bool meshCoreWaitingForNode;
         private DateTime meshCoreRawStartedAt = DateTime.MinValue;
         private readonly ArrayList meshCoreCommandQueue = new ArrayList();
         private MeshCoreQueuedCommand meshCoreCurrentCommand;
@@ -5545,6 +5547,7 @@ namespace MeshPDACE
 
         private void OverviewTimerTick(object sender, EventArgs e)
         {
+            CheckBridgeNodeHeartbeat();
             UpdatePdaOverview();
             MaybePollMeshCoreInbox();
             FlushMeshCoreContactStoreIfDue(false);
@@ -9066,6 +9069,8 @@ namespace MeshPDACE
             // closing the socket.  It must not tear down a newly opened session.
             meshCoreRawSessionId++;
             meshCoreRawVerified = false;
+            bridgeNodeState.Reset();
+            meshCoreWaitingForNode = false;
             meshCoreRawStartedAt = DateTime.MinValue;
             meshCoreNodeContactIds.Clear();
             meshCoreNodeContactSnapshotComplete = false;
@@ -9336,6 +9341,7 @@ namespace MeshPDACE
 
         private void PumpMeshCoreCommandQueue()
         {
+            if (meshCoreWaitingForNode) return;
             if (meshCoreRawStream == null)
             {
                 ClearMeshCoreCommandQueue();
@@ -9461,6 +9467,7 @@ namespace MeshPDACE
 
         private void SendMeshCoreFrameNow(byte[] payload)
         {
+            if (meshCoreWaitingForNode) throw new InvalidOperationException("Waiting for node");
             if (meshCoreRawStream == null || payload == null) return;
             byte[] frame = MeshCoreProtocol.BuildFrame(payload);
             meshCoreRawStream.Write(frame, 0, frame.Length);
@@ -9687,6 +9694,8 @@ namespace MeshPDACE
         private void ParseMeshCorePayload(byte[] payload)
         {
             if (payload == null || payload.Length == 0) return;
+            if (HandleBridgeNodeHeartbeat(payload)) return;
+            if (meshCoreWaitingForNode) return;
             meshCoreParsedRxFrames++;
             int code = payload[0];
             if (meshCoreCurrentCommand != null)
@@ -9914,7 +9923,62 @@ namespace MeshPDACE
 
         private bool IsMeshCoreRawReady()
         {
-            return activeProtocol == ProtocolMeshCore && meshCoreRawStream != null && meshCoreRawVerified;
+            return activeProtocol == ProtocolMeshCore && meshCoreRawStream != null && meshCoreRawVerified && !meshCoreWaitingForNode;
+        }
+
+        private void SuspendMeshCoreNodeCommands()
+        {
+            // A command sent before the link failed has an unknown outcome.
+            // Never silently replay it against the restarted node.
+            if (meshCoreCurrentCommand != null && meshCoreCurrentCommand.ChatMessage != null)
+            {
+                SetChatMessageStatus(meshCoreCurrentCommand.ChatMessage, "UNKNOWN");
+                AddMeshCoreChatNotice(meshCoreCurrentCommand.ChatMessage, "Node disconnected; delivery unverified");
+            }
+            foreach (MeshCoreQueuedCommand command in meshCoreCommandQueue)
+                if (command.ChatMessage != null) SetChatMessageStatus(command.ChatMessage, "NOT SENT");
+            meshCoreRawVerified = false;
+            ClearMeshCoreCommandQueue();
+            meshCoreContactSyncActive = false;
+            suppressNodeUiRefresh = false;
+        }
+
+        private bool HandleBridgeNodeHeartbeat(byte[] payload)
+        {
+            int mode = GetConnectMode();
+            if (activeProtocol != ProtocolMeshCore || (mode != 3 && mode != 6)) return false;
+            bool newSession;
+            if (!bridgeNodeState.Observe(payload, Environment.TickCount, out newSession)) return false;
+            if (bridgeNodeState.State != 2)
+            {
+                if (!meshCoreWaitingForNode) SuspendMeshCoreNodeCommands();
+                meshCoreWaitingForNode = true;
+                bridgeAutoReconnectWanted = false;
+                status.Text = bridgeNodeState.State == 1 ? "Waiting for node" : "Node disconnected";
+                UpdateOverviewStatus(status.Text);
+                UpdateChatChannelInfo();
+            }
+            else if (meshCoreWaitingForNode || newSession)
+            {
+                SuspendMeshCoreNodeCommands();
+                meshCoreWaitingForNode = false;
+                status.Text = "Verifying node connection";
+                SetOverviewState("WAIT", uiYellow);
+                StartMeshCoreReadOnlySync();
+            }
+            return true;
+        }
+
+        private void CheckBridgeNodeHeartbeat()
+        {
+            if (activeProtocol != ProtocolMeshCore || meshCoreRawStream == null ||
+                !bridgeNodeState.Expired(Environment.TickCount)) return;
+            AppendRawLog("MESHCORE bridge heartbeat lost - reopening PDA transport");
+            SuspendMeshCoreNodeCommands();
+            StopMeshCoreRawSession(false);
+            status.Text = "Bridge disconnected";
+            SetOverviewState("OFF", uiRed);
+            QueueMeshCoreBridgeReconnect("bridge heartbeat lost", 8);
         }
 
         private bool HasPendingMeshCoreCommand(byte commandCode)
@@ -15399,6 +15463,14 @@ namespace MeshPDACE
         private void UpdateOverviewStatus(string value)
         {
             if (value == null) value = "";
+            if (activeProtocol == ProtocolMeshCore && meshCoreRawStream != null)
+            {
+                if (meshCoreWaitingForNode)
+                    SetOverviewState(bridgeNodeState.State == 0 ? "OFF" : "WAIT", bridgeNodeState.State == 0 ? uiRed : uiYellow);
+                else if (meshCoreRawVerified) SetOverviewState("ON", uiGreen);
+                else SetOverviewState("WAIT", uiYellow);
+                return;
+            }
             if (IsRadioOfflineStatus(value))
             {
                 SetOverviewState("OFF", uiRed);
@@ -15408,10 +15480,6 @@ namespace MeshPDACE
                 SetOverviewState("RCN", uiYellow);
             }
             else if (IsRadioOnlineStatus(value))
-            {
-                SetOverviewState("ON", uiGreen);
-            }
-            else if (activeProtocol == ProtocolMeshCore && meshCoreRawStream != null)
             {
                 SetOverviewState("ON", uiGreen);
             }

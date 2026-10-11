@@ -9,6 +9,7 @@
 #endif
 
 #include "BridgeConfig.h"
+#include "NodeReconnect.h"
 
 #if BRIDGE_ENABLE_BT_SPP
 #include <BluetoothSerial.h>
@@ -173,6 +174,14 @@ static bool meshConnected = false;
 static bool tcpTargetSessionActive = false;
 static bool pdaWifiSessionActive = false;
 static bool bleReady = false;
+static NodeReconnect nodeReconnect;
+static String reconnectAddress;
+static String reconnectProfile;
+static uint32_t nodeLinkEpoch = 0;
+static unsigned long nodeStatusAt = 0;
+static uint8_t nodeStatusLast = 255;
+static bool nodeReconnectScanPending = false;
+static bool nodePdaHandshakeRequired = false;
 static bool bleStackStarted = false;
 static unsigned long lastLcdUpdate = 0;
 static unsigned long lastTargetAttempt = 0;
@@ -1815,7 +1824,7 @@ static void resetPendingPdaFrame()
     blePdaRetryAt = 0;
 }
 
-static void resetBleRxQueue()
+static void resetBleRxQueue(bool preservePartialFrame = false)
 {
     // Connection/session resets are explicit discards, distinct from overflow.
     portENTER_CRITICAL(&bleRxQueueMux);
@@ -1824,7 +1833,9 @@ static void resetBleRxQueue()
     bleRxQueueTail = 0;
     bleRxQueueCount = 0;
     portEXIT_CRITICAL(&bleRxQueueMux);
-    resetPendingPdaFrame();
+    // An open PDA stream must finish its current frame before WAIT; otherwise
+    // the next header becomes the tail of a truncated Companion packet.
+    if (!preservePartialFrame) resetPendingPdaFrame();
 }
 
 static bool isCharacteristic(NimBLERemoteCharacteristic *characteristic, NimBLERemoteCharacteristic *expected)
@@ -2488,12 +2499,29 @@ static bool connectBleTarget(String requested)
 
     selectBleTarget(requested);
 
+    // Pin the explicitly selected identity, never AUTO or another scan result.
+    if (profile == "MESHCORE")
+    {
+        if (reconnectAddress.length() > 0 && reconnectAddress != address) ++nodeLinkEpoch;
+        reconnectAddress = address;
+        reconnectProfile = profile;
+        nodeReconnect.arm();
+    }
+    else
+    {
+        nodeReconnect.cancel();
+        reconnectProfile = "";
+        nodePdaHandshakeRequired = false;
+        nodeReconnectScanPending = false;
+    }
+
     if (!startBleStack()) return false;
 
     if (bleClient && bleClient->isConnected())
     {
         if (bleConnectedAddress == address && bleConnectedProfile == profile && bleGattReady && (profile != "MESHCORE" || meshCoreProbeOk))
         {
+            nodeReconnect.connected();
             return true;
         }
         disconnectBle();
@@ -2610,6 +2638,8 @@ static bool connectBleTarget(String requested)
             " gatt=" + (bleGattReady ? "1" : "0") + " probe=" + meshCoreProbeStatus + " err=" + bleLastError);
     Serial.println(bleSummary());
     drawStatus();
+    if (ok) nodeReconnect.connected();
+    else nodeReconnect.lost(millis());
     return ok;
 }
 
@@ -2775,7 +2805,7 @@ static void drawStatus()
     }
     else
     {
-        nodeState = bleReady ? String("BLE OK") : (meshWarn ? String("BLE FOUND") : String("NO BLE"));
+        nodeState = bleReady ? String("BLE OK") : (nodeReconnect.wanted ? String("WAIT NODE") : (meshWarn ? String("BLE FOUND") : String("NO BLE")));
         nodeDetail = selectedBleDisplayName();
         if (bleSelectedRssi > -999) nodeDetail += " " + String(bleSelectedRssi);
         else if (bleBestRssi > -999) nodeDetail += " " + String(bleBestRssi);
@@ -2871,6 +2901,10 @@ static String statusResponse()
     response += String(bleWriteFailCount);
     response += " ble_q=";
     response += String(rxStats.count);
+    response += " node_state=";
+    response += bleReady ? "ON" : nodeReconnect.wanted ? "WAIT" : "OFF";
+    response += " node_epoch=";
+    response += String(nodeLinkEpoch);
     response += " mt_q=";
     response += String(meshtasticRxCount);
     response += " mt_notify=";
@@ -3194,6 +3228,10 @@ static void handleCommand(String command, Print &client)
         {
             if (token != bridgeBleProfile)
             {
+                if (nodeReconnectScanPending) cancelBleScanAsync("profile_change");
+                nodeReconnectScanPending = false;
+                nodeReconnect.cancel();
+                reconnectProfile = "";
                 closePdaClients();
                 disconnectBle();
                 tcpFrameState = 0;
@@ -3311,6 +3349,9 @@ static void handleCommand(String command, Print &client)
 
     if (startsWithIgnoreCase(command, "PMB BLESELECT") || startsWithIgnoreCase(command, "BLESELECT"))
     {
+        if (nodeReconnectScanPending) cancelBleScanAsync("manual_select");
+        nodeReconnectScanPending = false;
+        nodeReconnect.cancel();
         String requested = "";
         int spaceIndex = command.indexOf(' ');
         if (spaceIndex > 0)
@@ -3332,6 +3373,8 @@ static void handleCommand(String command, Print &client)
 
     if (startsWithIgnoreCase(command, "PMB BLECONNECT") || startsWithIgnoreCase(command, "BLECONNECT"))
     {
+        if (nodeReconnectScanPending) cancelBleScanAsync("manual_connect");
+        nodeReconnectScanPending = false;
         String requested = "AUTO";
         int spaceIndex = command.indexOf(' ');
         if (spaceIndex > 0)
@@ -3353,6 +3396,9 @@ static void handleCommand(String command, Print &client)
 
     if (startsWithIgnoreCase(command, "PMB BLEDISCONNECT") || startsWithIgnoreCase(command, "BLEDISCONNECT"))
     {
+        if (nodeReconnectScanPending) cancelBleScanAsync("manual_disconnect");
+        nodeReconnectScanPending = false;
+        nodeReconnect.cancel();
         disconnectBle();
         rememberResponse("PMB OK ble_disconnected");
         client.println("PMB OK ble_disconnected");
@@ -3572,7 +3618,8 @@ static void updateConnectionFlags()
     else pdaConnected = false;
 
     meshConnected = meshTcpClient && meshTcpClient.connected();
-    bleReady = modeUsesBleTarget() && bleConnected && bleGattReady;
+    bleReady = modeUsesBleTarget() && bleConnected && bleGattReady &&
+               (bleConnectedProfile != "MESHCORE" || meshCoreProbeOk);
 
     if (oldPda != pdaConnected ||
         oldMesh != meshConnected ||
@@ -3637,6 +3684,13 @@ static void updateConnectionFlags()
         // new live connection. A new disconnect makes isConnected() false.
         if (bleClient && bleClient->isConnected()) return;
         bool lostLiveConnection = bleConnected;
+        if (lostLiveConnection && bleConnectedProfile == "MESHCORE")
+        {
+            ++nodeLinkEpoch;
+            nodeReconnect.lost(millis());
+            nodeStatusLast = 255;
+            nodePdaHandshakeRequired = true;
+        }
         if (bleConnectedProfile == "MESHTASTIC")
         {
             closePdaClients();
@@ -3663,7 +3717,7 @@ static void updateConnectionFlags()
         tcpFrameState = 0;
         tcpFrameLength = 0;
         tcpFrameIndex = 0;
-        resetBleRxQueue();
+        resetBleRxQueue(reconnectProfile == "MESHCORE" && hasPdaDataOutput());
         b64Diag("ble_link", "disconnect");
     }
 }
@@ -4319,8 +4373,14 @@ static void processPdaMeshCoreToBle(Stream &input)
             tcpFrameBuffer[tcpFrameIndex++] = b;
             if (tcpFrameIndex >= tcpFrameLength)
             {
+                if (nodePdaHandshakeRequired && tcpFrameBuffer[0] != 0x01)
+                {
+                    resetMeshCoreTcpParser();
+                    break;
+                }
                 bool ok = false;
                 ok = writeBle(bleNusRx, tcpFrameBuffer, tcpFrameLength, "meshcore_nus_rx", true);
+                if (ok && tcpFrameBuffer[0] == 0x01) nodePdaHandshakeRequired = false;
 
                 if (ok)
                 {
@@ -4368,7 +4428,14 @@ static void processPdaMeshCoreToBle(Stream &input)
 static void tunnelWifiToBle()
 {
     if (!(pdaWifiClient && pdaWifiClient.connected())) return;
-    if (!bleConnected || !bleGattReady) return;
+    if (!bleConnected || !bleGattReady)
+    {
+        // Never retain commands from an offline node for later execution.
+        if (reconnectProfile == "MESHCORE")
+            for (unsigned int n = 0; n < 512 && pdaWifiClient.available() > 0; ++n) pdaWifiClient.read();
+        processBleToPda();
+        return;
+    }
 
     if (bleConnectedProfile == "MESHTASTIC") processPdaMeshtasticToBle(pdaWifiClient);
     else if (bleConnectedProfile == "MESHCORE" && meshCoreProbeOk) processPdaMeshCoreToBle(pdaWifiClient);
@@ -4379,7 +4446,13 @@ static void tunnelBtToBle()
 {
 #if BRIDGE_ENABLE_BT_SPP
     if (!btSppStarted || !SerialBT.hasClient() || !btRawTunnelActive) return;
-    if (!bleConnected || !bleGattReady) return;
+    if (!bleConnected || !bleGattReady)
+    {
+        if (reconnectProfile == "MESHCORE")
+            for (unsigned int n = 0; n < 512 && SerialBT.available() > 0; ++n) SerialBT.read();
+        processBleToPda();
+        return;
+    }
 
     if (bleConnectedProfile == "MESHTASTIC") processPdaMeshtasticToBle(SerialBT);
     else if (bleConnectedProfile == "MESHCORE" && meshCoreProbeOk) processPdaMeshCoreToBle(SerialBT);
@@ -4389,6 +4462,9 @@ static void tunnelBtToBle()
 
 static void changeMode(BridgeMode nextMode, const char *source)
 {
+    nodeReconnect.cancel();
+    reconnectProfile = "";
+    nodePdaHandshakeRequired = false;
     // A BLE scan owns the BLE controller while it is active.  Never carry it
     // into another mode, otherwise left/right on the joystick can race BLE
     // cleanup against an active scan.
@@ -4621,6 +4697,54 @@ void setup()
     Serial.println(statusResponse());
 }
 
+static void serviceNodeReconnect()
+{
+    if (!modeUsesBleTarget() || reconnectProfile != "MESHCORE") return;
+    bool ready = bleReady && bleConnected && bleGattReady && meshCoreProbeOk;
+    if (!ready) nodeReconnect.lost(millis());
+    uint8_t state = ready ? 2 : nodeReconnect.wanted ? 1 : 0;
+    if (!hasPdaDataOutput()) nodeStatusLast = 255;
+    // Local PMB status uses its own namespace, not a Companion ACK.
+    // Epoch changes force a new PDA handshake even if WAIT was not observed.
+    if (hasPdaDataOutput() &&
+        (state != nodeStatusLast || millis() - nodeStatusAt >= 3000))
+    {
+        uint8_t frame[] = {0xF0, 'P', 'M', 'B', 1, state, 0, 0, 0, 0};
+        memcpy(frame + 6, &nodeLinkEpoch, 4);
+        if (enqueueBleRx(frame, sizeof(frame), true))
+        { nodeStatusLast = state; nodeStatusAt = millis(); }
+        processBleToPda();
+    }
+    if (!nodeReconnect.wanted) nodeReconnectScanPending = false;
+    if (ready || bleScanAsyncRunning || !nodeReconnect.due(millis())) return;
+    // Finish an already partially written packet before any blocking GATT work.
+    if (blePdaFrameLength != 0) return;
+    b64Diag("ble_reconnect", "retry pinned MeshCore node");
+    // LAST retains both the selected address type and profile after a rescan.
+    // An explicit selection change cancels retries rather than choosing a peer.
+    if (bleSelectedAddress != reconnectAddress || bleSelectedProfile != reconnectProfile)
+    { nodeReconnect.cancel(); return; }
+    // Avoid a long direct-connect wait while a powered-off peer is absent.
+    // Scanning is asynchronous, so PDA heartbeats and the display stay alive.
+    if (!nodeReconnectScanPending)
+    {
+        nodeReconnectScanPending = startBleScanAsync(3);
+        if (!nodeReconnectScanPending) nodeReconnect.failed(millis());
+        return;
+    }
+    nodeReconnectScanPending = false;
+    bool found = false;
+    for (int i = 0; i < bleScanItemCount; ++i)
+        if (bleScanItems[i].address.equalsIgnoreCase(reconnectAddress) &&
+            bleScanItems[i].profile == reconnectProfile &&
+            bleScanItems[i].addressType == bleSelectedAddressType) found = true;
+    if (!found) { nodeReconnect.failed(millis()); return; }
+    bool ok = connectBleTarget("LAST");
+    if (ok) nodePdaHandshakeRequired = true;
+    if (!ok) nodeReconnect.failed(millis());
+    nodeStatusLast = 255;
+}
+
 void loop()
 {
     M5.update();
@@ -4647,6 +4771,7 @@ void loop()
     serviceMeshtasticGatt();
 
     updateConnectionFlags();
+    serviceNodeReconnect();
     printSerialStatus();
     printBtBridgeHeartbeat();
 

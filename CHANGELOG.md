@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B96 - Development candidate: MeshCore node recovery
+
+- M5 retries only the selected MeshCore node with asynchronous discovery and bounded backoff, without an overall charging deadline. Explicit disconnect and route/target/protocol changes cancel retries.
+- PDA displays WAIT for an absent node and verifies a fresh handshake before ON. Bridge heartbeat loss displays OFF and reopens the PDA transport. Preserve chat/contacts and do not replay interrupted commands.
+- Fix the existing camera-only compile error when the optional Honeywell SDK is absent. Compilation is separate from device acceptance; no SD deployment or firmware flash is included. See [B96 notes](docs/development/B96_NODE_RECONNECT.md) and [issue #26](https://github.com/Iron-panda666/MeshPDA-CE/issues/26).
+
 ## B95 - Development candidate: automatic QR reader selection
 
 - Extend MeshCore contact import with a source selector: **Auto**, **Honeywell scanner**, or **Camera**. Auto uses the Honeywell scanner when its SDK and device decoder connect; otherwise it opens the Windows Mobile still-camera dialog.

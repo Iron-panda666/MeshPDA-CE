@@ -1,6 +1,10 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **B94 development candidate**, branch `codex/meshcore-mtu-compatibility`. Retained working milestone: **A87**. This handoff is updated for the current source, SD staging and documentation change.
+Current source: **B96 development candidate**, branch `codex/node-reconnect`, based on B95 commit `568f33bf`. Retained working milestone: **A87**. SD deployment and M5 flash are not part of this implementation.
+
+## Current task: B96 MeshCore node recovery
+
+M5 owns retries to the pinned BLE node; PDA consumes the local PMB heartbeat and owns only its transport recovery. A returned node requires a new AppStart handshake. Tests cover state transitions, epoch changes, deadline rollover and actual fragmented stream parsing. [Issue #26](https://github.com/Iron-panda666/MeshPDA-CE/issues/26) remains open for physical acceptance. See [B96 notes](docs/development/B96_NODE_RECONNECT.md). Prior task sections below are historical.
 
 ## Current task: B94 MeshCore contact QR and Honeywell scan
 

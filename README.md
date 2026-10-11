@@ -1,8 +1,8 @@
 # MeshPDA-CE
 
-## Current development candidate: B94
+## Current development candidate: B96
 
-B94 adds MeshCore contact QR display/import and Honeywell scan-key input in the import dialog. The B94 PDA executable is staged on the SD card for device evaluation; physical Honeywell scanning still needs confirmation. B94 is a **development candidate**, not a product release, and M5 firmware is unchanged. The source also carries B90-B93 Meshtastic diagnostics, BLE flow, map details and channel editing; physical channel-management acceptance is pending.
+B96 adds automatic MeshCore node recovery in M5 and ON / WAIT / OFF status in PDA. M5 retries the selected node while PDA preserves chat and contacts; ON requires a fresh node handshake. Both components must be updated for this behavior. See [B96 recovery notes](docs/development/B96_NODE_RECONNECT.md). This is a **development candidate**, with physical acceptance pending; no SD deployment or M5 flash is performed by this source change. B95 camera/Honeywell QR functionality and B90-B93 Meshtastic work remain included.
 
 MeshPDA-CE is a lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class PDAs and Honeywell Dolphin devices. It supports MeshCore and Meshtastic, each with separate protocol state and channel models.
 

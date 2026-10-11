@@ -343,9 +343,9 @@ namespace MeshPDACE
         private readonly Label scanStatus = new Label();
         private readonly Button scanButton = new Button();
         private readonly ComboBox scanSource = new ComboBox();
+#if HONEYWELL_SCANNER_SDK
         private bool scanSessionArmed;
         private bool scanInProgress;
-#if HONEYWELL_SCANNER_SDK
         private DecodeAssembly decoder;
 #endif
 
@@ -592,15 +592,19 @@ namespace MeshPDACE
             scanInProgress = false;
         }
 
+#endif
         private void ApplyDecodedQr(string decoded)
         {
             qrText.Text = decoded;
             scanStatus.Text = decoded.Length == 0 ? "No QR data was returned." : "QR captured. Tap Import to continue.";
+#if HONEYWELL_SCANNER_SDK
             scanSessionArmed = false;
             scanInProgress = false;
+#endif
             scanButton.Text = "Scan QR";
         }
 
+#if HONEYWELL_SCANNER_SDK
         protected override void OnClosed(EventArgs e)
         {
             scanSessionArmed = false;

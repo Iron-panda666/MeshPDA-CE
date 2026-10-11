@@ -2,9 +2,13 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-08. A87 remains the retained working milestone. B90-B94 are development candidates; B94 PDA executable is staged on SD for evaluation, while M5 firmware is unchanged. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+Last reviewed: 2026-10-11. A87 remains the retained working milestone. B96 is the current source development candidate for node recovery; the latest inspected SD application was B95. B96 has not been staged or flashed. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
 
 ## Current MeshCore defects and protocol acceptance
+
+- [ ] [Verify node power-loss recovery and WAIT state (#26)](https://github.com/Iron-panda666/MeshPDA-CE/issues/26)
+
+  **What:** Stop showing ON for a powered-off node and resume without tapping Connect. **How:** Test the B96 PDA and M5 pair on Wi-Fi and Bluetooth routes, including extended absence, M5 loss, manual disconnect and interrupted writes. **Done when:** WAIT transitions to verified ON after node return, chat/contacts persist, and no interrupted write is replayed. Implementation is local; hardware acceptance is pending.
 
 - [ ] [Physically verify known-advert refresh (`0x80`) in B88](docs/development/B88_ADVERT_REFRESH.md)
 
