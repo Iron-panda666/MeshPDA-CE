@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B96";
-        private const string AppChangeTitle = "Development: automatic node recovery and WAIT status";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B97";
+        private const string AppChangeTitle = "Development: map clusters, centered controls and light default";
         private const string AppBuildDate = "2026-10-11";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -551,10 +551,8 @@ namespace MeshPDACE
             public MapTileCacheItem(string file, Bitmap bitmap) { File = file; Bitmap = bitmap; }
         }
 
-        private sealed class MapMarkerInfo
+        private sealed class MapMarkerInfo : MapClusterPoint
         {
-            public int X;
-            public int Y;
             public Color Color;
             public string Label;
             public string Distance;
@@ -2589,13 +2587,24 @@ namespace MeshPDACE
             }
         }
 
+        private static void DrawCenteredCellText(Graphics g, string text, Font font, Color color, Rectangle bounds)
+        {
+            using (Brush brush = new SolidBrush(color))
+            using (StringFormat format = new StringFormat())
+            {
+                format.Alignment = StringAlignment.Center;
+                format.LineAlignment = StringAlignment.Center;
+                g.DrawString(text, font, brush, new RectangleF(bounds.X, bounds.Y, bounds.Width, bounds.Height), format);
+            }
+        }
+
         private void DrawSmallToolbarButton(Graphics g, int x, int y, int w, string text)
         {
             Color bg = IsLightTheme() ? Color.White : uiPanel;
             int h = smallDisplayProfile ? 20 : 22;
             g.FillRectangle(new SolidBrush(bg), x, y, w, h);
             g.DrawRectangle(new Pen(uiBorder), x, y, w, h);
-            g.DrawString(Shorten(text, w < 60 ? 7 : 11), uiFont, new SolidBrush(uiText), x + 4, y + (smallDisplayProfile ? 4 : 5));
+            DrawCenteredCellText(g, Shorten(text, w < 60 ? 7 : 11), uiFont, uiText, new Rectangle(x, y, w, h));
         }
 
         private string GetNodeSortText()
@@ -3340,13 +3349,7 @@ namespace MeshPDACE
 
             g.FillRectangle(new SolidBrush(uiBlue), x, y, width, 28);
             g.DrawRectangle(new Pen(uiBlue), x, y, width, 28);
-            int textWidth = MeasureTextWidth(g, text, uiFontBold);
-            int textHeight;
-            try { textHeight = (int)Math.Ceiling(g.MeasureString(text, uiFontBold).Height); }
-            catch { textHeight = 14; }
-            int textX = x + Math.Max(2, (width - textWidth) / 2);
-            int textY = y + Math.Max(2, (28 - textHeight) / 2);
-            g.DrawString(text, uiFontBold, new SolidBrush(Color.White), textX, textY);
+            DrawCenteredCellText(g, text, uiFontBold, Color.White, new Rectangle(x, y, width, 28));
         }
 
         private void DrawInlineTab(Graphics g, int x, int y, int w, string text, bool active)
@@ -3357,7 +3360,7 @@ namespace MeshPDACE
             g.DrawRectangle(new Pen(uiBorder), x, y, w, 26);
             if (active) g.FillRectangle(new SolidBrush(uiBlue), x + 4, y + 22, w - 8, 3);
             Color textColor = active ? (IsLightTheme() ? uiBlue : Color.White) : uiText;
-            g.DrawString(text, uiFontBold, new SolidBrush(textColor), x + Math.Max(6, (w - MeasureTextWidth(g, text, uiFontBold)) / 2), y + 5);
+            DrawCenteredCellText(g, text, uiFontBold, textColor, new Rectangle(x, y, w, 22));
         }
 
         private void DrawActionButton(Graphics g, int x, int y, int w, string text)
@@ -3365,13 +3368,7 @@ namespace MeshPDACE
             Color bg = IsLightTheme() ? Color.White : uiPanel;
             g.FillRectangle(new SolidBrush(bg), x, y, w, 28);
             g.DrawRectangle(new Pen(uiBlue), x, y, w, 28);
-            int textWidth = MeasureTextWidth(g, text, uiFontBold);
-            int textHeight;
-            try { textHeight = (int)Math.Ceiling(g.MeasureString(text, uiFontBold).Height); }
-            catch { textHeight = 14; }
-            int textX = x + Math.Max(2, (w - textWidth) / 2);
-            int textY = y + Math.Max(2, (28 - textHeight) / 2);
-            g.DrawString(text, uiFontBold, new SolidBrush(uiText), textX, textY);
+            DrawCenteredCellText(g, text, uiFontBold, uiText, new Rectangle(x, y, w, 28));
         }
 
         private void DrawNodeMetricCompact(Graphics g, int x, int y, int width, string label, string value, Color color)
@@ -3578,7 +3575,7 @@ namespace MeshPDACE
             Color inactive = IsLightTheme() ? uiInputBg : uiPanel;
             g.FillRectangle(new SolidBrush(active ? uiBlue : inactive), x, y, w, 22);
             g.DrawRectangle(new Pen(uiBorder), x, y, w, 22);
-            g.DrawString(text, uiFontBold, new SolidBrush(active ? Color.White : uiText), x + 8, y + 4);
+            DrawCenteredCellText(g, text, uiFontBold, active ? Color.White : uiText, new Rectangle(x, y, w, 22));
         }
 
         private Color SignalColor(int rssi)
@@ -4562,7 +4559,7 @@ namespace MeshPDACE
             screenThemeBox.Left = 118; screenThemeBox.Top = y; screenThemeBox.Width = 100; screenThemeBox.DropDownStyle = ComboBoxStyle.DropDownList;
             AddOption(screenThemeBox, "Dark", 0);
             AddOption(screenThemeBox, "Light", 1);
-            SelectOption(screenThemeBox, 0);
+            SelectOption(screenThemeBox, 1);
             screenThemeBox.SelectedIndexChanged += new EventHandler(ScreenSettingChanged);
             settingsPanel.Controls.Add(screenThemeBox);
             y += 36;
@@ -5960,6 +5957,7 @@ namespace MeshPDACE
                     control.BackColor = uiPanel;
                     control.ForeColor = uiText;
                     TrySetFont(control, uiFontBold);
+                    NativeButtonAlignment.Center((Button)control);
                 }
                 else if (control is TextBox)
                 {
@@ -7890,6 +7888,7 @@ namespace MeshPDACE
                 MapMarkerInfo marker = singles[i] as MapMarkerInfo;
                 ConsiderMapContactHit(marker.Record, marker.X, marker.Y, point, 22, ref best, ref bestDistance, ref markerPoint);
             }
+            buckets = MergeMapBuckets(buckets, clusterCell);
             foreach (DictionaryEntry entry in buckets)
             {
                 ArrayList bucket = entry.Value as ArrayList;
@@ -8349,6 +8348,7 @@ namespace MeshPDACE
                 bucket.Add(marker);
             }
 
+            buckets = MergeMapBuckets(buckets, clusterCell);
             foreach (DictionaryEntry entry in buckets)
             {
                 ArrayList bucket = entry.Value as ArrayList;
@@ -8358,6 +8358,24 @@ namespace MeshPDACE
             }
             int i;
             for (i = 0; i < singles.Count; i++) DrawSingleMapMarker(graphics, singles[i] as MapMarkerInfo);
+        }
+
+        private Hashtable MergeMapBuckets(Hashtable buckets, int cell)
+        {
+            ArrayList keys = new ArrayList(buckets.Keys);
+            keys.Sort();
+            ArrayList groups = new ArrayList();
+            foreach (object key in keys) groups.Add(buckets[key]);
+            int spacing;
+            using (Graphics g = mapPanel.CreateGraphics())
+            {
+                SizeF size = g.MeasureString("99+", uiFontBold);
+                spacing = Math.Max(cell, (int)Math.Ceiling(Math.Max(size.Width, size.Height)) + 8);
+            }
+            groups = MapClusterLayout.Merge(groups, spacing);
+            Hashtable merged = new Hashtable();
+            for (int i = 0; i < groups.Count; i++) merged[i] = groups[i];
+            return merged;
         }
 
         private void DrawSingleMapMarker(Graphics graphics, MapMarkerInfo marker)

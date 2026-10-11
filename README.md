@@ -1,8 +1,8 @@
 # MeshPDA-CE
 
-## Current development candidate: B96
+## Current development candidate: B97
 
-B96 adds automatic MeshCore node recovery in M5 and ON / WAIT / OFF status in PDA. M5 retries the selected node while PDA preserves chat and contacts; ON requires a fresh node handshake. Both components must be updated for this behavior. See [B96 recovery notes](docs/development/B96_NODE_RECONNECT.md). This is a **development candidate**, with physical acceptance pending; no SD deployment or M5 flash is performed by this source change. B95 camera/Honeywell QR functionality and B90-B93 Meshtastic work remain included.
+B97 improves shared MeshCore/Meshtastic map clustering across grid boundaries, centers shared controls and defaults to Light while retaining Dark. The [DEV/SET layout proposal](docs/development/B97_UI_REVIEW.md) and [interactive preview source](docs/development/B97_DEV_SET_PREVIEW.html) include a proposed Slate theme and synchronization view; those proposals are not implemented in the PDA yet. B97 PDA retains B96 automatic MeshCore node recovery and pairs with the unchanged B96 M5 firmware. Both components must be updated for recovery behavior; see [B96 recovery notes](docs/development/B96_NODE_RECONNECT.md). This is a **development candidate**, with physical acceptance pending; no SD deployment or M5 flash is performed by this source change. B95 QR functionality and earlier Meshtastic work remain included.
 
 MeshPDA-CE is a lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class PDAs and Honeywell Dolphin devices. It supports MeshCore and Meshtastic, each with separate protocol state and channel models.
 

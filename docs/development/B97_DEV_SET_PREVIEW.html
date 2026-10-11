@@ -1,0 +1,78 @@
+<div id="meshpda-design" class="viz-carousel viz-dotted-background" aria-label="Návrhy DEV a SET" data-previous-label="Předchozí" data-next-label="Další">
+  <section data-variant="Přehled a log" aria-label="DEV s přehledem a logem"><div class="pda" data-layout="overview"></div></section>
+  <section data-variant="Sbalovací sekce" aria-label="DEV se sbalovacími sekcemi" hidden><div class="pda" data-layout="sections"></div></section>
+</div>
+<style>
+#meshpda-design section{min-height:690px;padding:16px 0}
+#meshpda-design .pda{max-width:360px;margin:auto;background:var(--pda-bg);color:var(--pda-text);font:16px/1.4 Tahoma,Arial,sans-serif;border:1px solid var(--pda-edge);--pda-bg:#f6f8fa;--pda-paper:#fff;--pda-text:#14181f;--pda-edge:#afb8c1;--pda-accent:#005fb8;--pda-soft:#e1e5ea;--pda-ok:#148241}
+#meshpda-design .pda[data-theme="Slate"]{--pda-bg:#dce5e9;--pda-paper:#eef3f4;--pda-text:#20343d;--pda-edge:#92a9b3;--pda-accent:#176578;--pda-soft:#c5d6dc;--pda-ok:#226343}
+#meshpda-design .pda[data-theme="Dark"]{--pda-bg:#07121e;--pda-paper:#101c28;--pda-text:#e6edf3;--pda-edge:#3a4652;--pda-accent:#58a6ff;--pda-soft:#14283b;--pda-ok:#6cce87}
+#meshpda-design .chrome{padding:8px 12px;background:var(--pda-soft);display:flex;justify-content:space-between;gap:8px;align-items:center}
+#meshpda-design .state{padding:10px 12px;border-bottom:1px solid var(--pda-edge);display:flex;justify-content:space-between;gap:8px}
+#meshpda-design .ok{color:var(--pda-ok)}
+#meshpda-design .page{padding:12px;min-height:460px}
+#meshpda-design h3{font:500 18px/1.4 Tahoma,Arial,sans-serif;margin:0 0 8px}
+#meshpda-design .group{padding:12px 0;border-bottom:1px solid var(--pda-edge)}
+#meshpda-design .group:first-child{padding-top:0}
+#meshpda-design .kv{display:flex;justify-content:space-between;gap:12px;margin:5px 0}
+#meshpda-design .kv span:last-child{overflow-wrap:anywhere;text-align:right}
+#meshpda-design button,#meshpda-design select{font:inherit;color:var(--pda-text);background:var(--pda-paper);border:1px solid var(--pda-edge);min-height:44px;padding:6px 10px}
+#meshpda-design button[aria-pressed="true"]{background:var(--pda-accent);color:white}
+#meshpda-design .tabs{display:flex;gap:6px;margin:10px 0}
+#meshpda-design .tabs button{flex:1}
+#meshpda-design .track{height:10px;background:var(--pda-soft);margin:10px 0}
+#meshpda-design .fill{height:100%;background:var(--pda-accent)}
+#meshpda-design .phases{display:flex;gap:10px;flex-wrap:wrap;color:var(--pda-accent);font-size:14px}
+#meshpda-design pre{font:14px/1.5 "Courier New",monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--pda-paper);padding:10px;margin:8px 0;text-align:left}
+#meshpda-design nav{display:flex;background:var(--pda-paper)}
+#meshpda-design nav button{flex:1;min-width:0;padding:6px 2px;font-size:14px}
+#meshpda-design .joke{width:100%;margin:12px 0 0}
+#meshpda-design .settings-row{display:flex;width:100%;justify-content:space-between;margin-bottom:8px;text-align:left}
+#meshpda-design summary{min-height:44px;padding:8px 0;font-weight:500}
+#meshpda-design .caption{padding:8px 12px;font-size:14px;color:var(--pda-accent)}
+</style>
+<script>
+(() => {
+ const root=document.getElementById('meshpda-design');
+ const state={protocol:'MC',theme:'Light',phase:'Kontakty',screen:'DEV'};
+ const saved=window.openai?.widgetState?.modelContent;
+ if(saved&&['MC','MT'].includes(saved.protocol))state.protocol=saved.protocol;
+ if(saved&&['Light','Slate','Dark'].includes(saved.theme))state.theme=saved.theme;
+ const panels=[...root.querySelectorAll('.pda')];
+ const log='18:52:01 Spojení ověřeno\n18:52:02 Identita přijata\n18:52:03 Kanály načteny\n18:52:04 Načítání kontaktů';
+ function sync(){
+  if(state.phase==='Hotovo')return '<div class="kv"><span>Synchronizace</span><span class="ok">Dokončena ✓</span></div><div class="track"><div class="fill" style="width:100%"></div></div>';
+  if(state.phase==='Ověření')return '<div class="kv"><span>Ověřování nodu…</span><span>WAIT</span></div><div class="phases">Spojení → identita → data</div>';
+  if(state.protocol==='MT')return '<div class="kv"><span>Načítání konfigurace…</span><span>Bez známého celku</span></div><div class="phases">✓ Identita · Kanály · Nody</div>';
+  return '<div class="kv"><span>Kontakty 24 / 80</span><span>30 % kontaktů</span></div><div class="track" role="progressbar" aria-label="Načítání kontaktů" aria-valuenow="30" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:30%"></div></div><div class="phases">✓ Identita · ✓ Kanály · Kontakty</div>';
+ }
+ function render(){panels.forEach(p=>{
+  p.dataset.theme=state.theme;
+  const node='<div class="kv"><span>Node</span><span>Tomket-Dual</span></div><div class="kv"><span>Trasa</span><span>WiFi → M5 → BLE</span></div><div class="kv"><span>ID</span><span>82b9…224d</span></div>';
+  const logs='<div class="tabs"><button type="button" class="cursor-interaction" data-action="events">Události</button><button type="button" class="cursor-interaction" data-action="raw">RAW</button></div><pre data-log>'+log+'</pre>';
+  const dev=p.dataset.layout==='overview'?'<h3>DEV / Synchronizace</h3><div class="group">'+sync()+'</div><div class="group">'+node+'</div><div class="group">'+logs+'</div>':'<h3>DEV / Diagnostika</h3><div class="group">'+sync()+'</div><details open><summary>Node a spojení</summary>'+node+'</details><details><summary>Telemetrie</summary><div class="kv"><span>Baterie nodu</span><span>3,7 V</span></div></details><details open><summary>Log komunikace</summary>'+logs+'</details>';
+  const settings='<h3>SET / Nastavení</h3>'+['Připojení','Node a rádio','Čas / UTC','Obrazovka','Data a mapy','DEV / Diagnostika','O projektu'].map(t=>'<button type="button" class="settings-row cursor-interaction" data-setting="'+t+'"><span>'+t+'</span><span>›</span></button>').join('')+'<div data-setting-content></div>';
+  p.innerHTML='<div class="chrome"><span>MeshPDA-CE · '+state.protocol+'</span><button type="button" class="cursor-interaction" data-action="protocol" aria-label="Změnit protokol">'+state.protocol+'</button></div><div class="state"><span class="ok">'+(state.phase==='Ověření'?'● WAIT':'● ON')+'</span><span>NODE 3,7 V</span><span>18:52</span></div><div class="page" aria-live="polite">'+(state.screen==='DEV'?dev:settings)+'<button type="button" class="joke cursor-interaction" data-action="joke">MeshPDA-CE · klikací joke :)</button><div data-joke></div></div><nav aria-label="Hlavní navigace">'+['CONT','CAN','MAP','MSG','SET'].map(t=>'<button type="button" class="cursor-interaction" data-nav="'+t+'" aria-pressed="'+(t==='SET')+'">'+t+'</button>').join('')+'</nav><div class="caption">Návrh · ukázková data · '+state.theme+'</div>';
+ });}
+ function remember(){window.openai?.setWidgetState?.({modelContent:{protocol:state.protocol,theme:state.theme},privateContent:{screen:state.screen}})?.catch(()=>{});}
+ root.addEventListener('click',event=>{
+  const b=event.target.closest('button');if(!b)return;const p=b.closest('.pda');
+  if(b.dataset.action==='protocol'){state.protocol=state.protocol==='MC'?'MT':'MC';render();remember();}
+  else if(b.dataset.action==='joke')p.querySelector('[data-joke]').textContent='Made by Codex AI genius and human silliness :)';
+  else if(b.dataset.action==='raw')p.querySelector('[data-log]').textContent='18:52:03 RX · device info\n18:52:04 RX · contact record';
+  else if(b.dataset.action==='events')p.querySelector('[data-log]').textContent=log;
+  else if(b.dataset.nav){state.screen=b.dataset.nav==='SET'?'SET':'DEV';render();remember();}
+  else if(b.dataset.setting){
+   const target=p.querySelector('[data-setting-content]');const name=b.dataset.setting;
+   if(name==='DEV / Diagnostika'){state.screen='DEV';render();remember();}
+   else if(name==='Čas / UTC')target.innerHTML='<h3>Čas / UTC</h3><div class="kv"><span>Zdroj</span><span>GPS → PDA UTC → M5 RTC</span></div><div class="kv"><span>Odchylka nodu</span><span>0 s</span></div><button type="button" disabled>SNTP PDA · vyžaduje internet</button>';
+   else if(name==='Obrazovka')target.innerHTML='<label>Téma <select data-theme-picker><option>Light</option><option>Slate</option><option>Dark</option></select></label>';
+   else target.textContent=name+' · samostatná podnabídka';
+  }
+ });
+ root.addEventListener('change',event=>{if(event.target.matches('[data-theme-picker]')){state.theme=event.target.value;render();remember();}});
+ window.addEventListener('openai:set_globals',event=>{const saved=event.detail?.globals?.widgetState?.modelContent;if(saved){if(['MC','MT'].includes(saved.protocol))state.protocol=saved.protocol;if(['Light','Slate','Dark'].includes(saved.theme))state.theme=saved.theme;render();}});
+ render();
+ if(globalThis.Tweak){const tweak=new Tweak({container:root,onChange:render});tweak.addSelect(state,'theme',{label:'Téma',options:['Light','Slate','Dark']});tweak.addSelect(state,'protocol',{label:'Protokol',options:['MC','MT']});tweak.addSelect(state,'phase',{label:'Ukázkový stav',options:['Ověření','Kontakty','Hotovo']});}
+})();
+</script>

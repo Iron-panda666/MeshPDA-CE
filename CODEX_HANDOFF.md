@@ -1,6 +1,10 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **B96 development candidate**, branch `codex/node-reconnect`, based on B95 commit `568f33bf`. Retained working milestone: **A87**. SD deployment and M5 flash are not part of this implementation.
+Current source: **B97 PDA development candidate with B96 bridge**, branch `codex/node-reconnect`, based on B95 commit `568f33bf`. Retained working milestone: **A87**. Source is published on this development branch. SD deployment and M5 flash are not part of this implementation.
+
+## Current task: B97 shared UI and DEV/SET proposal
+
+Shared MC/MT map groups merge across cell boundaries with the same layout for paint/hit testing. Common painted/native buttons are centered and Light is the default. Release build and clustering tests passed; native CE rendering/device acceptance remains pending. The interactive DEV/SET preview and Slate palette are proposals only; no automatic DEV opening or live progress has been implemented. See [B97 review](docs/development/B97_UI_REVIEW.md), [issue #27](https://github.com/Iron-panda666/MeshPDA-CE/issues/27) and [issue #28](https://github.com/Iron-panda666/MeshPDA-CE/issues/28).
 
 ## Current task: B96 MeshCore node recovery
 

@@ -2,13 +2,25 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-11. A87 remains the retained working milestone. B96 is the current source development candidate for node recovery; the latest inspected SD application was B95. B96 has not been staged or flashed. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+Last reviewed: 2026-10-11. A87 remains the retained working milestone. B97 PDA with B96 bridge is the current source development candidate; the latest inspected SD application was B95. These changes have not been staged or flashed. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+
+- [ ] [Validate map clusters on MC/MT](https://github.com/Iron-panda666/MeshPDA-CE/issues/27)
+
+  **What:** Prevent neighbouring map clusters from overlapping. **How:** B97 implements font-aware merging; verify zoom/pan and touch selection on both protocols. **Done when:** Actual device checks pass without node/count loss or hit-test mismatch.
+
+- [ ] [Validate centered clickable controls on MC/MT](https://github.com/Iron-panda666/MeshPDA-CE/issues/29)
+
+  **What:** Center shared button/tab captions vertically and horizontally. **How:** Inspect native and painted controls on VGA/QVGA with both protocols and Light/Dark. **Done when:** PDA rendering confirms readable centered captions without clipping.
+
+- [ ] [Review DEV/SET layout and synchronization proposal](https://github.com/Iron-panda666/MeshPDA-CE/issues/28)
+
+  **What:** Organize DEV synchronization/logs and SET navigation while preserving the clickable joke. **How:** Review the two layouts, Slate palette and real-event progress model in B97 notes/preview; implement the selected design separately. **Done when:** Approved layout works for both protocols with truthful progress, no horizontal overflow and no focus stealing on reconnect.
 
 ## Current MeshCore defects and protocol acceptance
 
 - [ ] [Verify node power-loss recovery and WAIT state (#26)](https://github.com/Iron-panda666/MeshPDA-CE/issues/26)
 
-  **What:** Stop showing ON for a powered-off node and resume without tapping Connect. **How:** Test the B96 PDA and M5 pair on Wi-Fi and Bluetooth routes, including extended absence, M5 loss, manual disconnect and interrupted writes. **Done when:** WAIT transitions to verified ON after node return, chat/contacts persist, and no interrupted write is replayed. Implementation is local; hardware acceptance is pending.
+  **What:** Stop showing ON for a powered-off node and resume without tapping Connect. **How:** Test the B96 PDA and M5 pair on Wi-Fi and Bluetooth routes, including extended absence, M5 loss, manual disconnect and interrupted writes. **Done when:** WAIT transitions to verified ON after node return, chat/contacts persist, and no interrupted write is replayed. Source is published; hardware acceptance is pending.
 
 - [ ] [Physically verify known-advert refresh (`0x80`) in B88](docs/development/B88_ADVERT_REFRESH.md)
 

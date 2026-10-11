@@ -52,6 +52,8 @@
     <Compile Include="Core\MeshtasticCodec.cs" />
     <Compile Include="Core\MeshCoreProtocol.cs" />
     <Compile Include="Core\BridgeNodeState.cs" />
+    <Compile Include="Core\MapClusterLayout.cs" />
+    <Compile Include="Core\NativeButtonAlignment.cs" />
     <Compile Include="Core\QrCodeV10L.cs" />
     <Compile Include="Core\AdvertRefreshQueue.cs" />
     <Compile Include="Core\DeviceClock.cs" />

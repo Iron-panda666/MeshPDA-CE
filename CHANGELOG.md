@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B97 - Development candidate: shared map and control layout
+
+- Merge neighbouring map groups for both MeshCore and Meshtastic, using the same font-aware groups for rendering and hit testing. Preserve full counts, local marker and high-zoom individual nodes.
+- Center shared painted controls and explicitly center native WinCE buttons. Light is the default; Dark remains selectable. Physical layout acceptance is pending.
+- Document two DEV layouts, real-event synchronization, a proposed Slate theme and organized SET navigation with a separate Time/UTC page. These remain proposals. PDA B97 pairs with unchanged B96 bridge firmware. See [B97 notes](docs/development/B97_UI_REVIEW.md), [issue #27](https://github.com/Iron-panda666/MeshPDA-CE/issues/27) and [issue #28](https://github.com/Iron-panda666/MeshPDA-CE/issues/28).
+
 ## B96 - Development candidate: MeshCore node recovery
 
 - M5 retries only the selected MeshCore node with asynchronous discovery and bounded backoff, without an overall charging deadline. Explicit disconnect and route/target/protocol changes cancel retries.
