@@ -14,9 +14,25 @@ Light is now selected by default. Dark remains available. Screen preferences are
 
 Track [issue #28](https://github.com/Iron-panda666/MeshPDA-CE/issues/28). The adjacent HTML preview contains illustrative values, not device readings.
 
-Preferred layout: keep the existing overview bar, followed by a compact synchronization block, a node/route summary, and a communication log. Use one margin and full available width; no oversized blank local-info/telemetry labels. Wrap long IDs, keep the log panel aligned with the other blocks, and left-align monospace log entries. Log text should not be centered. Tabs switch Events / RAW, with optional telemetry details collapsed below. Preserve the existing clickable version joke and its event handler.
+Selected layout after user review: **Collapsible sections**. Keep the existing overview bar. Directly below the DEV / Synchronization heading, center the existing version button, API label, Demo button and original credits on the available LCD width. Preserve `VersionClick`, its ten-tap threshold and the existing Easter Egg animation; do not replace them with a new joke button or new text. The API label must follow the active protocol.
 
-Alternative: synchronization stays visible at the top, while Node/connection, Telemetry and Log are collapsible sections. This saves vertical space but adds taps; the overview-and-log layout is preferable during connection debugging.
+Then show synchronization followed by collapsible **Node/connection**, **Events / RAW**, and finally **Telemetry**, in that order. Use one margin and full available width; no oversized blank local-info/telemetry labels. Wrap long IDs and log lines. Keep the log panel aligned with the other blocks and left-align monospace entries.
+
+### Full logs and real M5 status
+
+Current `AppendRawLog` writes the redacted full line to the session file, but truncates the on-screen line at 42 characters and retains 25 entries. The proposed replacement must retain full redacted entries in a bounded ring, wrap them to the LCD width and offer an expandable full-entry view. Events and RAW are two views of the same recorded timeline; changing tabs must not stop capture or change the persisted log format. Follow the newest entry only while the user is already at the bottom. File-write failure must be visible; no promise of full disk retention if that write fails. Limit memory independently from visual wrapping on low-memory CE devices.
+
+Replace the route-only line with M5-style **PDA OK / WAIT / OFF**, **LINK READY / unavailable**, and **NODE BLE OK / WAIT NODE / OFF** rows. Match M5's status colours with green=OK/READY, amber=WAIT, red=OFF/error, and neutral=unknown/stale. Show the actual route and refresh age. LINK READY describes M5's local transport/control readiness; it does not prove the node is connected. Bridge-reported state and the PDA's independently verified handshake must remain distinguishable. Unsupported routes show unavailable fields, not fabricated M5 state.
+
+Show TX/RX separately for **PDA ↔ M5** and **M5 ↔ node (BLE)**, with units and explicit direction, plus last RX age. These are transport bytes and must not be presented as radio packet counts. Node-reported RF TX/RX belong in Telemetry only when the protocol actually supplies them. Useful additional collapsed diagnostics are connection duration, queued commands, retries/timeouts, and last error. Counter scope/reset epoch must be visible when M5 reboots; unavailable or stale values display `—`.
+
+### My advert in CONT
+
+The existing action is currently **SET → MY ADVERT (MeshCore) → Advert: Zero Hop / Flood**. It has a preview/confirmation dialog and checks the live node/session before sending. Success currently means accepted by the node; remote reception is explicitly unconfirmed. There is no structured persisted last-advert timestamp/type in the current implementation, only the status/log result.
+
+Propose the primary action in **CONT → My detail**, using a dedicated entry for the currently connected self identity even when the node is absent from its own contact list. Show last request time, node-acceptance time/result and **Zero Hop / Flood** type, keyed by node identity. Add a compact read-only summary in DEV. Do not confuse a contact's last received advert with our last requested outbound advert, or infer outbound radio transmission from a command ACK. Preserve the existing confirmation and no-replay behavior. SET may retain a shortcut to the same detail/action.
+
+Zero Hop means nearby radios only without repeater forwarding; Flood permits repeater forwarding. These send actions are MeshCore-specific and must not be exposed as working Meshtastic actions. MT may use the same My detail navigation with its own supported information. Automatic or externally initiated adverts must remain unknown unless there is an actual observable event; do not infer them from the local button history.
 
 After a successful **manual** connection, open DEV after the verified handshake and before initial data synchronization, for both MC and MT. Once synchronization completes, keep the screen visible until the user chooses CONT/MAP/MSG. Background reconnect must update status without stealing focus or opening DEV again. This avoids interrupting chat/map usage.
 
