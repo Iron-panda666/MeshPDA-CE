@@ -26,6 +26,8 @@ namespace MeshPDACE
             appLanguageBox.Bounds = new Rectangle(118, y, 100, 22); appLanguageBox.DropDownStyle = ComboBoxStyle.DropDownList;
             AddOption(appLanguageBox, "Auto (system)", 0); AddOption(appLanguageBox, "English", 1);
             AddOption(appLanguageBox, "Deutsch (preview)", 2); AddOption(appLanguageBox, "Polski (preview)", 3); AddOption(appLanguageBox, "Slovenčina (preview)", 4);
+            // Values are persisted in app-settings.ini; append languages without
+            // renumbering existing choices. Czech uses ISO code cs, not cz.
             AddOption(appLanguageBox, "Čeština (preview)", 5);
             SelectOption(appLanguageBox, 0); settingsPanel.Controls.Add(appLanguageBox); y += 30;
             Label units = new Label(); units.Bounds = new Rectangle(8, y, 100, 22); units.Text = "Units:"; settingsPanel.Controls.Add(units);
@@ -47,6 +49,8 @@ namespace MeshPDACE
         }
         private void InitializeAppPreferences()
         {
+            // Persist local preferences only. Credentials and remote radio
+            // settings retain their separate storage/explicit write paths.
             BindAppPreference("Theme", screenThemeBox); BindAppPreference("Brightness", screenBrightnessBox);
             BindAppPreference("Fullscreen", screenFullscreenBox); BindAppPreference("Display", screenDisplayModeBox);
             BindAppPreference("Orientation", screenOrientationBox); BindAppPreference("Scale", screenScaleBox);
@@ -87,6 +91,7 @@ namespace MeshPDACE
                 int joke; if (TryParseInt32(saved["ImperialJokeIndex"] as string, out joke)) imperialJokeIndex = Math.Max(0, joke) % ImperialJokes.Text.Length;
             }
             finally { appPreferencesLoading = false; loadingPositionPreferences = false; }
+            // Restoring Imperial must not trigger the manual-selection joke.
             appPreviousUnits = GetOptionValue(appUnitsBox);
             appPreferenceTimer.Interval = 500;
             appPreferenceTimer.Tick += delegate { appPreferenceTimer.Enabled = false; SaveAppPreferences(); };
@@ -99,6 +104,9 @@ namespace MeshPDACE
             if (appPreferencesLoading) return;
             if (sender == appLanguageBox || sender == appUnitsBox) return;
             appPreferencesDirty = true;
+            // Coalesce typing to avoid a storage write for every character.
+            // Deactivation/normal close flush pending text; forced termination
+            // within this debounce can lose the last edit.
             if (sender is TextBox) { appPreferenceTimer.Enabled = false; appPreferenceTimer.Enabled = true; }
             else SaveAppPreferences();
         }
@@ -127,6 +135,7 @@ namespace MeshPDACE
             appPreviousUnits = units;
             ApplyAppLocale(); mapPanel.Invalidate(); nodesCanvas.Invalidate();
             string text = joke ? ImperialJokes.Text[imperialJokeIndex++ % ImperialJokes.Text.Length] : "";
+            // Save before showing a modal dialog, which deactivates the form on CE.
             appPreferencesDirty = true; SaveAppPreferences();
             if (joke) MessageBox.Show(text, "Imperial units enabled", MessageBoxButtons.OK, MessageBoxIcon.None, MessageBoxDefaultButton.Button1);
         }
@@ -146,6 +155,8 @@ namespace MeshPDACE
             {
                 if (control is Button || control is Label || control is CheckBox)
                 {
+                    // Reverse the previous translation before switching locale;
+                    // collapse prefixes and unknown diagnostic text are preserved.
                     control.Text = UiLanguage.Text(UiLanguage.English(control.Text));
                 }
                 if (control.Controls.Count > 0) TranslateAppControls(control.Controls);

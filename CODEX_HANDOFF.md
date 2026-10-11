@@ -4,6 +4,8 @@ Current source: **B98 PDA development candidate with B96 bridge**, branch `codex
 
 ## Current task: B98 local preferences, language preview and units
 
+Source comments explain stable stored language IDs (Czech uses `cs`), partial catalog fallback, lifecycle/save debounce, modal-dialog ordering, checksum integrity limits and display-only unit conversion. The performance discussion remains analysis only; no performance profiles or asynchronous log writes were implemented.
+
 General preferences now save choices immediately, text after 500 ms and pending edits on deactivation/close. `app-settings.ini` beside the EXE uses checksummed generation snapshots with `.bak`/`.new` recovery. A forced kill can lose a text edit within the debounce; total storage/power failure is not guaranteed. Existing background transport behavior is preserved. No credential or remote-radio configuration is added to this store.
 
 OS UI language is detected through coredll with managed fallback; EN is complete, DE/PL/SK/CZ are partial previews. Distance/map scale supports metric default, imperial and nautical; altitude input/protocol geometry/CSV units stay metric. Six translated English jokes rotate on manual Imperial selection only. DEV API caption switches MC/MT. The English DEV preview now has Demo to the right of the header, but the redesigned live DEV/synchronization/advert history is still unimplemented. See [B98 notes](docs/development/B98_APP_PREFERENCES.md), #31 and #32. Core/build checks do not replace physical CE acceptance.

@@ -4,6 +4,7 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## B98 - Development candidate: preferences, language preview and units
 
+- Document persisted language IDs, CE language fallback, partial-translation behavior, save debounce/modal lifecycle, checksum limits and display-only unit conversion in source comments.
 - Save general local preferences immediately for choices, after 500 ms for text and on deactivation/close; restore the newest valid checksummed snapshot after interruption. Existing position/PIN stores remain.
 - Add automatic OS UI-language detection and manual English/DE/PL/SK/CZ preview choices. Add metric default, imperial and nautical distance/map-scale display, preserving metric protocol/export values.
 - Translate six supplied Imperial jokes to English and rotate an OK popup on manual selection, without a startup popup. Switch the actual DEV API caption with MC/MT.

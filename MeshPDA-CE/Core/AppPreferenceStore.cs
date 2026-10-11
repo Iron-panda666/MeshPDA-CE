@@ -12,6 +12,8 @@ namespace MeshPDACE.Core
     {
         private static uint Checksum(string text)
         {
+            // Integrity check for truncated/corrupt snapshots, not encryption
+            // or authentication. Preferences must never contain credentials.
             uint hash = 2166136261;
             foreach (byte value in Encoding.UTF8.GetBytes(text)) hash = unchecked((hash ^ value) * 16777619);
             return hash;

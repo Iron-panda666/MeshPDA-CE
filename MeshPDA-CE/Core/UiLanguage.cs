@@ -10,6 +10,8 @@ namespace MeshPDACE.Core
         [DllImport("coredll.dll")] private static extern ushort GetUserDefaultUILanguage();
         public static string SystemLanguage()
         {
+            // Prefer the CE UI language over regional formatting settings.
+            // Desktop builds and unavailable native APIs use managed fallback.
             try { if (Environment.OSVersion.Platform == PlatformID.WinCE) return new CultureInfo(GetUserDefaultUILanguage()).TwoLetterISOLanguageName; }
             catch { }
             try { return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName; }
@@ -27,6 +29,8 @@ namespace MeshPDACE.Core
         // Preview catalog: core navigation/settings only. Untranslated dynamic
         // diagnostics/dialogs remain English, rather than claiming full coverage.
         private static readonly string[][] Catalog = new string[][] {
+            // Column order: en, de, pl, sk, cs. Keep all rows in this order;
+            // missing keys deliberately display their original English text.
             new string[]{"CONNECTION","VERBINDUNG","POŁĄCZENIE","PRIPOJENIE","PŘIPOJENÍ"},
             new string[]{"CONTACTS","KONTAKTE","KONTAKTY","KONTAKTY","KONTAKTY"},
             new string[]{"NODE","KNOTEN","WĘZEŁ","UZOL","UZEL"},
