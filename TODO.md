@@ -2,7 +2,15 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-11. A87 remains the retained working milestone. B97 PDA with B96 bridge is the current source development candidate; the latest inspected SD application was B95. These changes have not been staged or flashed. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+Last reviewed: 2026-10-11. A87 remains the retained working milestone. B98 PDA with B96 bridge is the current source development candidate; the latest inspected SD application was B95. These changes have not been staged or flashed. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+
+- [ ] [Validate local preferences across backgrounding/restart](https://github.com/Iron-panda666/MeshPDA-CE/issues/31)
+
+  **What:** Preserve local settings on minimize/close and recover completed saves after interruption. **How:** B98 checksummed snapshots and 500 ms text debounce; test lifecycle and read-only storage on CE. **Done when:** Both protocols restore preferences without remote writes and errors are visible.
+
+- [ ] [Validate language preview and distance units](https://github.com/Iron-panda666/MeshPDA-CE/issues/32)
+
+  **What:** Offer system/EN/DE/PL/SK choices and metric/imperial/nautical distances. **How:** Verify partial translated controls, glyphs, fallback, map scales and Imperial joke dialogs on VGA/QVGA. **Done when:** Native checks pass and persisted Imperial does not show a startup popup. Full UI translation remains future work.
 
 - [ ] [Validate map clusters on MC/MT](https://github.com/Iron-panda666/MeshPDA-CE/issues/27)
 

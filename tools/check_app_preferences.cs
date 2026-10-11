@@ -1,0 +1,40 @@
+using System;
+using System.IO;
+using System.Collections;
+using MeshPDACE.Core;
+class CheckAppPreferences
+{
+    static void Check(bool ok, string name) { if (!ok) throw new Exception(name); }
+    static void Main()
+    {
+        string folder = Path.Combine("tmp", "pref-check-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, "app-settings.ini");
+        try
+        {
+            Hashtable values = new Hashtable(); values["Language"] = "de"; values["Path"] = "\\Storage Card\\Żółć = mapa\nsecond line";
+            AppPreferenceStore.Save(path, values);
+            Check((string)AppPreferenceStore.Load(path)["Path"] == (string)values["Path"], "Unicode and delimiters round-trip");
+            values["Language"] = "sk"; AppPreferenceStore.Save(path, values);
+            File.WriteAllText(path + ".new", "partial write");
+            Check((string)AppPreferenceStore.Load(path)["Language"] == "sk", "Torn candidate rejected");
+            File.Copy(path, path + ".new", true); File.Delete(path);
+            Check((string)AppPreferenceStore.Load(path)["Language"] == "sk", "Closed candidate recovered after interrupted rename");
+            values["Language"] = "pl"; AppPreferenceStore.Save(path, values);
+            Check((string)AppPreferenceStore.Load(path)["Language"] == "pl", "Can save after recovery");
+            File.WriteAllText(path, "corrupt");
+            Check((string)AppPreferenceStore.Load(path)["Language"] == "sk", "Previous valid snapshot recovered");
+            DisplayUnits.Mode = 0; Check(DisplayUnits.Distance(1000) == "1.0 km", "Metric default");
+            DisplayUnits.Mode = 1; Check(DisplayUnits.Distance(1609.344) == "1.0 mi" && DisplayUnits.Distance(0.3048) == "1 ft", "Imperial conversion");
+            Check(DisplayUnits.MetricDistance(1000) == "1.0 km", "Stable export units");
+            DisplayUnits.Mode = 2; Check(DisplayUnits.Distance(1852) == "1.00 nmi", "Nautical conversion");
+            UiLanguage.Selected = "de"; Check(UiLanguage.Text("SCREEN") == "ANZEIGE", "German catalog");
+            Check(UiLanguage.English("v ANZEIGE") == "v SCREEN", "Can reverse locale without losing collapse state");
+            UiLanguage.Selected = "sk"; Check(UiLanguage.Text("SCREEN") == "OBRAZOVKA", "Slovak catalog");
+            UiLanguage.Selected = "pl"; Check(UiLanguage.Text("SCREEN") == "EKRAN", "Polish catalog");
+            UiLanguage.Selected = "cs"; Check(UiLanguage.Resolved == "en", "Unsupported language falls back to English");
+            Check(ImperialJokes.Text.Length == 6, "All requested joke translations included");
+            Console.WriteLine("Preferences recovery, units and language checks passed");
+        }
+        finally { foreach (string file in Directory.GetFiles(folder)) File.Delete(file); Directory.Delete(folder); }
+    }
+}

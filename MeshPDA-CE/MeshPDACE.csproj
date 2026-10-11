@@ -54,6 +54,11 @@
     <Compile Include="Core\BridgeNodeState.cs" />
     <Compile Include="Core\MapClusterLayout.cs" />
     <Compile Include="Core\NativeButtonAlignment.cs" />
+    <Compile Include="Core\AppPreferenceStore.cs" />
+    <Compile Include="Core\DisplayUnits.cs" />
+    <Compile Include="Core\UiLanguage.cs" />
+    <Compile Include="Core\ImperialJokes.cs" />
+    <Compile Include="MainForm.AppPreferences.cs" />
     <Compile Include="Core\QrCodeV10L.cs" />
     <Compile Include="Core\AdvertRefreshQueue.cs" />
     <Compile Include="Core\DeviceClock.cs" />

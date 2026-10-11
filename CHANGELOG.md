@@ -2,6 +2,13 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B98 - Development candidate: preferences, language preview and units
+
+- Save general local preferences immediately for choices, after 500 ms for text and on deactivation/close; restore the newest valid checksummed snapshot after interruption. Existing position/PIN stores remain.
+- Add automatic OS UI-language detection and manual English/DE/PL/SK preview choices. Add metric default, imperial and nautical distance/map-scale display, preserving metric protocol/export values.
+- Translate six supplied Imperial jokes to English and rotate an OK popup on manual selection, without a startup popup. Switch the actual DEV API caption with MC/MT.
+- Move Demo to the right of the English DEV/Synchronization preview heading. The larger DEV/SET redesign remains a proposal. See [B98 notes](docs/development/B98_APP_PREFERENCES.md); physical acceptance is pending in #31/#32. B96 M5 remains unchanged; no SD deployment or product release.
+
 ## B97 - Development candidate: shared map and control layout
 
 - Merge neighbouring map groups for both MeshCore and Meshtastic, using the same font-aware groups for rendering and hit testing. Preserve full counts, local marker and high-zoom individual nodes.

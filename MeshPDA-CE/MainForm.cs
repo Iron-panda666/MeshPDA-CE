@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B97";
-        private const string AppChangeTitle = "Development: map clusters, centered controls and light default";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B98";
+        private const string AppChangeTitle = "Development: local preferences, language preview and units";
         private const string AppBuildDate = "2026-10-11";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -44,6 +44,7 @@ namespace MeshPDACE
         private readonly Label devLocalInfo = new Label();
         private readonly Label devTelemetry = new Label();
         private readonly Label devRawLog = new Label();
+        private readonly Label devApiLabel = new Label();
         private readonly Label nodeDetails = new Label();
         private readonly Panel nodeBottomPanel = new Panel();
         private readonly Button nodeInfoTab = new Button();
@@ -790,6 +791,7 @@ namespace MeshPDACE
             AppendRawLogFileOnly("APP bootstrap stage=load settings");
             LogStartupContext();
             LoadPositionPreferences();
+            InitializeAppPreferences();
             LoadBlePins();
             AppendRawLog("APP start " + AppDisplayName + " " + AppChangeTitle);
             if (devSessionLogReady) AppendRawLog("DEV log file " + devSessionLogFile);
@@ -2007,9 +2009,9 @@ namespace MeshPDACE
             version.Click += new EventHandler(VersionClick);
             devPanel.Controls.Add(version);
 
-            Label api = new Label();
+            Label api = devApiLabel;
             api.Left = 8; api.Top = 90; api.Width = 222; api.Height = 18;
-            api.Text = "Meshtastic TCP API";
+            api.Text = activeProtocol == ProtocolMeshCore ? "MeshCore Companion API" : "Meshtastic API";
             devPanel.Controls.Add(api);
 
             Button demo = new Button();
@@ -2589,6 +2591,7 @@ namespace MeshPDACE
 
         private static void DrawCenteredCellText(Graphics g, string text, Font font, Color color, Rectangle bounds)
         {
+            text = UiLanguage.Text(text);
             using (Brush brush = new SolidBrush(color))
             using (StringFormat format = new StringFormat())
             {
@@ -4552,6 +4555,7 @@ namespace MeshPDACE
 
             lowBatteryVoltage.Text = "3.4";
 
+            BuildAppPreferenceSection(ref y);
             AddSection("SCREEN", ref y);
             Label themeLabel = new Label();
             themeLabel.Left = 8; themeLabel.Top = y; themeLabel.Width = 100; themeLabel.Text = "Theme:";
@@ -4834,6 +4838,7 @@ namespace MeshPDACE
                 ScrollSettingsSectionIntoView(focusSection);
             else if (previousScroll > 0)
                 TrySetSettingsScroll(previousScroll);
+            if (!appPreferencesLoading) TranslateAppControls(settingsPanel.Controls);
         }
 
         private void ScrollSettingsSectionIntoView(string section)
@@ -5574,6 +5579,7 @@ namespace MeshPDACE
 
         private void MainFormDeactivated(object sender, EventArgs e)
         {
+            SaveAppPreferences();
             // .NET CF does not expose the desktop WndProc power contract on every
             // WM 5/6 runtime.  Treat Deactivate as a *possible* sleep transition,
             // but do not close transport here: CE message boxes also deactivate
@@ -7638,6 +7644,7 @@ namespace MeshPDACE
 
         private void UpdateProtocolUi()
         {
+            devApiLabel.Text = activeProtocol == ProtocolMeshCore ? "MeshCore Companion API" : "Meshtastic API";
             if (activeProtocol == ProtocolMeshCore)
             {
                 chatMainTab.Text = "Channels";
@@ -7729,6 +7736,7 @@ namespace MeshPDACE
             panel.BringToFront();
             if (panel == chatPanel) UpdateChatChannelInfo();
             if (panel == mapPanel) mapPanel.Invalidate();
+            if (!appPreferencesLoading) TranslateAppControls(panel.Controls);
         }
 
         private void MapZoomInClick(object sender, EventArgs e)
@@ -8183,8 +8191,7 @@ namespace MeshPDACE
 
         private static string FormatScale(double meters)
         {
-            if (meters >= 1000.0) return (meters / 1000.0).ToString("0.#") + " km";
-            return meters.ToString("0") + " m";
+            return DisplayUnits.Distance(meters);
         }
 
         private void DrawTile(Graphics graphics, int x, int y, int drawX, int drawY)
@@ -14467,7 +14474,7 @@ namespace MeshPDACE
                     writer.Write(EscapeCsv(record.TimesSeen.ToString())); writer.Write(",");
                     writer.Write(EscapeCsv("")); writer.Write(",");
                     writer.Write(EscapeCsv(record.HasBestSnr ? record.BestSnr.ToString("0.0") : "")); writer.Write(",");
-                    writer.Write(EscapeCsv(record.HasBestDistance ? FormatDistance(record.BestDistanceMeters) : "")); writer.Write(",");
+                    writer.Write(EscapeCsv(record.HasBestDistance ? DisplayUnits.MetricDistance(record.BestDistanceMeters) : "")); writer.Write(",");
                     writer.Write(EscapeCsv(node.HasPosition ? (node.LatitudeI / 10000000.0).ToString("0.000000") : "")); writer.Write(",");
                     writer.Write(EscapeCsv(node.HasPosition ? (node.LongitudeI / 10000000.0).ToString("0.000000") : "")); writer.Write(",");
                     writer.WriteLine(EscapeCsv(""));
@@ -14574,8 +14581,7 @@ namespace MeshPDACE
 
         private static string FormatDistance(double meters)
         {
-            if (meters < 1000.0) return meters.ToString("0") + "m";
-            return (meters / 1000.0).ToString("0.0") + "km";
+            return DisplayUnits.Distance(meters);
         }
 
         private void BrowseMapClick(object sender, EventArgs e)
@@ -14946,7 +14952,7 @@ namespace MeshPDACE
         private static bool IsSectionLabel(string value)
         {
             if (value == null) return false;
-            string text = value.Trim();
+            string text = UiLanguage.English(value).Trim();
             if (text.Length > 2 && (text.Substring(0, 1) == ">" || text.Substring(0, 1) == "v"))
                 text = text.Substring(1).Trim();
             if (text.Length < 3) return false;
@@ -14955,6 +14961,7 @@ namespace MeshPDACE
             if (text == "MAPS" || text == "CHAT" || text == "TELEMETRY" || text == "DATA") return true;
             if (text == "MEMORY" || text == "SYSTEM" || text == "SCREEN" || text == "REMOTE NODE") return true;
             if (text == "EXIT") return true;
+            if (text == "LANGUAGE / UNITS") return true;
             return false;
         }
 
@@ -16065,6 +16072,8 @@ namespace MeshPDACE
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
+            SaveAppPreferences();
+            appPreferenceTimer.Enabled = false;
             FlushProtocolState();
             protocolStoreTimer.Enabled = false;
             CloseMeshtasticStoreReader();

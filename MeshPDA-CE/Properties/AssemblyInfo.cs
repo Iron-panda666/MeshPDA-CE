@@ -1,11 +1,11 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-[assembly: AssemblyTitle("MeshPDA-CE - Ver. 03-B97")]
-[assembly: AssemblyDescription("MeshPDA-CE - Ver. 03-B97 - development candidate")]
+[assembly: AssemblyTitle("MeshPDA-CE - Ver. 03-B98")]
+[assembly: AssemblyDescription("MeshPDA-CE - Ver. 03-B98 - development candidate")]
 [assembly: AssemblyCompany("MeshPDA-CE contributors")]
 [assembly: AssemblyProduct("MeshPDA-CE - Ver. 03")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Jirka and MeshPDA-CE contributors")]
 [assembly: AssemblyTrademark("")]
 [assembly: ComVisible(false)]
-[assembly: AssemblyVersion("0.3.97.0")]
+[assembly: AssemblyVersion("0.3.98.0")]

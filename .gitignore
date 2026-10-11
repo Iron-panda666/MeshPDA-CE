@@ -55,6 +55,11 @@ output/
 **/ble-pins.ini
 **/ble-pins.ini.new
 
+# Local UI/connection preferences can contain paths and coordinates.
+**/app-settings.ini
+**/app-settings.ini.bak
+**/app-settings.ini.new
+
 # OS/editor noise
 Thumbs.db
 Desktop.ini

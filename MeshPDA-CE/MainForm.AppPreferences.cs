@@ -1,0 +1,154 @@
+using System;
+using System.Collections;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+using MeshPDACE.Core;
+
+namespace MeshPDACE
+{
+    public sealed partial class MainForm
+    {
+        private readonly ComboBox appLanguageBox = new ComboBox();
+        private readonly ComboBox appUnitsBox = new ComboBox();
+        private readonly Label appPreferenceStatus = new Label();
+        private readonly Timer appPreferenceTimer = new Timer();
+        private readonly Hashtable appPreferenceControls = new Hashtable();
+        private bool appPreferencesLoading = true;
+        private bool appPreferencesDirty;
+        private int appPreviousUnits;
+        private int imperialJokeIndex;
+
+        private void BuildAppPreferenceSection(ref int y)
+        {
+            AddSection("LANGUAGE / UNITS", ref y);
+            Label language = new Label(); language.Bounds = new Rectangle(8, y, 100, 22); language.Text = "Language:"; settingsPanel.Controls.Add(language);
+            appLanguageBox.Bounds = new Rectangle(118, y, 100, 22); appLanguageBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(appLanguageBox, "Auto (system)", 0); AddOption(appLanguageBox, "English", 1);
+            AddOption(appLanguageBox, "Deutsch (preview)", 2); AddOption(appLanguageBox, "Polski (preview)", 3); AddOption(appLanguageBox, "Slovenčina (preview)", 4);
+            SelectOption(appLanguageBox, 0); settingsPanel.Controls.Add(appLanguageBox); y += 30;
+            Label units = new Label(); units.Bounds = new Rectangle(8, y, 100, 22); units.Text = "Units:"; settingsPanel.Controls.Add(units);
+            appUnitsBox.Bounds = new Rectangle(118, y, 100, 22); appUnitsBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(appUnitsBox, "Metric (default)", 0); AddOption(appUnitsBox, "Imperial (ft/mi)", 1); AddOption(appUnitsBox, "Nautical (nmi)", 2);
+            SelectOption(appUnitsBox, 0); settingsPanel.Controls.Add(appUnitsBox); y += 30;
+            appPreferenceStatus.Bounds = new Rectangle(8, y, 210, 60); appPreferenceStatus.Text = "Language / units changes apply locally."; settingsPanel.Controls.Add(appPreferenceStatus); y += 68;
+            appLanguageBox.SelectedIndexChanged += new EventHandler(AppLocaleChanged);
+            appUnitsBox.SelectedIndexChanged += new EventHandler(AppLocaleChanged);
+        }
+        private void BindAppPreference(string name, Control control)
+        {
+            appPreferenceControls[name] = control;
+            ComboBox combo = control as ComboBox;
+            CheckBox check = control as CheckBox;
+            if (combo != null) combo.SelectedIndexChanged += new EventHandler(AppPreferenceChanged);
+            else if (check != null) check.CheckStateChanged += new EventHandler(AppPreferenceChanged);
+            else ((TextBox)control).TextChanged += new EventHandler(AppPreferenceChanged);
+        }
+        private void InitializeAppPreferences()
+        {
+            BindAppPreference("Theme", screenThemeBox); BindAppPreference("Brightness", screenBrightnessBox);
+            BindAppPreference("Fullscreen", screenFullscreenBox); BindAppPreference("Display", screenDisplayModeBox);
+            BindAppPreference("Orientation", screenOrientationBox); BindAppPreference("Scale", screenScaleBox);
+            BindAppPreference("Language", appLanguageBox); BindAppPreference("Units", appUnitsBox);
+            BindAppPreference("Host", host); BindAppPreference("Port", portBox); BindAppPreference("BridgeIP", bridgeIp); BindAppPreference("BridgePort", bridgePort);
+            BindAppPreference("Route", connectModeBox); BindAppPreference("BLEProfile", bridgeBleProfileBox);
+            BindAppPreference("COM", bridgeComBox); BindAppPreference("Baud", bridgeBaudBox);
+            BindAppPreference("TargetIP", bridgeTargetIp); BindAppPreference("TargetPort", bridgeTargetPort);
+            BindAppPreference("KeepAwake", keepAwakeConnectedBox); BindAppPreference("Expert", connectExpertBox);
+            BindAppPreference("MapPath", mapPath); BindAppPreference("DataPath", dataPath); BindAppPreference("BackupPath", backupPath);
+            BindAppPreference("MemoryMode", memoryModeBox); BindAppPreference("SDLogging", sdLoggingEnabled);
+            BindAppPreference("BackupInterval", backupIntervalBox); BindAppPreference("MapSource", mapSourceBox);
+            BindAppPreference("TrackLogging", saveTrackToSd); BindAppPreference("DefaultChat", defaultChatBox);
+            BindAppPreference("PrivateView", privateMessageModeBox); BindAppPreference("Unread", privateUnreadEnabled);
+            BindAppPreference("DevTelemetry", telemetryDevEnabled); BindAppPreference("LowBattery", lowBatteryVoltage);
+            BindAppPreference("SNTPServer", sntpServer);
+            BindAppPreference("ShowPosition", showPositionOnMap); BindAppPreference("SharePosition", sharePositionToMesh);
+            BindAppPreference("MapRefresh", localMapRefreshBox); BindAppPreference("GPSInterval", gpsUpdateIntervalBox);
+            BindAppPreference("PositionPrecision", positionPrecisionBox); BindAppPreference("BroadcastInterval", positionIntervalBox);
+            BindAppPreference("Latitude", fixedLatitude); BindAppPreference("Longitude", fixedLongitude); BindAppPreference("AltitudeMeters", fixedAltitude);
+            loadingPositionPreferences = true;
+            try
+            {
+                Hashtable saved = AppPreferenceStore.Load(Path.Combine(GetAppFolder(), "app-settings.ini"));
+                // Expert mode rebuilds the route choices; restore it before Route.
+                if (saved["Expert"] != null) connectExpertBox.Checked = (string)saved["Expert"] == "True";
+                int route;
+                if (TryParseInt32(saved["Route"] as string, out route)) SelectOption(connectModeBox, route);
+                foreach (DictionaryEntry entry in appPreferenceControls)
+                {
+                    if ((string)entry.Key == "Expert" || (string)entry.Key == "Route") continue;
+                    string value = saved[entry.Key] as string; if (value == null) continue;
+                    Control control = (Control)entry.Value; ComboBox combo = control as ComboBox; CheckBox check = control as CheckBox;
+                    if (combo != null) { int option; if (TryParseInt32(value, out option)) SelectOption(combo, option); }
+                    else if (check != null) check.Checked = value == "True";
+                    else control.Text = value;
+                }
+                int joke; if (TryParseInt32(saved["ImperialJokeIndex"] as string, out joke)) imperialJokeIndex = Math.Max(0, joke) % ImperialJokes.Text.Length;
+            }
+            finally { appPreferencesLoading = false; loadingPositionPreferences = false; }
+            appPreviousUnits = GetOptionValue(appUnitsBox);
+            appPreferenceTimer.Interval = 500;
+            appPreferenceTimer.Tick += delegate { appPreferenceTimer.Enabled = false; SaveAppPreferences(); };
+            ApplyAppLocale(); ApplyTheme(); ApplyScreenMode();
+        }
+        private static int GetOptionValue(ComboBox combo)
+        { OptionItem option = combo.SelectedItem as OptionItem; return option == null ? 0 : option.Value; }
+        private void AppPreferenceChanged(object sender, EventArgs e)
+        {
+            if (appPreferencesLoading) return;
+            if (sender == appLanguageBox || sender == appUnitsBox) return;
+            appPreferencesDirty = true;
+            if (sender is TextBox) { appPreferenceTimer.Enabled = false; appPreferenceTimer.Enabled = true; }
+            else SaveAppPreferences();
+        }
+        private void SaveAppPreferences()
+        {
+            if (appPreferencesLoading || !appPreferencesDirty) return;
+            try
+            {
+                Hashtable values = new Hashtable();
+                foreach (DictionaryEntry entry in appPreferenceControls)
+                {
+                    Control control = (Control)entry.Value; ComboBox combo = control as ComboBox; CheckBox check = control as CheckBox;
+                    values[entry.Key] = combo != null ? GetOptionValue(combo).ToString() : check != null ? check.Checked.ToString() : control.Text;
+                }
+                values["ImperialJokeIndex"] = imperialJokeIndex.ToString();
+                AppPreferenceStore.Save(Path.Combine(GetAppFolder(), "app-settings.ini"), values);
+                appPreferencesDirty = false;
+                appPreferenceStatus.Text = "Local preferences saved. " + AppLocaleStatus();
+            }
+            catch (Exception ex) { appPreferenceStatus.Text = "Preferences NOT saved: " + ex.GetType().Name; AppendRawLogFileOnly(appPreferenceStatus.Text); }
+        }
+        private void AppLocaleChanged(object sender, EventArgs e)
+        {
+            if (appPreferencesLoading) return;
+            int units = GetOptionValue(appUnitsBox); bool joke = units == 1 && appPreviousUnits != 1;
+            appPreviousUnits = units;
+            ApplyAppLocale(); mapPanel.Invalidate(); nodesCanvas.Invalidate();
+            string text = joke ? ImperialJokes.Text[imperialJokeIndex++ % ImperialJokes.Text.Length] : "";
+            appPreferencesDirty = true; SaveAppPreferences();
+            if (joke) MessageBox.Show(text, "Imperial units enabled", MessageBoxButtons.OK, MessageBoxIcon.None, MessageBoxDefaultButton.Button1);
+        }
+        private void ApplyAppLocale()
+        {
+            string[] languages = { "auto", "en", "de", "pl", "sk" };
+            UiLanguage.Selected = languages[Math.Min(4, GetOptionValue(appLanguageBox))];
+            DisplayUnits.Mode = GetOptionValue(appUnitsBox);
+            TranslateAppControls(Controls);
+            appPreferenceStatus.Text = AppLocaleStatus();
+        }
+        private static string AppLocaleStatus()
+        { return "System UI: " + UiLanguage.SystemLanguage() + "; region: " + UiLanguage.SystemRegion() + "; app: " + UiLanguage.Resolved + "."; }
+        private void TranslateAppControls(Control.ControlCollection controls)
+        {
+            foreach (Control control in controls)
+            {
+                if (control is Button || control is Label || control is CheckBox)
+                {
+                    control.Text = UiLanguage.Text(UiLanguage.English(control.Text));
+                }
+                if (control.Controls.Count > 0) TranslateAppControls(control.Controls);
+            }
+        }
+    }
+}

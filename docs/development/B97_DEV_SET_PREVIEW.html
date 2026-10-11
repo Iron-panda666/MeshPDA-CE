@@ -1,6 +1,6 @@
-<div id="meshpda-design" class="viz-carousel viz-dotted-background" aria-label="Návrhy DEV a SET" data-previous-label="Předchozí" data-next-label="Další">
-  <section data-variant="Sbalovací sekce" aria-label="DEV se sbalovacími sekcemi"><div class="pda" data-layout="sections"></div></section>
-  <section data-variant="Přehled a log" aria-label="DEV s přehledem a logem" hidden><div class="pda" data-layout="overview"></div></section>
+<div id="meshpda-design" class="viz-carousel viz-dotted-background" aria-label="DEV and SET concepts" data-previous-label="Previous" data-next-label="Next">
+  <section data-variant="Collapsible sections" aria-label="DEV with collapsible sections"><div class="pda" data-layout="sections"></div></section>
+  <section data-variant="Overview and log" aria-label="DEV overview and log" hidden><div class="pda" data-layout="overview"></div></section>
 </div>
 <style>
 #meshpda-design section{min-height:1060px;padding:16px 0}
@@ -37,55 +37,57 @@
 #meshpda-design .bridge-row span:last-child{text-align:right;overflow-wrap:anywhere}
 #meshpda-design .warn{color:#b36d00}
 #meshpda-design .advert{padding:8px 0;border-top:1px solid var(--pda-edge)}
+#meshpda-design .dev-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+#meshpda-design .dev-heading h3{margin:0}
 </style>
 <script>
 (() => {
  const root=document.getElementById('meshpda-design');
- const state={protocol:'MC',theme:'Light',phase:'Kontakty',screen:'DEV'};
+ const state={protocol:'MC',theme:'Light',phase:'Contacts',screen:'DEV'};
  const saved=window.openai?.widgetState?.modelContent;
  if(saved&&['MC','MT'].includes(saved.protocol))state.protocol=saved.protocol;
  if(saved&&['Light','Slate','Dark'].includes(saved.theme))state.theme=saved.theme;
  const panels=[...root.querySelectorAll('.pda')];
- const log='18:52:01 Spojení ověřeno\n18:52:02 Identita přijata\n18:52:03 Kanály načteny\n18:52:04 Načítání kontaktů';
+ const log='18:52:01 Connection verified\n18:52:02 Identity received\n18:52:03 Channels loaded\n18:52:04 Loading contacts';
  function sync(){
-  if(state.phase==='Hotovo')return '<div class="kv"><span>Synchronizace</span><span class="ok">Dokončena ✓</span></div><div class="track"><div class="fill" style="width:100%"></div></div>';
-  if(state.phase==='Ověření')return '<div class="kv"><span>Ověřování nodu…</span><span>WAIT</span></div><div class="phases">Spojení → identita → data</div>';
-  if(state.protocol==='MT')return '<div class="kv"><span>Načítání konfigurace…</span><span>Bez známého celku</span></div><div class="phases">✓ Identita · Kanály · Nody</div>';
-  return '<div class="kv"><span>Kontakty 24 / 80</span><span>30 % kontaktů</span></div><div class="track" role="progressbar" aria-label="Načítání kontaktů" aria-valuenow="30" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:30%"></div></div><div class="phases">✓ Identita · ✓ Kanály · Kontakty</div>';
+  if(state.phase==='Complete')return '<div class="kv"><span>Synchronization</span><span class="ok">Complete ✓</span></div><div class="track"><div class="fill" style="width:100%"></div></div>';
+  if(state.phase==='Verification')return '<div class="kv"><span>Verifying node…</span><span>WAIT</span></div><div class="phases">Connection → identity → data</div>';
+  if(state.protocol==='MT')return '<div class="kv"><span>Loading configuration…</span><span>Total unknown</span></div><div class="phases">✓ Identity · Channels · Nodes</div>';
+  return '<div class="kv"><span>Contacts 24 / 80</span><span>30 % contacts</span></div><div class="track" role="progressbar" aria-label="Loading contacts" aria-valuenow="30" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:30%"></div></div><div class="phases">✓ Identity · ✓ Channels · Contacts</div>';
  }
  function render(){panels.forEach(p=>{
   p.dataset.theme=state.theme;
-  const legacy='<div class="legacy"><button type="button" class="joke cursor-interaction" data-action="joke">MeshPDA-CE - Ver. 03-B97</button><p>'+ (state.protocol==='MC'?'MeshCore Companion API':'Meshtastic TCP API') +'</p><button type="button" class="cursor-interaction" data-action="demo">Demo</button><p>Made by Codex AI genius and human silliness :)</p><div data-joke></div></div>';
-  const node='<div class="kv"><span>Node</span><span>Tomket-Dual</span></div><div class="bridge-row"><span>PDA</span><span class="ok">● OK</span><span>WiFi / TCP</span></div><div class="bridge-row"><span>LINK</span><span class="ok">● READY</span><span>CMD :4404</span></div><div class="bridge-row"><span>NODE</span><span class="'+(state.phase==='Ověření'?'warn':'ok')+'">● '+(state.phase==='Ověření'?'WAIT NODE':'BLE OK')+'</span><span>'+state.protocol+'</span></div><div class="kv"><span>PDA ↔ M5</span><span>TX 12,4 / RX 33,8 kB</span></div><div class="kv"><span>M5 ↔ Node</span><span>TX 8,1 / RX 29,7 kB</span></div><div class="kv"><span>Poslední RX</span><span>před 2 s</span></div>';
-  const logs='<div class="tabs"><button type="button" class="cursor-interaction" data-action="events">Události</button><button type="button" class="cursor-interaction" data-action="raw">RAW</button></div><pre data-log>'+log+'</pre>';
-  const advert=state.protocol==='MC'?'<div class="advert"><div class="kv"><span>Můj advert</span><span>18:50:12 · Flood</span></div><div class="kv"><span>Výsledek</span><span>Přijato nodem</span></div><div class="kv"><span>Vzdálený příjem</span><span>Nepotvrzen</span></div></div>':'';
-  const telemetry='<details><summary>Telemetrie</summary><div class="kv"><span>Baterie nodu</span><span>3,7 V</span></div><div class="kv"><span>Rádiové TX / RX</span><span>— / —</span></div><div class="kv"><span>Čas / UTC</span><span>Ověřen · odchylka 0 s</span></div></details>';
-  const dev=p.dataset.layout==='overview'?'<h3>DEV / Synchronizace</h3>'+legacy+'<div class="group">'+sync()+'</div><div class="group">'+node+advert+'</div><div class="group">'+logs+'</div>'+telemetry:'<h3>DEV / Synchronizace</h3>'+legacy+'<div class="group">'+sync()+'</div><details open><summary>Node a spojení</summary>'+node+advert+'</details><details open><summary>Události a RAW</summary>'+logs+'</details>'+telemetry;
-  const own='<h3>CONT / Můj detail</h3><div class="group"><div class="kv"><span>Node</span><span>Tomket-Dual</span></div><div class="kv"><span>Identita</span><span>Vlastní připojený node</span></div></div>'+advert+(state.protocol==='MC'?'<div class="tabs"><button type="button" class="cursor-interaction" data-advert="Zero Hop">Zero Hop</button><button type="button" class="cursor-interaction" data-advert="Flood">Flood</button></div><p>Zero Hop: blízké rádio, bez přeposlání.<br>Flood: možnost přeposlání repeatery.</p><div data-advert-result></div>':'<p>Zero Hop / Flood advert je funkce MeshCore.</p>');
-  const settings='<h3>SET / Nastavení</h3>'+['Připojení','Node a rádio','Čas / UTC','Obrazovka','Data a mapy','DEV / Diagnostika','O projektu'].map(t=>'<button type="button" class="settings-row cursor-interaction" data-setting="'+t+'"><span>'+t+'</span><span>›</span></button>').join('')+'<div data-setting-content></div>';
-  p.innerHTML='<div class="chrome"><span>MeshPDA-CE · '+state.protocol+'</span><button type="button" class="cursor-interaction" data-action="protocol" aria-label="Změnit protokol">'+state.protocol+'</button></div><div class="state"><span class="ok">'+(state.phase==='Ověření'?'● WAIT':'● ON')+'</span><span>NODE 3,7 V</span><span>18:52</span></div><div class="page" aria-live="polite">'+(state.screen==='DEV'?dev:state.screen==='CONT'?own:settings)+'</div><nav aria-label="Hlavní navigace">'+['CONT','CAN','MAP','MSG','SET'].map(t=>'<button type="button" class="cursor-interaction" data-nav="'+t+'" aria-pressed="'+(t===(state.screen==='CONT'?'CONT':'SET'))+'">'+t+'</button>').join('')+'</nav><div class="caption">Návrh · ukázková data · '+state.theme+'</div>';
+  const legacy='<div class="legacy"><button type="button" class="joke cursor-interaction" data-action="joke">MeshPDA-CE - Ver. 03-B98</button><p>'+ (state.protocol==='MC'?'MeshCore Companion API':'Meshtastic API') +'</p><p>Made by Codex AI genius and human silliness :)</p><div data-joke></div></div>';
+  const node='<div class="kv"><span>Node</span><span>Tomket-Dual</span></div><div class="bridge-row"><span>PDA</span><span class="ok">● OK</span><span>WiFi / TCP</span></div><div class="bridge-row"><span>LINK</span><span class="ok">● READY</span><span>CMD :4404</span></div><div class="bridge-row"><span>NODE</span><span class="'+(state.phase==='Verification'?'warn':'ok')+'">● '+(state.phase==='Verification'?'WAIT NODE':'BLE OK')+'</span><span>'+state.protocol+'</span></div><div class="kv"><span>PDA ↔ M5</span><span>TX 12.4 / RX 33.8 kB</span></div><div class="kv"><span>M5 ↔ Node</span><span>TX 8.1 / RX 29.7 kB</span></div><div class="kv"><span>Last RX</span><span>2 s ago</span></div>';
+  const logs='<div class="tabs"><button type="button" class="cursor-interaction" data-action="events">Events</button><button type="button" class="cursor-interaction" data-action="raw">RAW</button></div><pre data-log>'+log+'</pre>';
+  const advert=state.protocol==='MC'?'<div class="advert"><div class="kv"><span>My advert</span><span>18:50:12 · Flood</span></div><div class="kv"><span>Result</span><span>Accepted by node</span></div><div class="kv"><span>Remote reception</span><span>Unconfirmed</span></div></div>':'';
+  const telemetry='<details><summary>Telemetry</summary><div class="kv"><span>Node battery</span><span>3.7 V</span></div><div class="kv"><span>Radio TX / RX</span><span>— / —</span></div><div class="kv"><span>Time / UTC</span><span>Verified · offset 0 s</span></div></details>';
+  const dev=p.dataset.layout==='overview'?'<div class="dev-heading"><h3>DEV / Synchronization</h3><button type="button" class="cursor-interaction" data-action="demo">Demo</button></div>'+legacy+'<div class="group">'+sync()+'</div><div class="group">'+node+advert+'</div><div class="group">'+logs+'</div>'+telemetry:'<div class="dev-heading"><h3>DEV / Synchronization</h3><button type="button" class="cursor-interaction" data-action="demo">Demo</button></div>'+legacy+'<div class="group">'+sync()+'</div><details open><summary>Node and connection</summary>'+node+advert+'</details><details open><summary>Events and RAW</summary>'+logs+'</details>'+telemetry;
+  const own='<h3>CONT / My detail</h3><div class="group"><div class="kv"><span>Node</span><span>Tomket-Dual</span></div><div class="kv"><span>Identity</span><span>Own connected node</span></div></div>'+advert+(state.protocol==='MC'?'<div class="tabs"><button type="button" class="cursor-interaction" data-advert="Zero Hop">Zero Hop</button><button type="button" class="cursor-interaction" data-advert="Flood">Flood</button></div><p>Zero Hop: nearby radios, no forwarding.<br>Flood: repeaters may forward.</p><div data-advert-result></div>':'<p>Zero Hop / Flood advert is a MeshCore feature.</p>');
+  const settings='<h3>SET / Settings</h3>'+['Connection','Node and radio','Time / UTC','Display','Data and maps','DEV / Diagnostics','About'].map(t=>'<button type="button" class="settings-row cursor-interaction" data-setting="'+t+'"><span>'+t+'</span><span>›</span></button>').join('')+'<div data-setting-content></div>';
+  p.innerHTML='<div class="chrome"><span>MeshPDA-CE · '+state.protocol+'</span><button type="button" class="cursor-interaction" data-action="protocol" aria-label="Change protocol">'+state.protocol+'</button></div><div class="state"><span class="ok">'+(state.phase==='Verification'?'● WAIT':'● ON')+'</span><span>NODE 3.7 V</span><span>18:52</span></div><div class="page" aria-live="polite">'+(state.screen==='DEV'?dev:state.screen==='CONT'?own:settings)+'</div><nav aria-label="Main navigation">'+['CONT','CAN','MAP','MSG','SET'].map(t=>'<button type="button" class="cursor-interaction" data-nav="'+t+'" aria-pressed="'+(t===(state.screen==='CONT'?'CONT':'SET'))+'">'+t+'</button>').join('')+'</nav><div class="caption">Concept · sample data · '+state.theme+'</div>';
  });}
  function remember(){window.openai?.setWidgetState?.({modelContent:{protocol:state.protocol,theme:state.theme},privateContent:{screen:state.screen}})?.catch(()=>{});}
  root.addEventListener('click',event=>{
   const b=event.target.closest('button');if(!b)return;const p=b.closest('.pda');
   if(b.dataset.action==='protocol'){state.protocol=state.protocol==='MC'?'MT':'MC';render();remember();}
-  else if(b.dataset.action==='joke'){p.dataset.taps=String((Number(p.dataset.taps)||0)+1);if(Number(p.dataset.taps)>=10){p.dataset.taps='0';p.querySelector('[data-joke]').textContent='Easter egg · původní animace zůstane zachována';}}
-  else if(b.dataset.action==='demo')p.querySelector('[data-joke]').textContent='Ukázkový režim návrhu';
+  else if(b.dataset.action==='joke'){p.dataset.taps=String((Number(p.dataset.taps)||0)+1);if(Number(p.dataset.taps)>=10){p.dataset.taps='0';p.querySelector('[data-joke]').textContent='Easter egg · original animation will be preserved';}}
+  else if(b.dataset.action==='demo')p.querySelector('[data-joke]').textContent='Concept demo mode';
   else if(b.dataset.action==='raw')p.querySelector('[data-log]').textContent='18:52:03 RX · device info · identity, firmware and capabilities loaded from the connected companion\n18:52:04 RX · contact record · complete long line wraps without a 42-character cut';
   else if(b.dataset.action==='events')p.querySelector('[data-log]').textContent=log;
   else if(b.dataset.nav){state.screen=b.dataset.nav==='SET'?'SET':b.dataset.nav==='CONT'?'CONT':'DEV';render();remember();}
-  else if(b.dataset.advert)p.querySelector('[data-advert-result]').textContent='Návrh potvrzovacího dialogu: odeslat '+b.dataset.advert+'? V tomto náhledu se nic neodesílá.';
+  else if(b.dataset.advert)p.querySelector('[data-advert-result]').textContent='Confirmation preview: send '+b.dataset.advert+'? Nothing is transmitted in this preview.';
   else if(b.dataset.setting){
    const target=p.querySelector('[data-setting-content]');const name=b.dataset.setting;
-   if(name==='DEV / Diagnostika'){state.screen='DEV';render();remember();}
-   else if(name==='Čas / UTC')target.innerHTML='<h3>Čas / UTC</h3><div class="kv"><span>Zdroj</span><span>GPS → PDA UTC → M5 RTC</span></div><div class="kv"><span>Odchylka nodu</span><span>0 s</span></div><button type="button" disabled>SNTP PDA · vyžaduje internet</button>';
-   else if(name==='Obrazovka')target.innerHTML='<label>Téma <select data-theme-picker><option>Light</option><option>Slate</option><option>Dark</option></select></label>';
-   else target.textContent=name+' · samostatná podnabídka';
+   if(name==='DEV / Diagnostics'){state.screen='DEV';render();remember();}
+   else if(name==='Time / UTC')target.innerHTML='<h3>Time / UTC</h3><div class="kv"><span>Source</span><span>GPS → PDA UTC → M5 RTC</span></div><div class="kv"><span>Node offset</span><span>0 s</span></div><button type="button" disabled>SNTP PDA · requires Internet</button>';
+   else if(name==='Display')target.innerHTML='<label>Theme <select data-theme-picker><option>Light</option><option>Slate</option><option>Dark</option></select></label>';
+   else target.textContent=name+' · separate subpage';
   }
  });
  root.addEventListener('change',event=>{if(event.target.matches('[data-theme-picker]')){state.theme=event.target.value;render();remember();}});
  window.addEventListener('openai:set_globals',event=>{const saved=event.detail?.globals?.widgetState?.modelContent;if(saved){if(['MC','MT'].includes(saved.protocol))state.protocol=saved.protocol;if(['Light','Slate','Dark'].includes(saved.theme))state.theme=saved.theme;render();}});
  render();
- if(globalThis.Tweak){const tweak=new Tweak({container:root,onChange:render});tweak.addSelect(state,'theme',{label:'Téma',options:['Light','Slate','Dark']});tweak.addSelect(state,'protocol',{label:'Protokol',options:['MC','MT']});tweak.addSelect(state,'phase',{label:'Ukázkový stav',options:['Ověření','Kontakty','Hotovo']});}
+ if(globalThis.Tweak){const tweak=new Tweak({container:root,onChange:render});tweak.addSelect(state,'theme',{label:'Theme',options:['Light','Slate','Dark']});tweak.addSelect(state,'protocol',{label:'Protocol',options:['MC','MT']});tweak.addSelect(state,'phase',{label:'Sample state',options:['Verification','Contacts','Complete']});}
 })();
 </script>
