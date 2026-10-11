@@ -8038,7 +8038,6 @@ namespace MeshPDACE
             using (Brush button = new SolidBrush(uiBlue))
             using (Pen buttonEdge = new Pen(uiBlue))
             using (Pen divider = new Pen(uiBorder))
-            using (Brush buttonText = new SolidBrush(Color.White))
             {
                 graphics.FillRectangle(shadow, x + 3, y + 3, width, height);
                 graphics.FillRectangle(fill, mapPopupBounds);
@@ -8053,8 +8052,7 @@ namespace MeshPDACE
                 graphics.FillRectangle(button, mapPopupDetailButton);
                 graphics.DrawRectangle(buttonEdge, mapPopupDetailButton);
                 string action = activeProtocol == ProtocolMeshCore ? "Contact details  >" : "Node details  >";
-                int actionWidth = MeasureTextWidth(graphics, action, uiFontBold);
-                graphics.DrawString(action, uiFontBold, buttonText, x + Math.Max(8, (width - actionWidth) / 2), y + height - 27);
+                DrawCenteredCellText(graphics, action, uiFontBold, Color.White, mapPopupDetailButton);
             }
         }
 
@@ -8362,6 +8360,7 @@ namespace MeshPDACE
 
         private Hashtable MergeMapBuckets(Hashtable buckets, int cell)
         {
+            if (buckets.Count < 2) return buckets;
             ArrayList keys = new ArrayList(buckets.Keys);
             keys.Sort();
             ArrayList groups = new ArrayList();
