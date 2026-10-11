@@ -14,13 +14,13 @@ A forced termination cannot execute closing callbacks. A text edit killed within
 
 ## Language and region
 
-SET adds **LANGUAGE / UNITS**. Auto reads Windows CE `GetUserDefaultUILanguage`, with managed `CurrentUICulture` fallback. English, German, Polish and Slovak can be chosen manually; unsupported system languages fall back to English. Units remain metric by default regardless of system language. OS UI language and regional formatting are different concepts; neither changes the radio region or legal frequency configuration.
+SET adds **LANGUAGE / UNITS**. Auto reads Windows CE `GetUserDefaultUILanguage`, with managed `CurrentUICulture` fallback. English, German, Polish, Slovak and Czech can be chosen manually; unsupported system languages fall back to English. Units remain metric by default regardless of system language. OS UI language and regional formatting are different concepts; neither changes the radio region or legal frequency configuration.
 
-**DE/PL/SK are preview translations**, currently covering common settings sections and selected actions. Dynamic diagnostic text, many dialogs, option names and protocol labels remain English. English remains the complete original UI. Full translation coverage needs a dedicated catalog migration and native-device review. Switching back to English and expanding translated settings sections retain their internal English keys.
+**DE/PL/SK/CZ are preview translations**, currently covering common settings sections and selected actions. Dynamic diagnostic text, many dialogs, option names and protocol labels remain English. English remains the complete original UI. Full translation coverage needs a dedicated catalog migration and native-device review. Switching back to English and expanding translated settings sections retain their internal English keys.
 
 [Microsoft's Windows CE API documentation](https://learn.microsoft.com/en-us/previous-versions/windows/embedded/ms905328(v=msdn.10)) describes the system UI language identifier.
 
-There is no verified global country ranking for active MeshCore/Meshtastic users in this work. The official [MeshCore map announcement](https://blog.meshcore.io/2026/04/04/meshcore-map) describes its origins in UK, Australian and Slovak maps. The [Meshtastic local-groups directory](https://meshtastic.org/docs/community/local-groups/) shows communities in the US, UK, Germany, Poland, Canada and Australia, among others. These are community/map observations, not a census. EN plus DE/PL/SK is a practical first language set; the evidence does not justify claiming those are the four largest markets.
+There is no verified global country ranking for active MeshCore/Meshtastic users in this work. The official [MeshCore map announcement](https://blog.meshcore.io/2026/04/04/meshcore-map) describes its origins in UK, Australian and Slovak maps. The [Meshtastic local-groups directory](https://meshtastic.org/docs/community/local-groups/) shows communities in the US, UK, Germany, Poland, Canada and Australia, among others. These are community/map observations, not a census. EN plus DE/PL/SK/CZ is a practical first language set; the evidence does not justify claiming those are the largest markets.
 
 ## Distance units and humor
 
@@ -40,4 +40,4 @@ The actual DEV API caption now switches between **MeshCore Companion API** and *
 
 ## Validation
 
-`tools/check_app_preferences.cs` exercises Unicode/newline round trips, partial candidates, interruption after closing a candidate, recovery after corruption, subsequent saving, distance conversions, stable export units, three preview catalogs and fallback to English. Rebuild the CF 3.5 Release target and resource after version changes. Physical lifecycle, storage failures, accented glyphs and popup readability remain open. No executable/package/firmware is published by the source push.
+`tools/check_app_preferences.cs` exercises Unicode/newline round trips, partial candidates, interruption after closing a candidate, recovery after corruption, subsequent saving, distance conversions, stable export units, four preview catalogs, automatic Czech detection and fallback to English. Rebuild the CF 3.5 Release target and resource after version changes. Physical lifecycle, storage failures, accented glyphs and popup readability remain open. No executable/package/firmware is published by the source push.

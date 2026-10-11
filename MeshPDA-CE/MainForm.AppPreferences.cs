@@ -26,6 +26,7 @@ namespace MeshPDACE
             appLanguageBox.Bounds = new Rectangle(118, y, 100, 22); appLanguageBox.DropDownStyle = ComboBoxStyle.DropDownList;
             AddOption(appLanguageBox, "Auto (system)", 0); AddOption(appLanguageBox, "English", 1);
             AddOption(appLanguageBox, "Deutsch (preview)", 2); AddOption(appLanguageBox, "Polski (preview)", 3); AddOption(appLanguageBox, "Slovenčina (preview)", 4);
+            AddOption(appLanguageBox, "Čeština (preview)", 5);
             SelectOption(appLanguageBox, 0); settingsPanel.Controls.Add(appLanguageBox); y += 30;
             Label units = new Label(); units.Bounds = new Rectangle(8, y, 100, 22); units.Text = "Units:"; settingsPanel.Controls.Add(units);
             appUnitsBox.Bounds = new Rectangle(118, y, 100, 22); appUnitsBox.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -131,8 +132,8 @@ namespace MeshPDACE
         }
         private void ApplyAppLocale()
         {
-            string[] languages = { "auto", "en", "de", "pl", "sk" };
-            UiLanguage.Selected = languages[Math.Min(4, GetOptionValue(appLanguageBox))];
+            string[] languages = { "auto", "en", "de", "pl", "sk", "cs" };
+            UiLanguage.Selected = languages[Math.Min(5, GetOptionValue(appLanguageBox))];
             DisplayUnits.Mode = GetOptionValue(appUnitsBox);
             TranslateAppControls(Controls);
             appPreferenceStatus.Text = AppLocaleStatus();

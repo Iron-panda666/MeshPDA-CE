@@ -10,7 +10,7 @@ Last reviewed: 2026-10-11. A87 remains the retained working milestone. B98 PDA w
 
 - [ ] [Validate language preview and distance units](https://github.com/Iron-panda666/MeshPDA-CE/issues/32)
 
-  **What:** Offer system/EN/DE/PL/SK choices and metric/imperial/nautical distances. **How:** Verify partial translated controls, glyphs, fallback, map scales and Imperial joke dialogs on VGA/QVGA. **Done when:** Native checks pass and persisted Imperial does not show a startup popup. Full UI translation remains future work.
+  **What:** Offer system/EN/DE/PL/SK/CZ choices and metric/imperial/nautical distances. **How:** Verify partial translated controls, glyphs, fallback, map scales and Imperial joke dialogs on VGA/QVGA. **Done when:** Native checks pass and persisted Imperial does not show a startup popup. Full UI translation remains future work.
 
 - [ ] [Validate map clusters on MC/MT](https://github.com/Iron-panda666/MeshPDA-CE/issues/27)
 

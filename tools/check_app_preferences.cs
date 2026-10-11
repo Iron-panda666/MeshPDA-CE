@@ -31,7 +31,18 @@ class CheckAppPreferences
             Check(UiLanguage.English("v ANZEIGE") == "v SCREEN", "Can reverse locale without losing collapse state");
             UiLanguage.Selected = "sk"; Check(UiLanguage.Text("SCREEN") == "OBRAZOVKA", "Slovak catalog");
             UiLanguage.Selected = "pl"; Check(UiLanguage.Text("SCREEN") == "EKRAN", "Polish catalog");
-            UiLanguage.Selected = "cs"; Check(UiLanguage.Resolved == "en", "Unsupported language falls back to English");
+            UiLanguage.Selected = "cs"; Check(UiLanguage.Resolved == "cs" && UiLanguage.Text("MEMORY") == "PAMĚŤ", "Czech catalog and diacritics");
+            Check(UiLanguage.Text("> CONNECTION") == "> PŘIPOJENÍ" && UiLanguage.Text("Save") == "Uložit", "Czech sections and actions");
+            Check(UiLanguage.English("v PŘIPOJENÍ") == "v CONNECTION", "Czech collapse state reverses to English");
+            Check(UiLanguage.Text("Unknown diagnostic") == "Unknown diagnostic", "Untranslated Czech text stays English");
+            System.Globalization.CultureInfo previousCulture = System.Threading.Thread.CurrentThread.CurrentUICulture;
+            try
+            {
+                System.Threading.Thread.CurrentThread.CurrentUICulture = new System.Globalization.CultureInfo("cs-CZ");
+                UiLanguage.Selected = "auto"; Check(UiLanguage.Resolved == "cs", "Automatic Czech system UI language");
+            }
+            finally { System.Threading.Thread.CurrentThread.CurrentUICulture = previousCulture; }
+            UiLanguage.Selected = "fr"; Check(UiLanguage.Resolved == "en", "Unsupported language falls back to English");
             Check(ImperialJokes.Text.Length == 6, "All requested joke translations included");
             Console.WriteLine("Preferences recovery, units and language checks passed");
         }
