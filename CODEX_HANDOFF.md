@@ -1,6 +1,10 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **PDA B101 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+Current source: **PDA B102 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+
+## Current task: B102 RAW table and scrollbar flicker
+
+User confirmed B101 looks good, requested unwrapped RAW with its own horizontal bar, alternating backgrounds and reduced main-scrollbar flicker. B102 measures each retained record, clips it through a small reusable line bitmap and paints theme-aware stripes. Embedded newlines flatten only in the table; SD logs/redaction unchanged. Events still wrap. Native scrollbar bounds/ranges/page/step/z-order now change only when needed; actual growth/resize still updates ranges. CF build and native startup pass; both SD EXEs staged with read-back hashes and B101 rollback. M5 B100 and COM4 untouched. Full native checks remain in #36/#35; see [B102 notes](docs/development/B102_RAW_TABLE.md). Earlier records below are historical.
 
 ## Current task: B101 DEV jumping and presentation
 

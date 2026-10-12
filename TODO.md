@@ -2,7 +2,11 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B101 / M5 B100 is the current source development candidate; both Honeywell Storage Card2 EXEs are updated. Native startup and buffered DEV QVGA cards/scroll pass; live updates, header refinements and residual flicker retain acceptance checks in #35. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B102 / M5 B100 is the current source development candidate; both Honeywell Storage Card2 EXEs are updated. Native startup, buffered DEV cards and single-line QVGA RAW rendering pass; live scrolling/themes/VGA retain acceptance in #35/#36. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+
+- [ ] [Validate unwrapped RAW records and horizontal scrolling](https://github.com/Iron-panda666/MeshPDA-CE/issues/36)
+
+  **What:** Read complete RAW records without wrapping. **How:** B102 paints a clipped one-line table with an independent horizontal bar and theme-aware stripes. **Done when:** Long-line access, independent scrolling, both themes and MC/MT pass on QVGA/VGA without card overflow.
 
 - [ ] [Verify stable DEV scrolling and diagnostic cards](https://github.com/Iron-panda666/MeshPDA-CE/issues/35)
 

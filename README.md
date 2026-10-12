@@ -1,6 +1,8 @@
 # MeshPDA-CE
 
-## Current development candidate: PDA B101 / M5 B100
+## Current development candidate: PDA B102 / M5 B100
+
+B102 makes RAW a single-line table with its own horizontal scrollbar and alternating theme-aware rows. Events remain wrapped. Native scrollbar settings are updated only when changed to reduce the remaining DEV-bar flicker. Both Storage Card2 EXEs are updated; M5 stays B100. See [B102 notes](docs/development/B102_RAW_TABLE.md) and [native acceptance #36](https://github.com/Iron-panda666/MeshPDA-CE/issues/36).
 
 B101 draws fixed DEV as one buffered viewport with a separate scrollbar and theme-aware section cards. Changing log/state text no longer moves native child windows. The clickable version joke, Demo and full-wrap logs remain. Both Storage Card2 EXEs are updated; M5 remains B100. See [B101 notes](docs/development/B101_DEV_CARDS.md) and [native acceptance #35](https://github.com/Iron-panda666/MeshPDA-CE/issues/35).
 

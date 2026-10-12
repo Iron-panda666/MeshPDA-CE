@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B102 - Development candidate: single-line RAW and stable scrollbars
+
+- Show each RAW record on one unwrapped, clipped line with a dedicated horizontal scrollbar; alternate white/light gray in Light and two dark surfaces in Dark. Preserve the last 25 records, redaction and original SD logs; Events still wrap.
+- Avoid unchanged native scrollbar bounds/range/page/step/z-order assignments to reduce residual bar flicker. Progress-track clicks no longer dismiss a reconnect notice.
+- Genuine CF Release and native startup pass; both Storage Card2 EXEs verified by SHA256 with B101 rollback copies. M5 remains B100, COM4/data untouched. Full native acceptance remains in #36/#35; see [B102 notes](docs/development/B102_RAW_TABLE.md).
+
 ## B101 - Development candidate: stable DEV scrolling and section cards
 
 - Render DEV as one buffered viewport with an independent scrollbar; changing text no longer moves native child windows. Two intermediate native-control attempts failed physical testing and were replaced after restoring B100 for rollback.

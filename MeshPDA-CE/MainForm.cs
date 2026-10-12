@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B101";
-        private const string AppChangeTitle = "Development: stable DEV scroll and diagnostic cards";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B102";
+        private const string AppChangeTitle = "Development: single-line RAW log and stable scrollbars";
         private const string AppBuildDate = "2026-10-12";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -16122,6 +16122,7 @@ namespace MeshPDACE
         {
             devLayoutTimer.Enabled=false;
             if(devCanvasBuffer!=null){devCanvasBuffer.Dispose();devCanvasBuffer=null;}
+            if(devRawLineBuffer!=null){devRawLineBuffer.Dispose();devRawLineBuffer=null;}
             if(devHeadingFont!=null){devHeadingFont.Dispose();devHeadingFont=null;}
             bridgeHealthTimer.Enabled=false;
             SaveAppPreferences();

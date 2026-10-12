@@ -27,11 +27,15 @@ namespace MeshPDACE
         }
         private readonly DevViewport devCanvas=new DevViewport();
         private readonly VScrollBar devScroll=new VScrollBar();
+        private readonly HScrollBar devRawScroll=new HScrollBar();
         private readonly ArrayList devRows=new ArrayList();
         private Bitmap devCanvasBuffer;
+        private Bitmap devRawLineBuffer;
+        private Rectangle devRawScrollBounds;
+        private int devRawContentWidth;
         private Font devHeadingFont;
         private bool devReconnectShown;
-        private sealed class DevRow {public Rectangle Bounds;public string Text;public Font Font;public Color Color;public bool Center,Heading,CenterY;public int Action;public Label Key;}
+        private sealed class DevRow {public Rectangle Bounds;public string Text;public Font Font;public Color Color;public bool Center,Heading,CenterY,Raw;public int Action,RawIndex;public Label Key;}
         private sealed class DevCard {public Rectangle Bounds; public Color Background;}
         private sealed class DevWrap {public string Source, Display; public int Width, Height;public Font Font;}
 
@@ -49,17 +53,20 @@ namespace MeshPDACE
             devPanel.AutoScroll=false;
             foreach(Control control in devPanel.Controls)control.Visible=false;
             devPanel.Controls.Add(devCanvas);devPanel.Controls.Add(devScroll);
+            devCanvas.Controls.Add(devRawScroll);devRawScroll.Visible=false;
+            devCanvas.BringToFront();devScroll.BringToFront();
             devCanvas.Paint+=new PaintEventHandler(PaintDevCanvas);
             devCanvas.MouseDown+=delegate(object sender,MouseEventArgs e){
                 Point hit=new Point(e.X,e.Y+devScroll.Value);
-                foreach(DevRow row in devRows)if(row.Action!=0 && row.Bounds.Contains(hit)){
+                foreach(DevRow row in devRows)if(row.Action>0 && row.Bounds.Contains(hit)){
                     if(row.Action==1)VersionClick(sender,EventArgs.Empty);
                     else if(row.Action==2)DemoClick(sender,EventArgs.Empty);
                     else CloseReconnectClick(sender,EventArgs.Empty);
                     break;
                 }
             };
-            devScroll.ValueChanged+=delegate{devCanvas.Invalidate();};
+            devScroll.ValueChanged+=delegate{PositionDevRawScroll();devCanvas.Invalidate();};
+            devRawScroll.ValueChanged+=delegate{devCanvas.Invalidate();};
             devLayoutTimer.Interval=750;
             devLayoutTimer.Tick += delegate {if(devPanel.Visible)RefreshFixedDevLayout();};
             devLayoutTimer.Enabled=true;
@@ -138,6 +145,46 @@ namespace MeshPDACE
             DevCard card=new DevCard();card.Bounds=new Rectangle(6,top,width+12,bottom-top);
             card.Background=IsLightTheme()?Color.White:uiPanel;devCards.Add(card);
         }
+        private static void SetDevBoundsIfChanged(Control control,Rectangle bounds)
+        {if(control.Bounds!=bounds)control.Bounds=bounds;}
+        private static void SetDevScrollRange(ScrollBar scrollbar,int extent,int page,int step)
+        {
+            // Native CE scrollbars repaint even when the assigned range is the
+            // same. Ordinary status/log updates must not touch these setters.
+            int maximum=Math.Max(page,extent)-1;
+            if(scrollbar.Minimum!=0)scrollbar.Minimum=0;
+            if(scrollbar.LargeChange!=page)scrollbar.LargeChange=page;
+            if(scrollbar.SmallChange!=step)scrollbar.SmallChange=step;
+            if(scrollbar.Maximum!=maximum)scrollbar.Maximum=maximum;
+        }
+        private void PutDevRaw(int width,ref int y)
+        {
+            // Use record boundaries, not embedded diagnostic newlines. The SD
+            // log retains its original text; only this table flattens newlines.
+            string[] lines=new string[Math.Max(1,devRawLines.Count)];
+            if(devRawLines.Count==0)lines[0]="No RAW data yet.";
+            else for(int index=0;index<devRawLines.Count;index++)lines[index]=((string)devRawLines[index]).Replace("\r\n"," / ").Replace("\r"," / ").Replace("\n"," / ");
+            devRawContentWidth=width;
+            using(Graphics graphics=devPanel.CreateGraphics()){
+                int height=Math.Max(18,(int)Math.Ceiling(graphics.MeasureString("Ag",devRawLog.Font).Height)+6);
+                for(int index=0;index<lines.Length;index++){
+                    string text=lines[index].Replace("\t","    ");
+                    devRawContentWidth=Math.Max(devRawContentWidth,(int)Math.Ceiling(graphics.MeasureString(text,devRawLog.Font).Width)+12);
+                    DevRow row=new DevRow();row.Bounds=new Rectangle(12,y,width,height);row.Text=text;row.Font=devRawLog.Font;row.Color=devRawLog.ForeColor;row.Raw=true;row.RawIndex=index;if(index==0)row.Key=devRawLog;devRows.Add(row);y+=height;
+                }
+            }
+            y+=3;devRawScrollBounds=new Rectangle(12,y,width,18);y+=24;
+            SetDevScrollRange(devRawScroll,devRawContentWidth,Math.Max(1,width),24);
+            int maximum=Math.Max(0,devRawScroll.Maximum-devRawScroll.LargeChange+1);
+            if(devRawScroll.Value>maximum)devRawScroll.Value=maximum;
+        }
+        private void PositionDevRawScroll()
+        {
+            Rectangle bounds=devRawScrollBounds;bounds.Y-=devScroll.Value;
+            bool visible=devRawScrollBounds.Width>0 && bounds.Bottom>0 && bounds.Top<devCanvas.Height;
+            SetDevBoundsIfChanged(devRawScroll,bounds);
+            if(devRawScroll.Visible!=visible)devRawScroll.Visible=visible;
+        }
         private void RefreshFixedDevLayout()
         {
             if(devLayoutBusy || devVersionButton==null)return;
@@ -148,9 +195,8 @@ namespace MeshPDACE
             foreach(DevRow row in devRows)if(row.Key!=null && row.Bounds.Top<=oldScroll+8 && row.Bounds.Bottom>oldScroll+8){anchor=row.Key;insideAnchor=oldScroll-row.Bounds.Top;break;}
             devCards.Clear();devRows.Clear();
             try {
-                devCanvas.Bounds=new Rectangle(0,0,Math.Max(190,devPanel.ClientSize.Width-18),devPanel.ClientSize.Height);
-                devScroll.Bounds=new Rectangle(devPanel.ClientSize.Width-18,0,18,devPanel.ClientSize.Height);
-                devCanvas.BringToFront();devScroll.BringToFront();
+                SetDevBoundsIfChanged(devCanvas,new Rectangle(0,0,Math.Max(190,devPanel.ClientSize.Width-18),devPanel.ClientSize.Height));
+                SetDevBoundsIfChanged(devScroll,new Rectangle(devPanel.ClientSize.Width-18,0,18,devPanel.ClientSize.Height));
                 int width=devCanvas.Width-24,y=12,cardTop=6;
                 if(devHeadingFont==null || devHeadingFont.Size!=uiFontBold.Size+1){if(devHeadingFont!=null)devHeadingFont.Dispose();devHeadingFont=new Font(uiFontBold.Name,uiFontBold.Size+1,FontStyle.Bold);}
                 devHeaderLabel.Font=devHeadingFont;int headerY=y;PutDev(devHeaderLabel,"DEV / Synchronization",width-72,ref y,false);
@@ -168,16 +214,16 @@ namespace MeshPDACE
                 FinishDevCard(cardTop,y,width);cardTop=y+6;y+=12;
                 DevHeading(devEventsTitle,"Events",width,ref y);PutDev(devEventsLog,devEventsLog.Text.Length==0?"No session events yet.":devEventsLog.Text,width,ref y,false);
                 FinishDevCard(cardTop,y,width);cardTop=y+6;y+=12;
-                DevHeading(devRawTitleLabel,"RAW / COMM LOG (last 25 rows)",width,ref y);PutDev(devRawLog,devRawLog.Text,width,ref y,false);
+                DevHeading(devRawTitleLabel,"RAW / COMM LOG (last 25 rows)",width,ref y);PutDevRaw(width,ref y);
                 FinishDevCard(cardTop,y,width);cardTop=y+6;y+=12;
                 DevHeading(devTelemetryTitle,"Telemetry / details",width,ref y);PutDev(devTelemetry,devTelemetry.Text,width,ref y,false);PutDev(devLocalInfo,devLocalInfo.Text,width,ref y,false);
                 FinishDevCard(cardTop,y,width);
-                devScroll.Minimum=0;devScroll.LargeChange=Math.Max(1,devCanvas.Height);devScroll.SmallChange=20;
-                devScroll.Maximum=Math.Max(devCanvas.Height,y+6)-1;
+                SetDevScrollRange(devScroll,y+6,Math.Max(1,devCanvas.Height),20);
                 int maximum=Math.Max(0,devScroll.Maximum-devScroll.LargeChange+1);
                 if(anchor!=null)foreach(DevRow row in devRows)if(row.Key==anchor){oldScroll=row.Bounds.Top+insideAnchor;break;}
                 oldScroll=Math.Max(0,oldScroll);
                 if(devScroll.Value!=Math.Min(oldScroll,maximum))devScroll.Value=Math.Min(oldScroll,maximum);
+                PositionDevRawScroll();
                 devCanvas.Invalidate();
             } finally {devLayoutBusy=false;}
         }
@@ -195,6 +241,7 @@ namespace MeshPDACE
                     using(Pen accent=new Pen(uiBlue))graphics.DrawLine(accent,bounds.X,bounds.Y,bounds.Right-1,bounds.Y);
                 }
                 foreach(DevRow row in devRows){Rectangle bounds=row.Bounds;bounds.Y-=offset;if(bounds.Bottom<0 || bounds.Top>devCanvas.Height)continue;
+                    if(row.Raw){PaintDevRawLine(graphics,row,bounds);continue;}
                     if(row.Action==-1){using(Brush track=new SolidBrush(uiBorder))graphics.FillRectangle(track,bounds);if(devProgressPercent>=0)using(Brush fill=new SolidBrush(uiBlue))graphics.FillRectangle(fill,bounds.X,bounds.Y,bounds.Width*devProgressPercent/100,bounds.Height);continue;}
                     if(row.Heading || row.Action>0){using(Brush fill=new SolidBrush(row.Heading?(IsLightTheme()?Color.FromArgb(224,237,251):Color.FromArgb(24,43,64)):uiPanel))graphics.FillRectangle(fill,bounds);}
                     if(row.Action>0)using(Pen border=new Pen(uiBorder))graphics.DrawRectangle(border,bounds.X,bounds.Y,bounds.Width-1,bounds.Height-1);
@@ -206,6 +253,19 @@ namespace MeshPDACE
                 }
             }
             e.Graphics.DrawImage(devCanvasBuffer,0,0);
+        }
+        private void PaintDevRawLine(Graphics destination,DevRow row,Rectangle bounds)
+        {
+            // Clip each unwrapped line to its own small reusable bitmap so a
+            // long packet cannot paint across the card or main scrollbar.
+            if(devRawLineBuffer==null || devRawLineBuffer.Width!=bounds.Width || devRawLineBuffer.Height!=bounds.Height){if(devRawLineBuffer!=null)devRawLineBuffer.Dispose();devRawLineBuffer=new Bitmap(bounds.Width,bounds.Height);}
+            using(Graphics graphics=Graphics.FromImage(devRawLineBuffer)){
+                Color stripe=IsLightTheme()?(row.RawIndex%2==0?Color.White:Color.FromArgb(240,242,245)):(row.RawIndex%2==0?uiPanel:Color.FromArgb(32,40,50));
+                graphics.Clear(stripe);
+                float height=graphics.MeasureString("Ag",row.Font).Height;
+                using(Brush ink=new SolidBrush(row.Color))graphics.DrawString(row.Text,row.Font,ink,5-devRawScroll.Value,(bounds.Height-height)/2);
+            }
+            destination.DrawImage(devRawLineBuffer,bounds.X,bounds.Y);
         }
     }
 }
