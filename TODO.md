@@ -14,7 +14,7 @@ Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B107 
 
 - [ ] [Review Field Amber README and graphics](https://github.com/Iron-panda666/MeshPDA-CE/issues/42)
 
-  **What:** Apply the approved banner, faint mesh, platform badge and readable README structure. **How:** Static PNG/editable SVG, local badges, section links and retained historical evidence. **Done when:** Source review accepted; local links/images/anchors and desktop/narrow layout checks already pass.
+  **What:** Apply the approved banner, centered badges/navigation and compact screenshot gallery. **How:** Static PNG/editable SVG, centered inline links with wrapping/stacking, approximately 1.5 cm group spacing and 160 px linked thumbnails. **Done when:** Source review accepted; local links/images/anchors, centered desktop/narrow layout and full-image navigation checks already pass.
 
 - [ ] [Investigate first CONT-to-SET repaint](https://github.com/Iron-panda666/MeshPDA-CE/issues/40)
 

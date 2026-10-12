@@ -2,15 +2,17 @@
 
 ![MeshPDA-CE — Classic handhelds. Modern mesh. Windows Mobile 5/6 · CE.](docs/branding/field-amber-banner.png)
 
-[![Working milestone: A87](docs/branding/badge-working.svg)](#downloads)
-[![Platform: Windows Mobile 5/6 · CE](docs/branding/badge-platform.svg)](#devices)
-[![Bridge: M5StickC PLUS2](docs/branding/badge-bridge.svg)](#architecture)
-[![Mesh: MeshCore · Meshtastic](docs/branding/badge-mesh.svg)](#features)
-[![Project license: pending](docs/branding/badge-license.svg)](#license)
-
-[Overview](#overview) · [Features](#features) · [Devices](#devices) · [Architecture](#architecture) · [Screenshots](#screenshots) · [Installation](#installation) · [Downloads](#downloads) · [Documentation](#documentation)
-
-**[Get the A87 working package](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip)** · **[Read the setup guide](docs/user-guides/BRIDGE_SETUP.md)** · **[Review current development](https://github.com/Iron-panda666/MeshPDA-CE/pull/30)**
+<p align="center">
+  <a href="#downloads"><img src="docs/branding/badge-working.svg" alt="Working milestone: A87" width="108"></a>
+  <a href="#devices"><img src="docs/branding/badge-platform.svg" alt="Platform: Windows Mobile 5/6 · CE" width="229"></a>
+  <a href="#architecture"><img src="docs/branding/badge-bridge.svg" alt="Bridge: M5StickC PLUS2" width="166"></a>
+  <a href="#features"><img src="docs/branding/badge-mesh.svg" alt="Mesh: MeshCore · Meshtastic" width="202"></a>
+  <a href="#license"><img src="docs/branding/badge-license.svg" alt="Project license: pending" width="122"></a>
+  <br><br><br>
+  <a href="#overview">Overview</a> · <a href="#features">Features</a> · <a href="#devices">Devices</a> · <a href="#architecture">Architecture</a> · <a href="#screenshots">Screenshots</a> · <a href="#installation">Installation</a> · <a href="#downloads">Downloads</a> · <a href="#documentation">Documentation</a>
+  <br><br><br>
+  <strong><a href="ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip">Get the A87 working package</a> · <a href="docs/user-guides/BRIDGE_SETUP.md">Read the setup guide</a> · <a href="https://github.com/Iron-panda666/MeshPDA-CE/pull/30">Review current development</a></strong>
+</p>
 
 | Build | PDA | M5 |
 |---|---|---|
@@ -79,9 +81,13 @@ The BLE routes are the normal PDA choices; TCP target routes appear in Expert mo
 
 These are generated interface references, not physical captures or current B106 Field Amber screenshots. Private device logs and contact screenshots are not included.
 
-<img src="docs/screenshots/hx4700-vga/01-map.png" alt="Historical VGA map interface reference" width="260">
-<img src="docs/screenshots/hx4700-vga/03-node-list.png" alt="Historical VGA contact list interface reference" width="260">
-<img src="docs/screenshots/hx4700-vga/05-dev.png" alt="Historical VGA DEV interface reference" width="260">
+<p align="center">
+  <a href="docs/screenshots/hx4700-vga/01-map.png"><img src="docs/screenshots/hx4700-vga/01-map.png" alt="Historical VGA map interface reference — open full size" width="160"></a>
+  <a href="docs/screenshots/hx4700-vga/03-node-list.png"><img src="docs/screenshots/hx4700-vga/03-node-list.png" alt="Historical VGA contact list interface reference — open full size" width="160"></a>
+  <a href="docs/screenshots/hx4700-vga/05-dev.png"><img src="docs/screenshots/hx4700-vga/05-dev.png" alt="Historical VGA DEV interface reference — open full size" width="160"></a>
+</p>
+
+Click a thumbnail to open the original image at full size.
 
 [Screenshot index and provenance](docs/screenshots/README.md)
 

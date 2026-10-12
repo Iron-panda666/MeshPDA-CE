@@ -2,6 +2,11 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## Documentation - centered README header and linked thumbnails
+
+- Put badges, navigation and primary links in a centered GitHub-compatible block. Scale badges for a wide single row and retain centered wrapping/stacking; add approximately 1.5 cm of spacing without unsupported inline CSS.
+- Reduce gallery images to 160 px thumbnails linked to the original PNGs. Local desktop/narrow checks cover alignment, spacing, image/link targets and full-size navigation. PDA B107/M5 B100 and image originals unchanged; review tracked in #42.
+
 ## B107 - Development candidate: preserve startup protocol choice
 
 - Defer screen-option callbacks during preference restoration, retain the visible chooser during genuine screen updates, and explicitly show it after startup settings load. This fixes saved Amber dismissing protocol selection after a normal EXIT APPLICATION.

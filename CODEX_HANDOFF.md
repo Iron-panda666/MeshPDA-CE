@@ -2,6 +2,10 @@
 
 Current source: **PDA B107 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
 
+## Current task: README centered header and thumbnails
+
+User requested badges side by side when possible, centered wrap/stack at narrow widths, centered navigation/actions with about 1.5 cm spacing, and smaller click-to-enlarge screens. README uses one `p align="center"`, scaled inline linked badges and three breaks between groups (local gaps 53–56 px). No custom README CSS/scripts. Gallery is centered 160 px linked thumbnails opening original PNGs. Local 1120/736/360/320 checks confirm centered rows, stacking, no page overflow and full-image navigation. Original images/PDA B107/M5 B100 unchanged. Source/design review remains #42; see branding notes. No binary rebuild, device writes, package or release.
+
 ## Current task: B107 chooser regression after normal exit
 
 Saved screen selection restoration invoked ScreenSettingChanged → ShowPanel and hid the launch chooser. Initial B106 startup/theme checks missed that navigation failure; user confirms normal SET EXIT, not forced shutdown. Guard restore callbacks, preserve chooser visibility during genuine screen changes, explicitly show chooser after all preferences/PINs load. Genuine CF build/both SD readback pass; SHA256 BE3ED7995CA5362C5E3D064B5CD4465077134D2FD8D0A99597AAFF4860F8974A. Native bootstrap records chooser ready after settings, then APP start; subsequent capture shows MC incremental contact restore. User confirms chooser returned and selected protocol/app works again; wider both-choice/screen-option/lifecycle checks remain #43. B106 rollback retained; no settings resets. M5 B100/COM4/data unchanged; [B107 notes](docs/development/B107_PROTOCOL_CHOOSER.md).

@@ -22,3 +22,11 @@ python docs/branding/build_branding.py
 Update version facts in the root table and development notes separately. A candidate source update does not change the working A87 badge or create a release. Keep Markdown links relative to the repository root and retain the hidden historical evidence and contributor credit.
 
 Verification uses a local headless browser: embedded art loads, all SVG text fits, badges fit their segments, and the README preview is inspected at desktop and narrow widths. Native PDA theme acceptance is recorded separately in [B106 notes](../development/B106_FIELD_AMBER.md).
+
+## README alignment and gallery
+
+The header uses one `p align="center"` with ordinary inline image links. Badges are scaled to fit the usual wide README column, wrap into centered rows at intermediate widths, and stack on small widths. Navigation and primary links share that centered block. Three line breaks between groups create approximately 53–56 px of space in the local preview, close to 1.5 CSS cm; physical size still depends on zoom and display density.
+
+No custom CSS or scripts are embedded in README: GitHub removes inline styles. The screenshot gallery uses centered 160 px linked images; clicking opens the original PNG rather than a scripted zoom popup. Original image files and their provenance remain unchanged.
+
+Local checks cover 1120/736/360/320 px, centered row bounds, no page overflow, thumbnail sizing and click-through to the full image. GitHub's final CSS can produce small spacing differences.
