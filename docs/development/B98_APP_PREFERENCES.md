@@ -1,6 +1,6 @@
 # B98 local preferences, language preview and distance units
 
-PDA: **03-B98 / 0.3.98.0**. M5 remains **B96**. Both MeshCore and Meshtastic share these local settings. B98 is source development, not a product release or SD deployment. Physical CE acceptance is pending in [#31](https://github.com/Iron-panda666/MeshPDA-CE/issues/31) and [#32](https://github.com/Iron-panda666/MeshPDA-CE/issues/32).
+PDA: **03-B98 / 0.3.98.0**. M5 remains **B96**. Both MeshCore and Meshtastic share these local settings. B98 is a development candidate, not a product release; authorized device staging is recorded below. Physical CE acceptance is pending in [#31](https://github.com/Iron-panda666/MeshPDA-CE/issues/31) and [#32](https://github.com/Iron-panda666/MeshPDA-CE/issues/32).
 
 ## Authorized device staging — 2026-10-12
 
