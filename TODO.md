@@ -2,7 +2,15 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B107 / M5 B100 is the current source candidate; both Storage Card2 EXEs are hash-verified and native startup logs the restored chooser. B106 lighter RAW and B107 restored chooser/selection are user-accepted; wider startup/lifecycle edges remain #43. Native MC restore loads 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38/#41. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
+Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B108 / M5 B100 is the current source candidate; both Storage Card2 EXEs are hash-verified and native startup logs chooser ready and APP start. B108 first SET transition and favorite-safe clear need #40/#44 native acceptance. B106 lighter RAW and B107 restored chooser/selection are user-accepted; wider startup/lifecycle edges remain #43. Native MC restore previously loaded 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38/#41. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
+
+- [ ] [Verify favorite-safe local node/contact cleanup](https://github.com/Iron-panda666/MeshPDA-CE/issues/44)
+
+  **What:** Clear non-favorite local records and keep Favorite/own-node metadata. **How:** B108 stages a complete kept-row snapshot with backup/rollback before authoritative cache removal; block incomplete restore. **Done when:** Native MC/MT clear/restart, filtered views and live reappearance behave correctly. Synthetic favorite/reload/write-failure tests pass; actual user contacts have not been cleared automatically.
+
+- [ ] [Send and verify real MeshCore telemetry requests](https://github.com/Iron-panda666/MeshPDA-CE/issues/45)
+
+  **What:** Stop reporting telemetry requests when only polling the local inbox. **How:** Verify supported companion/firmware commands, correlate response/error/timeout and respect permissions without reconnect replay. **Done when:** Native remote request/response/timeout tests pass and UI accurately distinguishes command acceptance from delivery. B107 private log/source confirm 0x0A inbox polling; B108 does not implement the remote request.
 
 - [ ] [Verify startup protocol choice after saved preferences](https://github.com/Iron-panda666/MeshPDA-CE/issues/43)
 
@@ -18,7 +26,7 @@ Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B107 
 
 - [ ] [Investigate first CONT-to-SET repaint](https://github.com/Iron-panda666/MeshPDA-CE/issues/40)
 
-  **What:** Explain the 1–2s partial drawing on the first SET visit after contact restore. **How:** Compare first/repeat transitions on a recording and measure first-use work; panel visibility/translation order is a hypothesis only. **Done when:** Cause isolated and first transition verified on MC/MT without breaking small-batch restore or input.
+  **What:** Remove partial drawing on the first SET visit after contact restore. **How:** B108 prepares captions/selection before visibility, avoids unchanged writes and reentrant layout, clears the SET background and logs first-show timing. User video confirms headers painting over CONTACT. **Done when:** First transition verified on MC/MT without breaking small-batch restore or input; build and native startup alone do not confirm the transition fix.
 
 - [ ] [Validate SET selection without automatic expansion](https://github.com/Iron-panda666/MeshPDA-CE/issues/39)
 

@@ -16,6 +16,7 @@ namespace MeshPDACE
         private readonly Timer protocolStoreTimer = new Timer();
         private StreamReader meshtasticStoreReader;
         private int meshtasticStoreRows;
+        private bool meshtasticStoreLoadIncomplete;
         private const int SavedNodesLimit = 1024;
         private const long SavedFileLimit = 2 * 1024 * 1024;
 
@@ -44,8 +45,9 @@ namespace MeshPDACE
                 try
                 {
                     meshtasticStoreReader = OpenStoreReader(file, "MeshPDA nodes 1");
+                    if (meshtasticStoreReader == null && File.Exists(file)) meshtasticStoreLoadIncomplete = true;
                 }
-                catch (Exception ex) { LogStoreFailure("load nodes", ex); CloseMeshtasticStoreReader(); }
+                catch (Exception ex) { meshtasticStoreLoadIncomplete = true; LogStoreFailure("load nodes", ex); CloseMeshtasticStoreReader(); }
             }
             protocolStoreTimer.Interval = meshtasticStoreReader == null ? 5000 : 100;
             protocolStoreTimer.Tick += new EventHandler(ProtocolStoreTimerTick);
@@ -176,11 +178,7 @@ namespace MeshPDACE
                     {
                         NodeRecord record = item.Tag as NodeRecord;
                         if (record == null || record.Node == null) continue;
-                        NodeInfo n = record.Node;
-                        rows.Add(Fields(n.Number.ToString(), n.Id, n.LongName, n.ShortName,
-                            Flag(n.HasPosition), n.LatitudeI.ToString(), n.LongitudeI.ToString(),
-                            n.LastHeard.ToString(), Flag(record.Favorite), DateToStore(record.FirstSeen),
-                            DateToStore(record.LastSeen), record.TimesSeen.ToString()));
+                        rows.Add(MeshtasticNodeStoreRow(record));
                         if (rows.Count >= SavedNodesLimit) break;
                     }
                     WriteStore(ProtocolStorePath("nodes.tsv"), "MeshPDA nodes 1", rows);
@@ -254,15 +252,16 @@ namespace MeshPDACE
                     for (int i = 0; i < 24; i++)
                     {
                         string line = meshtasticStoreReader.ReadLine();
-                        if (line == null || meshtasticStoreRows++ >= SavedNodesLimit)
-                        { CloseMeshtasticStoreReader(); break; }
-                        if (line.Length > 16384) continue;
+                        if (line == null) { CloseMeshtasticStoreReader(); break; }
+                        if (meshtasticStoreRows++ >= SavedNodesLimit)
+                        { meshtasticStoreLoadIncomplete = true; CloseMeshtasticStoreReader(); break; }
+                        if (line.Length > 16384) { meshtasticStoreLoadIncomplete = true; continue; }
                         try
                         {
                             string[] f = ReadFields(line);
-                            if (f.Length != 12) continue;
+                            if (f.Length != 12 || (f[8] != "0" && f[8] != "1")) { meshtasticStoreLoadIncomplete = true; continue; }
                             uint number = StoreUInt(f[0]);
-                            if (number == 0) continue;
+                            if (number == 0) { meshtasticStoreLoadIncomplete = true; continue; }
                             if (nodeItemsByNumber.Contains(number))
                             {
                                 // Preserve the user's favorite even when the
@@ -280,10 +279,10 @@ namespace MeshPDACE
                             record.Favorite = f[8] == "1"; record.FirstSeen = ParseDateOrMin(f[9]);
                             record.LastSeen = ParseDateOrMin(f[10]); record.TimesSeen = StoreInt(f[11]);
                         }
-                        catch { }
+                        catch { meshtasticStoreLoadIncomplete = true; }
                     }
                 }
-                catch (Exception ex) { LogStoreFailure("load nodes", ex); CloseMeshtasticStoreReader(); }
+                catch (Exception ex) { meshtasticStoreLoadIncomplete = true; LogStoreFailure("load nodes", ex); CloseMeshtasticStoreReader(); }
                 if (meshtasticStoreReader == null) protocolStoreTimer.Interval = 5000;
                 nodesCanvas.Invalidate();
                 return;

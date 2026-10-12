@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B107";
-        private const string AppChangeTitle = "Development: preserve protocol choice after settings restore";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B108";
+        private const string AppChangeTitle = "Development: stable SET transition and favorite-safe local clear";
         private const string AppBuildDate = "2026-10-12";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -397,6 +397,8 @@ namespace MeshPDACE
         private string expandedSettingsSection = "";
         private string selectedSettingsSection = "";
         private readonly Hashtable settingsSectionTop = new Hashtable();
+        private ArrayList settingsSortedControls;
+        private bool settingsLayoutBusy, settingsFirstDisplay;
         private readonly ArrayList settingsSectionLabels = new ArrayList();
         private readonly Hashtable settingsOriginalTop = new Hashtable();
         private readonly Hashtable settingsOriginalLeft = new Hashtable();
@@ -4784,6 +4786,7 @@ namespace MeshPDACE
 
         private void CaptureSettingsLayout()
         {
+            settingsSortedControls = null;
             settingsOriginalTop.Clear();
             settingsOriginalLeft.Clear();
             settingsOriginalWidth.Clear();
@@ -4802,6 +4805,12 @@ namespace MeshPDACE
 
         private void RefreshSettingsLayout(string focusSection)
         {
+            // Native AutoScroll/child sizing can reenter Resize while a layout
+            // is half applied. Finish one pass before accepting another.
+            if (settingsLayoutBusy) return;
+            settingsLayoutBusy = true;
+            try
+            {
             settingsSectionTop.Clear();
             ArrayList controls = SortedSettingsControls();
             string currentSection = "";
@@ -4826,7 +4835,7 @@ namespace MeshPDACE
                 {
                     control.Visible = true;
                     LayoutSettingsControl(control, true);
-                    control.Top = y;
+                    if (control.Top != y) control.Top = y;
                     y += control.Height + 10;
                     lastRowTop = -1;
                     rowHeight = 0;
@@ -4848,9 +4857,10 @@ namespace MeshPDACE
                         continue;
                     }
                     LayoutSettingsControl(control, true);
-                    control.Top = y;
+                    if (control.Top != y) control.Top = y;
                     settingsSectionTop[currentSection]=y;
-                    control.Text = (expanded ? "v  " : ">  ") + currentSection;
+                    string caption = UiLanguage.Text((expanded ? "v  " : ">  ") + currentSection);
+                    if (control.Text != caption) control.Text = caption;
                     y += 30;
                     lastRowTop = -1;
                     rowHeight = 0;
@@ -4877,7 +4887,7 @@ namespace MeshPDACE
                     rowHeight = 0;
                     lastRowTop = originalTop;
                 }
-                control.Top = rowY;
+                if (control.Top != rowY) control.Top = rowY;
                 LayoutSettingsControl(control, false);
                 control.Visible = true;
                 if (control.Height > rowHeight) rowHeight = control.Height;
@@ -4889,6 +4899,8 @@ namespace MeshPDACE
                 TrySetSettingsScroll(previousScroll);
             if (!appPreferencesLoading) TranslateAppControls(settingsPanel.Controls);
             RefreshSettingsSelection();
+            }
+            finally { settingsLayoutBusy = false; }
         }
 
         private void ScrollSettingsSectionIntoView(string section)
@@ -4952,15 +4964,17 @@ namespace MeshPDACE
 
             if (fullRow || baseWidth >= 200)
             {
-                control.Left = contentLeft;
-                control.Width = contentWidth;
+                if (control.Left != contentLeft) control.Left = contentLeft;
+                if (control.Width != contentWidth) control.Width = contentWidth;
                 return;
             }
 
-            control.Left = contentLeft + Math.Max(0, baseLeft - 8);
-            control.Width = baseWidth;
-            if (control.Left + control.Width > contentLeft + contentWidth)
-                control.Width = Math.Max(40, contentLeft + contentWidth - control.Left);
+            int left = contentLeft + Math.Max(0, baseLeft - 8);
+            int width = baseWidth;
+            if (left + width > contentLeft + contentWidth)
+                width = Math.Max(40, contentLeft + contentWidth - left);
+            if (control.Left != left) control.Left = left;
+            if (control.Width != width) control.Width = width;
         }
 
         private int GetSettingsContentWidth()
@@ -4983,6 +4997,9 @@ namespace MeshPDACE
 
         private ArrayList SortedSettingsControls()
         {
+            // Logical order is captured once and is independent of scrolling,
+            // expansion, fonts and translated captions.
+            if (settingsSortedControls != null) return settingsSortedControls;
             ArrayList list = new ArrayList();
             foreach (Control control in settingsPanel.Controls) list.Add(control);
             int i, j;
@@ -5000,6 +5017,7 @@ namespace MeshPDACE
                     }
                 }
             }
+            settingsSortedControls = list;
             return list;
         }
 
@@ -5502,6 +5520,9 @@ namespace MeshPDACE
         {
             Graphics g = e.Graphics;
             Rectangle rect = ((Control)sender).ClientRectangle;
+            // CE can leave pixels from the buffered CONTACT canvas behind a
+            // newly shown native SET panel; paint the complete SET background.
+            if (sender == settingsPanel) g.Clear(uiBg);
             g.DrawRectangle(new Pen(uiBorder), 3, 3, rect.Width - 7, rect.Height - 7);
         }
 
@@ -7841,14 +7862,27 @@ namespace MeshPDACE
             protocolChooserPanel.Visible = false;
             overviewPanel.Visible = true;
             mainMenuPanel.Visible = true;
+            int settingsShowTick = Environment.TickCount;
+            if (panel == settingsPanel)
+            {
+                // Prepare native captions/styles while the old page is still
+                // intact, not after SET starts painting over CONTACT.
+                if (!appPreferencesLoading) TranslateAppControls(settingsPanel.Controls);
+                RefreshSettingsSelection();
+            }
             foreach (Control control in content.Controls) control.Visible = control == panel;
             RefreshMenuSelection(panel);
             panel.BringToFront();
             if(panel==devPanel){devInitialConnectPending=false;devLayoutDirty=true;RefreshFixedDevLayout();}
-            if(panel==settingsPanel)RefreshSettingsSelection();
+            if (panel == settingsPanel && !settingsFirstDisplay)
+            {
+                settingsFirstDisplay = true;
+                settingsPanel.Refresh();
+                AppendRawLogFileOnly("UI SET first show complete " + unchecked(Environment.TickCount - settingsShowTick).ToString() + "ms");
+            }
             if (panel == chatPanel) UpdateChatChannelInfo();
             if (panel == mapPanel) mapPanel.Invalidate();
-            if (!appPreferencesLoading) TranslateAppControls(panel.Controls);
+            if (!appPreferencesLoading && panel != settingsPanel) TranslateAppControls(panel.Controls);
         }
 
         private void RefreshMenuSelection(Panel panel)
@@ -14002,35 +14036,13 @@ namespace MeshPDACE
                 StreamWriter writer = new StreamWriter(file, false, System.Text.Encoding.UTF8);
                 try
                 {
-                    writer.WriteLine("ContactId\tAlias\tNote\tRouteStatus\tPathSummary\tHardwareStatus\tImportedAt\tFirstSeen\tLastSeen\tTimesSeen\tLastMessageAt\tLastTelemetryAt\tTelemetryRequestedAt\tUnreadCount\tRawPayload\tLastAdvert\tLastModified\tLatitudeI\tLongitudeI\tHasPosition\tAdvertType\tPathLength\tFavorite");
+                    writer.WriteLine(MeshCoreContactStoreHeader);
                     int i;
                     for (i = 0; i < meshCoreContactIds.Count; i++)
                     {
                         MeshCoreContactInfo contact = meshCoreContactsById[meshCoreContactIds[i]] as MeshCoreContactInfo;
                         if (contact == null) continue;
-                        writer.WriteLine(EncodeStore(contact.ContactId) + "\t" +
-                            EncodeStore(contact.Alias) + "\t" +
-                            EncodeStore(contact.Note) + "\t" +
-                            EncodeStore(contact.RouteStatus) + "\t" +
-                            EncodeStore(contact.PathSummary) + "\t" +
-                            EncodeStore(contact.HardwareStatus) + "\t" +
-                            EncodeStore(DateToStore(contact.ImportedAt)) + "\t" +
-                            EncodeStore(DateToStore(contact.FirstSeen)) + "\t" +
-                            EncodeStore(DateToStore(contact.LastSeen)) + "\t" +
-                            contact.TimesSeen.ToString() + "\t" +
-                            EncodeStore(DateToStore(contact.LastMessageAt)) + "\t" +
-                            EncodeStore(DateToStore(contact.LastTelemetryAt)) + "\t" +
-                            EncodeStore(DateToStore(contact.TelemetryRequestedAt)) + "\t" +
-                            contact.UnreadCount.ToString() + "\t" +
-                            EncodeStore(contact.RawPayload) + "\t" +
-                            contact.LastAdvert.ToString() + "\t" +
-                            contact.LastModified.ToString() + "\t" +
-                            contact.LatitudeI.ToString() + "\t" +
-                            contact.LongitudeI.ToString() + "\t" +
-                            (contact.HasPosition ? "1" : "0") + "\t" +
-                            contact.AdvertType.ToString() + "\t" +
-                            contact.PathLength.ToString() + "\t" +
-                            (contact.Favorite ? "1" : "0"));
+                        writer.WriteLine(MeshCoreContactStoreRow(contact, contact.Favorite));
                     }
                 }
                 finally { writer.Close(); }
@@ -14548,20 +14560,7 @@ namespace MeshPDACE
 
         private void ClearNodesClick(object sender, EventArgs e)
         {
-            DialogResult result = MessageBox.Show("Clear all visible nodes from memory?", "MeshPDA-CE", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-            if (result != DialogResult.Yes) return;
-            nodeItemsByNumber.Clear();
-            nodes.Items.Clear();
-            selectedNodeRecord = null;
-            nodeBottomPanel.Visible = false;
-            nodeDetails.Text = "No nodes yet.";
-            nodeListScrollOffset = 0;
-            MarkNodeViewDirty();
-            nodesCanvas.Invalidate();
-            devTelemetry.Text = "";
-            devLocalInfo.Text = "Local node detail: waiting for data.";
-            overviewNodes.Text = GetOverviewCountText();
-            UpdateOverviewBatteryUnknown();
+            ClearLocalNodesPreservingFavorites();
         }
 
         private void ExportNodesClick(object sender, EventArgs e)

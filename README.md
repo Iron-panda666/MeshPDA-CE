@@ -17,9 +17,9 @@
 | Build | PDA | M5 |
 |---|---|---|
 | Working reference | **03-A87 / 0.3.87.0** | **A87** |
-| Development | **03-B107 / 0.3.107.0** | **B100** |
+| Development | **03-B108 / 0.3.108.0** | **B100** |
 
-The repository and its downloads are private; sign in with repository access. B107 is a source/device candidate, not a new packaged release. It restores the startup protocol chooser while retaining Field Amber; see [development evidence](docs/development/B107_PROTOCOL_CHOOSER.md) and the [open task list](TODO.md).
+The repository and its downloads are private; sign in with repository access. B108 is a source/device candidate, not a new packaged release. It improves the first SET transition and makes local cleanup persist while keeping favorites; see [development evidence](docs/development/B108_SET_AND_CLEAR.md) and the [open task list](TODO.md).
 
 ## Overview
 
@@ -117,6 +117,7 @@ No maps, personal contacts, credentials or private logs are bundled. This README
 
 - [Documentation index](docs/README.md) · [Channels and chat](docs/user-guides/CHANNELS_AND_CHAT.md) · [Clock and messaging](docs/user-guides/CLOCK_AND_MESSAGES.md).
 - [MeshCore contact QR](docs/user-guides/MESHCORE_CONTACT_QR.md) · [Advert and contact actions](docs/user-guides/ADVERT_AND_CONTACT_ACTIONS.md) · [Themes](docs/user-guides/THEMES.md).
+- [Clear local contacts/nodes while keeping favorites](docs/user-guides/LOCAL_CLEANUP.md).
 - [Build setup](docs/development/SETUP.md) · [Development workflow](docs/development/WORKFLOW.md) · [Changelog](CHANGELOG.md) · [Open tasks](TODO.md) · [Handoff](CODEX_HANDOFF.md).
 - [Banner and badge sources](docs/branding/README.md).
 
@@ -129,9 +130,9 @@ No maps, personal contacts, credentials or private logs are bundled. This README
 
 ## Development and validation
 
-Current candidate: **PDA B107 / M5 B100** on `codex/node-reconnect`, reviewed in [PR #30](https://github.com/Iron-panda666/MeshPDA-CE/pull/30). B107 prevents restored screen preferences from dismissing the launch protocol choice. It retains B106 Field Amber/README, B105 SET navigation and B103 buffered, small-batch contact restoration. See [B107 startup evidence](docs/development/B107_PROTOCOL_CHOOSER.md) and [B106 theme notes](docs/development/B106_FIELD_AMBER.md).
+Current candidate: **PDA B108 / M5 B100** on `codex/node-reconnect`, reviewed in [PR #30](https://github.com/Iron-panda666/MeshPDA-CE/pull/30). B108 prepares SET before its first display and clears non-favorite local cache records through a saved snapshot. It retains B107 startup choice, B106 Amber/README and B103 small-batch contact restoration. See [B108 evidence](docs/development/B108_SET_AND_CLEAR.md), [B107 startup evidence](docs/development/B107_PROTOCOL_CHOOSER.md) and [B106 theme notes](docs/development/B106_FIELD_AMBER.md).
 
-Full MC/MT, Wi-Fi/BT, QVGA/VGA, settings lifecycle, QR/CAB and long-runtime acceptance remains tracked in [TODO](TODO.md). The reported slow first CONT-to-SET repaint is still [#40](https://github.com/Iron-panda666/MeshPDA-CE/issues/40). Compilation, a successful native start and a complete device matrix are distinct results.
+Full MC/MT, Wi-Fi/BT, QVGA/VGA, settings lifecycle, QR/CAB and long-runtime acceptance remains tracked in [TODO](TODO.md). Native checks for the first CONT-to-SET transition [#40](https://github.com/Iron-panda666/MeshPDA-CE/issues/40) and favorite-safe cleanup [#44](https://github.com/Iron-panda666/MeshPDA-CE/issues/44) remain separate from build/synthetic test results.
 
 <details>
 <summary>Earlier development candidates and their recorded evidence</summary>

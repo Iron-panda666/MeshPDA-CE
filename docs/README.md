@@ -10,11 +10,13 @@
 - [Map data sources and licensing](user-guides/MAP_DATA_SOURCES.md)
 - [QVGA/VGA screenshots](screenshots/README.md)
 - [Light, Dark and Field Amber themes](user-guides/THEMES.md)
+- [Clear local contacts/nodes while preserving favorites](user-guides/LOCAL_CLEANUP.md)
 
 ## Developing MeshPDA-CE
 
 - [B106 Field Amber and README integration](development/B106_FIELD_AMBER.md)
 - [B107 startup protocol chooser fix](development/B107_PROTOCOL_CHOOSER.md)
+- [B108 first SET transition and local cleanup](development/B108_SET_AND_CLEAR.md)
 - [Editable banner and badge sources](branding/README.md)
 
 - [A87 working milestone and acceptance scope](development/A87_WORKING.md)

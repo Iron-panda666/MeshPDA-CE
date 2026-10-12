@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B108 - Development candidate: stable first SET and favorite-safe cleanup
+
+- Prepare SET captions/selection before showing it, skip unchanged translations/bounds, cache logical ordering and guard reentrant layout. Paint the complete SET background and refresh the first page; video showed headers over CONTACT for about two seconds.
+- Clear the authoritative active-protocol local cache through a staged kept-row snapshot, preserving Favorite and own-node metadata with rollback backup. Refresh MC indexes/subset exports, MT persistence and visible counts; block incomplete restore/Demo and report storage failures. No radio deletion or chat-history removal.
+- Genuine CF build and synthetic favorite/reload/write-failure/rollback tests pass. Both SD EXEs are read-back verified with B107 rollback; native chooser/start passes. Transition/actual cleanup acceptance remains #40/#44. Separate telemetry diagnosis #45 confirms the existing MC button only polls the local inbox. See [B108 notes](docs/development/B108_SET_AND_CLEAR.md).
+
 ## Documentation - centered README header and linked thumbnails
 
 - Put badges, navigation and primary links in a centered GitHub-compatible block. Scale badges for a wide single row and retain centered wrapping/stacking; add approximately 1.5 cm of spacing without unsupported inline CSS.

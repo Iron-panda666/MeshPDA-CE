@@ -1,6 +1,12 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **PDA B107 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+Current source: **PDA B108 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+
+## Current task: B108 first SET transition and favorite-safe local clear
+
+User video confirms native SET headers over the old CONTACT canvas during the first transition. B108 prepares captions/selection before visibility, skips unchanged native writes, caches logical ordering and guards layout reentry; SET clears its complete background and refreshes the first page with a private duration log. Preserve B107 chooser, 24-row contact restore, accepted Amber/RAW and SET keyboard semantics. Clear now commits a staged active-protocol kept-row snapshot before removing authoritative MC/MT records; Favorite and own-node metadata survive, original stores remain in unique backups, incomplete restore/Demo block cleanup, and subset-export failures are reported separately. Synthetic plan/reload/staging/locked-file/promotion/rollback tests and genuine CF build pass. Both Storage Card2 EXEs read back as SHA256 486A521C4795D4F1884854B8A116F7D018831676D1C4B5047C41B4A75FEA1C72; B107 rollback retained. Native chooser-ready and APP start pass; first transition and actual clear/restart acceptance remain #40/#44. No real contact clear was automated. See [B108 notes](docs/development/B108_SET_AND_CLEAR.md) and [cleanup guide](docs/user-guides/LOCAL_CLEANUP.md).
+
+Separate read-only telemetry diagnosis: private B107 MC log records a request at 09:34:44, but RequestMeshCoreTelemetryForSelected sends SyncNextMessage 0x0A and gets inbox-empty. No remote telemetry request was sent by that action. Push 0x8B is also only generically logged. Track supported request/response/error/timeout implementation in #45; do not claim this is repaired by B108. Keep private contact identifiers and message contents out of Git. M5 B100/COM4/maps/settings/history remain unchanged.
 
 ## Current task: README centered header and thumbnails
 

@@ -165,7 +165,8 @@ namespace MeshPDACE
                 {
                     // Reverse the previous translation before switching locale;
                     // collapse prefixes and unknown diagnostic text are preserved.
-                    control.Text = UiLanguage.Text(UiLanguage.English(control.Text));
+                    string translated = UiLanguage.Text(UiLanguage.English(control.Text));
+                    if (control.Text != translated) control.Text = translated;
                 }
                 if (control.Controls.Count > 0) TranslateAppControls(control.Controls);
             }
