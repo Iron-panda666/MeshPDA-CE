@@ -4,6 +4,8 @@ Current source: **paired B100 PDA/M5 development candidate**, branch `codex/node
 
 ## Current task: B100 paired health and fixed DEV
 
+README now credits the human only as **Tomket/Iron-Panda666**, per user preference, and Codex as the AI development assistant. It documents AI-assisted/vibe coding with human code understanding, decisions and hardware tests. Do not fabricate a Codex GitHub identity or rewrite commit authorship to populate the automatic Contributors graph.
+
 Both Storage Card2 EXEs and COM3 M5 are B100. Genuine CF/M5 builds, C# codec checks and C++ state assertions pass. Native startup reaches APP start after persisted settings restore; actual Honeywell 240x320 fixed DEV header fits Demo right and centered original version without horizontal overflow. B100 fixes string-dropdown restore/save InvalidCastException exposed during native validation. COM4 untouched. B98 archive slots deleted on explicit request; B95/B99 EXEs and full B88/B96 flash backups remain private. See [B100 contract/evidence](docs/development/B100_BRIDGE_DEV.md).
 
 PMB v2 is capability-gated local framing (MT unknown protobuf field 2047), token/epoch scoped, with 20s app lease, 12s PDA expiry and 15s discovery freshness. Do not forward health frames to RF or inflate data counters. Throttle replies to avoid ACK loops. Fixed DEV contains sync/joke/status, Events, RAW, then telemetry/details; retained rows wrap fully. Own advert summary is session-only. Full native log and MC/MT/Wi-Fi/BT acceptance remain open in #28/#34/#33; board tooling unavailable. Slate, SET overhaul and new CONT controls remain proposals. Earlier sections below are historical.

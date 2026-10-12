@@ -4,6 +4,8 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## B100 - Development candidate: paired health and fixed DEV
 
+- Credit Tomket/Iron-Panda666 and Codex explicitly in README; describe the author's AI-assisted/vibe-coding workflow, code understanding, human decisions and hardware testing. Distinguish this credit from GitHub's automatic Contributors graph.
+
 - Pair PDA/M5 B100: verified application lease, full-route LINK readiness, fresh scan/node states, forwarded TX/RX and last data RX. Capability-gated local MC/MT heartbeats never reach RF or inflate counters.
 - Implement fixed DEV v2 with Demo right, original centered clickable joke, real synchronization, M5 states/colors, separate full-wrap Events/RAW and telemetry below. Own advert summary is session-only; automatic recovery does not steal focus.
 - Fix persisted string-dropdown startup InvalidCastException and incorrect selection saving; retain genuine CF compile gate and log constructor settings failures.

@@ -18,6 +18,17 @@ MeshPDA-CE is a lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class P
 
 The PDA still boots, has real buttons and a stylus, and deserves a more interesting job than being a drawer ornament. MeshPDA-CE gives it a second life as a mesh-radio console. It is built with Visual Studio 2008, C#, the Windows Mobile SDK and .NET Compact Framework 3.5 so it runs natively on the hardware. Yes, Windows Mobile is still getting new software in 2026.
 
+## Contributors and development approach
+
+- **Tomket/Iron-Panda666** — project creator and maintainer; requirements, design decisions, code review and testing on real PDA/radio hardware.
+- **Codex (OpenAI)** — AI development assistant helping with implementation, state combinations, debugging, documentation and automated checks.
+
+This project uses **AI-assisted development**, also commonly called **vibe coding**, with human review and hardware testing. Tomket/Iron-Panda666 understands the code and guides the project; AI helps cover the many combinations of protocols, connection modes and device states, and the debugging work they create.
+
+> "I understand the code, but I do not have the time to work through every possible combination and then debug all of them by hand. AI helps me develop and investigate those cases; I make the decisions and test the result on the hardware."
+
+The [GitHub Contributors graph](https://github.com/Iron-panda666/MeshPDA-CE/graphs/contributors) is generated from Git commit attribution. The explicit AI-assistance credit above is separate from that graph; it does not represent a separate Codex GitHub contributor account.
+
 ## Retained working milestone: A87
 
 The retained working milestone is **A87**. Newer B-series work remains under device evaluation until its acceptance is complete. A87 remains the user's confirmed working reference. See the [A87 evidence](docs/development/A87_WORKING.md), [B94 notes](docs/development/B94_MESHCORE_CONTACT_QR.md), and [B93 channel notes](docs/development/B93_MESHTASTIC_CHANNELS.md).
