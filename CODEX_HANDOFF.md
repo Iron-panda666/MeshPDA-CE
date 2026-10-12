@@ -1,8 +1,12 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **B98 PDA development candidate with B96 bridge**, branch `codex/node-reconnect`, based on B95 commit `568f33bf`. Retained working milestone: **A87**. Source is published on this development branch. Authorized device staging is recorded below; M5 has not been flashed.
+Current source: **B99 PDA development candidate with B96 bridge**, branch `codex/node-reconnect`, based on B95 commit `568f33bf`. Retained working milestone: **A87**. Source is published on this development branch. B99 native startup passes and M5 B96 is flashed; records below.
 
 2026-10-12 update: user authorized SD staging through the connected Honeywell Dolphin 6110. B98 is now on both existing executable paths on Storage Card2, built with the device-owned decoding assembly through `HoneywellSdkPath`. Old B95 EXEs and installation files are archived on SD and original binaries/configuration backed up on PC. Maps and all runtime data are retained. Read-back hashes match; physical acceptance and M5 B96 flashing remain separate.
+
+## Current task: B99 startup regression and M5 deployment
+
+B98 failed on missing Int64.Parse. B99 explicitly links CF mscorlib with NoStdLib and removes unsupported APIs exposed by this gate. Both Storage Card2 EXEs are updated with scan support and hash verification; native log reaches APP start after preferences. M5 COM3 is updated from user-confirmed working B88 to B96 after a complete 8 MB backup and matching partition-table check. COM4 is untouched. Save/restart and full MC/MT/reconnect acceptance remain pending. See [B99 evidence](docs/development/B99_CF_STARTUP.md) and #33.
 
 ## Current task: B98 local preferences, language preview and units
 

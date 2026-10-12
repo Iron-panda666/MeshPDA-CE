@@ -12,6 +12,9 @@
     <NativePlatformName>Windows Mobile 6 Professional Device</NativePlatformName>
     <DeployDirSuffix>MeshPDACE</DeployDirSuffix>
     <TargetFrameworkIdentifier>.NETCompactFramework</TargetFrameworkIdentifier>
+    <!-- Do not implicitly link desktop mscorlib: its APIs may be absent on CF. -->
+    <NoStdLib>true</NoStdLib>
+    <CompactFrameworkReferenceDirectory Condition=" '$(CompactFrameworkReferenceDirectory)' == '' ">C:\Program Files (x86)\Microsoft.NET\SDK\CompactFramework\v3.5\WindowsCE</CompactFrameworkReferenceDirectory>
     <FileAlignment>512</FileAlignment>
     <Win32Resource>Assets\MeshPDACE_version.res</Win32Resource>
     <!-- Allow a local/device-owned SDK assembly without committing vendor binaries. -->
@@ -34,6 +37,10 @@
     <DefineConstants>$(DefineConstants);HONEYWELL_SCANNER_SDK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="mscorlib">
+      <HintPath>$(CompactFrameworkReferenceDirectory)\mscorlib.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />

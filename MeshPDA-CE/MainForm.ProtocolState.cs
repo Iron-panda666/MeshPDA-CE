@@ -119,7 +119,7 @@ namespace MeshPDACE
         }
         private static string Flag(bool value) { return value ? "1" : "0"; }
         private static int StoreInt(string value) { return int.Parse(value, CultureInfo.InvariantCulture); }
-        private static uint StoreUInt(string value) { return uint.Parse(value, CultureInfo.InvariantCulture); }
+        private static uint StoreUInt(string value) { return uint.Parse(value, NumberStyles.Integer); }
 
         private void LoadConnectionProfile()
         {

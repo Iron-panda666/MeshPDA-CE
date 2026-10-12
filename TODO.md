@@ -2,7 +2,11 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-12. A87 remains the retained working milestone. B98 PDA with B96 bridge is the current source development candidate; B98 is staged on the Honeywell Dolphin 6110 Storage Card2 with scan support and verified transfer. M5 has not been flashed. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+Last reviewed: 2026-10-12. A87 remains the retained working milestone. B99 PDA with B96 bridge is the current source development candidate; B99 is staged on the Honeywell Dolphin 6110 Storage Card2 and native startup passes. M5 COM3 is flashed to B96 after a full B88 backup. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+
+- [ ] [Validate B99 startup fix and settings restart](https://github.com/Iron-panda666/MeshPDA-CE/issues/33)
+
+  **What:** Eliminate unsupported CF API calls that crashed B98. **How:** Explicit CF core references, compatible parsing and native tests; startup already passes on Honeywell. **Done when:** Preference save/restart and both protocols pass on device.
 
 - [ ] [Validate local preferences across backgrounding/restart](https://github.com/Iron-panda666/MeshPDA-CE/issues/31)
 

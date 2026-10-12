@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B99 - Development candidate: Compact Framework startup fix
+
+- Fix B98 missing Int64.Parse at startup; preserve preference format with bounded decimal/hex parsing. Explicit CF mscorlib/NoStdLib prevents desktop-only APIs passing compilation.
+- Replace unsupported proxy/route/store/QR helper calls found by the CF compile gate. Detect Storage Card2 for diagnostics.
+- Stage verified B99 with Honeywell scan support; native startup passes preferences loading. Retain B98. Back up complete working M5 B88 flash and update COM3 to B96 with verified upload and serial version. COM4 is untouched; broader device acceptance remains pending. See [B99 notes](docs/development/B99_CF_STARTUP.md) and #33.
+
 ## B98 - Development candidate: preferences, language preview and units
 
 - 2026-10-12: at the user's request, stage B98 with device-owned Honeywell scan support to both existing executable paths on Dolphin 6110 Storage Card2. Read-back hashes verify transfer; retain B95 backups and archive obsolete installers/notes. Preserve maps/user data; M5 is not flashed. Allow a local `HoneywellSdkPath` build override without committing vendor binaries.

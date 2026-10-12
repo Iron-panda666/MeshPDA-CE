@@ -1,6 +1,8 @@
 # MeshPDA-CE
 
-## Current development candidate: B98
+## Current development candidate: B99
+
+B99 fixes the B98 startup failure by enforcing Compact Framework core references and replacing unsupported APIs. **03-B99 / 0.3.99.0** is staged on the Honeywell Storage Card2 with scan support; native log reaches APP start. M5 on COM3 is updated to B96 after a full B88 backup. Settings restart and full MC/MT acceptance remain pending. See [B99 evidence](docs/development/B99_CF_STARTUP.md).
 
 B98 was staged on the user's Honeywell Dolphin 6110 **Storage Card2** on 2026-10-12, using its Honeywell decoding assembly. Previous B95 binaries were archived and maps/user data preserved. Physical acceptance is pending; M5 was not flashed.
 

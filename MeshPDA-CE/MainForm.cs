@@ -13,9 +13,9 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B98";
-        private const string AppChangeTitle = "Development: local preferences, language preview and units";
-        private const string AppBuildDate = "2026-10-11";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B99";
+        private const string AppChangeTitle = "Development: Compact Framework startup compatibility";
+        private const string AppBuildDate = "2026-10-12";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -5127,7 +5127,9 @@ namespace MeshPDACE
 
         private static string FindStorageCardPath()
         {
-            string[] roots = new string[] { "\\Storage Card", "\\SD Card", "\\CF Card", "\\Mounted Volume" };
+            // Dolphin can mount its SD as Storage Card2; include it so device
+            // diagnostics do not silently fall back to another storage path.
+            string[] roots = new string[] { "\\Storage Card2", "\\Storage Card", "\\SD Card", "\\CF Card", "\\Mounted Volume" };
             int i;
             for (i = 0; i < roots.Length; i++)
             {
@@ -10775,7 +10777,7 @@ namespace MeshPDACE
                     string candidate = Path.Combine(dir, toolsScript);
                     if (File.Exists(candidate)) return candidate;
                     DirectoryInfo parent = null;
-                    try { parent = Directory.GetParent(dir); } catch { }
+                    try { parent = new DirectoryInfo(dir).Parent; } catch { }
                     if (parent == null) break;
                     dir = parent.FullName;
                 }
@@ -10786,7 +10788,7 @@ namespace MeshPDACE
         private static string FindPowerShellExecutable()
         {
             string systemRoot = "";
-            try { systemRoot = Environment.GetEnvironmentVariable("WINDIR"); } catch { }
+            try { systemRoot = ReadDesktopEnvironment("WINDIR"); } catch { }
             if (systemRoot != null && systemRoot.Length > 0)
             {
                 string full = Path.Combine(systemRoot, "System32\\WindowsPowerShell\\v1.0\\powershell.exe");
@@ -10798,7 +10800,7 @@ namespace MeshPDACE
         private static string FindPythonExecutable()
         {
             string localRoot = "";
-            try { localRoot = Environment.GetEnvironmentVariable("LOCALAPPDATA"); } catch { }
+            try { localRoot = ReadDesktopEnvironment("LOCALAPPDATA"); } catch { }
             if (localRoot != null && localRoot.Length > 0)
             {
                 string localWindowless = Path.Combine(localRoot, "Python\\pythoncore-3.14-64\\pythonw.exe");
@@ -10813,6 +10815,13 @@ namespace MeshPDACE
         {
             if (text == null) text = "";
             return "\"" + text.Replace("\"", "") + "\"";
+        }
+        private static string ReadDesktopEnvironment(string name)
+        {
+            // This helper is only useful for desktop proxy tools. CF does not
+            // expose GetEnvironmentVariable, so do not link it directly.
+            System.Reflection.MethodInfo method = typeof(Environment).GetMethod("GetEnvironmentVariable", new Type[] { typeof(string) });
+            return method == null ? "" : method.Invoke(null, new object[] { name }) as string;
         }
 
         private void EditIpPortClick(object sender, EventArgs e)
@@ -16246,7 +16255,12 @@ namespace MeshPDACE
         {
             if (route == null || route.Length == 0) return "-";
             if (route.IndexOf("->") < 0) return route;
-            string[] parts = route.Split(new string[] { "->" }, StringSplitOptions.None);
+            ArrayList pieces = new ArrayList();
+            int start = 0, separator;
+            while ((separator = route.IndexOf("->", start)) >= 0)
+            { pieces.Add(route.Substring(start, separator - start)); start = separator + 2; }
+            pieces.Add(route.Substring(start));
+            string[] parts = (string[])pieces.ToArray(typeof(string));
             string text = "";
             int i;
             for (i = parts.Length - 1; i >= 0; i--)

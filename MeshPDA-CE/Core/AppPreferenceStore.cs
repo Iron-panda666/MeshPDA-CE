@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Text;
-using System.Globalization;
 
 namespace MeshPDACE.Core
 {
@@ -10,6 +9,31 @@ namespace MeshPDACE.Core
     // All three slots are validated; a partial file never overrides a snapshot.
     public static class AppPreferenceStore
     {
+        // CF on the deployed PDA lacks Int64.Parse(string, IFormatProvider).
+        // The file format is ASCII decimal/hex, so parse it without culture APIs.
+        private static long ParseGeneration(string text)
+        {
+            if (text.Length == 0) throw new FormatException();
+            long value = 0;
+            foreach (char digit in text)
+            {
+                if (digit < '0' || digit > '9' || value > (long.MaxValue - 1 - (digit - '0')) / 10) throw new FormatException();
+                value = value * 10 + digit - '0';
+            }
+            return value;
+        }
+        private static uint ParseChecksum(string text)
+        {
+            if (text.Length != 8) throw new FormatException();
+            uint value = 0;
+            foreach (char digit in text)
+            {
+                int nibble = digit >= '0' && digit <= '9' ? digit - '0' : digit >= 'A' && digit <= 'F' ? digit - 'A' + 10 : digit >= 'a' && digit <= 'f' ? digit - 'a' + 10 : -1;
+                if (nibble < 0) throw new FormatException();
+                value = (value << 4) | (uint)nibble;
+            }
+            return value;
+        }
         private static uint Checksum(string text)
         {
             // Integrity check for truncated/corrupt snapshots, not encryption
@@ -30,11 +54,11 @@ namespace MeshPDACE.Core
                 int tail = text.LastIndexOf("Checksum=");
                 if (tail < 0) return null;
                 string payload = text.Substring(0, tail);
-                uint expected = uint.Parse(text.Substring(tail + 9).Trim(), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                uint expected = ParseChecksum(text.Substring(tail + 9).Trim());
                 if (Checksum(payload) != expected) return null;
                 string[] lines = payload.Split(new char[] { '\n' });
                 if (lines.Length < 3 || lines[0] != "MeshPDA preferences 1") return null;
-                long parsed = long.Parse(lines[1].Substring(11), CultureInfo.InvariantCulture);
+                long parsed = ParseGeneration(lines[1].Substring(11));
                 if (!lines[1].StartsWith("Generation=") || parsed < 0) return null;
                 Hashtable values = new Hashtable();
                 for (int i = 2; i < lines.Length; i++)
@@ -79,7 +103,7 @@ namespace MeshPDACE.Core
                 File.Move(path + ".new", path);
             }
             ArrayList keys = new ArrayList(values.Keys); keys.Sort();
-            StringBuilder payload = new StringBuilder("MeshPDA preferences 1\nGeneration=" + (generation + 1).ToString(CultureInfo.InvariantCulture) + "\n");
+            StringBuilder payload = new StringBuilder("MeshPDA preferences 1\nGeneration=" + (generation + 1).ToString() + "\n");
             foreach (string key in keys)
             {
                 if (key.IndexOf('=') >= 0 || key.IndexOf('\n') >= 0) throw new ArgumentException("Invalid preference key");
@@ -87,7 +111,7 @@ namespace MeshPDACE.Core
             }
             string body = payload.ToString();
             using (StreamWriter writer = new StreamWriter(path + ".new", false, Encoding.UTF8))
-            { writer.Write(body); writer.Write("Checksum=" + Checksum(body).ToString("X8", CultureInfo.InvariantCulture)); writer.Flush(); }
+            { writer.Write(body); writer.Write("Checksum=" + Checksum(body).ToString("X8")); writer.Flush(); }
             long verified;
             if (Read(path + ".new", out verified) == null) throw new IOException("Preferences verification failed");
             if (File.Exists(path + ".bak")) File.Delete(path + ".bak");

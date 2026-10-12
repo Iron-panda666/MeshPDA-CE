@@ -170,7 +170,7 @@ namespace MeshPDACE
                 byte[] keyBytes = MeshCoreProtocol.FullPublicKey("mc:" + publicKey);
                 if (keyBytes == null) throw new InvalidOperationException("Contact QR public_key is not valid hexadecimal.");
                 int type;
-                if (!Int32.TryParse(typeText, out type) || type < 1 || type > 4)
+                if (!TryParseInt32(typeText, out type) || type < 1 || type > 4)
                     throw new InvalidOperationException("Contact QR type must be 1 (Companion), 2 (Repeater), 3 (Room Server) or 4 (Sensor).");
                 MeshCoreContactInfo contact = new MeshCoreContactInfo();
                 contact.ContactId = "mc:" + publicKey;
@@ -468,7 +468,7 @@ namespace MeshPDACE
                 if (modeProperty != null && modeProperty.PropertyType.IsEnum)
                     modeProperty.SetValue(camera, Enum.Parse(modeProperty.PropertyType, "Still", true), null);
 
-                MethodInfo showDialog = cameraType.GetMethod("ShowDialog", Type.EmptyTypes);
+                MethodInfo showDialog = cameraType.GetMethod("ShowDialog", new Type[0]);
                 if (showDialog == null)
                     throw new InvalidOperationException("The Windows Mobile camera dialog does not expose ShowDialog().");
                 object dialogResult = showDialog.Invoke(camera, null);
