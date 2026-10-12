@@ -6,7 +6,7 @@ Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B106 
 
 - [ ] [Validate Field Amber on both protocols](https://github.com/Iron-panda666/MeshPDA-CE/issues/41)
 
-  **What:** Make the approved palette usable on the actual PDA. **How:** B106 adds stable theme ID 2, contrast-aware accent ink and shared colors; native feedback prompted two lighter RAW stripes. **Done when:** Full MC/MT/panels/brightness/LCD/lifecycle checks pass; revised transfer, CF/native startup and saved Amber restoration already pass.
+  **What:** Make the approved palette usable on the actual PDA. **How:** B106 adds stable theme ID 2, contrast-aware accent ink and shared colors; the user confirms its revised lighter RAW is much more readable. **Done when:** Full MC/MT/panels/brightness/LCD/lifecycle checks pass; revised transfer, CF/native startup, saved Amber restoration and current Honeywell RAW readability already pass.
 
 - [ ] [Review Field Amber README and graphics](https://github.com/Iron-panda666/MeshPDA-CE/issues/42)
 
