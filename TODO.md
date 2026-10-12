@@ -2,7 +2,11 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-12. A87 remains the retained working milestone. Paired B100 is the current source development candidate; both Honeywell Storage Card2 EXEs and M5 COM3 are updated. Native startup and fixed DEV QVGA header pass. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B101 / M5 B100 is the current source development candidate; both Honeywell Storage Card2 EXEs are updated. Native startup and buffered DEV QVGA cards/scroll pass; live updates, header refinements and residual flicker retain acceptance checks in #35. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+
+- [ ] [Verify stable DEV scrolling and diagnostic cards](https://github.com/Iron-panda666/MeshPDA-CE/issues/35)
+
+  **What:** Stop periodic DEV jumping and improve grouping. **How:** B101 draws a buffered viewport with an independent scrollbar and fixed cards; test live updates and long logs on MC/MT and QVGA/VGA. **Done when:** Both themes preserve the reading position without clipping, horizontal overflow or periodic jumps. PDA B101 retains M5 B100.
 
 - [ ] [Validate paired B100 bridge health on MC/MT](https://github.com/Iron-panda666/MeshPDA-CE/issues/34)
 

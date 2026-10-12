@@ -1,6 +1,8 @@
 # MeshPDA-CE
 
-## Current development candidate: B100
+## Current development candidate: PDA B101 / M5 B100
+
+B101 draws fixed DEV as one buffered viewport with a separate scrollbar and theme-aware section cards. Changing log/state text no longer moves native child windows. The clickable version joke, Demo and full-wrap logs remain. Both Storage Card2 EXEs are updated; M5 remains B100. See [B101 notes](docs/development/B101_DEV_CARDS.md) and [native acceptance #35](https://github.com/Iron-panda666/MeshPDA-CE/issues/35).
 
 B100 pairs **PDA 03-B100 / 0.3.100.0 and M5 B100** with verified PDA/LINK/NODE states and fixed DEV variant 2. DEV retains the centered clickable joke, puts Demo to the right, wraps Events/RAW in full and moves telemetry below logs. Real synchronization phases, TX/RX, last data RX and session own-advert status are visible. Both Storage Card2 executable paths and M5 COM3 are updated; native startup and QVGA DEV header pass. B98 is removed, maps/settings/backups retained and COM4 untouched. Full MC/MT and Wi-Fi/BT acceptance remains pending. See [B100 evidence and contract](docs/development/B100_BRIDGE_DEV.md). Earlier version records below are historical; B100 implements the fixed DEV portion of their proposal.
 

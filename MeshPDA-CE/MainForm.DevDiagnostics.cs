@@ -18,6 +18,21 @@ namespace MeshPDACE
         private bool devLayoutDirty=true, devLayoutBusy, devInitialConnectPending;
         private int devMtSession=-1, devProgressPercent=-1;
         private string devSyncLastSource="";
+        private readonly ArrayList devCards=new ArrayList();
+        private sealed class DevViewport : Panel
+        {
+            // The completed bitmap covers every pixel; erasing first exposes a
+            // blank frame on CE and causes the reported update flicker.
+            protected override void OnPaintBackground(PaintEventArgs e) { }
+        }
+        private readonly DevViewport devCanvas=new DevViewport();
+        private readonly VScrollBar devScroll=new VScrollBar();
+        private readonly ArrayList devRows=new ArrayList();
+        private Bitmap devCanvasBuffer;
+        private Font devHeadingFont;
+        private bool devReconnectShown;
+        private sealed class DevRow {public Rectangle Bounds;public string Text;public Font Font;public Color Color;public bool Center,Heading,CenterY;public int Action;public Label Key;}
+        private sealed class DevCard {public Rectangle Bounds; public Color Background;}
         private sealed class DevWrap {public string Source, Display; public int Width, Height;public Font Font;}
 
         private void BuildFixedDevControls()
@@ -25,11 +40,26 @@ namespace MeshPDACE
             devHeaderLabel.Text="DEV / Synchronization";devNodeTitle.Text="Node and connection";devEventsTitle.Text="Events";devTelemetryTitle.Text="Telemetry / details";
             foreach(Control control in new Control[]{devHeaderLabel,devSyncLabel,devNodeTitle,devEventsTitle,devEventsLog,devTelemetryTitle,devAdvertSummary,devSyncBar})devPanel.Controls.Add(control);
             devSyncBar.Paint += delegate(object sender,PaintEventArgs e) {
-                e.Graphics.Clear(uiPanel);int width=devSyncBar.Width;
+                e.Graphics.Clear(uiBorder);int width=devSyncBar.Width;
                 if(devProgressPercent>=0)using(Brush brush=new SolidBrush(uiBlue))e.Graphics.FillRectangle(brush,0,0,width*devProgressPercent/100,devSyncBar.Height);
             };
             devPanel.Resize += delegate {devLayoutDirty=true;};
-            devPanel.Paint += delegate {if(devLayoutDirty && !devLayoutBusy)RefreshFixedDevLayout();};
+            // One buffered viewport avoids CF native AutoScroll moving child
+            // windows while their heights change. Labels remain data sources.
+            devPanel.AutoScroll=false;
+            foreach(Control control in devPanel.Controls)control.Visible=false;
+            devPanel.Controls.Add(devCanvas);devPanel.Controls.Add(devScroll);
+            devCanvas.Paint+=new PaintEventHandler(PaintDevCanvas);
+            devCanvas.MouseDown+=delegate(object sender,MouseEventArgs e){
+                Point hit=new Point(e.X,e.Y+devScroll.Value);
+                foreach(DevRow row in devRows)if(row.Action!=0 && row.Bounds.Contains(hit)){
+                    if(row.Action==1)VersionClick(sender,EventArgs.Empty);
+                    else if(row.Action==2)DemoClick(sender,EventArgs.Empty);
+                    else CloseReconnectClick(sender,EventArgs.Empty);
+                    break;
+                }
+            };
+            devScroll.ValueChanged+=delegate{devCanvas.Invalidate();};
             devLayoutTimer.Interval=750;
             devLayoutTimer.Tick += delegate {if(devPanel.Visible)RefreshFixedDevLayout();};
             devLayoutTimer.Enabled=true;
@@ -95,8 +125,18 @@ namespace MeshPDACE
         }
         private void PutDev(Label label,string source,int width,ref int y,bool centered)
         {
-            DevWrap wrapped=WrapDev(label,source,width);label.Bounds=new Rectangle(8,y,width,wrapped.Height);label.Text=wrapped.Display;
-            label.TextAlign=centered?ContentAlignment.TopCenter:ContentAlignment.TopLeft;y+=wrapped.Height+6;
+            DevWrap wrapped=WrapDev(label,source,width);
+            DevRow row=new DevRow();row.Bounds=new Rectangle(12,y,width,wrapped.Height);row.Text=wrapped.Display;row.Font=label.Font;row.Color=label.ForeColor;row.Center=centered;row.Key=label;devRows.Add(row);y+=wrapped.Height+6;
+        }
+        private void DevHeading(Label label,string text,int width,ref int y)
+        {
+            label.Font=uiFontBold;PutDev(label,text,width,ref y,false);
+            ((DevRow)devRows[devRows.Count-1]).Heading=true;
+        }
+        private void FinishDevCard(int top,int bottom,int width)
+        {
+            DevCard card=new DevCard();card.Bounds=new Rectangle(6,top,width+12,bottom-top);
+            card.Background=IsLightTheme()?Color.White:uiPanel;devCards.Add(card);
         }
         private void RefreshFixedDevLayout()
         {
@@ -104,25 +144,68 @@ namespace MeshPDACE
             string sync=DevSyncText();if(!devLayoutDirty && sync==devSyncLastSource)return;
             devSyncLastSource=sync;
             devLayoutBusy=true;devLayoutDirty=false;
-            int scroll=Math.Abs(devPanel.AutoScrollPosition.Y);
-            try {devPanel.AutoScrollPosition=new Point(0,0);}catch{}
+            int oldScroll=devScroll.Value;Label anchor=null;int insideAnchor=0;
+            foreach(DevRow row in devRows)if(row.Key!=null && row.Bounds.Top<=oldScroll+8 && row.Bounds.Bottom>oldScroll+8){anchor=row.Key;insideAnchor=oldScroll-row.Bounds.Top;break;}
+            devCards.Clear();devRows.Clear();
             try {
-                int width=Math.Max(180,devPanel.ClientSize.Width-32),y=8;
-                devHeaderLabel.Font=uiFontBold;DevWrap heading=WrapDev(devHeaderLabel,"DEV / Synchronization",width-72);int headerHeight=Math.Max(32,heading.Height);
-                devHeaderLabel.Bounds=new Rectangle(8,y,width-72,headerHeight);devHeaderLabel.Text=heading.Display;
-                devDemoButton.Bounds=new Rectangle(8+width-68,y+(headerHeight-32)/2,68,32);y+=headerHeight+6;
-                devVersionButton.Bounds=new Rectangle(8,y,width,32);y+=38;
+                devCanvas.Bounds=new Rectangle(0,0,Math.Max(190,devPanel.ClientSize.Width-18),devPanel.ClientSize.Height);
+                devScroll.Bounds=new Rectangle(devPanel.ClientSize.Width-18,0,18,devPanel.ClientSize.Height);
+                devCanvas.BringToFront();devScroll.BringToFront();
+                int width=devCanvas.Width-24,y=12,cardTop=6;
+                if(devHeadingFont==null || devHeadingFont.Size!=uiFontBold.Size+1){if(devHeadingFont!=null)devHeadingFont.Dispose();devHeadingFont=new Font(uiFontBold.Name,uiFontBold.Size+1,FontStyle.Bold);}
+                devHeaderLabel.Font=devHeadingFont;int headerY=y;PutDev(devHeaderLabel,"DEV / Synchronization",width-72,ref y,false);
+                DevRow header=(DevRow)devRows[devRows.Count-1];header.Bounds=new Rectangle(header.Bounds.X,headerY,header.Bounds.Width,Math.Max(36,header.Bounds.Height));header.CenterY=true;y=headerY+header.Bounds.Height+6;
+                AddDevButton("Demo",new Rectangle(12+width-68,headerY+(header.Bounds.Height-32)/2,68,32),2);
+                AddDevButton(devVersionButton.Text,new Rectangle(12,y,width,32),1);y+=38;
                 PutDev(devApiLabel,devApiLabel.Text,width,ref y,true);PutDev(devCreditsLabel,devCreditsLabel.Text,width,ref y,true);
-                PutDev(devSyncLabel,sync,width,ref y,false);devSyncBar.Bounds=new Rectangle(8,y,width,10);devSyncBar.Invalidate();y+=18;
+                PutDev(devSyncLabel,sync,width,ref y,false);DevRow progress=new DevRow();progress.Bounds=new Rectangle(12,y,width,10);progress.Action=-1;devRows.Add(progress);y+=18;
                 PutDev(status,status.Text,width,ref y,false);
-                devNodeTitle.Font=uiFontBold;PutDev(devNodeTitle,"Node and connection",width,ref y,false);
+                FinishDevCard(cardTop,y,width);cardTop=y+6;y+=12;
+                DevHeading(devNodeTitle,"Node and connection",width,ref y);
                 PutDev(bridgePdaHealthLabel,bridgePdaHealthLabel.Text,width,ref y,false);PutDev(bridgeLinkHealthLabel,bridgeLinkHealthLabel.Text,width,ref y,false);PutDev(bridgeNodeHealthLabel,bridgeNodeHealthLabel.Text,width,ref y,false);PutDev(bridgeRxHealthLabel,bridgeRxHealthLabel.Text,width,ref y,false);
                 PutDev(localNode,localNode.Text,width,ref y,false);PutDev(devAdvertSummary,DevAdvertText(),width,ref y,false);
-                if(reconnectPanel.Visible){reconnectPanel.Bounds=new Rectangle(8,y,width,58);y+=64;}
-                devEventsTitle.Font=uiFontBold;PutDev(devEventsTitle,"Events",width,ref y,false);PutDev(devEventsLog,devEventsLog.Text.Length==0?"No session events yet.":devEventsLog.Text,width,ref y,false);
-                devRawTitleLabel.Font=uiFontBold;PutDev(devRawTitleLabel,"RAW / COMM LOG (last 25 rows)",width,ref y,false);PutDev(devRawLog,devRawLog.Text,width,ref y,false);
-                devTelemetryTitle.Font=uiFontBold;PutDev(devTelemetryTitle,"Telemetry / details",width,ref y,false);PutDev(devTelemetry,devTelemetry.Text,width,ref y,false);PutDev(devLocalInfo,devLocalInfo.Text,width,ref y,false);
-            } finally {try{if(scroll>0)devPanel.AutoScrollPosition=new Point(0,scroll);}catch{}devLayoutBusy=false;}
+                if(devReconnectShown){PutDev(reconnectText,reconnectText.Text,width,ref y,false);AddDevButton("Dismiss notice",new Rectangle(12,y,width,28),3);y+=34;}
+                FinishDevCard(cardTop,y,width);cardTop=y+6;y+=12;
+                DevHeading(devEventsTitle,"Events",width,ref y);PutDev(devEventsLog,devEventsLog.Text.Length==0?"No session events yet.":devEventsLog.Text,width,ref y,false);
+                FinishDevCard(cardTop,y,width);cardTop=y+6;y+=12;
+                DevHeading(devRawTitleLabel,"RAW / COMM LOG (last 25 rows)",width,ref y);PutDev(devRawLog,devRawLog.Text,width,ref y,false);
+                FinishDevCard(cardTop,y,width);cardTop=y+6;y+=12;
+                DevHeading(devTelemetryTitle,"Telemetry / details",width,ref y);PutDev(devTelemetry,devTelemetry.Text,width,ref y,false);PutDev(devLocalInfo,devLocalInfo.Text,width,ref y,false);
+                FinishDevCard(cardTop,y,width);
+                devScroll.Minimum=0;devScroll.LargeChange=Math.Max(1,devCanvas.Height);devScroll.SmallChange=20;
+                devScroll.Maximum=Math.Max(devCanvas.Height,y+6)-1;
+                int maximum=Math.Max(0,devScroll.Maximum-devScroll.LargeChange+1);
+                if(anchor!=null)foreach(DevRow row in devRows)if(row.Key==anchor){oldScroll=row.Bounds.Top+insideAnchor;break;}
+                oldScroll=Math.Max(0,oldScroll);
+                if(devScroll.Value!=Math.Min(oldScroll,maximum))devScroll.Value=Math.Min(oldScroll,maximum);
+                devCanvas.Invalidate();
+            } finally {devLayoutBusy=false;}
+        }
+        private void AddDevButton(string text,Rectangle bounds,int action)
+        {DevRow row=new DevRow();row.Bounds=bounds;row.Text=text;row.Font=uiFontBold;row.Color=uiText;row.Center=true;row.Action=action;devRows.Add(row);}
+        private void PaintDevCanvas(object sender,PaintEventArgs e)
+        {
+            if(devCanvas.Width<=0 || devCanvas.Height<=0)return;
+            if(devCanvasBuffer==null || devCanvasBuffer.Width!=devCanvas.Width || devCanvasBuffer.Height!=devCanvas.Height){if(devCanvasBuffer!=null)devCanvasBuffer.Dispose();devCanvasBuffer=new Bitmap(devCanvas.Width,devCanvas.Height);}
+            using(Graphics graphics=Graphics.FromImage(devCanvasBuffer)){
+                graphics.Clear(uiBg);int offset=devScroll.Value;
+                foreach(DevCard card in devCards){Rectangle bounds=card.Bounds;bounds.Y-=offset;if(bounds.Bottom<0 || bounds.Top>devCanvas.Height)continue;
+                    using(Brush fill=new SolidBrush(card.Background))graphics.FillRectangle(fill,bounds);
+                    using(Pen border=new Pen(uiBorder))graphics.DrawRectangle(border,bounds.X,bounds.Y,bounds.Width-1,bounds.Height-1);
+                    using(Pen accent=new Pen(uiBlue))graphics.DrawLine(accent,bounds.X,bounds.Y,bounds.Right-1,bounds.Y);
+                }
+                foreach(DevRow row in devRows){Rectangle bounds=row.Bounds;bounds.Y-=offset;if(bounds.Bottom<0 || bounds.Top>devCanvas.Height)continue;
+                    if(row.Action==-1){using(Brush track=new SolidBrush(uiBorder))graphics.FillRectangle(track,bounds);if(devProgressPercent>=0)using(Brush fill=new SolidBrush(uiBlue))graphics.FillRectangle(fill,bounds.X,bounds.Y,bounds.Width*devProgressPercent/100,bounds.Height);continue;}
+                    if(row.Heading || row.Action>0){using(Brush fill=new SolidBrush(row.Heading?(IsLightTheme()?Color.FromArgb(224,237,251):Color.FromArgb(24,43,64)):uiPanel))graphics.FillRectangle(fill,bounds);}
+                    if(row.Action>0)using(Pen border=new Pen(uiBorder))graphics.DrawRectangle(border,bounds.X,bounds.Y,bounds.Width-1,bounds.Height-1);
+                    using(StringFormat format=new StringFormat())using(Brush ink=new SolidBrush(row.Color)){
+                        format.Alignment=row.Center?StringAlignment.Center:StringAlignment.Near;format.LineAlignment=row.Action>0 || row.Heading || row.CenterY?StringAlignment.Center:StringAlignment.Near;
+                        if(row.Heading){bounds.X+=5;bounds.Width-=10;}
+                        graphics.DrawString(row.Text??"",row.Font??uiFont,ink,new RectangleF(bounds.X,bounds.Y,bounds.Width,bounds.Height),format);
+                    }
+                }
+            }
+            e.Graphics.DrawImage(devCanvasBuffer,0,0);
         }
     }
 }

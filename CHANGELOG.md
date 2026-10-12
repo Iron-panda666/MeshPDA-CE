@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B101 - Development candidate: stable DEV scrolling and section cards
+
+- Render DEV as one buffered viewport with an independent scrollbar; changing text no longer moves native child windows. Two intermediate native-control attempts failed physical testing and were replaced after restoring B100 for rollback.
+- Add fixed diagnostic cards, borders, accents and theme-aware header bands; preserve the original joke, Demo, truthful progress, status colors and full-wrap Events/RAW.
+- Genuine CF Release passes; stage both Storage Card2 EXEs with hash verification and B100 rollback copies. M5 remains B100; COM4 and runtime data untouched. Native acceptance is tracked in #35; see [B101 notes](docs/development/B101_DEV_CARDS.md).
+
 ## B100 - Development candidate: paired health and fixed DEV
 
 - Credit Tomket/Iron-Panda666 and Codex explicitly in README; describe the author's AI-assisted/vibe-coding workflow, code understanding, human decisions and hardware testing. Distinguish this credit from GitHub's automatic Contributors graph.

@@ -1,6 +1,10 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **paired B100 PDA/M5 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+Current source: **PDA B101 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+
+## Current task: B101 DEV jumping and presentation
+
+The user reported B100 DEV jumping. Two intermediate B101 native-control attempts (viewport offsets and WM_SETREDRAW) failed actual CE testing with overlap/clipping. B100 was restored before replacing DEV with one buffered viewport and independent scrollbar. Existing labels remain hidden data sources; changing content no longer relocates native children. Native QVGA cards/scroll display correctly and user confirms improved layout. Final refinements suppress background erasure, center header-band captions vertically with left inset, enlarge DEV header/alignment with Demo and anchor visible text. Painted buttons invoke original Demo/version/dismiss-notice handlers; notice dismissal does not stop recovery. CF Release passes; both Storage Card2 EXEs updated with read-back SHA256 and B100 rollback copies. M5 remains B100 and COM4 untouched. Live MC/MT/theme/VGA/residual flicker acceptance remains in #35; see [B101 notes](docs/development/B101_DEV_CARDS.md). Earlier deployment statements below describe historical B100.
 
 ## Current task: B100 paired health and fixed DEV
 
