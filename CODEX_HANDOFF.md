@@ -1,6 +1,10 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **PDA B103 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+Current source: **PDA B104 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+
+## Current task: B104 SET hardware navigation
+
+SET selection is independent of expansion. Up/Left and Down/Right select available headers; Enter opens, stylus toggles. Arrow selection updates only highlight/needed scroll, never the full layout. Logical header y positions are cached during layout; focused settings retain native keys. Genuine CF build and native APP start pass; both Storage Card2 EXEs hash-verified with B103 rollback. Interactive acceptance remains #39. M5 B100/COM4/data unchanged; B103 small-batch loading/DEV behavior retained. See [B104 notes](docs/development/B104_SET_KEYBOARD.md). Banner/theme work remains proposal only.
 
 ## Current task: B103 RAW navigation and CONTACT startup
 

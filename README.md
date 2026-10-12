@@ -1,6 +1,8 @@
 # MeshPDA-CE
 
-## Current development candidate: PDA B103 / M5 B100
+## Current development candidate: PDA B104 / M5 B100
+
+B104 separates SET selection from opening: HW arrows select available sections without expanding them, Enter opens the selected section, and a stylus tap opens/closes it. Native keys remain available inside setting fields. Both Storage Card2 EXEs are updated; genuine CF build and native startup pass. Interactive device acceptance remains pending. See [B104 keyboard behavior](docs/development/B104_SET_KEYBOARD.md).
 
 B103 gives RAW an independent vertical rail on the left and horizontal rail below. Small LCDs use narrow CAN-style painted rails, including DEV's main rail on the right; hardware arrows navigate the selected area. CONTACT startup still loads in 24-row slices, with coalesced buffered painting. On Honeywell, 519 contacts restore with no skipped rows and the user confirms flicker/DEV are acceptable. Both Storage Card2 EXEs updated; M5 stays B100. See [B103 behavior and evidence](docs/development/B103_RAW_NAVIGATION.md).
 

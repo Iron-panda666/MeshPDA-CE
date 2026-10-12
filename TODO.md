@@ -2,7 +2,11 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B103 / M5 B100 is the current source candidate; both Honeywell Storage Card2 EXEs updated. Native MC restore loads 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
+Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B104 / M5 B100 is the current source candidate; both Honeywell Storage Card2 EXEs updated. Native MC restore loads 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
+
+- [ ] [Validate SET selection without automatic expansion](https://github.com/Iron-panda666/MeshPDA-CE/issues/39)
+
+  **What:** Navigate section headers quickly with HW arrows and open only with Enter or a stylus tap. **How:** B104 separates selection, expansion and conditional scrolling while preserving focused field keys. **Done when:** Native arrows/Enter/stylus, hidden sections, off-screen headers and MC/MT/LCD/theme checks pass; build/startup already pass.
 
 - [ ] [Validate independent RAW scroll and HW arrows](https://github.com/Iron-panda666/MeshPDA-CE/issues/37)
 

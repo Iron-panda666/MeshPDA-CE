@@ -2,6 +2,11 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B104 - Development candidate: SET selection without automatic expansion
+
+- Separate selected and expanded SET sections. HW arrows change the highlight and reveal off-screen headers without relaying out or opening their contents; Enter opens, stylus taps toggle. Skip protocol-hidden headers and preserve focused setting-field keys.
+- Genuine CF Release and native Honeywell APP start pass; both Storage Card2 EXEs hash-verified with B103 rollback. M5 remains B100, COM4/data untouched. Interactive and wider MC/MT/LCD/theme acceptance remains [#39](https://github.com/Iron-panda666/MeshPDA-CE/issues/39); see [B104 notes](docs/development/B104_SET_KEYBOARD.md).
+
 ## B103 - Development candidate: independent RAW navigation and contact paint
 
 - Add RAW's bounded viewport, left vertical/bottom horizontal rails and HW arrows. Paint all CAN-style rails with the completed DEV image (9 px on small LCDs, 18 on larger); preserve all records, stripes and independent offsets.

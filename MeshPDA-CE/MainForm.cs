@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B103";
-        private const string AppChangeTitle = "Development: RAW navigation and buffered contact restore";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B104";
+        private const string AppChangeTitle = "Development: SET keyboard selection without expansion";
         private const string AppBuildDate = "2026-10-12";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -395,6 +395,8 @@ namespace MeshPDACE
         private int meshtasticNodeDbInvalid;
         private DateTime meshtasticLastNodeRx = DateTime.MinValue;
         private string expandedSettingsSection = "";
+        private string selectedSettingsSection = "";
+        private readonly Hashtable settingsSectionTop = new Hashtable();
         private readonly ArrayList settingsSectionLabels = new ArrayList();
         private readonly Hashtable settingsOriginalTop = new Hashtable();
         private readonly Hashtable settingsOriginalLeft = new Hashtable();
@@ -4759,6 +4761,7 @@ namespace MeshPDACE
             Control control = sender as Control;
             if (control == null || control.Tag == null) return;
             string title = control.Tag.ToString();
+            selectedSettingsSection=title;
             if (expandedSettingsSection == title) expandedSettingsSection = "";
             else expandedSettingsSection = title;
             RefreshSettingsLayout(title);
@@ -4784,6 +4787,7 @@ namespace MeshPDACE
 
         private void RefreshSettingsLayout(string focusSection)
         {
+            settingsSectionTop.Clear();
             ArrayList controls = SortedSettingsControls();
             string currentSection = "";
             bool expanded = false;
@@ -4828,6 +4832,7 @@ namespace MeshPDACE
                     }
                     LayoutSettingsControl(control, true);
                     control.Top = y;
+                    settingsSectionTop[currentSection]=y;
                     control.Text = (expanded ? "v  " : ">  ") + currentSection;
                     y += 30;
                     lastRowTop = -1;
@@ -4866,6 +4871,7 @@ namespace MeshPDACE
             else if (previousScroll > 0)
                 TrySetSettingsScroll(previousScroll);
             if (!appPreferencesLoading) TranslateAppControls(settingsPanel.Controls);
+            RefreshSettingsSelection();
         }
 
         private void ScrollSettingsSectionIntoView(string section)
@@ -7764,6 +7770,7 @@ namespace MeshPDACE
             }
             panel.BringToFront();
             if(panel==devPanel){devInitialConnectPending=false;devLayoutDirty=true;RefreshFixedDevLayout();}
+            if(panel==settingsPanel)RefreshSettingsSelection();
             if (panel == chatPanel) UpdateChatChannelInfo();
             if (panel == mapPanel) mapPanel.Invalidate();
             if (!appPreferencesLoading) TranslateAppControls(panel.Controls);
@@ -16233,10 +16240,12 @@ namespace MeshPDACE
             }
             if (settingsPanel.Visible)
             {
-                if (e.KeyCode == Keys.Up) { MoveSettingsSection(-1); e.Handled = true; return; }
-                if (e.KeyCode == Keys.Down) { MoveSettingsSection(1); e.Handled = true; return; }
-                if (e.KeyCode == Keys.Left) { expandedSettingsSection = ""; RefreshSettingsLayout(); e.Handled = true; return; }
-                if (e.KeyCode == Keys.Right || e.KeyCode == Keys.Return) { EnsureSettingsSectionOpen(); e.Handled = true; return; }
+                // Preserve native keys after the user focuses an actual setting
+                // (combo, checkbox or action button), rather than a menu header.
+                foreach(Control setting in settingsPanel.Controls)if(setting.Focused && !settingsSectionLabels.Contains(setting)){base.OnKeyDown(e);return;}
+                if (e.KeyCode == Keys.Up || e.KeyCode == Keys.Left) { MoveSettingsSection(-1); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Down || e.KeyCode == Keys.Right) { MoveSettingsSection(1); e.Handled = true; return; }
+                if (e.KeyCode == Keys.Return) { EnsureSettingsSectionOpen(); e.Handled = true; return; }
             }
             if (channelPanel.Visible && activeProtocol == ProtocolMeshCore)
             {
@@ -16389,15 +16398,33 @@ namespace MeshPDACE
 
         private void MoveSettingsSection(int delta)
         {
-            if (settingsSectionLabels.Count == 0) return;
-            int index = GetSettingsSectionIndex(expandedSettingsSection);
-            if (index < 0) index = 0;
-            else index += delta;
-            if (index < 0) index = 0;
-            if (index >= settingsSectionLabels.Count) index = settingsSectionLabels.Count - 1;
-            Control control = (Control)settingsSectionLabels[index];
-            expandedSettingsSection = control.Tag.ToString();
-            RefreshSettingsLayout(expandedSettingsSection);
+            RefreshSettingsSelection();
+            int index=GetSettingsSectionIndex(selectedSettingsSection);
+            if(index<0)return;
+            for(int next=index+delta;next>=0 && next<settingsSectionLabels.Count;next+=delta){
+                Control control=(Control)settingsSectionLabels[next];string title=control.Tag as string;
+                if(!IsSettingsSectionAvailable(title))continue;
+                selectedSettingsSection=title;RefreshSettingsSelection();
+                // Selection is cheap: do not mutate expansion or relayout all
+                // setting controls while navigating with hardware arrows.
+                object topValue=settingsSectionTop[title];
+                if(topValue is int){int top=(int)topValue,scroll=Math.Abs(settingsPanel.AutoScrollPosition.Y);
+                    if(top<scroll+4)TrySetSettingsScroll(Math.Max(0,top-4));
+                    else if(top+control.Height>scroll+settingsPanel.ClientSize.Height-4)TrySetSettingsScroll(top+control.Height-settingsPanel.ClientSize.Height+4);
+                }
+                control.Focus();return;
+            }
+        }
+        private void RefreshSettingsSelection()
+        {
+            if(GetSettingsSectionIndex(selectedSettingsSection)<0 || !IsSettingsSectionAvailable(selectedSettingsSection)){
+                selectedSettingsSection="";
+                foreach(Control control in settingsSectionLabels){string title=control.Tag as string;if(IsSettingsSectionAvailable(title)){selectedSettingsSection=title;break;}}
+            }
+            foreach(Control control in settingsSectionLabels){bool selected=(string)control.Tag==selectedSettingsSection;
+                Color back=selected?uiBlue:uiPanel,fore=selected?Color.White:uiText;
+                if(control.BackColor!=back)control.BackColor=back;if(control.ForeColor!=fore)control.ForeColor=fore;
+            }
         }
 
         private int GetSettingsSectionIndex(string title)
@@ -16413,9 +16440,10 @@ namespace MeshPDACE
 
         private void EnsureSettingsSectionOpen()
         {
-            if (expandedSettingsSection.Length == 0 && settingsSectionLabels.Count > 0)
-                expandedSettingsSection = ((Control)settingsSectionLabels[0]).Tag.ToString();
-            RefreshSettingsLayout(expandedSettingsSection);
+            RefreshSettingsSelection();
+            if(selectedSettingsSection.Length==0 || expandedSettingsSection==selectedSettingsSection)return;
+            expandedSettingsSection=selectedSettingsSection;
+            RefreshSettingsLayout(selectedSettingsSection);
         }
     }
 }
