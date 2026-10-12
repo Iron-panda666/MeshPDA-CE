@@ -4,6 +4,7 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## B98 - Development candidate: preferences, language preview and units
 
+- 2026-10-12: at the user's request, stage B98 with device-owned Honeywell scan support to both existing executable paths on Dolphin 6110 Storage Card2. Read-back hashes verify transfer; retain B95 backups and archive obsolete installers/notes. Preserve maps/user data; M5 is not flashed. Allow a local `HoneywellSdkPath` build override without committing vendor binaries.
 - Document persisted language IDs, CE language fallback, partial-translation behavior, save debounce/modal lifecycle, checksum limits and display-only unit conversion in source comments.
 - Save general local preferences immediately for choices, after 500 ms for text and on deactivation/close; restore the newest valid checksummed snapshot after interruption. Existing position/PIN stores remain.
 - Add automatic OS UI-language detection and manual English/DE/PL/SK/CZ preview choices. Add metric default, imperial and nautical distance/map-scale display, preserving metric protocol/export values.

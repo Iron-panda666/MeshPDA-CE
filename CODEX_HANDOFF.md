@@ -2,6 +2,8 @@
 
 Current source: **B98 PDA development candidate with B96 bridge**, branch `codex/node-reconnect`, based on B95 commit `568f33bf`. Retained working milestone: **A87**. Source is published on this development branch. SD deployment and M5 flash are not part of this implementation.
 
+2026-10-12 update: user authorized SD staging through the connected Honeywell Dolphin 6110. B98 is now on both existing executable paths on Storage Card2, built with the device-owned decoding assembly through `HoneywellSdkPath`. Old B95 EXEs and installation files are archived on SD and original binaries/configuration backed up on PC. Maps and all runtime data are retained. Read-back hashes match; physical acceptance and M5 B96 flashing remain separate.
+
 ## Current task: B98 local preferences, language preview and units
 
 Source comments explain stable stored language IDs (Czech uses `cs`), partial catalog fallback, lifecycle/save debounce, modal-dialog ordering, checksum integrity limits and display-only unit conversion. The performance discussion remains analysis only; no performance profiles or asynchronous log writes were implemented.

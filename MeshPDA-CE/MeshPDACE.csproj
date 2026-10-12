@@ -14,6 +14,8 @@
     <TargetFrameworkIdentifier>.NETCompactFramework</TargetFrameworkIdentifier>
     <FileAlignment>512</FileAlignment>
     <Win32Resource>Assets\MeshPDACE_version.res</Win32Resource>
+    <!-- Allow a local/device-owned SDK assembly without committing vendor binaries. -->
+    <HoneywellSdkPath Condition=" '$(HoneywellSdkPath)' == '' ">C:\Program Files (x86)\Honeywell\SDK for Windows Embedded Handheld\Assemblies_CF3\HSM.Embedded.Decoding.DecodeAssembly.dll</HoneywellSdkPath>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
     <DebugSymbols>true</DebugSymbols>
@@ -28,7 +30,7 @@
     <OutputPath>bin\Release\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
   </PropertyGroup>
-  <PropertyGroup Condition="Exists('C:\Program Files (x86)\Honeywell\SDK for Windows Embedded Handheld\Assemblies_CF3\HSM.Embedded.Decoding.DecodeAssembly.dll')">
+  <PropertyGroup Condition="Exists('$(HoneywellSdkPath)')">
     <DefineConstants>$(DefineConstants);HONEYWELL_SCANNER_SDK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
@@ -41,10 +43,10 @@
       <Private>True</Private>
     </Reference>
   </ItemGroup>
-  <ItemGroup Condition="Exists('C:\Program Files (x86)\Honeywell\SDK for Windows Embedded Handheld\Assemblies_CF3\HSM.Embedded.Decoding.DecodeAssembly.dll')">
+  <ItemGroup Condition="Exists('$(HoneywellSdkPath)')">
     <Reference Include="HSM.Embedded.Decoding.DecodeAssembly">
       <SpecificVersion>False</SpecificVersion>
-      <HintPath>C:\Program Files (x86)\Honeywell\SDK for Windows Embedded Handheld\Assemblies_CF3\HSM.Embedded.Decoding.DecodeAssembly.dll</HintPath>
+      <HintPath>$(HoneywellSdkPath)</HintPath>
       <Private>True</Private>
     </Reference>
   </ItemGroup>

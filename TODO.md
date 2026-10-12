@@ -2,7 +2,7 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-11. A87 remains the retained working milestone. B98 PDA with B96 bridge is the current source development candidate; the latest inspected SD application was B95. These changes have not been staged or flashed. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+Last reviewed: 2026-10-12. A87 remains the retained working milestone. B98 PDA with B96 bridge is the current source development candidate; B98 is staged on the Honeywell Dolphin 6110 Storage Card2 with scan support and verified transfer. M5 has not been flashed. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
 
 - [ ] [Validate local preferences across backgrounding/restart](https://github.com/Iron-panda666/MeshPDA-CE/issues/31)
 

@@ -2,6 +2,12 @@
 
 PDA: **03-B98 / 0.3.98.0**. M5 remains **B96**. Both MeshCore and Meshtastic share these local settings. B98 is source development, not a product release or SD deployment. Physical CE acceptance is pending in [#31](https://github.com/Iron-panda666/MeshPDA-CE/issues/31) and [#32](https://github.com/Iron-panda666/MeshPDA-CE/issues/32).
 
+## Authorized device staging — 2026-10-12
+
+At the user's request, B98 was rebuilt with the device-owned Honeywell decoding assembly and staged through RAPI to the Honeywell Dolphin 6110 at `\Storage Card2\MeshPDACE.exe` and `\Storage Card2\MeshPDA-CE\MeshPDACE.exe`. Both uploads were read back and SHA-256 compared before activation. B95 executables and obsolete installation notes/packages are retained under `\Storage Card2\_archive-before-B98-20261012`; a separate pre-update backup is in the user's PC Documents/MeshPDA-Backups directory. Maps, configuration, PINs, contacts, history, logs and vendor dependencies are preserved. Honeywell software downloader is retained. M5 was not flashed; node-recovery acceptance requires the B96 bridge firmware separately. This staging is not a release or proof of native-device acceptance.
+
+The project accepts `/p:HoneywellSdkPath=<local assembly path>` to build against a local/device-owned assembly without committing vendor binaries. The installed vendor SDK location remains the default. Without an existing assembly, manual QR import remains available and hardware scan support is excluded.
+
 ## Persistence and background behavior
 
 Previously position preferences and per-device BLE PINs had dedicated files, but general screen and connection preferences were not restored by a single general store. B98 adds `app-settings.ini` beside the executable, retaining those existing files.
