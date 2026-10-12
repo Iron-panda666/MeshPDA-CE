@@ -262,7 +262,7 @@ namespace MeshPDACE
                 foreach(DevRow row in devRows){Rectangle bounds=row.Bounds;bounds.Y-=offset;if(bounds.Bottom<0 || bounds.Top>devCanvas.Height)continue;
                     if(row.Action==-2){PaintDevRawWindow(graphics,bounds);continue;}
                     if(row.Action==-1){using(Brush track=new SolidBrush(uiBorder))graphics.FillRectangle(track,bounds);if(devProgressPercent>=0)using(Brush fill=new SolidBrush(uiBlue))graphics.FillRectangle(fill,bounds.X,bounds.Y,bounds.Width*devProgressPercent/100,bounds.Height);continue;}
-                    if(row.Heading || row.Action>0){using(Brush fill=new SolidBrush(row.Heading?(IsLightTheme()?Color.FromArgb(224,237,251):Color.FromArgb(24,43,64)):uiPanel))graphics.FillRectangle(fill,bounds);}
+                    if(row.Heading || row.Action>0){using(Brush fill=new SolidBrush(row.Heading?uiDevHeading:uiPanel))graphics.FillRectangle(fill,bounds);}
                     if(row.Action>0)using(Pen border=new Pen(uiBorder))graphics.DrawRectangle(border,bounds.X,bounds.Y,bounds.Width-1,bounds.Height-1);
                     using(StringFormat format=new StringFormat())using(Brush ink=new SolidBrush(row.Color)){
                         format.Alignment=row.Center?StringAlignment.Center:StringAlignment.Near;format.LineAlignment=row.Action>0 || row.Heading || row.CenterY?StringAlignment.Center:StringAlignment.Near;
@@ -280,7 +280,7 @@ namespace MeshPDACE
         {
             if(devRawWindowBuffer==null || devRawWindowBuffer.Width!=bounds.Width || devRawWindowBuffer.Height!=bounds.Height){if(devRawWindowBuffer!=null)devRawWindowBuffer.Dispose();devRawWindowBuffer=new Bitmap(bounds.Width,bounds.Height);}
             using(Graphics graphics=Graphics.FromImage(devRawWindowBuffer)){
-                graphics.Clear(IsLightTheme()?Color.White:uiPanel);
+                graphics.Clear(uiRawBase);
                 foreach(DevRow row in devRawRecords){Rectangle line=row.Bounds;line.Y-=devRawVertical.Value;if(line.Bottom<=0 || line.Top>=bounds.Height)continue;PaintDevRawLine(graphics,row,line);}
             }
             destination.DrawImage(devRawWindowBuffer,bounds.X,bounds.Y);
@@ -344,7 +344,7 @@ namespace MeshPDACE
             // long packet cannot paint across the card or main scrollbar.
             if(devRawLineBuffer==null || devRawLineBuffer.Width!=bounds.Width || devRawLineBuffer.Height!=bounds.Height){if(devRawLineBuffer!=null)devRawLineBuffer.Dispose();devRawLineBuffer=new Bitmap(bounds.Width,bounds.Height);}
             using(Graphics graphics=Graphics.FromImage(devRawLineBuffer)){
-                Color stripe=IsLightTheme()?(row.RawIndex%2==0?Color.White:Color.FromArgb(240,242,245)):(row.RawIndex%2==0?uiPanel:Color.FromArgb(32,40,50));
+                Color stripe=row.RawIndex%2==0?uiRawBase:uiRawAlternate;
                 graphics.Clear(stripe);
                 float height=graphics.MeasureString("Ag",row.Font).Height;
                 using(Brush ink=new SolidBrush(row.Color))graphics.DrawString(row.Text,row.Font,ink,5-devRawScroll.Value,(bounds.Height-height)/2);

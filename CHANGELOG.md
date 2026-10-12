@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B106 - Development candidate: Field Amber and README branding
+
+- Add stable saved Field Amber theme value 2 while retaining Dark/Light values and Light default. Shared panels, selections, headers, rails and chat surfaces use amber/graphite tokens with dark ink on filled accents; semantic health colors remain distinct. Refresh buffered DEV colors when switching themes.
+- Following native feedback, lift both RAW stripes to lighter grays independently of the other Amber cards. Revised B106 is hash-verified on both Storage Card2 EXEs with B105/initial B106 rollback. Genuine CF builds, native APP start and saved Amber restoration pass; wider theme/device acceptance remains #41.
+- Integrate the approved static banner, faint wordmark-colored mesh, Windows Mobile 5/6 · CE platform label, local badges and README navigation. Add overview/devices/architecture/installation/download sections, retain historical evidence/contributor credit and identify screenshot provenance. Local image/link/anchor/layout checks pass; see [B106 notes](docs/development/B106_FIELD_AMBER.md) and #42. M5 B100/COM4/data unchanged; no new release package.
+
 ## B105 - Development candidate: visible SET keyboard targets
 
 - Replace SET layout's caption whitelist with its registered header controls. Restore CLOCK / UTC and MY ADVERT as standalone sections; restrict MY ADVERT to MeshCore. Navigation and selection restoration use only headers in the completed layout cache, eliminating invisible stops.

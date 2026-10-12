@@ -2,7 +2,15 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B105 / M5 B100 is the current source candidate; both Honeywell Storage Card2 EXEs updated. Native MC restore loads 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
+Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B106 / M5 B100 is the current source candidate; revised lighter RAW is hash-verified on both Storage Card2 EXEs, native startup and saved Amber restoration pass. Native MC restore loads 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38/#41. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
+
+- [ ] [Validate Field Amber on both protocols](https://github.com/Iron-panda666/MeshPDA-CE/issues/41)
+
+  **What:** Make the approved palette usable on the actual PDA. **How:** B106 adds stable theme ID 2, contrast-aware accent ink and shared colors; native feedback prompted two lighter RAW stripes. **Done when:** Full MC/MT/panels/brightness/LCD/lifecycle checks pass; revised transfer, CF/native startup and saved Amber restoration already pass.
+
+- [ ] [Review Field Amber README and graphics](https://github.com/Iron-panda666/MeshPDA-CE/issues/42)
+
+  **What:** Apply the approved banner, faint mesh, platform badge and readable README structure. **How:** Static PNG/editable SVG, local badges, section links and retained historical evidence. **Done when:** Source review accepted; local links/images/anchors and desktop/narrow layout checks already pass.
 
 - [ ] [Investigate first CONT-to-SET repaint](https://github.com/Iron-panda666/MeshPDA-CE/issues/40)
 

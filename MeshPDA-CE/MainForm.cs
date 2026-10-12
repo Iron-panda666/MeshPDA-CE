@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B105";
-        private const string AppChangeTitle = "Development: SET headers and keyboard targets aligned";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B106";
+        private const string AppChangeTitle = "Development: Field Amber theme and README branding";
         private const string AppBuildDate = "2026-10-12";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -468,6 +468,14 @@ namespace MeshPDACE
         private Color uiText = Color.FromArgb(230, 237, 243);
         private Color uiMuted = Color.FromArgb(139, 148, 158);
         private Color uiBlue = Color.FromArgb(88, 166, 255);
+        // uiBlue is the historical accent name; Amber uses a light accent and
+        // needs dark ink on filled selections, separate from status colors.
+        private Color uiAccentText = Color.White;
+        private Color uiNavSelected = Color.FromArgb(11, 85, 180);
+        private Color uiSoftSelected = Color.FromArgb(12, 63, 120);
+        private Color uiDevHeading = Color.FromArgb(24, 43, 64);
+        private Color uiRawBase = Color.FromArgb(22, 27, 34);
+        private Color uiRawAlternate = Color.FromArgb(32, 40, 50);
         private Color uiGreen = Color.FromArgb(63, 185, 80);
         private Color uiYellow = Color.FromArgb(210, 153, 34);
         private Color uiRed = Color.FromArgb(248, 81, 73);
@@ -2946,7 +2954,7 @@ namespace MeshPDACE
             string initial = GetContactInitial(record);
             Font font = size < 25 ? uiFontBold : uiLargeFont;
             int tw = MeasureTextWidth(g, initial, font);
-            g.DrawString(initial, font, new SolidBrush(Color.White), x + Math.Max(1, (size - tw) / 2), y + (size < 25 ? 4 : 3));
+            g.DrawString(initial, font, new SolidBrush(color == uiBlue ? uiAccentText : Color.White), x + Math.Max(1, (size - tw) / 2), y + (size < 25 ? 4 : 3));
             if (record != null && record.Favorite)
                 DrawFavoriteMarker(g, x + size - 9, y - 4);
         }
@@ -3138,7 +3146,7 @@ namespace MeshPDACE
         {
             NodeInfo node = record.Node;
             Rectangle box = new Rectangle(x, y, width, height);
-            Color detailBg = IsLightTheme() ? Color.White : Color.FromArgb(10, 21, 32);
+            Color detailBg = IsLightTheme() ? Color.White : (IsFieldAmberTheme() ? uiPanel : Color.FromArgb(10, 21, 32));
             g.FillRectangle(new SolidBrush(detailBg), box);
             g.DrawRectangle(new Pen(uiBlue), box);
 
@@ -3381,7 +3389,7 @@ namespace MeshPDACE
 
             g.FillRectangle(new SolidBrush(uiBlue), x, y, width, 28);
             g.DrawRectangle(new Pen(uiBlue), x, y, width, 28);
-            DrawCenteredCellText(g, text, uiFontBold, Color.White, new Rectangle(x, y, width, 28));
+            DrawCenteredCellText(g, text, uiFontBold, uiAccentText, new Rectangle(x, y, width, 28));
         }
 
         private void DrawInlineTab(Graphics g, int x, int y, int w, string text, bool active)
@@ -3391,7 +3399,7 @@ namespace MeshPDACE
             g.FillRectangle(new SolidBrush(active ? activeBg : inactive), x, y, w, 26);
             g.DrawRectangle(new Pen(uiBorder), x, y, w, 26);
             if (active) g.FillRectangle(new SolidBrush(uiBlue), x + 4, y + 22, w - 8, 3);
-            Color textColor = active ? (IsLightTheme() ? uiBlue : Color.White) : uiText;
+            Color textColor = active ? (IsLightTheme() ? uiBlue : uiAccentText) : uiText;
             DrawCenteredCellText(g, text, uiFontBold, textColor, new Rectangle(x, y, w, 22));
         }
 
@@ -3607,7 +3615,7 @@ namespace MeshPDACE
             Color inactive = IsLightTheme() ? uiInputBg : uiPanel;
             g.FillRectangle(new SolidBrush(active ? uiBlue : inactive), x, y, w, 22);
             g.DrawRectangle(new Pen(uiBorder), x, y, w, 22);
-            DrawCenteredCellText(g, text, uiFontBold, active ? Color.White : uiText, new Rectangle(x, y, w, 22));
+            DrawCenteredCellText(g, text, uiFontBold, active ? uiAccentText : uiText, new Rectangle(x, y, w, 22));
         }
 
         private Color SignalColor(int rssi)
@@ -4592,6 +4600,9 @@ namespace MeshPDACE
             screenThemeBox.Left = 118; screenThemeBox.Top = y; screenThemeBox.Width = 100; screenThemeBox.DropDownStyle = ComboBoxStyle.DropDownList;
             AddOption(screenThemeBox, "Dark", 0);
             AddOption(screenThemeBox, "Light", 1);
+            // Append a stable value: existing saved Dark/Light choices retain
+            // their meaning and fresh installations still default to Light.
+            AddOption(screenThemeBox, "Field Amber", 2);
             SelectOption(screenThemeBox, 1);
             screenThemeBox.SelectedIndexChanged += new EventHandler(ScreenSettingChanged);
             settingsPanel.Controls.Add(screenThemeBox);
@@ -5415,6 +5426,24 @@ namespace MeshPDACE
             UpdatePdaOverview();
             nodeBottomPanel.Invalidate();
             nodesCanvas.Invalidate();
+            RefreshMenuSelection(GetVisibleContentPanel());
+            chatMainTab.ForeColor = activeChatTab == 0 ? uiAccentText : uiMuted;
+            chatPrivateTab.ForeColor = activeChatTab == 1 ? uiAccentText : uiMuted;
+            chatAdminTab.ForeColor = activeChatTab == 2 ? uiAccentText : uiMuted;
+            chatMainTab.BackColor = activeChatTab == 0 ? uiBlue : uiPanel;
+            chatPrivateTab.BackColor = activeChatTab == 1 ? uiBlue : uiPanel;
+            chatAdminTab.BackColor = activeChatTab == 2 ? uiBlue : uiPanel;
+            nodeInfoTab.ForeColor = nodeDetailMode == "Info" ? uiAccentText : uiMuted;
+            nodeMsgTab.ForeColor = nodeDetailMode == "Msg" ? uiAccentText : uiMuted;
+            nodePingTab.ForeColor = nodeDetailMode == "Ping" ? uiAccentText : uiMuted;
+            nodeInfoTab.BackColor = nodeDetailMode == "Info" ? uiBlue : uiBg;
+            nodeMsgTab.BackColor = nodeDetailMode == "Msg" ? uiBlue : uiBg;
+            nodePingTab.BackColor = nodeDetailMode == "Ping" ? uiBlue : uiBg;
+            RefreshSettingsSelection();
+            // Buffered DEV rows cache colors; rebuild them on a palette change.
+            devLayoutDirty = true;
+            if (devPanel.Visible) RefreshFixedDevLayout();
+            meshCoreChannelsPanel.Invalidate();
         }
 
         private void UpdateUiFonts()
@@ -5579,7 +5608,7 @@ namespace MeshPDACE
 
         private void DrawPill(Graphics g, int x, int y, int w, int h)
         {
-            Brush fill = new SolidBrush(IsLightTheme() ? uiInputBg : Color.FromArgb(16, 24, 33));
+            Brush fill = new SolidBrush(IsLightTheme() || IsFieldAmberTheme() ? uiInputBg : Color.FromArgb(16, 24, 33));
             Pen border = new Pen(uiBorder);
             g.FillRectangle(fill, x, y, w, h);
             g.DrawRectangle(border, x, y, w - 1, h - 1);
@@ -5941,7 +5970,35 @@ namespace MeshPDACE
             if (percent < 25) percent = 25;
             if (percent > 100) percent = 100;
 
-            if (light)
+            uiAccentText = Color.White;
+            uiNavSelected = Color.FromArgb(11, 85, 180);
+            uiSoftSelected = Color.FromArgb(12, 63, 120);
+            uiDevHeading = light ? Color.FromArgb(224, 237, 251) : Color.FromArgb(24, 43, 64);
+            uiRawAlternate = light ? Color.FromArgb(240, 242, 245) : Color.FromArgb(32, 40, 50);
+
+            if (IsFieldAmberTheme())
+            {
+                uiBg = BlendColor(Color.Black, Color.FromArgb(16, 18, 22), percent);
+                uiPanel = BlendColor(Color.FromArgb(8, 9, 11), Color.FromArgb(27, 29, 33), percent);
+                uiBorder = BlendColor(Color.FromArgb(38, 35, 30), Color.FromArgb(69, 64, 57), percent);
+                uiText = BlendColor(Color.FromArgb(190, 184, 174), Color.FromArgb(245, 239, 227), percent);
+                uiMuted = BlendColor(Color.FromArgb(126, 122, 114), Color.FromArgb(184, 178, 167), percent);
+                uiBlue = BlendColor(Color.FromArgb(200, 142, 61), Color.FromArgb(255, 196, 108), percent);
+                uiAccentText = Color.FromArgb(34, 24, 10);
+                uiNavSelected = uiBlue;
+                uiSoftSelected = Color.FromArgb(61, 44, 22);
+                uiDevHeading = Color.FromArgb(51, 40, 25);
+                // Native feedback called RAW too dark. Lift both table stripes
+                // independently of the graphite cards and warm header bands.
+                uiRawAlternate = Color.FromArgb(78, 80, 84);
+                uiInputBg = Color.FromArgb(20, 22, 26);
+                uiInputText = uiText;
+                // Health meaning is independent of the decorative amber accent.
+                uiGreen = Color.FromArgb(116, 216, 162);
+                uiYellow = Color.FromArgb(255, 214, 110);
+                uiRed = Color.FromArgb(255, 127, 120);
+            }
+            else if (light)
             {
                 uiBg = BlendColor(Color.FromArgb(190, 194, 198), Color.FromArgb(246, 248, 250), percent);
                 uiPanel = BlendColor(Color.FromArgb(172, 178, 184), Color.FromArgb(225, 229, 234), percent);
@@ -5969,12 +6026,19 @@ namespace MeshPDACE
                 uiInputBg = Color.FromArgb(20, 31, 43);
                 uiInputText = uiText;
             }
+            uiRawBase = IsFieldAmberTheme() ? Color.FromArgb(52, 54, 58) : (light ? Color.White : uiPanel);
         }
 
         private bool IsLightTheme()
         {
             OptionItem theme = screenThemeBox.SelectedItem as OptionItem;
             return theme != null && theme.Value == 1;
+        }
+
+        private bool IsFieldAmberTheme()
+        {
+            OptionItem theme = screenThemeBox.SelectedItem as OptionItem;
+            return theme != null && theme.Value == 2;
         }
 
         private static Color BlendColor(Color low, Color high, int percent)
@@ -7769,6 +7833,17 @@ namespace MeshPDACE
             overviewPanel.Visible = true;
             mainMenuPanel.Visible = true;
             foreach (Control control in content.Controls) control.Visible = control == panel;
+            RefreshMenuSelection(panel);
+            panel.BringToFront();
+            if(panel==devPanel){devInitialConnectPending=false;devLayoutDirty=true;RefreshFixedDevLayout();}
+            if(panel==settingsPanel)RefreshSettingsSelection();
+            if (panel == chatPanel) UpdateChatChannelInfo();
+            if (panel == mapPanel) mapPanel.Invalidate();
+            if (!appPreferencesLoading) TranslateAppControls(panel.Controls);
+        }
+
+        private void RefreshMenuSelection(Panel panel)
+        {
             foreach (DictionaryEntry entry in menuButtonsByPanel)
             {
                 Button button = entry.Value as Button;
@@ -7776,15 +7851,9 @@ namespace MeshPDACE
                 bool active = entry.Key == panel ||
                     (panel == devPanel && entry.Key == settingsPanel) ||
                     (panel == connectPanel && entry.Key == settingsPanel);
-                button.ForeColor = active ? Color.White : uiMuted;
-                button.BackColor = active ? Color.FromArgb(11, 85, 180) : uiPanel;
+                button.ForeColor = active ? uiAccentText : uiMuted;
+                button.BackColor = active ? uiNavSelected : uiPanel;
             }
-            panel.BringToFront();
-            if(panel==devPanel){devInitialConnectPending=false;devLayoutDirty=true;RefreshFixedDevLayout();}
-            if(panel==settingsPanel)RefreshSettingsSelection();
-            if (panel == chatPanel) UpdateChatChannelInfo();
-            if (panel == mapPanel) mapPanel.Invalidate();
-            if (!appPreferencesLoading) TranslateAppControls(panel.Controls);
         }
 
         private void MapZoomInClick(object sender, EventArgs e)
@@ -8087,7 +8156,7 @@ namespace MeshPDACE
             mapPopupDetailButton = new Rectangle(x + 7, y + height - 31, width - 14, 24);
 
             using (Brush shadow = new SolidBrush(Color.FromArgb(90, 90, 90)))
-            using (Brush fill = new SolidBrush(IsLightTheme() ? Color.FromArgb(250, 252, 255) : Color.FromArgb(30, 36, 46)))
+            using (Brush fill = new SolidBrush(IsLightTheme() ? Color.FromArgb(250, 252, 255) : (IsFieldAmberTheme() ? uiPanel : Color.FromArgb(30, 36, 46))))
             using (Pen edge = new Pen(uiBlue, 2))
             using (Brush text = new SolidBrush(uiText))
             using (Brush muted = new SolidBrush(uiMuted))
@@ -8108,7 +8177,7 @@ namespace MeshPDACE
                 graphics.FillRectangle(button, mapPopupDetailButton);
                 graphics.DrawRectangle(buttonEdge, mapPopupDetailButton);
                 string action = activeProtocol == ProtocolMeshCore ? "Contact details  >" : "Node details  >";
-                DrawCenteredCellText(graphics, action, uiFontBold, Color.White, mapPopupDetailButton);
+                DrawCenteredCellText(graphics, action, uiFontBold, uiAccentText, mapPopupDetailButton);
             }
         }
 
@@ -11406,9 +11475,9 @@ namespace MeshPDACE
             chatMainTab.BackColor = tab == 0 ? uiBlue : uiPanel;
             chatPrivateTab.BackColor = tab == 1 ? uiBlue : uiPanel;
             chatAdminTab.BackColor = tab == 2 ? uiBlue : uiPanel;
-            chatMainTab.ForeColor = tab == 0 ? Color.White : uiMuted;
-            chatPrivateTab.ForeColor = tab == 1 ? Color.White : uiMuted;
-            chatAdminTab.ForeColor = tab == 2 ? Color.White : uiMuted;
+            chatMainTab.ForeColor = tab == 0 ? uiAccentText : uiMuted;
+            chatPrivateTab.ForeColor = tab == 1 ? uiAccentText : uiMuted;
+            chatAdminTab.ForeColor = tab == 2 ? uiAccentText : uiMuted;
 
             if (tab == 1)
             {
@@ -12003,10 +12072,10 @@ namespace MeshPDACE
             if (tile.Bottom < MeshCoreChannelListTop || tile.Top > meshCoreChannelsPanel.Height) return;
             bool selected = String.Compare(NormalizeMeshCoreHashtag(tag), NormalizeMeshCoreHashtag(selectedMeshCoreChannel), true) == 0;
             bool active = String.Compare(NormalizeMeshCoreHashtag(tag), NormalizeMeshCoreHashtag(meshCorePublicHashtag), true) == 0;
-            Color fill = active ? uiBlue : (selected ? Color.FromArgb(12, 63, 120) : uiPanel);
+            Color fill = active ? uiBlue : (selected ? uiSoftSelected : uiPanel);
             DrawSoftBubble(g, tile.Left, tile.Top, tile.Width, tile.Height, fill);
-            Brush mainBrush = active ? new SolidBrush(Color.White) : new SolidBrush(uiText);
-            Brush subBrush = active ? new SolidBrush(Color.White) : new SolidBrush(uiMuted);
+            Brush mainBrush = active ? new SolidBrush(uiAccentText) : new SolidBrush(uiText);
+            Brush subBrush = active ? new SolidBrush(uiAccentText) : new SolidBrush(uiMuted);
             string display = label.Length == 0 ? "Public" : label;
             // Private channel names are displayed without adding #.
             g.DrawString(Shorten(display, smallDisplayProfile ? 18 : 28), uiFontBold, mainBrush, tile.Left + 8, tile.Top + 5);
@@ -12023,7 +12092,7 @@ namespace MeshPDACE
                 g.FillEllipse(new SolidBrush(Color.FromArgb(230, 80, 60)), bx, by, 22, 22);
                 g.DrawString(badge, uiFontBold, new SolidBrush(Color.White), bx + 5, by + 4);
             }
-            DrawChevron(g, tile.Right - 20, tile.Top + tile.Height / 2 - 5, false, active ? Color.White : uiText);
+            DrawChevron(g, tile.Right - 20, tile.Top + tile.Height / 2 - 5, false, active ? uiAccentText : uiText);
         }
 
         private Rectangle MeshCoreChannelRowRect(int index)
@@ -12565,9 +12634,9 @@ namespace MeshPDACE
             nodeInfoTab.BackColor = mode == "Info" ? uiBlue : uiBg;
             nodeMsgTab.BackColor = mode == "Msg" ? uiBlue : uiBg;
             nodePingTab.BackColor = mode == "Ping" ? uiBlue : uiBg;
-            nodeInfoTab.ForeColor = mode == "Info" ? Color.White : uiMuted;
-            nodeMsgTab.ForeColor = mode == "Msg" ? Color.White : uiMuted;
-            nodePingTab.ForeColor = mode == "Ping" ? Color.White : uiMuted;
+            nodeInfoTab.ForeColor = mode == "Info" ? uiAccentText : uiMuted;
+            nodeMsgTab.ForeColor = mode == "Msg" ? uiAccentText : uiMuted;
+            nodePingTab.ForeColor = mode == "Ping" ? uiAccentText : uiMuted;
 
             if (mode == "Info") ShowNodeDetails(selectedNodeRecord.Node);
             if (mode == "Msg") { try { nodeMsgInput.Focus(); } catch { } }
@@ -14239,12 +14308,13 @@ namespace MeshPDACE
                 if (outgoing) return Color.FromArgb(207, 228, 255);
                 return Color.White;
             }
+            if (IsFieldAmberTheme()) return outgoing ? uiSoftSelected : uiPanel;
             return outgoing ? Color.FromArgb(13, 65, 157) : Color.FromArgb(33, 38, 45);
         }
 
         private Color GetChatTextColor(bool outgoing)
         {
-            if (IsLightTheme()) return uiText;
+            if (IsLightTheme() || IsFieldAmberTheme()) return uiText;
             return Color.White;
         }
 
@@ -16433,7 +16503,7 @@ namespace MeshPDACE
                 foreach(Control control in settingsSectionLabels){string title=control.Tag as string;if(IsSettingsSectionRendered(title)){selectedSettingsSection=title;break;}}
             }
             foreach(Control control in settingsSectionLabels){bool selected=(string)control.Tag==selectedSettingsSection;
-                Color back=selected?uiBlue:uiPanel,fore=selected?Color.White:uiText;
+                Color back=selected?uiBlue:uiPanel,fore=selected?uiAccentText:uiText;
                 if(control.BackColor!=back)control.BackColor=back;if(control.ForeColor!=fore)control.ForeColor=fore;
             }
         }

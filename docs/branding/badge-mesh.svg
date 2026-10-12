@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="236" height="28" viewBox="0 0 236 28" role="img" aria-label="mesh: MeshCore · Meshtastic">
+  <title>mesh: MeshCore · Meshtastic</title>
+  <clipPath id="badge"><rect width="236" height="28" rx="4"/></clipPath>
+  <g clip-path="url(#badge)"><rect width="57" height="28" fill="#454545"/><rect x="57" width="179" height="28" fill="#167b64"/></g>
+  <g fill="#fff" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">
+    <text x="28.5" y="19">mesh</text><text x="146.5" y="19">MeshCore · Meshtastic</text>
+  </g>
+</svg>

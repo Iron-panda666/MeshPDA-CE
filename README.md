@@ -1,6 +1,134 @@
 # MeshPDA-CE
 
-## Current development candidate: PDA B105 / M5 B100
+![MeshPDA-CE — Classic handhelds. Modern mesh. Windows Mobile 5/6 · CE.](docs/branding/field-amber-banner.png)
+
+[![Working milestone: A87](docs/branding/badge-working.svg)](#downloads)
+[![Platform: Windows Mobile 5/6 · CE](docs/branding/badge-platform.svg)](#devices)
+[![Bridge: M5StickC PLUS2](docs/branding/badge-bridge.svg)](#architecture)
+[![Mesh: MeshCore · Meshtastic](docs/branding/badge-mesh.svg)](#features)
+[![Project license: pending](docs/branding/badge-license.svg)](#license)
+
+[Overview](#overview) · [Features](#features) · [Devices](#devices) · [Architecture](#architecture) · [Screenshots](#screenshots) · [Installation](#installation) · [Downloads](#downloads) · [Documentation](#documentation)
+
+**[Get the A87 working package](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip)** · **[Read the setup guide](docs/user-guides/BRIDGE_SETUP.md)** · **[Review current development](https://github.com/Iron-panda666/MeshPDA-CE/pull/30)**
+
+| Build | PDA | M5 |
+|---|---|---|
+| Working reference | **03-A87 / 0.3.87.0** | **A87** |
+| Development | **03-B106 / 0.3.106.0** | **B100** |
+
+The repository and its downloads are private; sign in with repository access. B106 is a source/device candidate, not a new packaged release. See [development evidence](docs/development/B106_FIELD_AMBER.md) and the [open task list](TODO.md).
+
+## Overview
+
+MeshPDA-CE brings **MeshCore and Meshtastic to classic Windows Mobile / Windows CE handhelds**. Use real buttons and a stylus for contacts, messages, offline maps and bridge diagnostics. Each protocol retains its own state and channel model.
+
+The PDA still boots, has real buttons and a stylus, and deserves a more interesting job than being a drawer ornament. Built in C# with Visual Studio 2008 and .NET Compact Framework 3.5, MeshPDA-CE gives it a second life as a mesh-radio console. Windows Mobile is still getting new software in 2026.
+
+## Features
+
+| Area | What you can do |
+|---|---|
+| Contacts and nodes | Browse the local contact/node store, details, favorites and notes; MeshCore contact QR sharing/import supports an optional Honeywell scanner or camera. |
+| Messages and channels | Channel and direct conversations, unread indicators and sender actions. MeshCore hashtag/private channels and Rooms remain separate from Meshtastic radio slots. |
+| Offline maps | Local map tiles, node positions, zoom/pan, cluster counts and metric/imperial/nautical distance display. |
+| DEV diagnostics | Synchronization phases, separate PDA/LINK/NODE states, TX/RX and last data RX, Events and independently scrollable RAW. |
+| Recovery | MeshCore node-loss waiting and automatic bridge recovery, with a fresh handshake after node return. |
+| Personalization | **Light** by default, **Dark**, or **Field Amber**; saved local preferences, system/EN language and partial DE/PL/SK/CZ previews. |
+
+Field Amber uses graphite surfaces, ivory text and amber accents with dark text on filled selections. RAW uses two lighter gray row surfaces for readability. Health states keep their green/yellow/red meanings. Choose **SET → SCREEN → Theme → Field Amber**; see the [theme guide](docs/user-guides/THEMES.md).
+
+Capabilities have separate acceptance scopes. Current Honeywell testing does not establish every protocol/transport/device combination; see [development and validation](#development-and-validation).
+
+## Devices
+
+| Component | Role and current evidence |
+|---|---|
+| **HP iPAQ hx4700-class PDA** | Original VGA target with Windows Mobile/Pocket PC controls. |
+| **Honeywell Dolphin 6110** | Current physical QVGA test device; native Compact Framework startup and selected MeshCore interactions verified. |
+| **M5StickC PLUS2** | Wi-Fi or Classic Bluetooth SPP connection to the PDA; BLE or configured TCP connection to the node. One unified firmware. |
+| **MeshCore / Meshtastic node** | Standard supported node firmware; custom Heltec firmware is optional and maintained separately. |
+
+The PDA needs a compatible **Windows Mobile 5/6 or Windows CE environment with .NET Compact Framework 3.5**. Build tools use the Windows Mobile 6 SDK. The platform label describes the target family; every model/OS combination still needs its own device check.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    PDA["Windows Mobile / CE PDA"] -->|"Wi-Fi / TCP or Bluetooth SPP"| M5["M5StickC PLUS2 bridge"]
+    M5 -->|"BLE / GATT"| MC["MeshCore node"]
+    M5 -->|"BLE / GATT"| MT["Meshtastic node"]
+    M5 -.->|"Expert TCP target route"| TCP["Configured TCP endpoint"]
+```
+
+| M5 route | PDA side | Node side |
+|---|---|---|
+| `WiFi>Bridge>BLE` | Wi-Fi / TCP | BLE companion |
+| `BT>Bridge>BLE` | Classic Bluetooth SPP | BLE companion |
+| `WiFi>Bridge>TCP` | Wi-Fi / TCP | Configured TCP endpoint |
+| `BT>Bridge>TCP` | Classic Bluetooth SPP | Configured TCP endpoint |
+
+The BLE routes are the normal PDA choices; TCP target routes appear in Expert mode. M5 button A cycles the four routes; hold B for three seconds to lock/unlock physical mode selection. Match the PDA route to the M5 display. One Bluedroid host serves Classic SPP and BLE; switching routes does not require reflashing. See [bridge setup](docs/user-guides/BRIDGE_SETUP.md).
+
+**PDA**, **LINK** and **NODE** report separate readiness. A node can remain connected while the PDA app is closed. TX/RX show activity independently of readiness; a quiet healthy link need not turn yellow. Radio send acceptance does not prove delivery to another user.
+
+## Screenshots
+
+<details>
+<summary>Browse the historical VGA interface references</summary>
+
+These are generated interface references, not physical captures or current B106 Field Amber screenshots. Private device logs and contact screenshots are not included.
+
+<img src="docs/screenshots/hx4700-vga/01-map.png" alt="Historical VGA map interface reference" width="260">
+<img src="docs/screenshots/hx4700-vga/03-node-list.png" alt="Historical VGA contact list interface reference" width="260">
+<img src="docs/screenshots/hx4700-vga/05-dev.png" alt="Historical VGA DEV interface reference" width="260">
+
+[Screenshot index and provenance](docs/screenshots/README.md)
+
+</details>
+
+## Installation
+
+1. Download and extract the [complete A87 working ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip), or build the intended candidate using the [Windows build guide](docs/development/SETUP.md).
+2. Copy the portable EXE and its dependencies to the PDA's storage card. Preserve existing maps, data, logs, backups and settings when updating. Run one executable copy.
+3. Use the matching unified M5 firmware. Configure the node's name, radio settings, channels and BLE PIN in its companion app; disconnect that companion before connecting the PDA.
+4. Connect the PDA to the M5 using Wi-Fi or Bluetooth SPP. In SET, choose the matching route and protocol, scan/select the node and connect.
+5. Check DEV synchronization and PDA/LINK/NODE readiness, then browse CONT/NODE, CAN, MAP and MSG.
+
+The ARM CAB is included in A87, but CAB installation remains a separate unvalidated path. Follow the [setup guide](docs/user-guides/BRIDGE_SETUP.md) for addresses, ports, PIN handling and troubleshooting, and the [offline map guide](docs/user-guides/OFFLINE_MAPS.md) for tiles.
+
+## Downloads
+
+**A87 is the retained working milestone.** Newer B-series builds remain development candidates until their acceptance is complete.
+
+- [Complete A87 ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip) — portable EXE, ARM CAB, matching unified M5 image, user guides, source/build record, checksums and empty data/map folders.
+- [A87 GitHub Release](https://github.com/Iron-panda666/MeshPDA-CE/releases/tag/meshpdace-A87) and [working-milestone evidence](docs/development/A87_WORKING.md).
+- [Package inventory and checksums](ReleasePackages/README.md) — earlier milestones and protected A74/A76/A77 rollback references.
+
+No maps, personal contacts, credentials or private logs are bundled. This README update does not create a new ZIP, CAB, tag or GitHub Release.
+
+## Documentation
+
+- [Documentation index](docs/README.md) · [Channels and chat](docs/user-guides/CHANNELS_AND_CHAT.md) · [Clock and messaging](docs/user-guides/CLOCK_AND_MESSAGES.md).
+- [MeshCore contact QR](docs/user-guides/MESHCORE_CONTACT_QR.md) · [Advert and contact actions](docs/user-guides/ADVERT_AND_CONTACT_ACTIONS.md) · [Themes](docs/user-guides/THEMES.md).
+- [Build setup](docs/development/SETUP.md) · [Development workflow](docs/development/WORKFLOW.md) · [Changelog](CHANGELOG.md) · [Open tasks](TODO.md) · [Handoff](CODEX_HANDOFF.md).
+- [Banner and badge sources](docs/branding/README.md).
+
+| Repository area | Contents |
+|---|---|
+| `MeshPDA-CE/` | C# / .NET Compact Framework 3.5 PDA application |
+| `MeshPDA-Bridge-FW/` | Unified ESP32 bridge firmware source |
+| `docs/` | User guides, development evidence and branding |
+| `ReleasePackages/` | Working downloads, milestones and protected rollback references |
+
+## Development and validation
+
+Current candidate: **PDA B106 / M5 B100** on `codex/node-reconnect`, reviewed in [PR #30](https://github.com/Iron-panda666/MeshPDA-CE/pull/30). B106 adds the approved Field Amber theme and the README design; it retains B105 SET navigation and B103 buffered, small-batch contact restoration. Detailed build/native evidence and remaining checks are in [B106 notes](docs/development/B106_FIELD_AMBER.md).
+
+Full MC/MT, Wi-Fi/BT, QVGA/VGA, settings lifecycle, QR/CAB and long-runtime acceptance remains tracked in [TODO](TODO.md). The reported slow first CONT-to-SET repaint is still [#40](https://github.com/Iron-panda666/MeshPDA-CE/issues/40). Compilation, a successful native start and a complete device matrix are distinct results.
+
+<details>
+<summary>Earlier development candidates and their recorded evidence</summary>
 
 B105 fixes invisible SET keyboard stops: CLOCK / UTC and MY ADVERT are now recognized by the same header registry as navigation, and arrows select only laid-out sections. MY ADVERT is MeshCore-only. Both Storage Card2 EXEs are updated; genuine CF build, native startup and the user's Honeywell/MC navigation check pass. See [B105 evidence](docs/development/B105_SET_HEADERS.md). The separate first-switch repaint report remains under investigation in [#40](https://github.com/Iron-panda666/MeshPDA-CE/issues/40).
 
@@ -22,14 +150,9 @@ B98 saves local screen/connection/path/position-display preferences on change an
 
 B97 improves shared MeshCore/Meshtastic map clustering across grid boundaries, centers shared controls and defaults to Light while retaining Dark. The [DEV/SET layout proposal](docs/development/B97_UI_REVIEW.md) and [interactive preview source](docs/development/B97_DEV_SET_PREVIEW.html) include a proposed Slate theme and synchronization view; those proposals are not implemented in the PDA yet. B97 PDA retains B96 automatic MeshCore node recovery and pairs with the unchanged B96 M5 firmware. Both components must be updated for recovery behavior; see [B96 recovery notes](docs/development/B96_NODE_RECONNECT.md). This is a **development candidate**, with physical acceptance pending; no SD deployment or M5 flash is performed by this source change. B95 QR functionality and earlier Meshtastic work remain included.
 
-MeshPDA-CE is a lightweight Windows Mobile 5/6 client for HP iPAQ hx4700-class PDAs and Honeywell Dolphin devices. It supports MeshCore and Meshtastic, each with separate protocol state and channel models.
-
-### Why bring an old PDA back?
-
-The PDA still boots, has real buttons and a stylus, and deserves a more interesting job than being a drawer ornament. MeshPDA-CE gives it a second life as a mesh-radio console. It is built with Visual Studio 2008, C#, the Windows Mobile SDK and .NET Compact Framework 3.5 so it runs natively on the hardware. Yes, Windows Mobile is still getting new software in 2026.
+</details>
 
 ## Contributors and development approach
-
 - **Tomket/Iron-Panda666** — project creator and maintainer; requirements, design decisions, code review and testing on real PDA/radio hardware.
 - **Codex (OpenAI)** — AI development assistant helping with implementation, state combinations, debugging, documentation and automated checks.
 
@@ -39,45 +162,6 @@ This project uses **AI-assisted development**, also commonly called **vibe codin
 
 The [GitHub Contributors graph](https://github.com/Iron-panda666/MeshPDA-CE/graphs/contributors) is generated from Git commit attribution. The explicit AI-assistance credit above is separate from that graph; it does not represent a separate Codex GitHub contributor account.
 
-## Retained working milestone: A87
+## License
 
-The retained working milestone is **A87**. Newer B-series work remains under device evaluation until its acceptance is complete. A87 remains the user's confirmed working reference. See the [A87 evidence](docs/development/A87_WORKING.md), [B94 notes](docs/development/B94_MESHCORE_CONTACT_QR.md), and [B93 channel notes](docs/development/B93_MESHTASTIC_CHANNELS.md).
-
-PDA: **03-A87 / 0.3.87.0**. M5StickC PLUS2: **A87**. Promoted to the working A-series at the user's request; no B87 binary is distributed.
-
-- [Download the complete A87 ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip): portable EXE, matching ARM CAB, one unified M5 firmware, user guides, source/build record, checksums and empty maps/log/data/backup/UART folders.
-- [A87 GitHub Release](https://github.com/Iron-panda666/MeshPDA-CE/releases/tag/meshpdace-A87). This repository remains private; downloads require member access.
-- [Installation and validation](ReleasePackages/README.md), [bridge setup](docs/user-guides/BRIDGE_SETUP.md), [clock and messaging](docs/user-guides/CLOCK_AND_MESSAGES.md).
-- Contacts, channel/DM messages, offline maps, standard-node MTU, PDA/node UTC synchronization, M5 backup RTC and selected-contact transfer.
-- Actual hashtag/private node channel Add/Reload; separate channel/contact/Room conversations; per-node BLE PIN and native keyboard.
-- SET self-advert Zero Hop/Flood, hold a sender for contact/message actions, and centered map cluster counts. [User guide](docs/user-guides/ADVERT_AND_CONTACT_ACTIONS.md).
-
-The working designation follows the user's successful connection/message reports and promotion request. A87 physical acceptance is recorded separately in [A87 notes](docs/development/A87_WORKING.md). B94 is staged on SD for evaluation; this does not change M5 firmware or promote B94 to a product release. No B94 binary package, firmware image, version tag or GitHub Release is created by this work.
-
-## One firmware, four modes
-
-```text
-WiFi>Bridge>BLE: PDA --Wi-Fi/TCP--> M5 --Bluedroid BLE/GATT--> node
-BT>Bridge>BLE:   PDA --Classic SPP--> M5 --Bluedroid BLE/GATT--> node
-WiFi>Bridge>TCP and BT>Bridge>TCP: M5 forwards to a configured TCP endpoint
-```
-
-The two normal PDA routes are **WiFi>Bridge>BLE** and **BT>Bridge>BLE**. The TCP target routes, **WiFi>Bridge>TCP** and **BT>Bridge>TCP**, are available in the PDA's Expert mode. Button A selects among the four M5 modes; hold B for three seconds to lock/unlock physical mode selection. Scan from the PDA app and match its connection mode to the M5 display. One Bluedroid host serves BLE and Classic SPP on the shared controller; `m5stickc_plus2_bt_bridge` is the single firmware image. Protected A74/A76/A77 rollback references remain intact.
-
-First configure a standard node in its Android app: radio settings, name, channels/rooms and BLE PIN. Disconnect Android before the PDA connects. CAN is the Channels page. MeshCore supports hashtag and private channels; Meshtastic uses numbered radio slots. B93 adds Meshtastic slot editing with PSK generation and readback; B94 adds MeshCore contact QR sharing/import. See the [Channels and conversations guide](docs/user-guides/CHANNELS_AND_CHAT.md) and [contact QR guide](docs/user-guides/MESHCORE_CONTACT_QR.md). Overheard retransmission feedback remains [#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21); a node's send acceptance does not prove RF delivery or an answer from another user.
-
-## Development and validation
-
-The unified M5 firmware retains the A87 working identifier. B94 is an internal PDA candidate and is not a product release. No custom node firmware is required. Room permissions, clock/RTC/GPS, prolonged operation, TCP targets, more PDA models, Meshtastic channel writes, Honeywell QR scanning and CAB installation retain separate acceptance checks.
-
-The project may be published later. The repository remains private for now.
-
-## Documentation and repository
-
-- [Documentation index](docs/README.md), [CHANGELOG](CHANGELOG.md), [TODO with task notes](TODO.md).
-- [Development setup](docs/development/SETUP.md), [workflow](docs/development/WORKFLOW.md), [handoff](CODEX_HANDOFF.md).
-- `MeshPDA-CE/`: C#/.NET Compact Framework 3.5 PDA application.
-- `MeshPDA-Bridge-FW/`: ESP32 bridge source.
-- `ReleasePackages/`: downloads, milestones and protected rollback references.
-
-Annotated tag `meshpdace-A87` identifies the A87 build inputs; its ZIP includes BUILD_RECORD.json. A87 remains a milestone alongside protected baselines and retained packages. The optional custom Heltec observer firmware is distributed separately in its private repository; standard MeshCore nodes need no custom firmware for M5/PDA compatibility. Personal logs, contacts, channel/identity backups and map tiles are excluded.
+A project-wide license file has not been added yet; the badge records that status. Bundled third-party components retain their own notices, including [ZXing.Net](ThirdParty/ZXing.Net-0.16.11/LICENSE.txt). See the [branding provenance](docs/branding/README.md) for the supplied illustration.

@@ -9,8 +9,12 @@
 - [Preparing offline maps](user-guides/OFFLINE_MAPS.md)
 - [Map data sources and licensing](user-guides/MAP_DATA_SOURCES.md)
 - [QVGA/VGA screenshots](screenshots/README.md)
+- [Light, Dark and Field Amber themes](user-guides/THEMES.md)
 
 ## Developing MeshPDA-CE
+
+- [B106 Field Amber and README integration](development/B106_FIELD_AMBER.md)
+- [Editable banner and badge sources](branding/README.md)
 
 - [A87 working milestone and acceptance scope](development/A87_WORKING.md)
 - [Windows build setup](development/SETUP.md)

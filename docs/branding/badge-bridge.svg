@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="194" height="28" viewBox="0 0 194 28" role="img" aria-label="bridge: M5StickC PLUS2">
+  <title>bridge: M5StickC PLUS2</title>
+  <clipPath id="badge"><rect width="194" height="28" rx="4"/></clipPath>
+  <g clip-path="url(#badge)"><rect width="64" height="28" fill="#454545"/><rect x="64" width="130" height="28" fill="#00899f"/></g>
+  <g fill="#fff" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">
+    <text x="32" y="19">bridge</text><text x="129" y="19">M5StickC PLUS2</text>
+  </g>
+</svg>
