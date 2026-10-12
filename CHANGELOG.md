@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B103 - Development candidate: independent RAW navigation and contact paint
+
+- Add RAW's bounded viewport, left vertical/bottom horizontal rails and HW arrows. Paint all CAN-style rails with the completed DEV image (9 px on small LCDs, 18 on larger); preserve all records, stripes and independent offsets.
+- Keep startup's existing 24-row slices. Suppress per-record count/view repaint, coalesce visible updates at 150 ms and force final update; buffer the shared CONTACT canvas without background erasure.
+- Genuine CF build and scroll-range/drag tests pass. Native Honeywell restores 519 contacts, skipped 0; user confirms startup flicker/DEV are acceptable. Both Storage Card2 EXEs hash-verified with B102 rollback; M5 B100 and COM4/data untouched. Wider acceptance remains #37/#38/#35; see [B103 notes](docs/development/B103_RAW_NAVIGATION.md).
+
 ## B102 - Development candidate: single-line RAW and stable scrollbars
 
 - Show each RAW record on one unwrapped, clipped line with a dedicated horizontal scrollbar; alternate white/light gray in Light and two dark surfaces in Dark. Preserve the last 25 records, redaction and original SD logs; Events still wrap.

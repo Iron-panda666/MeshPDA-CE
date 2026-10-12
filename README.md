@@ -1,6 +1,8 @@
 # MeshPDA-CE
 
-## Current development candidate: PDA B102 / M5 B100
+## Current development candidate: PDA B103 / M5 B100
+
+B103 gives RAW an independent vertical rail on the left and horizontal rail below. Small LCDs use narrow CAN-style painted rails, including DEV's main rail on the right; hardware arrows navigate the selected area. CONTACT startup still loads in 24-row slices, with coalesced buffered painting. On Honeywell, 519 contacts restore with no skipped rows and the user confirms flicker/DEV are acceptable. Both Storage Card2 EXEs updated; M5 stays B100. See [B103 behavior and evidence](docs/development/B103_RAW_NAVIGATION.md).
 
 B102 makes RAW a single-line table with its own horizontal scrollbar and alternating theme-aware rows. Events remain wrapped. Native scrollbar settings are updated only when changed to reduce the remaining DEV-bar flicker. Both Storage Card2 EXEs are updated; M5 stays B100. See [B102 notes](docs/development/B102_RAW_TABLE.md) and [native acceptance #36](https://github.com/Iron-panda666/MeshPDA-CE/issues/36).
 

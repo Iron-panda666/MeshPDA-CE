@@ -1,6 +1,12 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **PDA B102 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+Current source: **PDA B103 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+
+## Current task: B103 RAW navigation and CONTACT startup
+
+RAW now has a bounded six/ten-row viewport and independent left vertical/bottom horizontal scroll. All CAN-style rails paint with the complete DEV image (9 px small LCD/18 large); native bars are hidden models. Tap RAW to route vertical HW arrows to the log, tap outside for DEV; Left/Right scroll long lines. `DevScrollMath` edge/drag tests pass. User explicitly required preserving startup small batches: 24-row slices remain; per-record repaint is suppressed and intermediate view/count updates coalesced at 150 ms. CONTACT has its own reusable completed-image buffer.
+
+Genuine CF Release passes. Both Storage Card2 EXEs updated with read-back SHA256 and B102 rollback. Native MC log confirms 519 loaded/skipped 0; QVGA capture shows correct rails/cards and user confirms startup flicker/DEV acceptable. Wider keyboard/touch/MT/theme/VGA acceptance remains in #37/#38/#35. M5 B100, COM4 and data untouched. See [B103 notes](docs/development/B103_RAW_NAVIGATION.md). Earlier sections below are historical.
 
 ## Current task: B102 RAW table and scrollbar flicker
 

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
+using MeshPDACE.Core;
 
 namespace MeshPDACE
 {
@@ -28,10 +29,16 @@ namespace MeshPDACE
         private readonly DevViewport devCanvas=new DevViewport();
         private readonly VScrollBar devScroll=new VScrollBar();
         private readonly HScrollBar devRawScroll=new HScrollBar();
+        private readonly VScrollBar devRawVertical=new VScrollBar();
+        private readonly ArrayList devRawRecords=new ArrayList();
         private readonly ArrayList devRows=new ArrayList();
         private Bitmap devCanvasBuffer;
         private Bitmap devRawLineBuffer;
+        private Bitmap devRawWindowBuffer;
         private Rectangle devRawScrollBounds;
+        private Rectangle devRawViewport,devRawVerticalBounds;
+        private bool devRawFocused;
+        private int devDragRail,devDragStart,devDragValue;
         private int devRawContentWidth;
         private Font devHeadingFont;
         private bool devReconnectShown;
@@ -53,10 +60,15 @@ namespace MeshPDACE
             devPanel.AutoScroll=false;
             foreach(Control control in devPanel.Controls)control.Visible=false;
             devPanel.Controls.Add(devCanvas);devPanel.Controls.Add(devScroll);
-            devCanvas.Controls.Add(devRawScroll);devRawScroll.Visible=false;
-            devCanvas.BringToFront();devScroll.BringToFront();
+            devCanvas.Controls.Add(devRawScroll);devCanvas.Controls.Add(devRawVertical);
+            // Retain bounded value models, but paint all three rails in the same
+            // completed frame as the content. Native rails otherwise flash.
+            devScroll.Visible=false;devRawScroll.Visible=false;devRawVertical.Visible=false;
+            devCanvas.BringToFront();
             devCanvas.Paint+=new PaintEventHandler(PaintDevCanvas);
             devCanvas.MouseDown+=delegate(object sender,MouseEventArgs e){
+                devRawFocused=DevRawHit(e.X,e.Y);
+                if(BeginDevRailDrag(e.X,e.Y))return;
                 Point hit=new Point(e.X,e.Y+devScroll.Value);
                 foreach(DevRow row in devRows)if(row.Action>0 && row.Bounds.Contains(hit)){
                     if(row.Action==1)VersionClick(sender,EventArgs.Empty);
@@ -65,8 +77,11 @@ namespace MeshPDACE
                     break;
                 }
             };
+            devCanvas.MouseMove+=delegate(object sender,MouseEventArgs e){MoveDevRailDrag(e.X,e.Y);};
+            devCanvas.MouseUp+=delegate{devDragRail=0;devCanvas.Capture=false;};
             devScroll.ValueChanged+=delegate{PositionDevRawScroll();devCanvas.Invalidate();};
             devRawScroll.ValueChanged+=delegate{devCanvas.Invalidate();};
+            devRawVertical.ValueChanged+=delegate{devCanvas.Invalidate();};
             devLayoutTimer.Interval=750;
             devLayoutTimer.Tick += delegate {if(devPanel.Visible)RefreshFixedDevLayout();};
             devLayoutTimer.Enabled=true;
@@ -164,26 +179,31 @@ namespace MeshPDACE
             string[] lines=new string[Math.Max(1,devRawLines.Count)];
             if(devRawLines.Count==0)lines[0]="No RAW data yet.";
             else for(int index=0;index<devRawLines.Count;index++)lines[index]=((string)devRawLines[index]).Replace("\r\n"," / ").Replace("\r"," / ").Replace("\n"," / ");
-            devRawContentWidth=width;
+            int rail=DevRailWidth;int textWidth=Math.Max(1,width-rail-5);
+            int top=y;devRawContentWidth=textWidth;devRawRecords.Clear();
             using(Graphics graphics=devPanel.CreateGraphics()){
                 int height=Math.Max(18,(int)Math.Ceiling(graphics.MeasureString("Ag",devRawLog.Font).Height)+6);
                 for(int index=0;index<lines.Length;index++){
                     string text=lines[index].Replace("\t","    ");
                     devRawContentWidth=Math.Max(devRawContentWidth,(int)Math.Ceiling(graphics.MeasureString(text,devRawLog.Font).Width)+12);
-                    DevRow row=new DevRow();row.Bounds=new Rectangle(12,y,width,height);row.Text=text;row.Font=devRawLog.Font;row.Color=devRawLog.ForeColor;row.Raw=true;row.RawIndex=index;if(index==0)row.Key=devRawLog;devRows.Add(row);y+=height;
+                    DevRow row=new DevRow();row.Bounds=new Rectangle(0,index*height,textWidth,height);row.Text=text;row.Font=devRawLog.Font;row.Color=devRawLog.ForeColor;row.Raw=true;row.RawIndex=index;devRawRecords.Add(row);
                 }
+                int page=Math.Min(lines.Length,smallDisplayProfile?6:10)*height;
+                devRawViewport=new Rectangle(12+rail+5,top,textWidth,page);
+                devRawVerticalBounds=new Rectangle(12,top,rail,page);
+                SetDevScrollRange(devRawVertical,lines.Length*height,Math.Max(1,page),height);
+                int maxV=DevScrollMath.Maximum(lines.Length*height,page);if(devRawVertical.Value>maxV)devRawVertical.Value=maxV;
+                DevRow viewport=new DevRow();viewport.Bounds=devRawViewport;viewport.Action=-2;viewport.Key=devRawLog;devRows.Add(viewport);
+                y=top+page;
             }
-            y+=3;devRawScrollBounds=new Rectangle(12,y,width,18);y+=24;
-            SetDevScrollRange(devRawScroll,devRawContentWidth,Math.Max(1,width),24);
+            y+=3;devRawScrollBounds=new Rectangle(devRawViewport.X,y,textWidth,rail);y+=rail+6;
+            SetDevScrollRange(devRawScroll,devRawContentWidth,textWidth,24);
             int maximum=Math.Max(0,devRawScroll.Maximum-devRawScroll.LargeChange+1);
             if(devRawScroll.Value>maximum)devRawScroll.Value=maximum;
         }
         private void PositionDevRawScroll()
         {
-            Rectangle bounds=devRawScrollBounds;bounds.Y-=devScroll.Value;
-            bool visible=devRawScrollBounds.Width>0 && bounds.Bottom>0 && bounds.Top<devCanvas.Height;
-            SetDevBoundsIfChanged(devRawScroll,bounds);
-            if(devRawScroll.Visible!=visible)devRawScroll.Visible=visible;
+            // Rails are painted with the viewport; no child-window movement.
         }
         private void RefreshFixedDevLayout()
         {
@@ -195,9 +215,8 @@ namespace MeshPDACE
             foreach(DevRow row in devRows)if(row.Key!=null && row.Bounds.Top<=oldScroll+8 && row.Bounds.Bottom>oldScroll+8){anchor=row.Key;insideAnchor=oldScroll-row.Bounds.Top;break;}
             devCards.Clear();devRows.Clear();
             try {
-                SetDevBoundsIfChanged(devCanvas,new Rectangle(0,0,Math.Max(190,devPanel.ClientSize.Width-18),devPanel.ClientSize.Height));
-                SetDevBoundsIfChanged(devScroll,new Rectangle(devPanel.ClientSize.Width-18,0,18,devPanel.ClientSize.Height));
-                int width=devCanvas.Width-24,y=12,cardTop=6;
+                SetDevBoundsIfChanged(devCanvas,new Rectangle(0,0,Math.Max(190,devPanel.ClientSize.Width),devPanel.ClientSize.Height));
+                int width=devCanvas.Width-DevRailWidth-24,y=12,cardTop=6;
                 if(devHeadingFont==null || devHeadingFont.Size!=uiFontBold.Size+1){if(devHeadingFont!=null)devHeadingFont.Dispose();devHeadingFont=new Font(uiFontBold.Name,uiFontBold.Size+1,FontStyle.Bold);}
                 devHeaderLabel.Font=devHeadingFont;int headerY=y;PutDev(devHeaderLabel,"DEV / Synchronization",width-72,ref y,false);
                 DevRow header=(DevRow)devRows[devRows.Count-1];header.Bounds=new Rectangle(header.Bounds.X,headerY,header.Bounds.Width,Math.Max(36,header.Bounds.Height));header.CenterY=true;y=headerY+header.Bounds.Height+6;
@@ -241,7 +260,7 @@ namespace MeshPDACE
                     using(Pen accent=new Pen(uiBlue))graphics.DrawLine(accent,bounds.X,bounds.Y,bounds.Right-1,bounds.Y);
                 }
                 foreach(DevRow row in devRows){Rectangle bounds=row.Bounds;bounds.Y-=offset;if(bounds.Bottom<0 || bounds.Top>devCanvas.Height)continue;
-                    if(row.Raw){PaintDevRawLine(graphics,row,bounds);continue;}
+                    if(row.Action==-2){PaintDevRawWindow(graphics,bounds);continue;}
                     if(row.Action==-1){using(Brush track=new SolidBrush(uiBorder))graphics.FillRectangle(track,bounds);if(devProgressPercent>=0)using(Brush fill=new SolidBrush(uiBlue))graphics.FillRectangle(fill,bounds.X,bounds.Y,bounds.Width*devProgressPercent/100,bounds.Height);continue;}
                     if(row.Heading || row.Action>0){using(Brush fill=new SolidBrush(row.Heading?(IsLightTheme()?Color.FromArgb(224,237,251):Color.FromArgb(24,43,64)):uiPanel))graphics.FillRectangle(fill,bounds);}
                     if(row.Action>0)using(Pen border=new Pen(uiBorder))graphics.DrawRectangle(border,bounds.X,bounds.Y,bounds.Width-1,bounds.Height-1);
@@ -251,8 +270,73 @@ namespace MeshPDACE
                         graphics.DrawString(row.Text??"",row.Font??uiFont,ink,new RectangleF(bounds.X,bounds.Y,bounds.Width,bounds.Height),format);
                     }
                 }
+                PaintDevRail(graphics,devScroll,DevRailRect(1),false);
+                PaintDevRail(graphics,devRawVertical,DevRailRect(2),false);
+                PaintDevRail(graphics,devRawScroll,DevRailRect(3),true);
             }
             e.Graphics.DrawImage(devCanvasBuffer,0,0);
+        }
+        private void PaintDevRawWindow(Graphics destination,Rectangle bounds)
+        {
+            if(devRawWindowBuffer==null || devRawWindowBuffer.Width!=bounds.Width || devRawWindowBuffer.Height!=bounds.Height){if(devRawWindowBuffer!=null)devRawWindowBuffer.Dispose();devRawWindowBuffer=new Bitmap(bounds.Width,bounds.Height);}
+            using(Graphics graphics=Graphics.FromImage(devRawWindowBuffer)){
+                graphics.Clear(IsLightTheme()?Color.White:uiPanel);
+                foreach(DevRow row in devRawRecords){Rectangle line=row.Bounds;line.Y-=devRawVertical.Value;if(line.Bottom<=0 || line.Top>=bounds.Height)continue;PaintDevRawLine(graphics,row,line);}
+            }
+            destination.DrawImage(devRawWindowBuffer,bounds.X,bounds.Y);
+        }
+        private int DevRailWidth {get{return smallDisplayProfile?9:18;}}
+        private Rectangle DevRailRect(int rail)
+        {
+            if(rail==1)return new Rectangle(devCanvas.Width-DevRailWidth-3,2,DevRailWidth,Math.Max(1,devCanvas.Height-4));
+            Rectangle bounds=rail==2?devRawVerticalBounds:devRawScrollBounds;bounds.Y-=devScroll.Value;return bounds;
+        }
+        private ScrollBar DevRailModel(int rail){return rail==1?(ScrollBar)devScroll:rail==2?(ScrollBar)devRawVertical:devRawScroll;}
+        private Rectangle DevRailThumb(ScrollBar model,Rectangle track,bool horizontal)
+        {
+            int length=horizontal?track.Width:track.Height;
+            int thumb=DevScrollMath.ThumbLength(length,model.LargeChange,model.Maximum+1,18);
+            int offset=DevScrollMath.ThumbOffset(model.Value,DevScrollMath.Maximum(model.Maximum+1,model.LargeChange),length-thumb);
+            return horizontal?new Rectangle(track.X+offset,track.Y,thumb,track.Height):new Rectangle(track.X,track.Y+offset,track.Width,thumb);
+        }
+        private void PaintDevRail(Graphics graphics,ScrollBar model,Rectangle track,bool horizontal)
+        {
+            if(track.Width<=0 || track.Height<=0 || track.Bottom<=0 || track.Top>=devCanvas.Height)return;
+            using(Brush fill=new SolidBrush(uiBg))graphics.FillRectangle(fill,track);
+            using(Pen border=new Pen(uiBorder))graphics.DrawRectangle(border,track.X,track.Y,track.Width-1,track.Height-1);
+            Rectangle thumb=DevRailThumb(model,track,horizontal);thumb.Inflate(-1,-1);
+            using(Brush fill=new SolidBrush(uiBlue))graphics.FillRectangle(fill,thumb);
+        }
+        private bool DevRawHit(int x,int y)
+        {Rectangle bounds=devRawViewport;bounds.X=devRawVerticalBounds.X;bounds.Width+=DevRailWidth+5;bounds.Height+=DevRailWidth+3;bounds.Y-=devScroll.Value;return bounds.Contains(x,y);}
+        private bool BeginDevRailDrag(int x,int y)
+        {
+            for(int rail=1;rail<=3;rail++){
+                Rectangle track=DevRailRect(rail);Rectangle hit=track;hit.Inflate(4,0);if(!hit.Contains(x,y))continue;
+                if(rail!=1)devRawFocused=true;else devRawFocused=false;
+                ScrollBar model=DevRailModel(rail);bool horizontal=rail==3;Rectangle thumb=DevRailThumb(model,track,horizontal);
+                int coordinate=horizontal?x:y;
+                if(thumb.Contains(x,y)){devDragRail=rail;devDragStart=coordinate;devDragValue=model.Value;devCanvas.Capture=true;}
+                else SetDevOffset(model,(long)model.Value+(coordinate<(horizontal?thumb.Left:thumb.Top)?-model.LargeChange:model.LargeChange));
+                return true;
+            }
+            devCanvas.Invalidate();return false;
+        }
+        private void MoveDevRailDrag(int x,int y)
+        {
+            if(devDragRail==0)return;
+            ScrollBar model=DevRailModel(devDragRail);Rectangle track=DevRailRect(devDragRail);bool horizontal=devDragRail==3;
+            Rectangle thumb=DevRailThumb(model,track,horizontal);int travel=horizontal?track.Width-thumb.Width:track.Height-thumb.Height;
+            SetDevOffset(model,DevScrollMath.Drag(devDragValue,(horizontal?x:y)-devDragStart,DevScrollMath.Maximum(model.Maximum+1,model.LargeChange),travel));
+        }
+        private void SetDevOffset(ScrollBar model,long target)
+        {int next=DevScrollMath.Clamp(target,DevScrollMath.Maximum(model.Maximum+1,model.LargeChange));if(model.Value!=next)model.Value=next;}
+        private bool HandleDevArrow(Keys key)
+        {
+            ScrollBar vertical=devRawFocused?(ScrollBar)devRawVertical:devScroll;
+            if(key==Keys.Up || key==Keys.Down){SetDevOffset(vertical,(long)vertical.Value+(key==Keys.Up?-vertical.SmallChange:vertical.SmallChange));return true;}
+            if(key==Keys.Left || key==Keys.Right){SetDevOffset(devRawScroll,(long)devRawScroll.Value+(key==Keys.Left?-24:24));return true;}
+            return false;
         }
         private void PaintDevRawLine(Graphics destination,DevRow row,Rectangle bounds)
         {

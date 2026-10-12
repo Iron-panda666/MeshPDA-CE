@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B102";
-        private const string AppChangeTitle = "Development: single-line RAW log and stable scrollbars";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B103";
+        private const string AppChangeTitle = "Development: RAW navigation and buffered contact restore";
         private const string AppBuildDate = "2026-10-12";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -151,7 +151,9 @@ namespace MeshPDACE
         private readonly Timer keepAwakeTimer = new Timer();
         private readonly Timer meshCoreCommandTimer = new Timer();
         private readonly Timer meshCoreContactStoreLoadTimer = new Timer();
-        private readonly Panel nodesCanvas = new Panel();
+        private readonly DevViewport nodesCanvas = new DevViewport();
+        private Bitmap nodesCanvasBuffer;
+        private int meshCoreContactStoreLastPaintAt;
         private readonly ListView nodes = new ListView();
         private readonly ListBox channels = new ListBox();
         private readonly ListBox chatMessages = new ListBox();
@@ -896,8 +898,13 @@ namespace MeshPDACE
                     if (!TryLoadMeshCoreContactStoreRow(line, meshCoreContactStoreLoadModern))
                         meshCoreContactStoreLoadSkipped++;
                 }
-                status.Text = "Loading contacts... " + meshCoreContactIds.Count.ToString() + " (" + meshCoreContactStoreLoadSkipped.ToString() + " skipped)";
-                nodesCanvas.Invalidate();
+                // Keep the original 24-row slices, but coalesce their visible
+                // progress instead of flashing the list/count for every record.
+                if(unchecked((uint)(Environment.TickCount-meshCoreContactStoreLastPaintAt))>=150U){
+                    meshCoreContactStoreLastPaintAt=Environment.TickCount;
+                    status.Text = "Loading contacts... " + meshCoreContactIds.Count.ToString() + " (" + meshCoreContactStoreLoadSkipped.ToString() + " skipped)";
+                    overviewNodes.Text=GetOverviewCountText();nodesCanvas.Invalidate();
+                }
             }
             catch (Exception ex)
             {
@@ -993,6 +1000,7 @@ namespace MeshPDACE
                 status.Text = "Contacts loaded with skipped rows. See DEV log.";
             else
                 status.Text = "Contacts loaded: " + meshCoreContactIds.Count.ToString();
+            overviewNodes.Text=GetOverviewCountText();
             nodesCanvas.Invalidate();
         }
 
@@ -2488,8 +2496,14 @@ namespace MeshPDACE
 
         private void NodesCanvasPaint(object sender, PaintEventArgs e)
         {
-            Graphics g = e.Graphics;
             Rectangle rect = nodesCanvas.ClientRectangle;
+            if(rect.Width<=0 || rect.Height<=0)return;
+            if(nodesCanvasBuffer==null || nodesCanvasBuffer.Width!=rect.Width || nodesCanvasBuffer.Height!=rect.Height){if(nodesCanvasBuffer!=null)nodesCanvasBuffer.Dispose();nodesCanvasBuffer=new Bitmap(rect.Width,rect.Height);}
+            using(Graphics graphics=Graphics.FromImage(nodesCanvasBuffer))RenderNodesCanvas(graphics,rect);
+            e.Graphics.DrawImage(nodesCanvasBuffer,0,0);
+        }
+        private void RenderNodesCanvas(Graphics g,Rectangle rect)
+        {
             g.Clear(uiBg);
 
             if (IsNodeDetailPageOpen())
@@ -15917,7 +15931,7 @@ namespace MeshPDACE
                 UpdateDevLocalInfo();
             }
             MarkNodeViewDirty();
-            if (suppressNodeUiRefresh) return;
+            if (suppressNodeUiRefresh || loadingMeshCoreContactStore) return;
             overviewNodes.Text = GetOverviewCountText();
             if (node.Number == radio.LocalNodeNumber && (node.HasBatteryLevel || node.HasVoltage))
                 UpdateOverviewBattery(node);
@@ -16123,6 +16137,8 @@ namespace MeshPDACE
             devLayoutTimer.Enabled=false;
             if(devCanvasBuffer!=null){devCanvasBuffer.Dispose();devCanvasBuffer=null;}
             if(devRawLineBuffer!=null){devRawLineBuffer.Dispose();devRawLineBuffer=null;}
+            if(devRawWindowBuffer!=null){devRawWindowBuffer.Dispose();devRawWindowBuffer=null;}
+            if(nodesCanvasBuffer!=null){nodesCanvasBuffer.Dispose();nodesCanvasBuffer=null;}
             if(devHeadingFont!=null){devHeadingFont.Dispose();devHeadingFont=null;}
             bridgeHealthTimer.Enabled=false;
             SaveAppPreferences();
@@ -16175,6 +16191,7 @@ namespace MeshPDACE
                 { KeyboardDoneClick(this, EventArgs.Empty); e.Handled = true; return; }
                 base.OnKeyDown(e); return;
             }
+            if(devPanel.Visible && HandleDevArrow(e.KeyCode)){e.Handled=true;return;}
             if (chatPanel.Visible && (!chatInput.Focused || chatInput.Text.Length == 0))
             {
                 int page = Math.Max(40, GetChatCanvasVisibleHeight() - 24);

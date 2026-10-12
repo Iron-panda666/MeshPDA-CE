@@ -62,6 +62,7 @@
     <Compile Include="Core\MeshCoreProtocol.cs" />
     <Compile Include="Core\BridgeNodeState.cs" />
     <Compile Include="Core\BridgeHealth.cs" />
+    <Compile Include="Core\DevScrollMath.cs" />
     <Compile Include="MainForm.BridgeHealth.cs" />
     <Compile Include="MainForm.DevDiagnostics.cs" />
     <Compile Include="Core\MapClusterLayout.cs" />

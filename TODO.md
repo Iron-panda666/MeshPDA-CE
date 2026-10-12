@@ -2,7 +2,15 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B102 / M5 B100 is the current source development candidate; both Honeywell Storage Card2 EXEs are updated. Native startup, buffered DEV cards and single-line QVGA RAW rendering pass; live scrolling/themes/VGA retain acceptance in #35/#36. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B103 / M5 B100 is the current source candidate; both Honeywell Storage Card2 EXEs updated. Native MC restore loads 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
+
+- [ ] [Validate independent RAW scroll and HW arrows](https://github.com/Iron-panda666/MeshPDA-CE/issues/37)
+
+  **What:** Navigate RAW independently with narrow LCD rails and hardware arrows. **How:** B103 paints bounded RAW and CAN-style rails with shared tested drag/range math. **Done when:** Both protocols, LCD sizes/themes and keyboard/touch edges pass; current Honeywell rendering accepted.
+
+- [ ] [Validate buffered CONTACT restore with small batches](https://github.com/Iron-panda666/MeshPDA-CE/issues/38)
+
+  **What:** Reduce startup flashing without replacing incremental loading. **How:** Preserve 24-row slices, coalesce paints and buffer CONTACT. **Done when:** Startup/error/interaction and shared MT rendering checks pass; native MC 519/0 restore and user flicker acceptance already recorded.
 
 - [ ] [Validate unwrapped RAW records and horizontal scrolling](https://github.com/Iron-panda666/MeshPDA-CE/issues/36)
 
