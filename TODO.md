@@ -2,7 +2,11 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B108 / M5 B100 is the current source candidate; both Storage Card2 EXEs are hash-verified and native startup logs chooser ready and APP start. B108 first SET transition and favorite-safe clear need #40/#44 native acceptance. B106 lighter RAW and B107 restored chooser/selection are user-accepted; wider startup/lifecycle edges remain #43. Native MC restore previously loaded 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38/#41. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
+Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B109 / M5 B100 is the current source candidate; both Storage Card2 EXEs are hash-verified and native startup logs chooser ready and APP start. B109 MSG input needs #46 interactive acceptance; B108 first SET transition and favorite-safe clear need #40/#44 native acceptance. B106 lighter RAW and B107 restored chooser/selection are user-accepted; wider startup/lifecycle edges remain #43. Native MC restore previously loaded 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38/#41. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
+
+- [ ] [Verify MSG touch and hardware history navigation](https://github.com/Iron-panda666/MeshPDA-CE/issues/46)
+
+  **What:** Scroll older/newer messages reliably across conversations. **How:** B109 fixes empty-editor HW routing, adds shared body/thumb drag, counts multiline extent and retains per-view reading anchors/drafts. **Done when:** Native MC/MT/channel/private/Room touch/HW/editor/long-press/RX checks pass. Production-model tests, genuine CF, both SD readback and native startup already pass.
 
 - [ ] [Verify favorite-safe local node/contact cleanup](https://github.com/Iron-panda666/MeshPDA-CE/issues/44)
 

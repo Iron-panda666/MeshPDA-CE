@@ -14,6 +14,8 @@
 
 ## Developing MeshPDA-CE
 
+- [B109 MSG touch and hardware history navigation](development/B109_MSG_NAVIGATION.md)
+
 - [B106 Field Amber and README integration](development/B106_FIELD_AMBER.md)
 - [B107 startup protocol chooser fix](development/B107_PROTOCOL_CHOOSER.md)
 - [B108 first SET transition and local cleanup](development/B108_SET_AND_CLEAR.md)

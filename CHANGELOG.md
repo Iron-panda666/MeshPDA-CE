@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B109 - Development candidate: MSG touch and hardware navigation
+
+- Let HW history keys pass the empty/closed chat-input guard while preserving actual editor keys. Add common MC/MT body/rail-thumb dragging and keep sender long press and tap paging.
+- Retain a per-conversation message/pixel anchor across matching RX, channel switches and bounded history trims. Count explicit/blank lines equally in drawing and scroll extent; preserve pictogram wrap boundaries.
+- Genuine CF and focused production navigation/model tests pass. Both SD EXEs are read-back verified with B108 rollback, native chooser/start passes. Interactive MSG acceptance remains #46; see [B109 notes](docs/development/B109_MSG_NAVIGATION.md). Retain B108 SET/favorite-safe clear and M5 B100.
+
 ## B108 - Development candidate: stable first SET and favorite-safe cleanup
 
 - Prepare SET captions/selection before showing it, skip unchanged translations/bounds, cache logical ordering and guard reentrant layout. Paint the complete SET background and refresh the first page; video showed headers over CONTACT for about two seconds.

@@ -120,9 +120,8 @@ namespace MeshPDACE
         private readonly ArrayList chatSenderHits = new ArrayList();
         private readonly Timer chatSenderHoldTimer = new Timer();
         private ChatMessage chatSenderHeld;
-        private Point chatSenderStart, chatSenderLast;
+        private Point chatSenderStart;
         private int chatSenderStartScroll;
-        private bool chatSenderMoved;
         private ContextMenu chatSenderMenu;
 
         private void AddChatSenderHit(Graphics graphics, ChatMessage message, int x, int y, int width, int visibleHeight)
@@ -157,43 +156,25 @@ namespace MeshPDACE
             if (activeProtocol != ProtocolMeshCore || e.X >= chatCanvas.Width - 24) return false;
             chatSenderHeld = ChatSenderAt(new Point(e.X, e.Y));
             if (chatSenderHeld == null) return false;
-            chatSenderStart = chatSenderLast = new Point(e.X, e.Y);
-            chatSenderStartScroll = chatScrollOffset; chatSenderMoved = false;
+            chatSenderStart = new Point(e.X, e.Y);
+            chatSenderStartScroll = chatScrollOffset;
             chatSenderHoldTimer.Enabled = true; return true;
         }
 
         private void CancelChatSenderHold()
         {
-            chatSenderHoldTimer.Enabled = false; chatSenderHeld = null; chatSenderMoved = false;
-        }
-
-        private void ChatSenderMouseMove(object sender, MouseEventArgs e)
-        {
-            if (chatSenderHeld == null) return;
-            if (!chatCanvas.ClientRectangle.Contains(e.X, e.Y)) { CancelChatSenderHold(); return; }
-            if (Math.Abs(e.X - chatSenderStart.X) > 6 || Math.Abs(e.Y - chatSenderStart.Y) > 6)
-            {
-                chatSenderMoved = true; chatSenderHoldTimer.Enabled = false;
-            }
-            if (chatSenderMoved) ScrollChatBy(e.Y - chatSenderLast.Y);
-            chatSenderLast = new Point(e.X, e.Y);
-        }
-
-        private void ChatSenderMouseUp(object sender, MouseEventArgs e)
-        {
-            bool tap = chatSenderHeld != null && !chatSenderMoved;
-            CancelChatSenderHold();
-            if (tap) ScrollChatAtPoint(e.X, e.Y);
+            chatSenderHoldTimer.Enabled = false; chatSenderHeld = null;
         }
 
         private void ChatSenderHoldTick(object sender, EventArgs e)
         {
             ChatMessage message = chatSenderHeld;
-            bool valid = message != null && !chatSenderMoved && chatPanel.Visible &&
+            bool valid = message != null && chatPointerDown && !chatPointerMoved && chatPanel.Visible &&
                 activeProtocol == ProtocolMeshCore && chatScrollOffset == chatSenderStartScroll &&
                 object.ReferenceEquals(ChatSenderAt(chatSenderStart), message) && ShouldShowChatMessage(message);
             CancelChatSenderHold();
             if (!valid) return;
+            chatPointerDown = false; // Long press must not become a page tap on release.
             if (chatSenderMenu != null) chatSenderMenu.Dispose();
             chatSenderMenu = new ContextMenu();
             MenuItem details = new MenuItem(); details.Text = "Contact details";

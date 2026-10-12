@@ -12,7 +12,11 @@ M5 BM8563 stores a checked copy of PDA UTC as a backup; it never independently s
 
 ## Chat scrolling
 
-In MSG use Up/Down, PageUp/PageDown or Home/End, or the touch paging scrollbar. Arrow keys keep their editing behavior when a nonempty message input is focused.
+In current B109 MSG, Up/Down move toward older/newer history, PageUp/PageDown move a page and Home/End reach oldest/latest. Drag the message area or the right-hand scrollbar thumb; tap the rail above/below the thumb to page. A short body tap retains up/down paging. A MeshCore sender long press still opens its contact actions.
+
+Arrow keys retain caret editing when the message input has a draft or its keyboard is open. Tap the history to leave the editor without erasing the draft, then use HW keys. An empty input with a closed keyboard permits history keys.
+
+Each conversation retains its draft and reading position when switched. Incoming matching messages preserve a scrolled reading position; the bottom view follows live traffic. If the RAM history limit removes the message being read, the position clamps to retained history. New outgoing messages return the current conversation to the latest bubble. Native MC/MT input acceptance remains [#46](https://github.com/Iron-panda666/MeshPDA-CE/issues/46); [implementation notes](../development/B109_MSG_NAVIGATION.md).
 
 ## Direct messages and stored contacts
 

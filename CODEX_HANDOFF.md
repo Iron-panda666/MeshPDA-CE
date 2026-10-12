@@ -1,6 +1,10 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **PDA B108 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+Current source: **PDA B109 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+
+## Current task: B109 MSG touch and hardware navigation
+
+User reports #test/other MSG channels fail scrolling and HW Up/Down. The editable-field guard preceded chat routing; pointer drag existed only on MC sender hits and the rail was paging-only. B109 passes the empty/closed editor guard, preserves actual draft/keyboard keys, and adds common MC/MT body/thumb drag with sender-long-press/tap preservation. Per-conversation message/pixel anchors preserve matching RX and hidden-view reading position, releasing evicted message references on RAM trimming; latest view and outgoing live-follow remain. Explicit/blank line breaks now count in both painting and scroll height. Production-model focus/thumb/overflow/multiline/RX/trim/view tests and genuine CF build pass. Both SD EXEs read-back SHA256 8888849B073CA928A2FB9EE315CD94CE4B7EAAAED86DD3FA8017BDBFD12D5F4C; B108 rollback retained, native chooser/start passes. Interactive #46 acceptance pending; no automated message sending/history cleanup. M5 B100/COM4/user data unchanged; see [B109 notes](docs/development/B109_MSG_NAVIGATION.md).
 
 ## Current task: B108 first SET transition and favorite-safe local clear
 

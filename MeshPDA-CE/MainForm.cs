@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B108";
-        private const string AppChangeTitle = "Development: stable SET transition and favorite-safe local clear";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B109";
+        private const string AppChangeTitle = "Development: MSG touch and hardware history navigation";
         private const string AppBuildDate = "2026-10-12";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -219,6 +219,7 @@ namespace MeshPDACE
         {
             public string Draft = "";
             public int ScrollOffset;
+            public ChatScrollPosition ReadingPosition;
         }
 
         private sealed class ChatChannelChoice
@@ -4001,8 +4002,8 @@ namespace MeshPDACE
             chatCanvas.Dock = DockStyle.Fill;
             chatCanvas.Paint += new PaintEventHandler(ChatCanvasPaint);
             chatCanvas.MouseDown += new MouseEventHandler(ChatCanvasMouseDown);
-            chatCanvas.MouseMove += new MouseEventHandler(ChatSenderMouseMove);
-            chatCanvas.MouseUp += new MouseEventHandler(ChatSenderMouseUp);
+            chatCanvas.MouseMove += new MouseEventHandler(ChatHistoryMouseMove);
+            chatCanvas.MouseUp += new MouseEventHandler(ChatHistoryMouseUp);
             chatSenderHoldTimer.Interval = 700;
             chatSenderHoldTimer.Tick += new EventHandler(ChatSenderHoldTick);
             chatPanel.Controls.Add(chatCanvas);
@@ -7857,6 +7858,7 @@ namespace MeshPDACE
 
         private void ShowPanel(Panel panel)
         {
+            if (panel != chatPanel) CancelChatPointer();
             CancelChatSenderHold();
             HideTextKeyboard();
             protocolChooserPanel.Visible = false;
@@ -11731,6 +11733,8 @@ namespace MeshPDACE
         private void SaveChatViewState()
         {
             if (displayedChatStateKey.Length == 0) return;
+            // The selected channel may already be changed by the caller.
+            // Save the old anchor without measuring it through the new filter.
             if (chatInput.Text.Length == 0 && chatScrollOffset == 0)
             {
                 chatViewStates.Remove(displayedChatStateKey);
@@ -11739,6 +11743,7 @@ namespace MeshPDACE
             ChatViewState state = new ChatViewState();
             state.Draft = chatInput.Text;
             state.ScrollOffset = chatScrollOffset;
+            state.ReadingPosition = chatReadingPosition;
             chatViewStates[displayedChatStateKey] = state;
         }
 
@@ -11748,12 +11753,14 @@ namespace MeshPDACE
             if (key != displayedChatStateKey)
             {
                 SaveChatViewState();
+                CancelChatPointer();
                 HideTextKeyboard();
                 if (chatInput.Focused && chatPanel.Visible) chatMainTab.Focus();
                 displayedChatStateKey = key;
                 ChatViewState state = chatViewStates[key] as ChatViewState;
                 chatInput.Text = state == null ? "" : state.Draft;
                 chatScrollOffset = state == null ? 0 : state.ScrollOffset;
+                chatReadingPosition = state == null ? null : state.ReadingPosition;
             }
             if (activeProtocol == ProtocolMeshCore && activeChatTab == 0 && chatPanel.Visible)
                 ClearActiveMeshCoreChannelUnread();
@@ -12828,7 +12835,7 @@ namespace MeshPDACE
                 ChatMessage sent = AddChatLine("ME -> " + GetMeshCoreChannelDisplayName(channelIndex) + ": " + outgoing, 0, false, DateTime.MinValue, channelIndex);
                 SetChatMessageStatus(sent, "QUEUED");
                 lastPendingTxMessage = sent;
-                chatScrollOffset = 0;
+                ResetChatScrollToLatest();
                 SendMeshCorePublicText(outgoing, sent);
                 return true;
             }
@@ -13230,7 +13237,7 @@ namespace MeshPDACE
             ChatMessage message = AddChatLine(text, peerNode, hasPeerNode);
             SetChatMessageStatus(message, status);
             lastPendingTxMessage = message;
-            if (ShouldShowChatMessage(message)) chatScrollOffset = 0;
+            if (ShouldShowChatMessage(message)) ResetChatScrollToLatest();
             return message;
         }
 
@@ -13418,7 +13425,15 @@ namespace MeshPDACE
         private void TrimChatHistory()
         {
             int limit = GetChatRamLimit();
-            while (chatHistory.Count > limit) chatHistory.RemoveAt(0);
+            while (chatHistory.Count > limit)
+            {
+                ChatMessage removed = (ChatMessage)chatHistory[0];
+                chatHistory.RemoveAt(0);
+                // Stored views must not keep evicted messages alive indefinitely.
+                if (chatReadingPosition != null && object.ReferenceEquals(chatReadingPosition.Identity, removed)) chatReadingPosition = null;
+                foreach (ChatViewState state in chatViewStates.Values)
+                    if (state.ReadingPosition != null && object.ReferenceEquals(state.ReadingPosition.Identity, removed)) state.ReadingPosition = null;
+            }
         }
 
         private int GetChatRamLimit()
@@ -14179,8 +14194,7 @@ namespace MeshPDACE
 
         private void ChatCanvasMouseDown(object sender, MouseEventArgs e)
         {
-            if (BeginChatSenderHold(e)) return;
-            ScrollChatAtPoint(e.X, e.Y);
+            BeginChatPointer(e);
         }
 
         private void ScrollChatAtPoint(int x, int y)
@@ -14201,28 +14215,25 @@ namespace MeshPDACE
 
         private int GetChatContentHeight()
         {
-            int height = 10;
-            int i;
-            for (i = 0; i < chatHistory.Count; i++)
-            {
-                ChatMessage message = (ChatMessage)chatHistory[i];
-                if (ShouldShowChatMessage(message)) height += WrapChatText(message.Text, 24).Count * 14 + 34;
-            }
-            return height;
+            return ChatRowsHeight(GetChatScrollRows());
         }
 
         private void ScrollChatBy(int delta)
         {
-            int maxScroll = Math.Max(0, GetChatContentHeight() - GetChatCanvasVisibleHeight());
-            chatScrollOffset = Math.Max(0, Math.Min(maxScroll, chatScrollOffset + delta));
+            ArrayList rows = GetChatScrollRows();
+            int maxScroll = DevScrollMath.Maximum(ChatRowsHeight(rows), GetChatCanvasVisibleHeight());
+            RestoreChatReadingPosition(rows, maxScroll);
+            chatScrollOffset = DevScrollMath.Clamp((long)chatScrollOffset + delta, maxScroll);
+            chatReadingPosition = ChatScrollPosition.Capture(rows, chatScrollOffset);
+            chatSenderHits.Clear();
             chatCanvas.Invalidate();
         }
 
         private Rectangle GetChatScrollThumb(int visibleHeight, int contentHeight, int maxScroll)
         {
             int trackHeight = Math.Max(1, visibleHeight - 4);
-            int thumbHeight = Math.Min(trackHeight, Math.Max(20, visibleHeight * trackHeight / Math.Max(1, contentHeight)));
-            int top = 2 + (trackHeight - thumbHeight) * (maxScroll - chatScrollOffset) / Math.Max(1, maxScroll);
+            int thumbHeight = DevScrollMath.ThumbLength(trackHeight, visibleHeight, contentHeight, 20);
+            int top = 2 + DevScrollMath.ThumbOffset(maxScroll - chatScrollOffset, maxScroll, trackHeight - thumbHeight);
             return new Rectangle(chatCanvas.Width - 11, top, 8, thumbHeight);
         }
 
@@ -14250,9 +14261,10 @@ namespace MeshPDACE
             g.Clear(uiBg);
             int visibleHeight = GetChatCanvasVisibleHeight();
             if (visibleHeight <= 0) visibleHeight = rect.Height;
-            int contentHeight = GetChatContentHeight();
+            ArrayList rows = GetChatScrollRows();
+            int contentHeight = ChatRowsHeight(rows);
             int maxScroll = Math.Max(0, contentHeight - visibleHeight);
-            chatScrollOffset = Math.Max(0, Math.Min(maxScroll, chatScrollOffset));
+            RestoreChatReadingPosition(rows, maxScroll);
             int chatWidth = maxScroll > 0 ? rect.Width - 16 : rect.Width;
             int y = visibleHeight - 10 + chatScrollOffset;
             int i;
@@ -14494,18 +14506,7 @@ namespace MeshPDACE
 
         private static ArrayList WrapChatText(string text, int maxChars)
         {
-            ArrayList lines = new ArrayList();
-            if (text == null) text = "";
-            while (text.Length > maxChars)
-            {
-                int cut = maxChars;
-                int space = text.LastIndexOf(' ', maxChars);
-                if (space > 6) cut = space;
-                lines.Add(text.Substring(0, cut));
-                text = text.Substring(cut).Trim();
-            }
-            lines.Add(text);
-            return lines;
+            return ChatTextLayout.Wrap(text, maxChars);
         }
 
         private static string Shorten(string text, int max)
@@ -16281,14 +16282,15 @@ namespace MeshPDACE
         {
             if (textKeyboardOpen && e.KeyCode == Keys.Escape)
             { HideTextKeyboard(); FocusAfterKeyboard(); e.Handled = true; return; }
-            if (activeTextBox != null && activeTextBox.Focused && !activeTextBox.ReadOnly)
+            if (activeTextBox != null && activeTextBox.Focused && !activeTextBox.ReadOnly &&
+                !(activeTextBox == chatInput && CanNavigateChatHistory()))
             {
                 if (e.KeyCode == Keys.Return && !activeTextBox.Multiline)
                 { KeyboardDoneClick(this, EventArgs.Empty); e.Handled = true; return; }
                 base.OnKeyDown(e); return;
             }
             if(devPanel.Visible && HandleDevArrow(e.KeyCode)){e.Handled=true;return;}
-            if (chatPanel.Visible && (!chatInput.Focused || chatInput.Text.Length == 0))
+            if (CanNavigateChatHistory())
             {
                 int page = Math.Max(40, GetChatCanvasVisibleHeight() - 24);
                 if (e.KeyCode == Keys.Up) { ScrollChatBy(72); e.Handled = true; return; }
@@ -16296,7 +16298,7 @@ namespace MeshPDACE
                 if (e.KeyCode == Keys.PageUp) { ScrollChatBy(page); e.Handled = true; return; }
                 if (e.KeyCode == Keys.PageDown) { ScrollChatBy(-page); e.Handled = true; return; }
                 if (e.KeyCode == Keys.Home) { ScrollChatBy(GetChatContentHeight()); e.Handled = true; return; }
-                if (e.KeyCode == Keys.End) { chatScrollOffset = 0; chatCanvas.Invalidate(); e.Handled = true; return; }
+                if (e.KeyCode == Keys.End) { ResetChatScrollToLatest(); e.Handled = true; return; }
                 if (e.KeyCode == Keys.Left) { MoveChatConversation(-1); e.Handled = true; return; }
                 if (e.KeyCode == Keys.Right) { MoveChatConversation(1); e.Handled = true; return; }
                 if (e.KeyCode == Keys.Return && activeProtocol == ProtocolMeshCore && (activeChatTab == 0 || activeChatTab == 2))
