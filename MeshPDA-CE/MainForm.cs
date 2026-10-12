@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B106";
-        private const string AppChangeTitle = "Development: Field Amber theme and README branding";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B107";
+        private const string AppChangeTitle = "Development: preserve protocol choice after settings restore";
         private const string AppBuildDate = "2026-10-12";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -811,6 +811,10 @@ namespace MeshPDACE
                 AppendRawLogFileOnly("APP settings startup failed: " + startupError.ToString());
                 throw;
             }
+            // Restoring local screen choices must not select a protocol or
+            // replace the launch screen through a combo-change callback.
+            ShowProtocolChooser();
+            AppendRawLogFileOnly("APP protocol chooser ready; waiting for user choice");
             AppendRawLog("APP start " + AppDisplayName + " " + AppChangeTitle);
             if (devSessionLogReady) AppendRawLog("DEV log file " + devSessionLogFile);
             else if (devSessionLogFailed) AppendRawLog("DEV log file unavailable: " + devSessionLogFailureReason);
@@ -5616,9 +5620,14 @@ namespace MeshPDACE
 
         private void ScreenSettingChanged(object sender, EventArgs e)
         {
+            // InitializeAppPreferences applies all restored screen values once
+            // after loading; per-control callbacks must not navigate meanwhile.
+            if (appPreferencesLoading) return;
+            bool choosingProtocol = protocolChooserPanel.Visible;
             ApplyTheme();
             ApplyScreenMode();
-            ShowPanel(GetVisibleContentPanel());
+            if (choosingProtocol) ShowProtocolChooser();
+            else ShowPanel(GetVisibleContentPanel());
             RefreshInfoLabels();
         }
 

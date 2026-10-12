@@ -2,6 +2,11 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B107 - Development candidate: preserve startup protocol choice
+
+- Defer screen-option callbacks during preference restoration, retain the visible chooser during genuine screen updates, and explicitly show it after startup settings load. This fixes saved Amber dismissing protocol selection after a normal EXIT APPLICATION.
+- Genuine CF Release and native startup pass; log records chooser ready after settings. Both Storage Card2 EXEs hash-verified with B106 rollback. Normal exit/relaunch and both-choice device checks remain #43; see [B107 notes](docs/development/B107_PROTOCOL_CHOOSER.md). Retain accepted B106 lighter RAW and README; M5 B100/COM4/data unchanged.
+
 ## B106 - Development candidate: Field Amber and README branding
 
 - Add stable saved Field Amber theme value 2 while retaining Dark/Light values and Light default. Shared panels, selections, headers, rails and chat surfaces use amber/graphite tokens with dark ink on filled accents; semantic health colors remain distinct. Refresh buffered DEV colors when switching themes.

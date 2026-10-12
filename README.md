@@ -15,9 +15,9 @@
 | Build | PDA | M5 |
 |---|---|---|
 | Working reference | **03-A87 / 0.3.87.0** | **A87** |
-| Development | **03-B106 / 0.3.106.0** | **B100** |
+| Development | **03-B107 / 0.3.107.0** | **B100** |
 
-The repository and its downloads are private; sign in with repository access. B106 is a source/device candidate, not a new packaged release. See [development evidence](docs/development/B106_FIELD_AMBER.md) and the [open task list](TODO.md).
+The repository and its downloads are private; sign in with repository access. B107 is a source/device candidate, not a new packaged release. It restores the startup protocol chooser while retaining Field Amber; see [development evidence](docs/development/B107_PROTOCOL_CHOOSER.md) and the [open task list](TODO.md).
 
 ## Overview
 
@@ -123,7 +123,7 @@ No maps, personal contacts, credentials or private logs are bundled. This README
 
 ## Development and validation
 
-Current candidate: **PDA B106 / M5 B100** on `codex/node-reconnect`, reviewed in [PR #30](https://github.com/Iron-panda666/MeshPDA-CE/pull/30). B106 adds the approved Field Amber theme and the README design; it retains B105 SET navigation and B103 buffered, small-batch contact restoration. Detailed build/native evidence and remaining checks are in [B106 notes](docs/development/B106_FIELD_AMBER.md).
+Current candidate: **PDA B107 / M5 B100** on `codex/node-reconnect`, reviewed in [PR #30](https://github.com/Iron-panda666/MeshPDA-CE/pull/30). B107 prevents restored screen preferences from dismissing the launch protocol choice. It retains B106 Field Amber/README, B105 SET navigation and B103 buffered, small-batch contact restoration. See [B107 startup evidence](docs/development/B107_PROTOCOL_CHOOSER.md) and [B106 theme notes](docs/development/B106_FIELD_AMBER.md).
 
 Full MC/MT, Wi-Fi/BT, QVGA/VGA, settings lifecycle, QR/CAB and long-runtime acceptance remains tracked in [TODO](TODO.md). The reported slow first CONT-to-SET repaint is still [#40](https://github.com/Iron-panda666/MeshPDA-CE/issues/40). Compilation, a successful native start and a complete device matrix are distinct results.
 

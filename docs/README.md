@@ -14,6 +14,7 @@
 ## Developing MeshPDA-CE
 
 - [B106 Field Amber and README integration](development/B106_FIELD_AMBER.md)
+- [B107 startup protocol chooser fix](development/B107_PROTOCOL_CHOOSER.md)
 - [Editable banner and badge sources](branding/README.md)
 
 - [A87 working milestone and acceptance scope](development/A87_WORKING.md)
