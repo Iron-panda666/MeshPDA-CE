@@ -1,6 +1,8 @@
 # MeshPDA-CE
 
-## Current development candidate: PDA B104 / M5 B100
+## Current development candidate: PDA B105 / M5 B100
+
+B105 fixes invisible SET keyboard stops: CLOCK / UTC and MY ADVERT are now recognized by the same header registry as navigation, and arrows select only laid-out sections. MY ADVERT is MeshCore-only. Both Storage Card2 EXEs are updated; genuine CF build, native startup and the user's Honeywell/MC navigation check pass. See [B105 evidence](docs/development/B105_SET_HEADERS.md). The separate first-switch repaint report remains under investigation in [#40](https://github.com/Iron-panda666/MeshPDA-CE/issues/40).
 
 B104 separates SET selection from opening: HW arrows select available sections without expanding them, Enter opens the selected section, and a stylus tap opens/closes it. Native keys remain available inside setting fields. Both Storage Card2 EXEs are updated; genuine CF build and native startup pass. Interactive device acceptance remains pending. See [B104 keyboard behavior](docs/development/B104_SET_KEYBOARD.md).
 

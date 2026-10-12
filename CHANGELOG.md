@@ -2,6 +2,11 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B105 - Development candidate: visible SET keyboard targets
+
+- Replace SET layout's caption whitelist with its registered header controls. Restore CLOCK / UTC and MY ADVERT as standalone sections; restrict MY ADVERT to MeshCore. Navigation and selection restoration use only headers in the completed layout cache, eliminating invisible stops.
+- Genuine CF build and native startup pass; both Storage Card2 EXEs hash-verified with B104 rollback. User accepts the current Honeywell/MC navigation. Wider acceptance remains #39; first-switch repaint is a separate investigation in #40. M5 B100/COM4/data unchanged. See [B105 notes](docs/development/B105_SET_HEADERS.md).
+
 ## B104 - Development candidate: SET selection without automatic expansion
 
 - Separate selected and expanded SET sections. HW arrows change the highlight and reveal off-screen headers without relaying out or opening their contents; Enter opens, stylus taps toggle. Skip protocol-hidden headers and preserve focused setting-field keys.

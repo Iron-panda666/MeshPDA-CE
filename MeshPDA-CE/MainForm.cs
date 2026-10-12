@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B104";
-        private const string AppChangeTitle = "Development: SET keyboard selection without expansion";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B105";
+        private const string AppChangeTitle = "Development: SET headers and keyboard targets aligned";
         private const string AppBuildDate = "2026-10-12";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -4804,7 +4804,9 @@ namespace MeshPDACE
             {
                 Control control = (Control)controls[i];
                 string sectionTitle = control.Tag as string;
-                bool isSection = sectionTitle != null && IsSectionLabel(sectionTitle);
+                // AddSection owns header identity. A caption whitelist omitted
+                // CLOCK / UTC and MY ADVERT, leaving invisible keyboard targets.
+                bool isSection = settingsSectionLabels.Contains(control);
                 if (sectionTitle == "PINNED")
                 {
                     control.Visible = true;
@@ -4880,7 +4882,7 @@ namespace MeshPDACE
             foreach (Control control in settingsPanel.Controls)
             {
                 string tag = control.Tag as string;
-                if (tag == section && IsSectionLabel(tag) && control.Visible)
+                if (tag == section && settingsSectionLabels.Contains(control) && control.Visible)
                 {
                     TrySetSettingsScroll(Math.Max(0, control.Top - 4));
                     return;
@@ -4906,7 +4908,16 @@ namespace MeshPDACE
             }
             if (section == "CONTACTS") return false;
             if (section == "ROOMS") return false;
+            if (section == "MY ADVERT (MeshCore)") return false;
             return true;
+        }
+
+        private bool IsSettingsSectionRendered(string section)
+        {
+            // Visible inherits the parent's state on CE; the layout cache also
+            // works while SET is hidden and contains only displayed headers.
+            return section != null && settingsSectionTop.Contains(section) &&
+                IsSettingsSectionAvailable(section);
         }
 
         private bool IsSettingsControlProtocolVisible(Control control)
@@ -16403,7 +16414,7 @@ namespace MeshPDACE
             if(index<0)return;
             for(int next=index+delta;next>=0 && next<settingsSectionLabels.Count;next+=delta){
                 Control control=(Control)settingsSectionLabels[next];string title=control.Tag as string;
-                if(!IsSettingsSectionAvailable(title))continue;
+                if(!IsSettingsSectionRendered(title))continue;
                 selectedSettingsSection=title;RefreshSettingsSelection();
                 // Selection is cheap: do not mutate expansion or relayout all
                 // setting controls while navigating with hardware arrows.
@@ -16417,9 +16428,9 @@ namespace MeshPDACE
         }
         private void RefreshSettingsSelection()
         {
-            if(GetSettingsSectionIndex(selectedSettingsSection)<0 || !IsSettingsSectionAvailable(selectedSettingsSection)){
+            if(GetSettingsSectionIndex(selectedSettingsSection)<0 || !IsSettingsSectionRendered(selectedSettingsSection)){
                 selectedSettingsSection="";
-                foreach(Control control in settingsSectionLabels){string title=control.Tag as string;if(IsSettingsSectionAvailable(title)){selectedSettingsSection=title;break;}}
+                foreach(Control control in settingsSectionLabels){string title=control.Tag as string;if(IsSettingsSectionRendered(title)){selectedSettingsSection=title;break;}}
             }
             foreach(Control control in settingsSectionLabels){bool selected=(string)control.Tag==selectedSettingsSection;
                 Color back=selected?uiBlue:uiPanel,fore=selected?Color.White:uiText;

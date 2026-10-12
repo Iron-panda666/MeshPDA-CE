@@ -1,6 +1,10 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **PDA B104 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+Current source: **PDA B105 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+
+## Current task: B105 invisible SET navigation stops
+
+B104 native feedback exposed CLOCK / UTC and MY ADVERT registered as headers but omitted from the older layout caption whitelist. SET layout and scroll-to-header now use registry membership; navigation/selection require the logical layout-cache entry. Both headers render as standalone sections and MY ADVERT is MC-only. This preserves B104 selection/expansion separation. Genuine CF build and native startup pass; both SD EXEs hash-verified with B104 rollback. User confirms Honeywell/MC navigation is good; full matrix remains #39. The separate 1–2s first CONT-to-SET redraw is #40, waiting on recording/measurement; no cause or fix claimed. M5 B100/COM4/data unchanged; see [B105 notes](docs/development/B105_SET_HEADERS.md).
 
 ## Current task: B104 SET hardware navigation
 
