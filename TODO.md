@@ -2,11 +2,11 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B107 / M5 B100 is the current source candidate; both Storage Card2 EXEs are hash-verified and native startup logs the restored chooser. B106 lighter RAW is user-accepted; exact normal-exit/relaunch acceptance remains #43. Native MC restore loads 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38/#41. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
+Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B107 / M5 B100 is the current source candidate; both Storage Card2 EXEs are hash-verified and native startup logs the restored chooser. B106 lighter RAW and B107 restored chooser/selection are user-accepted; wider startup/lifecycle edges remain #43. Native MC restore loads 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38/#41. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
 
 - [ ] [Verify startup protocol choice after saved preferences](https://github.com/Iron-panda666/MeshPDA-CE/issues/43)
 
-  **What:** Keep MeshCore/Meshtastic choice visible after normal exit with saved Amber. **How:** B107 defers restore callbacks and reasserts the launch chooser after settings load. **Done when:** Native normal-exit/relaunch and both-choice checks pass; CF build, SD hashes and native chooser-ready/start log pass.
+  **What:** Keep MeshCore/Meshtastic choice visible after normal exit with saved Amber. **How:** B107 defers restore callbacks and reasserts the launch chooser after settings load. **Done when:** Wider both-choice/screen-option/lifecycle checks pass; CF build, SD hashes, native chooser-ready/start log and user restored-choice acceptance pass.
 
 - [ ] [Validate Field Amber on both protocols](https://github.com/Iron-panda666/MeshPDA-CE/issues/41)
 

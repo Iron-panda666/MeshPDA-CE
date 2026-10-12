@@ -18,5 +18,5 @@ No preferences are erased or migrated. Field Amber and its accepted lighter RAW 
 
 - Genuine CF Release with the device-owned Honeywell scan assembly passes.
 - Both Storage Card2 EXEs read back with SHA256 **BE3ED7995CA5362C5E3D064B5CD4465077134D2FD8D0A99597AAFF4860F8974A**; B106 rollback retained.
-- Native B107 bootstrap records **APP protocol chooser ready; waiting for user choice** after saved settings load, then APP start. Subsequent capture shows MeshCore CONTACT restoring progressively. The user's exact normal exit/relaunch and both-choice interaction check remains pending in #43; no full matrix is claimed from the log alone.
+- Native B107 bootstrap records **APP protocol chooser ready; waiting for user choice** after saved settings load, then APP start. Subsequent capture shows MeshCore CONTACT restoring progressively. The user confirms the chooser returned, selecting a protocol works, and the app works again. This establishes current Honeywell startup/selection acceptance; wider both-choice, screen-option and lifecycle edges remain #43.
 - No ZIP, CAB, tag or GitHub Release. Full theme/LCD/protocol/lifecycle edge checks remain separate.
