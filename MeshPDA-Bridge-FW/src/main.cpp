@@ -10,6 +10,7 @@
 
 #include "BridgeConfig.h"
 #include "NodeReconnect.h"
+#include "BridgeHealth.h"
 
 #if BRIDGE_ENABLE_BT_SPP
 #include <BluetoothSerial.h>
@@ -27,6 +28,7 @@
 #include <string.h>
 #include <errno.h>
 #include <time.h>
+#include <esp_system.h>
 #include <lwip/sockets.h>
 #include <freertos/FreeRTOS.h>
 #include <esp_heap_caps.h>
@@ -225,6 +227,14 @@ static unsigned long lastPdaTxAt = 0;
 static String lastCommandText = "";
 static String lastResponseText = "";
 static uint8_t apStationCount = 0;
+static AppHealth appHealth;
+static String pdaDataProfile;
+static bool healthFramePending = false;
+static uint8_t healthFrame[28];
+static unsigned long healthFrameAt = 0, forwardErrorAt = 0, nodeConnectErrorAt = 0;
+static bool nodeConnecting = false, healthScanKnown = false, healthScanFound = false;
+static unsigned long healthScanAt = 0;
+static bool lastHealthDataOutput = false;
 static char bridgeBuffer[192];
 static String serialCommandLine = "";
 static volatile bool bleScanAsyncRunning = false;
@@ -429,6 +439,7 @@ struct BleRxQueueStats
 // Never send the suffix of this frame to a newly opened PDA connection.
 static uint8_t blePdaFrame[MESHTASTIC_PACKET_MAX + 4];
 static size_t blePdaFrameLength = 0;
+static bool blePdaIsHealth = false;
 static size_t blePdaFrameOffset = 0;
 static unsigned long blePdaLastProgressAt = 0;
 static unsigned long blePdaRetryAt = 0;
@@ -464,6 +475,14 @@ static void setupBluetooth();
 static void configureClassicAvailability();
 static void serviceBleScanAsync();
 static void cancelBleScanAsync(const char *reason);
+static void resetAppHealth();
+static bool consumeAppHealth(const uint8_t *data, size_t length, bool meshtastic);
+static void serviceBridgeHealth();
+static void processBleToPda();
+static void deriveBridgeHealth(uint8_t &pda, uint8_t &link, uint8_t &node);
+static String healthPdaText(uint8_t code);
+static String healthLinkText(uint8_t code);
+static String healthNodeText(uint8_t code);
 static String bridgeModeToken();
 
 static void b64Diag(const char *event, const String &detail = String())
@@ -1563,6 +1582,13 @@ static bool processBleScanResults(BLEScanResults &results)
         bleSelectedRssi = -999;
         bleSelectedAddressType = BLE_ADDR_PUBLIC;
     }
+    healthScanKnown = bleLastError != "ble_scan_timeout";
+    healthScanAt = millis();
+    healthScanFound = false;
+    String sought = nodeReconnect.wanted ? reconnectAddress : bleSelectedAddress;
+    for (int i = 0; i < bleScanItemCount; ++i)
+        if ((sought.length() == 0 || bleScanItems[i].address.equalsIgnoreCase(sought)) &&
+            profileAllowed(bleScanItems[i].profile)) healthScanFound = true;
     bleReady = bleConnected && bleGattReady;
     return candidateFound || bleReady;
 }
@@ -1662,6 +1688,7 @@ static bool startBleScanAsync(uint8_t seconds)
     }
 
     bleScanAsyncSeconds = seconds;
+    healthScanKnown = false;
     bleScanAsyncFound = false;
     bleScanAsyncDone = false;
     bleScanAsyncStartedAt = millis();
@@ -2484,6 +2511,10 @@ static bool prepareMeshCoreGatt()
 
 static bool connectBleTarget(String requested)
 {
+    struct ConnectPaint {
+        ConnectPaint() { nodeConnecting = true; forceLcdRedraw = true; drawStatus(); }
+        ~ConnectPaint() { nodeConnecting = false; if (!bleReady) nodeConnectErrorAt = millis(); forceLcdRedraw = true; }
+    } paint;
     String profile;
     String address;
     uint8_t addressType = BLE_ADDR_PUBLIC;
@@ -2693,11 +2724,15 @@ static String statusDisplaySignature()
 
 static void drawStatus()
 {
-    bool pdaOk = pdaConnected;
-    bool meshOk = modeUsesTcpTarget() ? meshConnected : bleReady;
-    bool pdaWarn = modeUsesWifiPda() ? (apStationCount > 0) : modeUsesBtPda();
-    bool meshWarn = modeUsesTcpTarget() ? (WiFi.status() == WL_CONNECTED || targetIp.length() > 0) : (bleConnected || bleSelectedAddress.length() > 0 || bleBestAddress.length() > 0);
+    uint8_t pda, link, node;
+    deriveBridgeHealth(pda, link, node);
+    bool pdaOk = pda == 2, pdaWarn = pda == 1;
+    bool meshOk = node == HN_READY;
+    bool meshWarn = node == HN_SCAN || node == HN_FOUND || node == HN_CONNECT || node == HN_WAIT;
     String signature = statusDisplaySignature();
+    signature += "|health:" + String(pda) + ":" + String(link) + ":" + String(node);
+    signature += "|age:" + ageSecondsText(lastPdaTxAt);
+    signature += "|pulse:" + String(lastPdaRxAt && millis()-lastPdaRxAt < 700) + String(lastPdaTxAt && millis()-lastPdaTxAt < 700);
     if (!forceLcdRedraw && signature == lastLcdSignature)
     {
         return;
@@ -2780,14 +2815,14 @@ static void drawStatus()
     BRIDGE_LCD.print("MODE ");
     BRIDGE_LCD.setTextColor(WHITE, 0x0011);
     BRIDGE_LCD.print(w < 200 ? modeShortText() : modeText());
-    String pdaState = pdaOk ? String("OK") : (pdaWarn ? String("WAIT") : String("OFF"));
+    String pdaState = healthPdaText(pda);
     String pdaDetail = modeUsesWifiPda() ? (String("AP C:") + String(apStationCount)) : String("BT COM");
     if (pdaConnected) pdaDetail += " TCP";
     drawStatusRow(60, "PDA", pdaOk, pdaWarn, pdaState, pdaDetail);
 
-    String linkState = String("READY");
+    String linkState = healthLinkText(link);
     String linkDetail = modeUsesWifiPda() ? String("CMD :") + String(BRIDGE_COMMAND_PORT) : String("SPP ") + String(BRIDGE_BT_NAME);
-    drawStatusRow(79, "LINK", true, false, linkState, linkDetail);
+    drawStatusRow(79, "LINK", link == 1, link == 0, linkState, linkDetail);
     if (w >= 200)
     {
         // The physical A button is on the right face of the M5StickC PLUS2.
@@ -2805,7 +2840,7 @@ static void drawStatus()
     }
     else
     {
-        nodeState = bleReady ? String("BLE OK") : (nodeReconnect.wanted ? String("WAIT NODE") : (meshWarn ? String("BLE FOUND") : String("NO BLE")));
+        nodeState = healthNodeText(node);
         nodeDetail = selectedBleDisplayName();
         if (bleSelectedRssi > -999) nodeDetail += " " + String(bleSelectedRssi);
         else if (bleBestRssi > -999) nodeDetail += " " + String(bleBestRssi);
@@ -2818,8 +2853,8 @@ static void drawStatus()
     BRIDGE_LCD.setTextSize(1);
     BRIDGE_LCD.setTextColor(DARKGREY, 0x0841);
     BRIDGE_LCD.setCursor(8, h - 11);
-    String counters = String("TX ") + bytesCompact(bytesPdaToMesh) + " RX " + bytesCompact(bytesMeshToPda);
-    String hints = "B LOCK  A MODE";
+    String counters = String("TX") + (lastPdaRxAt && millis()-lastPdaRxAt < 700 ? "* " : " ") + bytesCompact(bytesPdaToMesh) + " RX" + (lastPdaTxAt && millis()-lastPdaTxAt < 700 ? "* " : " ") + bytesCompact(bytesMeshToPda);
+    String hints = String("RX age ") + (lastPdaTxAt ? ageSecondsText(lastPdaTxAt)+"s" : "--");
     int hintsWidth = BRIDGE_LCD.textWidth(hints.c_str());
     int hintsX = w - hintsWidth - 6;
     bool showHints = w >= 200 && BRIDGE_LCD.textWidth(counters.c_str()) + 16 <= hintsX;
@@ -2828,9 +2863,7 @@ static void drawStatus()
     {
         BRIDGE_LCD.setTextColor(WHITE, 0x0841);
         BRIDGE_LCD.setCursor(hintsX, h - 11);
-        BRIDGE_LCD.print("B LOCK");
-        BRIDGE_LCD.setTextColor(controlsLocked ? DARKGREY : WHITE, 0x0841);
-        BRIDGE_LCD.print("  A MODE");
+        BRIDGE_LCD.print(hints);
     }
 }
 
@@ -2839,6 +2872,12 @@ static String statusResponse()
     BleRxQueueStats rxStats = snapshotBleRxQueue();
     String response = "PMB OK fw=";
     response += MESH_PDA_BRIDGE_FW_VERSION;
+    uint8_t hp, hl, hn; deriveBridgeHealth(hp, hl, hn);
+    response += " pda_state=" + healthPdaText(hp) + " link_state=" + healthLinkText(hl);
+    String nodeLabel = healthNodeText(hn); nodeLabel.replace(" ", "_");
+    response += " node_state=" + nodeLabel;
+    response += " app_lease=" + String(appHealth.leased ? 1 : 0);
+    response += " app_token=" + String(appHealth.token);
     response += " mode=";
     response += bridgeModeToken();
     response += " buttons_locked=";
@@ -2901,7 +2940,7 @@ static String statusResponse()
     response += String(bleWriteFailCount);
     response += " ble_q=";
     response += String(rxStats.count);
-    response += " node_state=";
+    response += " recovery_state=";
     response += bleReady ? "ON" : nodeReconnect.wanted ? "WAIT" : "OFF";
     response += " node_epoch=";
     response += String(nodeLinkEpoch);
@@ -2994,6 +3033,7 @@ static void setBridgeModeFromToken(String token)
 
 static void closePdaClients()
 {
+    resetAppHealth();
     if (pdaWifiClient) pdaWifiClient.stop();
     pdaWifiSessionActive = false;
     resetTcpTunnelPending();
@@ -3129,6 +3169,7 @@ static void handleCommand(String command, Print &client)
         client.println("PMB OK data_started");
         SerialBT.flush();
         btRawTunnelActive = true;
+        resetAppHealth();
         btCommandLine = "";
         b64Diag("bt_data", String("tunnel start profile=") + bleConnectedProfile);
         return;
@@ -3577,6 +3618,7 @@ static void acceptPdaWifiClient()
         pdaWifiClient = pdaDataServer.available();
         if (pdaWifiClient)
         {
+            resetAppHealth();
             pdaWifiSessionActive = true;
             pdaWifiClient.setNoDelay(true);
             pdaWifiClient.setTimeout(2);
@@ -3868,6 +3910,7 @@ static size_t copyStream(Stream &src, Print &dst, TcpTunnelPending &pending, int
 static void finishTcpTunnelPass()
 {
     if (!tcpTunnelFailed) return;
+    forwardErrorAt = millis();
     Serial.println("TCP tunnel write timeout/error; retiring data session");
     closePdaClients();
     disconnectTarget();
@@ -3888,6 +3931,8 @@ static void tunnelWifiToTcp()
     {
         bytesPdaToMesh += (uint32_t)a;
         bytesMeshToPda += (uint32_t)b;
+        if (a) lastPdaRxAt = millis(); if (b) lastPdaTxAt = millis();
+        if (lastPdaRxAt && lastPdaTxAt) appHealth.app = appHealth.nodeVerified = true;
     }
     finishTcpTunnelPass();
 }
@@ -3904,6 +3949,8 @@ static void tunnelBtToTcp()
     {
         bytesPdaToMesh += (uint32_t)a;
         bytesMeshToPda += (uint32_t)b;
+        if (a) lastPdaRxAt = millis(); if (b) lastPdaTxAt = millis();
+        if (lastPdaRxAt && lastPdaTxAt) appHealth.app = appHealth.nodeVerified = true;
     }
     finishTcpTunnelPass();
 #endif
@@ -3916,6 +3963,97 @@ static bool hasPdaDataOutput()
     if (modeUsesBtPda() && btSppStarted && SerialBT.hasClient() && btRawTunnelActive) return true;
 #endif
     return false;
+}
+
+static void resetAppHealth()
+{
+    appHealth.reset(); healthFramePending = false; healthFrameAt = 0;
+    lastPdaRxAt = lastPdaTxAt = 0;
+    tcpFrameState = 0; tcpFrameLength = tcpFrameIndex = 0;
+    pdaDataProfile = bridgeBleProfile == "AUTO" ? bleSelectedProfile : bridgeBleProfile;
+    if (bleConnectedProfile.length()) pdaDataProfile = bleConnectedProfile;
+}
+
+static String healthPdaText(uint8_t code) { return code == 2 ? "OK" : code == 1 ? "WAIT" : "OFF"; }
+static String healthLinkText(uint8_t code) { return code == 1 ? "READY" : code == 2 ? "ERROR" : "WAIT"; }
+static String healthNodeText(uint8_t code)
+{
+    static const char *labels[] = {"NO NODE","SCANNING","BLE FOUND","CONNECTING","WAIT NODE","NOT FOUND","BLE OK","ERROR"};
+    if (modeUsesTcpTarget()) return code == HN_READY ? "TCP OK" : code == HN_ERROR ? "ERROR" : "TCP WAIT";
+    return labels[code <= HN_ERROR ? code : HN_ERROR];
+}
+
+static void deriveBridgeHealth(uint8_t &pda, uint8_t &link, uint8_t &node)
+{
+    uint32_t now = millis();
+    bool transport = modeUsesWifiPda() ? (pdaWifiClient && pdaWifiClient.connected()) :
+#if BRIDGE_ENABLE_BT_SPP
+        (btSppStarted && SerialBT.hasClient());
+#else
+        false;
+#endif
+    bool output = hasPdaDataOutput();
+    pda = healthPda(transport, modeUsesWifiPda() && apStationCount > 0,
+                    output && appHealth.app, appHealth.leased, uint32_t(now-appHealth.pingAt));
+    bool ready = modeUsesTcpTarget() ? meshTcpClient.connected() : (bleReady && !nodeConnecting);
+    bool error = forwardErrorAt && uint32_t(now-forwardErrorAt) < 5000U;
+    bool nodeError = nodeConnectErrorAt && uint32_t(now-nodeConnectErrorAt) < 5000U;
+    bool foundNow = healthScanFound;
+    String sought = nodeReconnect.wanted ? reconnectAddress : bleSelectedAddress;
+    if (healthScanKnown && sought.length())
+    {
+        foundNow = false;
+        for (int i=0;i<bleScanItemCount;++i)
+            if (bleScanItems[i].address.equalsIgnoreCase(sought) && profileAllowed(bleScanItems[i].profile)) foundNow=true;
+    }
+    node = modeUsesTcpTarget() ? (ready ? HN_READY : error ? HN_ERROR : HN_WAIT) :
+        healthNode(ready, nodeConnecting || (bleConnected && !bleReady), bleScanAsyncRunning,
+                   healthScanKnown, foundNow, uint32_t(now-healthScanAt), nodeReconnect.wanted, nodeError);
+    link = healthLink(pda, appHealth.nodeVerified, ready, error);
+}
+
+static bool consumeAppHealth(const uint8_t *data, size_t length, bool meshtastic)
+{
+    if (meshtastic)
+    {
+        if (length < 8 || data[0] != 0xFA || data[1] != 0x7F) goto legacy;
+        if (data[2] != length-3) return true;
+        // Local protobuf field 2047 is never forwarded to the radio.
+        data += 3; length -= 3;
+    }
+    if (length >= 5 && (data[0]==0xF1 || data[0]==0xF0) && data[1]=='P' && data[2]=='M' && data[3]=='B')
+    {
+        if (data[0]==0xF1 && length==14 && data[4]==2 && data[5]<=1)
+        {
+            uint32_t token = uint32_t(data[6]) | uint32_t(data[7])<<8 | uint32_t(data[8])<<16 | uint32_t(data[9])<<24;
+            uint32_t epoch = uint32_t(data[10]) | uint32_t(data[11])<<8 | uint32_t(data[12])<<16 | uint32_t(data[13])<<24;
+            if (appHealth.ping(token, data[5]==1 && epoch==nodeLinkEpoch && !nodePdaHandshakeRequired, millis())) { healthFrameAt=0; forceLcdRedraw=true; }
+        }
+        return true; // malformed or stale local frames must also stay local
+    }
+legacy:
+    // Older clients may prove application activity by a protocol startup frame.
+    // Once a leased client is seen, ordinary traffic cannot refresh its lease.
+    if (!appHealth.leased && ((!meshtastic && length>=9 && data[0]==0x01) ||
+        (meshtastic && length>=2 && length<=6 && data[0]==0x18))) appHealth.app=true;
+    return false;
+}
+
+static void serviceBridgeHealth()
+{
+    bool output = hasPdaDataOutput();
+    if (!output && lastHealthDataOutput) resetAppHealth();
+    lastHealthDataOutput=output;
+    if (!modeUsesBleTarget() || !output || (pdaDataProfile!="MESHCORE" && pdaDataProfile!="MESHTASTIC")) return;
+    uint32_t now=millis();
+    if (healthFrameAt && uint32_t(now-healthFrameAt)<2000U) return;
+    uint8_t pda,link,node;deriveBridgeHealth(pda,link,node);
+    uint8_t header[] = {0xF0,'P','M','B',2,pda,link,node};memcpy(healthFrame,header,8);
+    for(int i=0;i<4;++i){healthFrame[8+i]=uint8_t(appHealth.token>>(8*i));healthFrame[12+i]=uint8_t(nodeLinkEpoch>>(8*i));}
+    uint32_t rxAge = lastPdaTxAt ? uint32_t(now-lastPdaTxAt) : 0xffffffffU;
+    for(int i=0;i<4;++i){healthFrame[16+i]=uint8_t(bytesPdaToMesh>>(8*i));healthFrame[20+i]=uint8_t(bytesMeshToPda>>(8*i));healthFrame[24+i]=uint8_t(rxAge>>(8*i));}
+    healthFramePending=true;healthFrameAt=now;
+    processBleToPda();
 }
 
 static void resetMeshtasticSession()
@@ -3964,6 +4102,7 @@ static void onMeshtasticGattEvent(esp_gattc_cb_event_t event, esp_gatt_if_t gatt
 
 static void failMeshtasticSession(const char *reason)
 {
+    forwardErrorAt = millis();
     Serial.printf("[MESHTASTIC] session failed op=%d status=%d reason=%s; no automatic write retry\n",
                   (int)meshtasticOperation, meshtasticOperationStatus, reason);
     // A timeout has an unknown outcome. Retire the stream instead of silently
@@ -4137,6 +4276,7 @@ static void printPdaWriteStall(unsigned long now)
 
 static void failPdaFrameWrite(const char *reason, int writeError)
 {
+    forwardErrorAt = millis();
     pdaWriteFailures++;
     Serial.printf("PDA frame write failed reason=%s errno=%d accepted=%u total=%u\n",
                   reason, writeError, (unsigned int)blePdaFrameOffset,
@@ -4171,9 +4311,19 @@ static void processBleToPda()
             uint8_t data[MESHTASTIC_PACKET_MAX];
             size_t length = 0;
             bool localResponse = false;
-            if (bleConnectedProfile == "MESHTASTIC")
+            bool meshtastic = pdaDataProfile == "MESHTASTIC";
+            bool localHealth = healthFramePending;
+            if (localHealth)
+            {
+                if (meshtastic) { data[0]=0xFA; data[1]=0x7F; data[2]=28; memcpy(data+3,healthFrame,28); length=31; }
+                else { memcpy(data,healthFrame,28); length=28; }
+                healthFramePending = false; localResponse = true;
+            }
+            else if (meshtastic)
             { if (!dequeueMeshtasticRx(data, &length)) return; }
             else if (!dequeueBleRx(data, &length, &localResponse)) return;
+            blePdaIsHealth = localHealth || (length>=5 && data[0]==0xF0 && data[1]=='P' && data[2]=='M' && data[3]=='B');
+            if(!blePdaIsHealth && !appHealth.leased && appHealth.app)appHealth.nodeVerified=true;
             unsigned long traceAt = millis();
             if (traceAt - lastBleRxTraceAt >= 250UL)
             {
@@ -4182,7 +4332,7 @@ static void processBleToPda()
                               (unsigned int)data[0], (unsigned int)snapshotBleRxQueue().count);
             }
             size_t headerLength;
-            if (bleConnectedProfile == "MESHTASTIC")
+            if (meshtastic)
             {
                 headerLength = 4;
                 blePdaFrame[0] = MESHTASTIC_STREAM_MAGIC_0;
@@ -4233,9 +4383,8 @@ static void processBleToPda()
         }
 
         blePdaFrameOffset += written;
-        bytesMeshToPda += (uint32_t)written;
-        lastPdaTxAt = millis();
-        blePdaLastProgressAt = lastPdaTxAt;
+        if(!blePdaIsHealth) {bytesMeshToPda += (uint32_t)written;lastPdaTxAt = millis();}
+        blePdaLastProgressAt = millis();
         blePdaRetryAt = 0;
         if (blePdaFrameOffset < blePdaFrameLength)
         {
@@ -4292,7 +4441,7 @@ static void sendMeshtasticPayloadToBle(const uint8_t *data, size_t length)
 
 static void processPdaMeshtasticToBle(Stream &input)
 {
-    if (meshtasticOperation != MT_IDLE || !bleConnected || !bleGattReady) return;
+    if (meshtasticOperation != MT_IDLE) return;
     // One stable TX buffer belongs to the ATT operation until completion.
     // Leaving later bytes in SPP/TCP supplies bounded backpressure.
     unsigned int budget = MESHTASTIC_PACKET_MAX + 4;
@@ -4329,7 +4478,8 @@ static void processPdaMeshtasticToBle(Stream &input)
             tcpFrameBuffer[tcpFrameIndex++] = b;
             if (tcpFrameIndex >= tcpFrameLength)
             {
-                sendMeshtasticPayloadToBle(tcpFrameBuffer, tcpFrameLength);
+                if (!consumeAppHealth(tcpFrameBuffer, tcpFrameLength, true) && bleConnected && bleGattReady)
+                    sendMeshtasticPayloadToBle(tcpFrameBuffer, tcpFrameLength);
                 resetMeshtasticTcpParser();
                 return;
             }
@@ -4343,7 +4493,6 @@ static void processPdaMeshtasticToBle(Stream &input)
 
 static void processPdaMeshCoreToBle(Stream &input)
 {
-    if (!bleNusRx || !bleConnected || !bleGattReady) return;
     while (input.available() > 0)
     {
         uint8_t b = (uint8_t)input.read();
@@ -4373,6 +4522,8 @@ static void processPdaMeshCoreToBle(Stream &input)
             tcpFrameBuffer[tcpFrameIndex++] = b;
             if (tcpFrameIndex >= tcpFrameLength)
             {
+                if (consumeAppHealth(tcpFrameBuffer, tcpFrameLength, false)) { resetMeshCoreTcpParser(); break; }
+                if (!bleNusRx || !bleConnected || !bleGattReady || !meshCoreProbeOk) { resetMeshCoreTcpParser(); break; }
                 if (nodePdaHandshakeRequired && tcpFrameBuffer[0] != 0x01)
                 {
                     resetMeshCoreTcpParser();
@@ -4400,6 +4551,7 @@ static void processPdaMeshCoreToBle(Stream &input)
                 }
                 else
                 {
+                    forwardErrorAt = millis();
                     Serial.println("BLE TX MeshCore failed (not retried)");
                     // Standard Companion ERR makes existing PDA commands fail
                     // promptly. It is locally generated, never a node ACK.
@@ -4428,17 +4580,8 @@ static void processPdaMeshCoreToBle(Stream &input)
 static void tunnelWifiToBle()
 {
     if (!(pdaWifiClient && pdaWifiClient.connected())) return;
-    if (!bleConnected || !bleGattReady)
-    {
-        // Never retain commands from an offline node for later execution.
-        if (reconnectProfile == "MESHCORE")
-            for (unsigned int n = 0; n < 512 && pdaWifiClient.available() > 0; ++n) pdaWifiClient.read();
-        processBleToPda();
-        return;
-    }
-
-    if (bleConnectedProfile == "MESHTASTIC") processPdaMeshtasticToBle(pdaWifiClient);
-    else if (bleConnectedProfile == "MESHCORE" && meshCoreProbeOk) processPdaMeshCoreToBle(pdaWifiClient);
+    if (pdaDataProfile == "MESHTASTIC") processPdaMeshtasticToBle(pdaWifiClient);
+    else if (pdaDataProfile == "MESHCORE") processPdaMeshCoreToBle(pdaWifiClient);
     processBleToPda();
 }
 
@@ -4446,16 +4589,8 @@ static void tunnelBtToBle()
 {
 #if BRIDGE_ENABLE_BT_SPP
     if (!btSppStarted || !SerialBT.hasClient() || !btRawTunnelActive) return;
-    if (!bleConnected || !bleGattReady)
-    {
-        if (reconnectProfile == "MESHCORE")
-            for (unsigned int n = 0; n < 512 && SerialBT.available() > 0; ++n) SerialBT.read();
-        processBleToPda();
-        return;
-    }
-
-    if (bleConnectedProfile == "MESHTASTIC") processPdaMeshtasticToBle(SerialBT);
-    else if (bleConnectedProfile == "MESHCORE" && meshCoreProbeOk) processPdaMeshCoreToBle(SerialBT);
+    if (pdaDataProfile == "MESHTASTIC") processPdaMeshtasticToBle(SerialBT);
+    else if (pdaDataProfile == "MESHCORE") processPdaMeshCoreToBle(SerialBT);
     processBleToPda();
 #endif
 }
@@ -4664,6 +4799,7 @@ static void printBtBridgeHeartbeat()
 
 void setup()
 {
+    appHealth.token = esp_random() | 1U;
     Serial.begin(115200);
     delay(150);
 #if MESH_PDA_BT_BRIDGE_DIAGNOSTICS
@@ -4771,11 +4907,12 @@ void loop()
     serviceMeshtasticGatt();
 
     updateConnectionFlags();
+    serviceBridgeHealth();
     serviceNodeReconnect();
     printSerialStatus();
     printBtBridgeHeartbeat();
 
-    if (forceLcdRedraw || millis() - lastLcdUpdate > 2500)
+    if (forceLcdRedraw || millis() - lastLcdUpdate > 250)
     {
         lastLcdUpdate = millis();
         drawStatus();

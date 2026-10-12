@@ -1,6 +1,12 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **B99 PDA development candidate with B96 bridge**, branch `codex/node-reconnect`, based on B95 commit `568f33bf`. Retained working milestone: **A87**. Source is published on this development branch. B99 native startup passes and M5 B96 is flashed; records below.
+Current source: **paired B100 PDA/M5 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+
+## Current task: B100 paired health and fixed DEV
+
+Both Storage Card2 EXEs and COM3 M5 are B100. Genuine CF/M5 builds, C# codec checks and C++ state assertions pass. Native startup reaches APP start after persisted settings restore; actual Honeywell 240x320 fixed DEV header fits Demo right and centered original version without horizontal overflow. B100 fixes string-dropdown restore/save InvalidCastException exposed during native validation. COM4 untouched. B98 archive slots deleted on explicit request; B95/B99 EXEs and full B88/B96 flash backups remain private. See [B100 contract/evidence](docs/development/B100_BRIDGE_DEV.md).
+
+PMB v2 is capability-gated local framing (MT unknown protobuf field 2047), token/epoch scoped, with 20s app lease, 12s PDA expiry and 15s discovery freshness. Do not forward health frames to RF or inflate data counters. Throttle replies to avoid ACK loops. Fixed DEV contains sync/joke/status, Events, RAW, then telemetry/details; retained rows wrap fully. Own advert summary is session-only. Full native log and MC/MT/Wi-Fi/BT acceptance remain open in #28/#34/#33; board tooling unavailable. Slate, SET overhaul and new CONT controls remain proposals. Earlier sections below are historical.
 
 2026-10-12 update: user authorized SD staging through the connected Honeywell Dolphin 6110. B98 is now on both existing executable paths on Storage Card2, built with the device-owned decoding assembly through `HoneywellSdkPath`. Old B95 EXEs and installation files are archived on SD and original binaries/configuration backed up on PC. Maps and all runtime data are retained. Read-back hashes match; physical acceptance and M5 B96 flashing remain separate.
 

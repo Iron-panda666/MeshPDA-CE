@@ -11,6 +11,9 @@ namespace MeshPDACE.Core
             if (client == null) throw new ArgumentNullException("client");
             if (host == null) throw new ArgumentNullException("host");
             host = host.Trim();
+            // Bound shared-stream writes, including local bridge heartbeats.
+            // A timed-out frame is retired by its owning transport, not replayed.
+            try { client.SendTimeout = 5000; } catch { }
 
             IPAddress address = null;
             try { address = IPAddress.Parse(host); }

@@ -13,6 +13,14 @@ namespace MeshPDACE
         private bool selfAdvertBusy;
         private int selfAdvertInfoSession = -1;
         private int selfAdvertLocationPolicy = -1;
+        private string devAdvertNode="",devAdvertMode="",devAdvertResult="";
+        private DateTime devAdvertRequested=DateTime.MinValue,devAdvertAccepted=DateTime.MinValue;
+        private string DevAdvertText()
+        {
+            if(activeProtocol!=ProtocolMeshCore)return "My advert: Zero Hop / Flood is MeshCore only.";
+            if(localNodeInfo==null || devAdvertNode!=localNodeInfo.Id || devAdvertRequested==DateTime.MinValue)return "My advert: none requested in this app session.";
+            return "My advert: "+devAdvertMode+" / requested "+devAdvertRequested.ToString("HH:mm:ss")+"\r\n"+devAdvertResult+(devAdvertAccepted==DateTime.MinValue?"":"\r\nLast node acceptance: "+devAdvertAccepted.ToString("HH:mm:ss"));
+        }
 
         private void BuildAdvertSettingsSection(ref int y)
         {
@@ -37,6 +45,7 @@ namespace MeshPDACE
 
         private void FinishSelfAdvert(string result)
         {
+            if(selfAdvertBusy){devAdvertResult=result;if(result.StartsWith("Advert accepted by node"))devAdvertAccepted=DateTime.Now;devLayoutDirty=true;AddDevEvent(result);}
             selfAdvertBusy = false;
             selfAdvertButton.Enabled = true;
             selfAdvertStatus.Text = result;
@@ -96,6 +105,8 @@ namespace MeshPDACE
                 MessageBox.Show("Connection changed. Open My advert again.", "My advert"); return;
             }
             selfAdvertBusy = true; selfAdvertButton.Enabled = false;
+            if(devAdvertNode!=localNodeInfo.Id)devAdvertAccepted=DateTime.MinValue;
+            devAdvertNode=localNodeInfo.Id;devAdvertMode=flood?"Flood":"Zero Hop";devAdvertRequested=DateTime.Now;devAdvertResult="Queued; remote reception unconfirmed.";devLayoutDirty=true;
             selfAdvertStatus.Text = "Advert queued: " + (flood ? "Flood" : "Zero Hop");
             EnqueueMeshCoreCommand(MeshCoreProtocol.CreateSendSelfAdvert(flood), "self advert " + (flood ? "flood" : "zero hop"), 5000, null);
         }

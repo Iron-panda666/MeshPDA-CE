@@ -84,7 +84,7 @@ namespace MeshPDACE
                     if ((string)entry.Key == "Expert" || (string)entry.Key == "Route") continue;
                     string value = saved[entry.Key] as string; if (value == null) continue;
                     Control control = (Control)entry.Value; ComboBox combo = control as ComboBox; CheckBox check = control as CheckBox;
-                    if (combo != null) { int option; if (TryParseInt32(value, out option)) SelectOption(combo, option); }
+                    if (combo != null) { int option; if (TryParseInt32(value, out option)) RestoreAppOption(combo, option); }
                     else if (check != null) check.Checked = value == "True";
                     else control.Text = value;
                 }
@@ -98,7 +98,15 @@ namespace MeshPDACE
             ApplyAppLocale(); ApplyTheme(); ApplyScreenMode();
         }
         private static int GetOptionValue(ComboBox combo)
-        { OptionItem option = combo.SelectedItem as OptionItem; return option == null ? 0 : option.Value; }
+        { OptionItem option = combo.SelectedItem as OptionItem; return option == null ? Math.Max(0,combo.SelectedIndex) : option.Value; }
+        private static void RestoreAppOption(ComboBox combo,int value)
+        {
+            // Native string lists (for example map sources) persist an index;
+            // typed option lists persist their stable value, not their order.
+            if(combo.Items.Count==0)return;
+            if(combo.Items[0] is OptionItem)SelectOption(combo,value);
+            else if(value>=0 && value<combo.Items.Count)combo.SelectedIndex=value;
+        }
         private void AppPreferenceChanged(object sender, EventArgs e)
         {
             if (appPreferencesLoading) return;

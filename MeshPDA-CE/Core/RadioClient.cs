@@ -5,6 +5,11 @@ using System.Threading;
 
 namespace MeshPDACE.Core
 {
+    internal sealed class BridgeHealthEventArgs : EventArgs
+    {
+        public readonly byte[] Payload; public readonly int SessionId;
+        public BridgeHealthEventArgs(byte[] payload,int sessionId) {Payload=payload;SessionId=sessionId;}
+    }
     internal sealed class FromRadioEventArgs : EventArgs
     {
         public readonly FromRadioItem Item;
@@ -58,6 +63,7 @@ namespace MeshPDACE.Core
 
         public event EventHandler StatusChanged;
         public event EventHandler ItemReceived;
+        public event EventHandler BridgeHealthReceived;
         public string Status = "Disconnected";
         public uint LocalNodeNumber { get { return localNodeNumber; } }
         public int SessionId { get { return generation; } }
@@ -167,6 +173,14 @@ namespace MeshPDACE.Core
                         current.Stage = "reading_frame";
                         byte[] payload = current.Transport.ReadFrame();
                         current.FramesReceived++;
+                        BridgeHealth probe = new BridgeHealth();
+                        if (probe.Observe(payload,true,Environment.TickCount))
+                        {
+                            EventHandler healthHandler=BridgeHealthReceived;
+                            if(!current.Stopped && current.Id==generation && healthHandler!=null)
+                                healthHandler(this,new BridgeHealthEventArgs(payload,current.Id));
+                            continue;
+                        }
                         current.Stage = "decoding_frame";
                         FromRadioItem item = MeshtasticCodec.DecodeFromRadio(payload);
                         lock (sendLock)
@@ -222,6 +236,14 @@ namespace MeshPDACE.Core
                 Status = value;
                 EventHandler handler = StatusChanged;
                 if (handler != null) handler(this, new RadioStatusEventArgs(current.Id, value));
+            }
+        }
+        public void SendBridgeHealth(byte[] payload,int sessionId)
+        {
+            lock(sendLock)
+            {
+                if(session==null || session.Stopped || sessionId!=generation) return;
+                transport.WriteFrame(payload);
             }
         }
 

@@ -2,6 +2,13 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B100 - Development candidate: paired health and fixed DEV
+
+- Pair PDA/M5 B100: verified application lease, full-route LINK readiness, fresh scan/node states, forwarded TX/RX and last data RX. Capability-gated local MC/MT heartbeats never reach RF or inflate counters.
+- Implement fixed DEV v2 with Demo right, original centered clickable joke, real synchronization, M5 states/colors, separate full-wrap Events/RAW and telemetry below. Own advert summary is session-only; automatic recovery does not steal focus.
+- Fix persisted string-dropdown startup InvalidCastException and incorrect selection saving; retain genuine CF compile gate and log constructor settings failures.
+- Flash COM3 after full B96 backup and partition comparison; hash verified and serial reports B100. Both Storage Card2 EXEs have verified read-back. Native startup and 240x320 DEV header pass. Remove requested B98 archive files; preserve maps/settings/backups and COM4. Broader device checks remain open. See [B100 notes](docs/development/B100_BRIDGE_DEV.md), #34, #28 and #33.
+
 ## B99 - Development candidate: Compact Framework startup fix
 
 - Fix B98 missing Int64.Parse at startup; preserve preference format with bounded decimal/hex parsing. Explicit CF mscorlib/NoStdLib prevents desktop-only APIs passing compilation.

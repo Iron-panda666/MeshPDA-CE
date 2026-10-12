@@ -2,7 +2,11 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-12. A87 remains the retained working milestone. B99 PDA with B96 bridge is the current source development candidate; B99 is staged on the Honeywell Dolphin 6110 Storage Card2 and native startup passes. M5 COM3 is flashed to B96 after a full B88 backup. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+Last reviewed: 2026-10-12. A87 remains the retained working milestone. Paired B100 is the current source development candidate; both Honeywell Storage Card2 EXEs and M5 COM3 are updated. Native startup and fixed DEV QVGA header pass. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified. MeshCore remains the primary focus and Meshtastic is actively supported.
+
+- [ ] [Validate paired B100 bridge health on MC/MT](https://github.com/Iron-panda666/MeshPDA-CE/issues/34)
+
+  **What:** Show verified application and node readiness independently. **How:** Test B100 leases, fresh discovery, idle TX/RX and recovery on Wi-Fi/BT. **Done when:** Full device matrix passes without stale green states or command replay.
 
 - [ ] [Validate B99 startup fix and settings restart](https://github.com/Iron-panda666/MeshPDA-CE/issues/33)
 
@@ -24,9 +28,9 @@ Last reviewed: 2026-10-12. A87 remains the retained working milestone. B99 PDA w
 
   **What:** Center shared button/tab captions vertically and horizontally. **How:** Inspect native and painted controls on VGA/QVGA with both protocols and Light/Dark. **Done when:** PDA rendering confirms readable centered captions without clipping.
 
-- [ ] [Review DEV/SET layout and synchronization proposal](https://github.com/Iron-panda666/MeshPDA-CE/issues/28)
+- [ ] [Validate fixed DEV v2 and review remaining SET design](https://github.com/Iron-panda666/MeshPDA-CE/issues/28)
 
-  **What:** Organize DEV synchronization/logs and SET navigation while preserving the clickable joke. **How:** Review the two layouts, Slate palette and real-event progress model in B97 notes/preview; implement the selected design separately. **Done when:** Approved layout works for both protocols with truthful progress, no horizontal overflow and no focus stealing on reconnect.
+  **What:** Organize DEV synchronization/logs while preserving the clickable joke. **How:** B100 implements approved fixed DEV v2; native QVGA header passes. Validate full logs and both protocols; Slate/SET remain proposals. **Done when:** Approved layout works for both protocols with truthful progress, no horizontal overflow and no focus stealing on reconnect.
 
 ## Current MeshCore defects and protocol acceptance
 

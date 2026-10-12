@@ -1,6 +1,8 @@
 # MeshPDA-CE
 
-## Current development candidate: B99
+## Current development candidate: B100
+
+B100 pairs **PDA 03-B100 / 0.3.100.0 and M5 B100** with verified PDA/LINK/NODE states and fixed DEV variant 2. DEV retains the centered clickable joke, puts Demo to the right, wraps Events/RAW in full and moves telemetry below logs. Real synchronization phases, TX/RX, last data RX and session own-advert status are visible. Both Storage Card2 executable paths and M5 COM3 are updated; native startup and QVGA DEV header pass. B98 is removed, maps/settings/backups retained and COM4 untouched. Full MC/MT and Wi-Fi/BT acceptance remains pending. See [B100 evidence and contract](docs/development/B100_BRIDGE_DEV.md). Earlier version records below are historical; B100 implements the fixed DEV portion of their proposal.
 
 B99 fixes the B98 startup failure by enforcing Compact Framework core references and replacing unsupported APIs. **03-B99 / 0.3.99.0** is staged on the Honeywell Storage Card2 with scan support; native log reaches APP start. M5 on COM3 is updated to B96 after a full B88 backup. Settings restart and full MC/MT acceptance remain pending. See [B99 evidence](docs/development/B99_CF_STARTUP.md).
 

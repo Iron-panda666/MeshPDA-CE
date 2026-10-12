@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B99";
-        private const string AppChangeTitle = "Development: Compact Framework startup compatibility";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B100";
+        private const string AppChangeTitle = "Development: verified bridge status and app heartbeat";
         private const string AppBuildDate = "2026-10-12";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -790,9 +790,15 @@ namespace MeshPDACE
             BuildUi();
             AppendRawLogFileOnly("APP bootstrap stage=load settings");
             LogStartupContext();
-            LoadPositionPreferences();
-            InitializeAppPreferences();
-            LoadBlePins();
+            try {
+                LoadPositionPreferences();
+                InitializeAppPreferences();
+                LoadBlePins();
+            } catch(Exception startupError) {
+                // Keep constructor failures visible in the existing bootstrap log.
+                AppendRawLogFileOnly("APP settings startup failed: " + startupError.ToString());
+                throw;
+            }
             AppendRawLog("APP start " + AppDisplayName + " " + AppChangeTitle);
             if (devSessionLogReady) AppendRawLog("DEV log file " + devSessionLogFile);
             else if (devSessionLogFailed) AppendRawLog("DEV log file unavailable: " + devSessionLogFailureReason);
@@ -801,6 +807,7 @@ namespace MeshPDACE
             Resize += new EventHandler(MainFormResize);
             radio.StatusChanged += new EventHandler(RadioStatusChanged);
             radio.ItemReceived += new EventHandler(RadioItemReceived);
+            InitializeBridgeHealth();
             backupTimer.Interval = 60000;
             backupTimer.Tick += new EventHandler(BackupTimerTick);
             backupTimer.Enabled = true;
@@ -2004,6 +2011,7 @@ namespace MeshPDACE
             localNode.Text = "Local node: unknown";
             devPanel.Controls.Add(localNode);
             Button version = new Button();
+            devVersionButton=version;
             version.Left = 8; version.Top = 66; version.Width = 222; version.Height = 22;
             version.Text = AppDisplayName;
             version.Click += new EventHandler(VersionClick);
@@ -2015,11 +2023,13 @@ namespace MeshPDACE
             devPanel.Controls.Add(api);
 
             Button demo = new Button();
+            devDemoButton=demo;
             demo.Left = 8; demo.Top = 112; demo.Width = 80; demo.Height = 28; demo.Text = "Demo";
             demo.Click += new EventHandler(DemoClick);
             devPanel.Controls.Add(demo);
 
             Label credits = new Label();
+            devCreditsLabel=credits;
             credits.Left = 8; credits.Top = 144; credits.Width = 220; credits.Height = 32;
             credits.Text = "Made by Codex AI genius and human silliness :)";
             devPanel.Controls.Add(credits);
@@ -2038,6 +2048,7 @@ namespace MeshPDACE
             devPanel.Controls.Add(devTelemetry);
 
             Label rawTitle = new Label();
+            devRawTitleLabel=rawTitle;
             rawTitle.Left = 8; rawTitle.Top = 622; rawTitle.Width = 222; rawTitle.Height = 18;
             rawTitle.Text = "RAW / COMM LOG (25)";
             devPanel.Controls.Add(rawTitle);
@@ -2045,6 +2056,8 @@ namespace MeshPDACE
             devRawLog.Left = 8; devRawLog.Top = 644; devRawLog.Width = 222; devRawLog.Height = 330;
             devRawLog.Text = "";
             devPanel.Controls.Add(devRawLog);
+            BuildBridgeHealthControls();
+            BuildFixedDevControls();
 
             Label reconnectTitle = new Label();
             reconnectTitle.Left = 6; reconnectTitle.Top = 4; reconnectTitle.Width = 170; reconnectTitle.Height = 18;
@@ -7736,6 +7749,7 @@ namespace MeshPDACE
                 button.BackColor = active ? Color.FromArgb(11, 85, 180) : uiPanel;
             }
             panel.BringToFront();
+            if(panel==devPanel){devInitialConnectPending=false;devLayoutDirty=true;RefreshFixedDevLayout();}
             if (panel == chatPanel) UpdateChatChannelInfo();
             if (panel == mapPanel) mapPanel.Invalidate();
             if (!appPreferencesLoading) TranslateAppControls(panel.Controls);
@@ -8575,6 +8589,7 @@ namespace MeshPDACE
 
         private void ConnectClick(object sender, EventArgs e)
         {
+            devInitialConnectPending=true;
             FlushProtocolState();
             CleanTransportBeforeConnect();
 
@@ -8908,6 +8923,7 @@ namespace MeshPDACE
                 meshCoreRawStop = false;
                 meshCoreRawClient = request.Client;
                 meshCoreRawStream = request.Stream;
+                ResetBridgeHealth();
                 meshCoreRawStartedAt = DateTime.Now;
                 meshCoreRawTxBytes = 0;
                 meshCoreRawRxBytes = 0;
@@ -9036,6 +9052,7 @@ namespace MeshPDACE
                 bridgeBtCommandPort = null;
                 meshCoreRawSerialPort = serialPort;
                 meshCoreRawStream = serialPort.BaseStream;
+                ResetBridgeHealth();
                 meshCoreRawTxBytes = 0;
                 meshCoreRawRxBytes = 0;
                 meshCoreParsedRxFrames = 0;
@@ -9094,6 +9111,7 @@ namespace MeshPDACE
             // Invalidate any asynchronous callback from the old reader before
             // closing the socket.  It must not tear down a newly opened session.
             meshCoreRawSessionId++;
+            ResetBridgeHealth();
             meshCoreRawVerified = false;
             bridgeNodeState.Reset();
             meshCoreWaitingForNode = false;
@@ -9496,8 +9514,12 @@ namespace MeshPDACE
             if (meshCoreWaitingForNode) throw new InvalidOperationException("Waiting for node");
             if (meshCoreRawStream == null || payload == null) return;
             byte[] frame = MeshCoreProtocol.BuildFrame(payload);
-            meshCoreRawStream.Write(frame, 0, frame.Length);
-            meshCoreRawStream.Flush();
+            lock(meshCoreRawWriteLock)
+            {
+                if(meshCoreRawStream==null)return;
+                meshCoreRawStream.Write(frame, 0, frame.Length);
+                meshCoreRawStream.Flush();
+            }
             meshCoreRawTxBytes += frame.Length;
             BuildBridgeDiagnosticsText();
             RefreshDevBridgeDiagnostics();
@@ -9720,6 +9742,8 @@ namespace MeshPDACE
         private void ParseMeshCorePayload(byte[] payload)
         {
             if (payload == null || payload.Length == 0) return;
+            if (new BridgeHealth().Observe(payload,false,Environment.TickCount))
+            { ObserveBridgeHealth(payload,true,meshCoreRawSessionId); return; }
             if (HandleBridgeNodeHeartbeat(payload)) return;
             if (meshCoreWaitingForNode) return;
             meshCoreParsedRxFrames++;
@@ -9775,6 +9799,7 @@ namespace MeshPDACE
                 status.Text = "Loading contacts... 0/" + meshCoreExpectedContacts.ToString();
                 UpdateOverviewStatus(status.Text);
                 AppendRawLog("MESHCORE contacts start " + meshCoreExpectedContacts.ToString());
+                AddDevEvent("Loading contacts: "+meshCoreExpectedContacts.ToString()+" expected");
                 LogRamTelemetry("contacts start", true);
             }
             else if (code == MeshCoreProtocol.ResponseContact)
@@ -9806,6 +9831,7 @@ namespace MeshPDACE
                 status.Text = "MeshCore contacts synced";
                 UpdateOverviewStatus(status.Text);
                 AppendRawLog("MESHCORE contacts done " + meshCoreSyncedContacts.ToString() + "/" + meshCoreExpectedContacts.ToString());
+                AddDevEvent("Contacts received: "+meshCoreSyncedContacts.ToString()+" / "+meshCoreExpectedContacts.ToString()+(meshCoreNodeContactSnapshotComplete?" complete":" incomplete"));
                 AppendRawLog("MESHCORE contact snapshot " + (meshCoreNodeContactSnapshotComplete ? "complete" : "incomplete"));
                 LogRamTelemetry("contacts end", true);
             }
@@ -13120,7 +13146,6 @@ namespace MeshPDACE
             AppendDevSessionLog(fileLine);
 
             string uiLine = DateTime.Now.ToString("HH:mm:ss") + " [BT-BRIDGE] " + clean;
-            if (uiLine.Length > 42) uiLine = uiLine.Substring(0, 42);
             devRawLines.Add(uiLine);
             while (devRawLines.Count > 25) devRawLines.RemoveAt(0);
             string all = "";
@@ -13131,6 +13156,7 @@ namespace MeshPDACE
                 all += (string)devRawLines[i];
             }
             devRawLog.Text = all;
+            devLayoutDirty=true;
         }
 
         private void AppendRawLogFileOnly(string text)
@@ -15483,6 +15509,9 @@ namespace MeshPDACE
             }
             RadioStatusEventArgs change = e as RadioStatusEventArgs;
             if (activeProtocol != ProtocolMeshtastic || change == null || change.SessionId != radio.SessionId) return;
+            if(devMtSession!=change.SessionId){devMtSession=change.SessionId;meshtasticNodeDbReported=meshtasticNodeDbParsed=meshtasticNodeDbInvalid=0;meshtasticConfigurationLoaded=false;}
+            AddDevEvent(change.Status);
+            if(devInitialConnectPending && change.Status.IndexOf("Connected")>=0)ShowPanel(devPanel);
             if (change.Status == "Connected, loading configuration" || change.Status == "Config requested")
                 BeginMeshtasticConfiguration();
             status.Text = change.Status;
@@ -15496,6 +15525,14 @@ namespace MeshPDACE
         private void UpdateOverviewStatus(string value)
         {
             if (value == null) value = "";
+            if(CurrentBridgeHealth())
+            {
+                bool verified=activeProtocol==ProtocolMeshCore?meshCoreRawVerified && !meshCoreWaitingForNode:radio.Status=="Connected";
+                if(bridgeHealth.Expired(Environment.TickCount))SetOverviewState("OFF",uiRed);
+                else if(bridgeHealth.Link==1 && bridgeHealth.Node==6 && verified)SetOverviewState("ON",uiGreen);
+                else SetOverviewState("WAIT",uiYellow);
+                return;
+            }
             if (activeProtocol == ProtocolMeshCore && meshCoreRawStream != null)
             {
                 if (meshCoreWaitingForNode)
@@ -15615,6 +15652,7 @@ namespace MeshPDACE
             protocolStoreDirty = true;
             if (item.Kind == FromRadioKind.MyInfo) meshtasticConfigurationLoaded = false;
             if (item.Kind == FromRadioKind.ConfigComplete && item.Number == radio.ConfigurationNonce) meshtasticConfigurationLoaded = true;
+            if(item.Kind==FromRadioKind.ConfigComplete && item.Number==radio.ConfigurationNonce)AddDevEvent("Configuration synchronization complete");
             string rxDescription = "RX session=" + received.SessionId.ToString() + " len=" + received.PayloadLength.ToString() +
                 " " + item.Kind.ToString() + " variant=" + item.FromRadioVariant + " !" + item.Number.ToString("x8");
             if (item.PortNum >= 0) rxDescription += " port=" + MeshtasticCodec.PortNumName(item.PortNum) + "(" + item.PortNum.ToString() + ")";
@@ -16081,6 +16119,8 @@ namespace MeshPDACE
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
+            devLayoutTimer.Enabled=false;
+            bridgeHealthTimer.Enabled=false;
             SaveAppPreferences();
             appPreferenceTimer.Enabled = false;
             FlushProtocolState();
