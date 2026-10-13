@@ -80,6 +80,8 @@
     <Compile Include="Core\EmojiCatalog.cs" />
     <Compile Include="MainForm.EmojiPicker.cs" />
     <Compile Include="MainForm.Routing.cs" />
+    <Compile Include="MainForm.MessageDetails.cs" />
+    <Compile Include="Core\MessageReceptionInfo.cs" />
     <Compile Include="MainForm.ReceivedMessages.cs" />
     <Compile Include="Core\MeshCoreReceivedMessages.cs" />
     <Compile Include="Core\MeshCoreRouting.cs" />

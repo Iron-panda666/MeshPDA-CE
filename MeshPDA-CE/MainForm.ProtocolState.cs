@@ -179,6 +179,7 @@ namespace MeshPDACE
                 }
                 WriteStore(ProtocolStorePath("chat-history.tsv"), "MeshPDA chat 1", rows);
                 SaveMessageRouteHistory();
+                SaveReceptionHistory();
                 SaveReceivedMessageReceipts();
                 if (activeProtocol == ProtocolMeshtastic && meshtasticStoreReader == null)
                 {
@@ -233,6 +234,7 @@ namespace MeshPDACE
                 // notifications or radio configuration changes.
                 TrimChatHistory();
                 RestoreMessageRouteHistory();
+                RestoreReceptionHistory();
                 AppendRawLog("STORE restored chat=" + chatHistory.Count.ToString());
             }
             catch (Exception ex) { LogStoreFailure("load chat", ex); }

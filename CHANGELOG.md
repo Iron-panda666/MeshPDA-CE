@@ -2,6 +2,14 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B116 - Development candidate: message details and contact reception
+
+- Hide Add to node after current MeshCore synchronization or full-key transfer readback verifies membership. Keep Room Join/Leave behavior and reset verification across sessions.
+- Keep contact unread badges separate from last-heard text and IDs. Incoming MC messages update last heard; advert age remains a distinct value, including after cache restore or later synchronization.
+- Hold a visible message bubble/header in MC/MT to open Message details; retain MC sender actions. Store actual inbox SNR/path/type or MT packet ID/RSSI/SNR in a recoverable protocol sidecar, preserving the rollback-compatible history. Unavailable routes/signal values remain explicitly unknown.
+- Decode packed MC inbox paths without confusing hash width with hop count or 3-byte Flood with Direct. Keep B115's duplicate guard; existing duplicate history is not deleted.
+- 36 new production metadata/path/recovery checks and generic/Honeywell CF builds pass. Dock currently reports unavailable; native QVGA acceptance and fresh Echo packet capture remain pending (#59–#62).
+
 ## B115 - Development candidate: received-message duplicate guard
 
 - Suppress repeated MC inbox messages before adding bubbles, unread notifications or Room entries. Message identity includes receiver, sender/channel/author, sender timestamp, type and exact content; path/SNR and v2/v3 envelope differences do not create another message.

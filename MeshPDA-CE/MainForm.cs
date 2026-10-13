@@ -13,9 +13,9 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B115";
-        private const string AppChangeTitle = "Development: map marker selection and emoji baseline";
-        private const string AppBuildDate = "2026-10-13";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B116";
+        private const string AppChangeTitle = "Development: received messages and contact details";
+        private const string AppBuildDate = "2026-10-14";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -786,6 +786,7 @@ namespace MeshPDACE
             public int LayoutWidth;
             public ArrayList LayoutLines;
             public string RepeatStatus="";
+            public MessageReceptionInfo Reception;
         }
 
         private sealed class ChannelStats
@@ -1005,7 +1006,7 @@ namespace MeshPDACE
                     contact.ImportedAt = EpochToLocal(contact.LastAdvert);
                 if (contact.FirstSeen == DateTime.MinValue && contact.ImportedAt != DateTime.MinValue)
                     contact.FirstSeen = contact.ImportedAt;
-                contact.LastSeen = MeshCoreLastAdvertTime(contact);
+                contact.LastSeen = MessageReceptionInfo.LatestHeard(MeshCoreLastAdvertTime(contact), contact.LastMessageAt, contact.LastTelemetryAt);
                 UpsertMeshCoreContact(contact, false);
                 return true;
             }
@@ -2920,18 +2921,24 @@ namespace MeshPDACE
                 DrawPictogramTextLine(g, displayName, nameX, titleY, uiText, nameFont);
                 int nameW = MeasureTextWidth(g, ReplaceKnownPictogramChars(displayName), nameFont);
                 int metaX = nameX + nameW + 5;
-                int metaWidth = Math.Max(0, arrowX - metaX - 4);
+                int metaWidth = Math.Max(0, arrowX - metaX - 16);
                 Color routeColor = pathText.ToLower().IndexOf("unknown") >= 0 || pathText == "path ?" ? uiYellow : uiGreen;
                 if (metaWidth > 24)
-                    g.DrawString(Shorten(meta, Math.Max(4, metaWidth / 7)), uiFontBold, new SolidBrush(routeColor), metaX, compactMesh ? y + 11 : y + 12);
+                    g.DrawString(FitContactText(g, meta, uiFontBold, metaWidth), uiFontBold, new SolidBrush(routeColor), metaX, compactMesh ? y + 11 : y + 12);
                 else
-                    g.DrawString(Shorten(FormatRecordAgeCompact(record) + " - " + pathText, compactMesh ? 17 : 24), uiFontBold, new SolidBrush(routeColor), nameX, y + 31);
-                g.DrawString(Shorten(GetEntityIdText(node), compactMesh ? 18 : 24), uiFont, new SolidBrush(uiMuted), nameX, y + 35);
-                if (record.ContactRow != null && record.ContactRow.UnreadCount > 0)
+                    g.DrawString(FitContactText(g, ageText + " - " + pathText, uiFontBold, arrowX - nameX - 16), uiFontBold, new SolidBrush(routeColor), nameX, y + 24);
+                bool hasUnread = record.ContactRow != null && record.ContactRow.UnreadCount > 0;
+                string unread = hasUnread ? (record.ContactRow.UnreadCount > 99 ? "99+" : record.ContactRow.UnreadCount.ToString()) : "";
+                int badgeWidth = hasUnread ? Math.Max(20, MeasureTextWidth(g, unread, uiFontBold) + 10) : 0;
+                int badgeLeft = arrowX - 18 - badgeWidth;
+                string idText = FitContactText(g, GetEntityIdText(node), uiFont, (hasUnread ? badgeLeft - 5 : arrowX - 16) - nameX);
+                g.DrawString(idText, uiFont, new SolidBrush(uiMuted), nameX, y + 35);
+                if (hasUnread)
                 {
-                    string unread = record.ContactRow.UnreadCount > 99 ? "99+" : record.ContactRow.UnreadCount.ToString();
-                    g.FillEllipse(new SolidBrush(uiRed), arrowX - 18, y + 7, 18, 18);
-                    g.DrawString(unread, uiFontBold, new SolidBrush(Color.White), arrowX - 14, y + 10);
+                    int badgeHeight = Math.Max(20, (int)Math.Ceiling(g.MeasureString(unread, uiFontBold).Height) + 4);
+                    using (Brush fill = new SolidBrush(uiRed)) g.FillEllipse(fill, badgeLeft, y + 33, badgeWidth, badgeHeight);
+                    using (Brush ink = new SolidBrush(Color.White)) g.DrawString(unread, uiFontBold, ink,
+                        badgeLeft + (badgeWidth - MeasureTextWidth(g, unread, uiFontBold)) / 2, y + 35);
                 }
                 g.DrawLine(new Pen(uiBorder), arrowX - 12, y + 8, arrowX - 12, y + height - 8);
                 DrawChevron(g, arrowX, y + 20, false, uiText);
@@ -3081,7 +3088,7 @@ namespace MeshPDACE
         private string FormatRecordAge(NodeRecord record)
         {
             if (record == null) return "-";
-            DateTime when = record.MeshCoreContact == null ? record.LastSeen : MeshCoreLastAdvertTime(record.MeshCoreContact);
+            DateTime when = record.MeshCoreContact == null ? record.LastSeen : MessageReceptionInfo.LatestHeard(MeshCoreLastAdvertTime(record.MeshCoreContact), record.MeshCoreContact.LastMessageAt, record.MeshCoreContact.LastTelemetryAt);
             if (nodeSortMode == 2 && record.LastMessageAt != DateTime.MinValue) when = record.LastMessageAt;
             if (record.MeshCoreContact != null && when == DateTime.MinValue) return "unknown";
             return FormatRelativeTime(when);
@@ -9249,6 +9256,7 @@ namespace MeshPDACE
             meshCoreWaitingForNode = false;
             meshCoreRawStartedAt = DateTime.MinValue;
             meshCoreNodeContactIds.Clear();
+            UpdateContactAddVisibility();
             meshCoreNodeContactSnapshotComplete = false;
             ClearMeshCoreCommandQueue();
             try { if (meshCoreRawStream != null) meshCoreRawStream.Close(); } catch { }
@@ -9396,6 +9404,7 @@ namespace MeshPDACE
             meshCoreSyncedContacts = 0;
             meshCoreContactSyncActive = false;
             meshCoreNodeContactIds.Clear();
+            UpdateContactAddVisibility();
             meshCoreNodeContactSnapshotComplete = false;
             meshCoreContactRawLogCounter = 0;
             meshCoreRawRxLogCounter = 0;
@@ -9938,6 +9947,7 @@ namespace MeshPDACE
                 meshCoreSyncedContacts = 0;
                 meshCoreContactSyncActive = true;
                 meshCoreNodeContactIds.Clear();
+                UpdateContactAddVisibility();
                 meshCoreNodeContactSnapshotComplete = false;
                 suppressNodeUiRefresh = true;
                 meshCoreContactRawLogCounter = 0;
@@ -9960,6 +9970,7 @@ namespace MeshPDACE
                     {
                         meshCoreSyncedContacts++;
                         if (!MeshCoreHasNodeContact(contact.ContactId)) meshCoreNodeContactIds.Add(contact.ContactId);
+                        UpdateContactAddVisibility();
                         LogMeshCoreContactProgress(contact);
                     }
                 }
@@ -10578,6 +10589,7 @@ namespace MeshPDACE
                 int senderEnd = text.IndexOf(": ");
                 if (senderEnd > 0 && senderEnd <= 32) received.SenderName = text.Substring(0, senderEnd);
                 if (msg.Timestamp != 0) received.SenderTime = EpochToLocal(msg.Timestamp);
+                received.Reception = RecordMeshCoreReception(msg);
                 meshCoreParsedChannelMessages++;
                 AppendRawLog("MESHCORE channel msg ch" + msg.ChannelIndex.ToString() + " " + GetMeshCoreChannelDisplayName(msg.ChannelIndex) + " " + MeshCoreProtocol.MessageRouteStatus(msg.PathLength));
                 return;
@@ -10599,6 +10611,7 @@ namespace MeshPDACE
                 received.SenderContactId = contact.ContactId;
                 received.SenderName = contact.DisplayName;
                 if (msg.Timestamp != 0) received.SenderTime = EpochToLocal(msg.Timestamp);
+                received.Reception = RecordMeshCoreReception(msg);
                 ListViewItem row = nodeItemsByNumber[node] as ListViewItem;
                 NodeRecord record = row == null ? null : row.Tag as NodeRecord;
                 if (record != null) record.LastMessageAt = msgTime;
@@ -10612,6 +10625,7 @@ namespace MeshPDACE
                 ChatMessage received = AddChatLine(display + " -> DM: " + directText, node, true, DateTime.Now);
                 received.SenderKeyPrefix = prefix;
                 if (msg.Timestamp != 0) received.SenderTime = EpochToLocal(msg.Timestamp);
+                received.Reception = RecordMeshCoreReception(msg);
                 meshCoreUnreadDirectCount++;
                 overviewNodes.Text = GetOverviewCountText();
             }
@@ -11524,7 +11538,7 @@ namespace MeshPDACE
         {
             CancelChatSenderHold();
             activeChatTab = tab;
-            meshCoreContactAddButton.Visible = tab == 1 && activeProtocol == ProtocolMeshCore && directChatNode != 0;
+            UpdateContactAddVisibility();
             chatRouteButton.Visible=activeProtocol==ProtocolMeshCore && (tab==0 || (tab==1 && directChatNode!=0));
             meshCoreContactAddButton.Text="Add to node";
             meshCoreContactAddButton.Enabled=!meshCoreContactAddBusy;
@@ -11631,6 +11645,7 @@ namespace MeshPDACE
 
         private void UpdateDirectChatTargetText()
         {
+            UpdateContactAddVisibility();
             if (directChatNode == 0)
             {
                 chatTarget.Text = activeProtocol == ProtocolMeshCore ? "Contact: select contact in CONTACTS" : "Private: select node in NODE";
@@ -12978,6 +12993,7 @@ namespace MeshPDACE
                     if (responseCode == MeshCoreProtocol.ResponseOk && command.ContactToRemove != null)
                     {
                         meshCoreNodeContactIds.Remove(command.ContactToRemove.ContactId);
+                        UpdateContactAddVisibility();
                         // A second eviction needs a fresh full sync; never chain deletions from one old snapshot.
                         meshCoreNodeContactSnapshotComplete = false;
                         AppendRawLog("MESHCORE QR removed repeater from node; PDA copy retained " + Shorten(command.ContactToRemove.ContactId, 12));
@@ -13030,6 +13046,7 @@ namespace MeshPDACE
                     MeshCoreContactInfo verified = ParseMeshCoreContactPayload(payload);
                     if (verified != null) UpsertMeshCoreContact(verified, false);
                     if (!MeshCoreHasNodeContact(contact.ContactId)) meshCoreNodeContactIds.Add(contact.ContactId);
+                    UpdateContactAddVisibility();
                     FinishMeshCoreContactAdd(contact, command.ContactAddStage == 1
                         ? "Contact is already stored on this node. You can send again."
                         : "Contact added to this node and verified. You can send again.");
@@ -13047,6 +13064,7 @@ namespace MeshPDACE
         {
             meshCoreContactAddBusy = false;
             meshCoreContactAddButton.Enabled = true;
+            UpdateContactAddVisibility();
             if (contact == null) return;
             uint peer = MeshCoreContactToNode(contact).Number;
             EnsurePrivateRoom(peer, contact.DisplayName);
@@ -13621,7 +13639,7 @@ namespace MeshPDACE
                 contact.LastTelemetryAt = existing.LastTelemetryAt;
                 contact.TelemetryRequestedAt = existing.TelemetryRequestedAt;
             }
-            contact.LastSeen = MeshCoreLastAdvertTime(contact);
+            contact.LastSeen = MessageReceptionInfo.LatestHeard(MeshCoreLastAdvertTime(contact), contact.LastMessageAt, contact.LastTelemetryAt);
             if (contact.ImportedAt == DateTime.MinValue) contact.ImportedAt = now;
             if (contact.FirstSeen == DateTime.MinValue) contact.FirstSeen = contact.ImportedAt;
             if (!loadingMeshCoreContactStore)
@@ -13728,6 +13746,7 @@ namespace MeshPDACE
             if (contact == null) return;
             if (when == DateTime.MinValue) when = DateTime.Now;
             contact.LastMessageAt = when;
+            contact.LastSeen = MessageReceptionInfo.LatestHeard(MeshCoreLastAdvertTime(contact), when, contact.LastTelemetryAt);
             if (unread) contact.UnreadCount++;
             uint node = StableHash(contact.ContactId);
             ListViewItem row = nodeItemsByNumber[node] as ListViewItem;
@@ -13735,6 +13754,7 @@ namespace MeshPDACE
             if (record != null)
             {
                 record.LastMessageAt = when;
+                record.LastSeen = contact.LastSeen;
                 UpdateMeshCoreContactRow(contact, record.Node, record);
             }
             meshCoreUnreadDirectCount = CountMeshCoreUnreadDirect();
@@ -14350,7 +14370,7 @@ namespace MeshPDACE
                     g.DrawString(Shorten(msg.From, 18), uiFont, new SolidBrush(uiMuted), x, y);
 
                 int textY = y + lineHeight + 2;
-                AddChatSenderHit(g, msg, x, y, bubbleW, visibleBottom);
+                AddChatSenderHit(g, msg, x, y, bubbleW, bubbleH + lineHeight, visibleBottom);
                 for (li = 0; li < lines.Count; li++)
                 {
                     DrawPictogramTextLine(g, (string)lines[li], x + 6, textY, GetChatTextColor(msg.Outgoing));
@@ -15847,7 +15867,8 @@ namespace MeshPDACE
                 UpdateChannelStats(item);
                 bool isPrivate = item.ToNode != 0 && item.ToNode != 0xffffffff;
                 if (isPrivate) HandleIncomingPrivate(item.Number);
-                AddChatLine("!" + item.Number.ToString("x8") + (isPrivate ? " -> DM: " : " -> CH: ") + item.Text, item.Number, isPrivate);
+                ChatMessage message = AddChatLine("!" + item.Number.ToString("x8") + (isPrivate ? " -> DM: " : " -> CH: ") + item.Text, item.Number, isPrivate);
+                message.Reception = MessageReceptionInfo.FromMeshtastic(item);
                 MaybeAutoReply(item.Number, item.ToNode, item.Text);
             }
             else if (item.Kind == FromRadioKind.Channel && item.Channel != null)

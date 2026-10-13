@@ -4,6 +4,18 @@ This file is the human-readable project checklist. Each open item includes a sho
 
 Last reviewed: 2026-10-13. A87 remains the retained working milestone. PDA B115 / M5 B100 is the current source candidate; [B112 inline composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md) retains the [B111 picker](docs/development/B111_EMOJI_PICKER.md) and builds on the [B110 contract](docs/development/B110_TELEMETRY_AND_PROFILES.md). User confirms B110 emoji rendering, advert confirmed/OK and scrolling works; the wider #46/#47/#48 matrix remains separate. B108 first SET transition and favorite-safe clear still need #40/#44 native acceptance. B106 lighter RAW and B107 restored chooser/selection are user-accepted. MC restore/DEV flicker checks remain accepted; wider MT/VGA/lifecycle, physical QR and channel editing remain unverified. A newer Wi-Fi/command timeout case #49 is separate from the earlier positive four-mode/reconnect report; MC Wi-Fi reconnection after correct AP association is confirmed. M5 B100 and protected B88/B96 flash backups are preserved.
 
+- [ ] [Validate verified Add-to-node visibility](https://github.com/Iron-panda666/MeshPDA-CE/issues/60)
+
+  **What:** Hide an already completed action. **How:** B116 uses current full-key node synchronization/readback, clearing membership on session reset. **Done when:** Native synced/local-only/removed contacts and Room Join/Leave behave correctly.
+
+- [ ] [Validate unread badge and last heard](https://github.com/Iron-panda666/MeshPDA-CE/issues/61)
+
+  **What:** Keep unread counts clear and show genuine latest reception. **How:** B116 reserves second-row badge space and keeps DM/telemetry reception separate from advert time through restore/sync. **Done when:** Native 1/99+ badge layouts and inbound-DM freshness pass at QVGA/VGA without losing favorites/history.
+
+- [ ] [Validate message reception details](https://github.com/Iron-panda666/MeshPDA-CE/issues/62)
+
+  **What:** Hold bubble/header to inspect actual packet facts. **How:** B116 retains MC path/type/SNR and MT packet ID/RSSI/SNR in a protocol sidecar; missing full routes remain unknown, and scrolling cancels hold. **Done when:** Native MC/MT hold, scrolling, sender actions, popup/HW input and restore pass. Production metadata and packed-path cases pass.
+
 - [ ] [Validate received-message duplicate guard](https://github.com/Iron-panda666/MeshPDA-CE/issues/59)
 
   **What:** Display a repeated MC receipt only once, retaining genuinely new identical text. **How:** B115 hashes receiver/sender/channel/author/time/type/content before chat/unread/Room insertion; path/SNR changes are ignored, recent cache is bounded and persisted. **Done when:** Echo_snp_L1 raw frames and actual chat confirm suppression without losing distinct replies. Missing sender timestamps remain visible. Generic/Honeywell CF and 21 production replay cases pass; dock is currently unavailable.

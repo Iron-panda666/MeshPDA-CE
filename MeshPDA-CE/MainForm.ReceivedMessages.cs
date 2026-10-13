@@ -6,6 +6,12 @@ namespace MeshPDACE
     public sealed partial class MainForm
     {
         private readonly MeshCoreReceivedMessages receivedMessages=new MeshCoreReceivedMessages();
+        private string acceptedReceiptFingerprint = "";
+        private MessageReceptionInfo RecordMeshCoreReception(MeshCoreMessageFrame frame)
+        {
+            MessageReceptionInfo info = MessageReceptionInfo.FromMeshCore(frame);
+            info.ReceiptFingerprint = acceptedReceiptFingerprint; return info;
+        }
         private bool AcceptMeshCoreReceivedMessage(MeshCoreMessageFrame message)
         {
             string receiver=localNodeInfo!=null && localNodeInfo.Id.StartsWith("self:")?localNodeInfo.Id:"session:"+meshCoreRawSessionId.ToString();
@@ -15,7 +21,11 @@ namespace MeshPDACE
                 if(channel!=null)receiver+="|"+channel.Name+(channelKey==null?"":"|"+MeshCoreProtocol.Hex(ChannelKey.Hash(channelKey),0,16));
             }
             string key=MeshCoreReceivedMessages.Fingerprint(receiver,message);
+            acceptedReceiptFingerprint = key;
             if(receivedMessages.Accept(key,Environment.TickCount,DateTime.UtcNow)){if(key.Length>0)protocolStoreDirty=true;return true;}
+            foreach (ChatMessage stored in chatHistory)
+                if (stored.Reception != null && stored.Reception.ReceiptFingerprint == key)
+                { stored.Reception.ObserveDuplicate(message); protocolStoreDirty = true; break; }
             AppendRawLog("MESHCORE duplicate received message suppressed");return false;
         }
         private void LoadReceivedMessageReceipts()

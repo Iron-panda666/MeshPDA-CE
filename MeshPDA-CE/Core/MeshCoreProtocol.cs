@@ -393,7 +393,7 @@ namespace MeshPDACE.Core
                 MeshCoreMessageFrame msg = new MeshCoreMessageFrame();
                 msg.IsChannel = true;
                 msg.ChannelIndex = data[offset];
-                msg.PathLength = SignedByte(data[offset + 1]);
+                msg.PathLength = data[offset + 1] == 255 ? -1 : data[offset + 1];
                 msg.TextType = data[offset + 2];
                 msg.Timestamp = ReadUInt32(data, offset + 3);
                 msg.Text = ReadUtf8Payload(data, offset + 7);
@@ -411,7 +411,7 @@ namespace MeshPDACE.Core
                 MeshCoreMessageFrame msg = new MeshCoreMessageFrame();
                 msg.IsChannel = false;
                 msg.PublicKeyPrefix = Hex(data, offset, 6);
-                msg.PathLength = SignedByte(data[offset + 6]);
+                msg.PathLength = data[offset + 6] == 255 ? -1 : data[offset + 6];
                 msg.TextType = data[offset + 7];
                 msg.Timestamp = ReadUInt32(data, offset + 8);
                 int textOffset=offset+12;
@@ -511,8 +511,10 @@ namespace MeshPDACE.Core
         public static string MessageRouteStatus(int pathLength)
         {
             if (pathLength < 0) return "Direct/non-flood";
-            if (pathLength == 0) return "Flood direct";
-            return "Flood hops " + pathLength.ToString();
+            // Packet path_len packs the hash width into the upper two bits.
+            if (pathLength > 191) return "Flood path encoding unknown";
+            if ((pathLength & 63) == 0) return "Flood direct";
+            return "Flood hops " + (pathLength & 63).ToString();
         }
 
         public static string ContactPathSummary(byte[] data, int pathLength)

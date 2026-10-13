@@ -328,6 +328,7 @@ namespace MeshPDACE
             if(author.Length>0){string resolved=FindRoomAuthor(author);if(resolved.Length>0)author=resolved;else author="Author "+author;}
             else author=contact.DisplayName;
             ChatMessage received=AddChatLine(author+" -> Room: "+CleanMeshCoreText(frame.Text),StableHash(contact.ContactId),true,DateTime.Now);
+            received.Reception=RecordMeshCoreReception(frame);
             received.RoomId=contact.ContactId;if(frame.Timestamp!=0)received.SenderTime=EpochToLocal(frame.Timestamp);
             if(frame.AuthorPrefix.Length>0) received.SenderKeyPrefix=frame.AuthorPrefix;
             else received.SenderContactId=contact.ContactId;

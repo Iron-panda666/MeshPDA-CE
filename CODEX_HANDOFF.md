@@ -1,6 +1,14 @@
 # Codex handoff for MeshPDA-CE
 
-## Current B115 work — received-message duplicate guard
+## Current B116 work — contact reception and message details
+
+2026-10-14: user provides actual B113 Echo duplicate screenshots and says dock connected. Services RapiMgr/WcesComm run, but PnP exposes no connected PDA and repeated read-only RAPI attempts return PDA connection unavailable. Asked user to verify WMDC Connected/reseat. Fresh private history/log capture and deployment are not complete; last verified device remains B113 / M5 B100. Do not claim a cause for the Echo duplication without frames; preserve existing history.
+
+B116 retains B115's guard, hides Add to node using current full-key node membership (Room Join/Leave preserved), reserves a second-row unread badge, and uses max(actual advert epoch, local incoming DM/telemetry time) for Last heard. Cache upsert/restore no longer resets reception age to advert age. MC/MT bubble/header hold opens a menu with Message details; MC sender actions remain. A scrollable readonly details form shows only supplied fields, and chat-reception.tsv uses existing checked .new/.previous stores and compatible 16-field history. MC packed path bytes retain 128–191 as 3B Flood, 255 as non-flood; unknown routes/RSSI remain unavailable. No radio/node settings, sends, firmware flash, file cleanup or app closure in this turn.
+
+36 production packet metadata/packed-path/recovery cases pass with prior receipt/features/admin/composer/routing/map/navigation/preferences/health cases and generic/Honeywell Compact Framework builds. EXE 0.3.116.0, CF 3.5, 36 embedded emoji; SHA256 636D0E6B3F961ADDD542D8157B40C489ECC0BBF46539547194640CD5575EFB99. Native deployment/appearance and #59–#62 stay pending. To deploy use Previous B113, not B115 (never deployed), preserve current settings/data/maps and retain only the last two rollback archives after verified PC backup of the oldest.
+
+## Previous B115 work — received-message duplicate guard
 
 User confirms two received copies in Echo_snp_L1, excluding outgoing-plus-echo. Current RAPI attempts report PDA connection unavailable; fresh frames/history cannot establish the exact cause. B113 parser had no message-level duplicate filter. B115 guards valid MC inbox messages before chat/unread/Room insertion, using receiver/sender/channel/author/timestamp/type/exact decoded content and ignoring v2/v3/path/SNR differences. Cache is 512/30min, monotonic with rollover, and recent receipt fingerprints/UTC times use the existing protocol-store recovery mechanism for reconnect/restart continuity. Timestamp-zero messages remain visible; distinct sender time/content/type/author/scope is retained. An ignored frame still completes/drains the inbox command. Existing duplicate history and MT handling are unchanged.
 

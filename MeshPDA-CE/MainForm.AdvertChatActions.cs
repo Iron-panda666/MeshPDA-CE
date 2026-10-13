@@ -126,20 +126,13 @@ namespace MeshPDACE
         private int chatSenderStartScroll;
         private ContextMenu chatSenderMenu;
 
-        private void AddChatSenderHit(Graphics graphics, ChatMessage message, int x, int y, int width, int visibleHeight)
+        private void AddChatSenderHit(Graphics graphics, ChatMessage message, int x, int y, int width, int height, int visibleHeight)
         {
-            if (activeProtocol != ProtocolMeshCore || message.Outgoing) return;
-            bool channel = message.MeshCoreChannelIndex >= 0;
-            if (message.SenderContactId.Length == 0 && message.SenderKeyPrefix.Length == 0 && message.SenderName.Length == 0) return;
-            string label = channel ? message.SenderName + ":" : Shorten(message.From, 18);
-            if (channel && message.SenderName.Length == 0) return;
-            int top = channel ? y + GetChatLineHeight() + 2 : y;
-            int left = channel ? x + 6 : x;
-            int hitWidth = Math.Min(width - 8, MeasureTextWidth(graphics, label, uiFont));
-            int height = Math.Max(14, (int)Math.Ceiling(graphics.MeasureString(label, uiFont).Height));
-            if (top < GetChatCanvasVisibleTop() || top + height > visibleHeight || hitWidth < 1) return;
+            int top = Math.Max(y, GetChatCanvasVisibleTop());
+            int bottom = Math.Min(y + height, visibleHeight);
+            if (bottom <= top) return;
             ChatSenderHit hit = new ChatSenderHit(); hit.Message = message;
-            hit.Bounds = new Rectangle(left, top, hitWidth, height); chatSenderHits.Add(hit);
+            hit.Bounds = new Rectangle(x, top, width, bottom - top); chatSenderHits.Add(hit);
         }
 
         private ChatMessage ChatSenderAt(Point point)
@@ -155,7 +148,7 @@ namespace MeshPDACE
         private bool BeginChatSenderHold(MouseEventArgs e)
         {
             CancelChatSenderHold();
-            if (activeProtocol != ProtocolMeshCore || e.X >= chatCanvas.Width - 24) return false;
+            if (e.X >= chatCanvas.Width - 24) return false;
             chatSenderHeld = ChatSenderAt(new Point(e.X, e.Y));
             if (chatSenderHeld == null) return false;
             chatSenderStart = new Point(e.X, e.Y);
@@ -172,7 +165,7 @@ namespace MeshPDACE
         {
             ChatMessage message = chatSenderHeld;
             bool valid = message != null && chatPointerDown && !chatPointerMoved && chatPanel.Visible &&
-                activeProtocol == ProtocolMeshCore && chatScrollOffset == chatSenderStartScroll &&
+                chatScrollOffset == chatSenderStartScroll &&
                 object.ReferenceEquals(ChatSenderAt(chatSenderStart), message) && ShouldShowChatMessage(message);
             CancelChatSenderHold();
             if (!valid) return;
@@ -180,6 +173,12 @@ namespace MeshPDACE
             chatCanvas.Capture=false;
             if (chatSenderMenu != null) chatSenderMenu.Dispose();
             chatSenderMenu = new ContextMenu();
+            MenuItem reception = new MenuItem(); reception.Text = "Message details";
+            reception.Click += delegate { ShowMessageReception(message); };
+            chatSenderMenu.MenuItems.Add(reception);
+            if (activeProtocol != ProtocolMeshCore || message.Outgoing ||
+                (message.SenderContactId.Length == 0 && message.SenderKeyPrefix.Length == 0 && message.SenderName.Length == 0))
+            { chatSenderMenu.Show(chatCanvas, chatSenderStart); return; }
             MenuItem details = new MenuItem(); details.Text = "Contact details";
             details.Click += delegate { OpenChatSender(message, false); };
             MenuItem direct = new MenuItem(); direct.Text = "Private message / Room";
