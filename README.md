@@ -137,7 +137,7 @@ No maps, personal contacts, credentials or private logs are bundled. This README
 - [MeshCore contact QR](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/node-reconnect/docs/user-guides/MESHCORE_CONTACT_QR.md) · [Advert and contact actions](docs/user-guides/ADVERT_AND_CONTACT_ACTIONS.md) · [Themes](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/node-reconnect/docs/user-guides/THEMES.md).
 - [Clear local contacts/nodes while keeping favorites](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/node-reconnect/docs/user-guides/LOCAL_CLEANUP.md).
 - [Telemetry, protocol profiles, emoji, My advert and local position privacy](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/node-reconnect/docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md).
-- [Build setup](docs/development/SETUP.md) · [Development workflow](docs/development/WORKFLOW.md) · [Changelog](CHANGELOG.md) · [Open tasks](TODO.md) · [Handoff](CODEX_HANDOFF.md).
+- [Build setup](docs/development/SETUP.md) · [Development workflow](docs/development/WORKFLOW.md) · [Changelog](CHANGELOG.md) · [Open tasks](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/node-reconnect/TODO.md) · [Handoff](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/node-reconnect/CODEX_HANDOFF.md).
 - [Banner and badge sources](docs/branding/README.md).
 
 | Repository area | Contents |
@@ -151,7 +151,7 @@ No maps, personal contacts, credentials or private logs are bundled. This README
 
 Current candidate: **PDA B114 / M5 B100** on `codex/node-reconnect`, reviewed in [PR #30](https://github.com/Iron-panda666/MeshPDA-CE/pull/30). B114 adds explicit MC delivery/mode, per-contact routes and public Flood scopes with checked radio configuration. B109 added shared MSG body/thumb dragging, corrects empty-editor HW routing and retains per-conversation reading anchors. It retains B108 first SET/favorite-safe local cleanup, B107 startup choice, B106 Amber/README and B103 small-batch contact restoration. See [B109 evidence](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/node-reconnect/docs/development/B109_MSG_NAVIGATION.md), [B108 evidence](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/node-reconnect/docs/development/B108_SET_AND_CLEAR.md) and [B106 theme notes](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/node-reconnect/docs/development/B106_FIELD_AMBER.md).
 
-Full MC/MT, Wi-Fi/BT, QVGA/VGA, settings lifecycle, QR/CAB and long-runtime acceptance remains tracked in [TODO](TODO.md). Native checks for MSG navigation [#46](https://github.com/Iron-panda666/MeshPDA-CE/issues/46), the first CONT-to-SET transition [#40](https://github.com/Iron-panda666/MeshPDA-CE/issues/40) and favorite-safe cleanup [#44](https://github.com/Iron-panda666/MeshPDA-CE/issues/44) remain separate from build/synthetic test results.
+Full MC/MT, Wi-Fi/BT, QVGA/VGA, settings lifecycle, QR/CAB and long-runtime acceptance remains tracked in [TODO](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/node-reconnect/TODO.md). Native checks for MSG navigation [#46](https://github.com/Iron-panda666/MeshPDA-CE/issues/46), the first CONT-to-SET transition [#40](https://github.com/Iron-panda666/MeshPDA-CE/issues/40) and favorite-safe cleanup [#44](https://github.com/Iron-panda666/MeshPDA-CE/issues/44) remain separate from build/synthetic test results.
 
 <details>
 <summary>Earlier development candidates and their recorded evidence</summary>
