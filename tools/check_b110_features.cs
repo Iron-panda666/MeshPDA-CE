@@ -116,7 +116,7 @@ class CheckB110Features
     }
     static void Emojis()
     {
-        Check(EmojiCatalog.Items.Length==24,"Picker has the intended bounded catalog");
+        Check(EmojiCatalog.Items.Length==36,"Picker has the intended bounded catalog");
         foreach(EmojiChoice choice in EmojiCatalog.Items){
             string key;int length;Check(EmojiCatalog.Match(choice.Unicode,0,out key,out length) && key==choice.Asset && length==choice.Unicode.Length,"Catalog token maps to its PNG");
             string path=Path.Combine("MeshPDA-CE/Assets/Pictograms",choice.Asset+".png");byte[] png=File.ReadAllBytes(path);
@@ -126,6 +126,8 @@ class CheckB110Features
         Check(EmojiCatalog.Match(skin,0,out asset,out used) && used==4 && asset=="emoji_thumbup","Skin modifier renders one icon while preserving its original Unicode");
         Check(EmojiCatalog.Match("\u2764\uFE0F",0,out asset,out used) && used==2,"Emoji variation selector belongs to the icon");
         int caret;string grin="\uD83D\uDE00";
+        Check(grin.Length==2 && char.IsSurrogatePair(grin,0) && Encoding.UTF8.GetBytes(grin).Length==4,"Two native editor code units represent one four-byte Unicode emoji");
+        Check(EmojiCatalog.PickerColumns(240)==6 && EmojiCatalog.PickerColumns(320)==8 && EmojiCatalog.PickerColumns(480)==8,"Caption-free picker retains QVGA/landscape/VGA column bounds");
         Check(EmojiCatalog.Insert("abc",1,1,grin,out caret)=="a"+grin+"c" && caret==3,"Selection replacement and caret placement");
         Check(EmojiCatalog.Insert("A"+grin+"B",2,0,"!",out caret)=="A!"+grin+"B","Insertion cannot split a surrogate pair");
         Check(EmojiCatalog.Insert("A"+grin+"B",1,1,"!",out caret)=="A!B","Selecting half a surrogate removes the whole glyph");

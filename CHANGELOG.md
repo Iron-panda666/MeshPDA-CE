@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B111 - Development candidate: compact emoji picker
+
+- Remove per-emoji captions and center larger pictograms in a responsive 36-icon grid; add 12 faces/reactions/tools from the same pinned, Apache-licensed Noto source. Preserve Unicode, caret insertion, HW navigation and lazy image decoding.
+- Explain native Windows Mobile editor squares: a supplementary emoji occupies two UTF-16 units, but remains one Unicode character on air. Keep the PNG composer preview and unchanged wire text.
+- User confirms B110 emoji rendering, advert and scrolling on Honeywell. Record that scope separately from B111 layout and remaining MC/MT/VGA/RF acceptance; M5 remains B100.
+
 ## B110 - Development candidate: telemetry, profiles and emoji
 
 - Replace MC inbox polling with real tagged BASE/ENV telemetry requests and local self readings; add full MC/MT sensor lists, deliberate MT metric requests and local private MSG results. Match peer/session/request tags, honor node permissions and never replay after reconnect.

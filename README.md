@@ -17,9 +17,9 @@
 | Build | PDA | M5 |
 |---|---|---|
 | Working reference | **03-A87 / 0.3.87.0** | **A87** |
-| Development | **03-B110 / 0.3.110.0** | **B100** |
+| Development | **03-B111 / 0.3.111.0** | **B100** |
 
-The repository and its downloads are private; sign in with repository access. B110 adds deliberate MC/MT telemetry requests and local MSG results, independent protocol profiles, a Unicode/PNG emoji picker, CONT My advert history and MeshCore RF repeat observations. It also refines oldest-message scrolling, MT position privacy and bridge timeout reporting. It is a development candidate with physical acceptance still in progress, not a new packaged release; see [implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
+The repository and its downloads are private; sign in with repository access. B111 expands the emoji picker to 36 centered icons without captions, retaining B110 telemetry, independent profiles, own advert history and RF feedback. The user confirms B110 emoji rendering, advert and scrolling on Honeywell; wider physical acceptance remains in progress. This is a development candidate, not a new packaged release; see [B111 changes](docs/development/B111_EMOJI_PICKER.md), [B110 implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
 
 ## Overview
 
@@ -34,7 +34,7 @@ The PDA still boots, has real buttons and a stylus, and deserves a more interest
 | Contacts and nodes | Browse the local contact/node store, details, favorites and notes; MeshCore contact QR sharing/import supports an optional Honeywell scanner or camera. |
 | Messages and channels | Channel and direct conversations, unread indicators and sender actions. MeshCore hashtag/private channels and Rooms remain separate from Meshtastic radio slots. |
 | Telemetry and own advert | Full received-readings list, deliberate requests and local private MSG results. CONT My detail exposes MC Zero Hop/Flood advert and saved node-acceptance history. |
-| Emoji and RF feedback | 24 Unicode pictograms with a stylus/HW picker and PNG rendering; MC overheard flood-path observations in DEV and MSG, separate from delivery ACK. |
+| Emoji and RF feedback | 36 Unicode pictograms in a caption-free stylus/HW picker and PNG rendering; MC overheard flood-path observations in DEV and MSG, separate from delivery ACK. |
 | Offline maps | Local map tiles, node positions, zoom/pan, cluster counts and metric/imperial/nautical distance display. |
 | DEV diagnostics | Synchronization phases, separate PDA/LINK/NODE states, TX/RX and last data RX, Events and independently scrollable RAW. |
 | Recovery | MeshCore node-loss waiting and automatic bridge recovery, with a fresh handshake after node return. |

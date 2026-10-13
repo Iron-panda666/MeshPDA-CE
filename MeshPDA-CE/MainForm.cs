@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B110";
-        private const string AppChangeTitle = "Development: telemetry, profiles, emoji and RF feedback";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B111";
+        private const string AppChangeTitle = "Development: compact 36-icon emoji picker";
         private const string AppBuildDate = "2026-10-13";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";

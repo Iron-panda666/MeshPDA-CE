@@ -182,3 +182,8 @@ that capture is not a B110 startup result. The fresh bootstrap log confirms
 chooser after normal exit/relaunch and working MeshCore Wi-Fi reconnection; a
 native capture also shows ON and a contact detail. New feature-specific device
 acceptance remains pending. No remote telemetry, advert or text test was automated.
+
+Subsequent user feedback on 2026-10-13 confirms emoji rendering, advert confirmed/OK
+and scrolling works on Honeywell. Wider mode/restart/RF checks remain separate.
+The requested caption-free expanded picker is implemented in
+[B111](B111_EMOJI_PICKER.md), preserving Unicode despite native editor squares.

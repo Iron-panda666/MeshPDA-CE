@@ -14,7 +14,13 @@ namespace MeshPDACE.Core
             new EmojiChoice("Heart","\u2764","heart"),new EmojiChoice("Thumb up","\uD83D\uDC4D","thumbup"),new EmojiChoice("Thumb down","\uD83D\uDC4E","thumbdown"),new EmojiChoice("OK","\uD83D\uDC4C","ok"),
             new EmojiChoice("Wave","\uD83D\uDC4B","wave"),new EmojiChoice("Clap","\uD83D\uDC4F","clap"),new EmojiChoice("Party","\uD83C\uDF89","party"),new EmojiChoice("Fire","\uD83D\uDD25","fire"),
             new EmojiChoice("Check","\u2705","check"),new EmojiChoice("Cross","\u274C","cross"),new EmojiChoice("Warning","\u26A0","warning"),new EmojiChoice("Question","\u2753","question"),
-            new EmojiChoice("Battery","\uD83D\uDD0B","battery"),new EmojiChoice("Radio","\uD83D\uDCFB","radio"),new EmojiChoice("Map","\uD83D\uDDFA","map"),new EmojiChoice("Antenna","\uD83D\uDCE1","antenna")};
+            new EmojiChoice("Battery","\uD83D\uDD0B","battery"),new EmojiChoice("Radio","\uD83D\uDCFB","radio"),new EmojiChoice("Map","\uD83D\uDDFA","map"),new EmojiChoice("Antenna","\uD83D\uDCE1","antenna"),
+            new EmojiChoice("Happy","\uD83D\uDE04","happy"),new EmojiChoice("Sweat smile","\uD83D\uDE05","sweatsmile"),new EmojiChoice("Heart eyes","\uD83D\uDE0D","hearteyes"),new EmojiChoice("ROFL","\uD83E\uDD23","rofl"),
+            new EmojiChoice("Tongue","\uD83D\uDE1C","tongue"),new EmojiChoice("Sleep","\uD83D\uDE34","sleep"),new EmojiChoice("Angry","\uD83D\uDE21","angry"),new EmojiChoice("Eyes","\uD83D\uDC40","eyes"),
+            new EmojiChoice("Thanks","\uD83D\uDE4F","thanks"),new EmojiChoice("Rocket","\uD83D\uDE80","rocket"),new EmojiChoice("Satellite","\uD83D\uDEF0","satellite"),new EmojiChoice("Wrench","\uD83D\uDD27","wrench")};
+        // Caption-free cells fit six columns on QVGA, more in landscape/VGA.
+        public static int PickerColumns(int width)
+        {return Math.Max(4,Math.Min(8,(width-8)/36));}
         public static bool Match(string text,int index,out string asset,out int length)
         {
             asset="";length=0;if(text==null || index<0 || index>=text.Length)return false;

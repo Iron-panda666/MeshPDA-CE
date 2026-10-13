@@ -2,15 +2,15 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-13. A87 remains the retained working milestone. PDA B110 / M5 B100 is the current source candidate; [B110 contract](docs/development/B110_TELEMETRY_AND_PROFILES.md) records implemented telemetry/profiles/emoji/own advert/repeats/privacy and their separate physical acceptance. B109 input improved per the user, but oldest reach remains #46. B108 first SET transition and favorite-safe clear still need #40/#44 native acceptance. B106 lighter RAW and B107 restored chooser/selection are user-accepted. MC restore/DEV flicker checks remain accepted; wider MT/VGA/lifecycle, physical QR and channel editing remain unverified. A newer Wi-Fi/command timeout case #49 is separate from the earlier positive four-mode/reconnect report. M5 B100 and protected B88/B96 flash backups are preserved.
+Last reviewed: 2026-10-13. A87 remains the retained working milestone. PDA B111 / M5 B100 is the current source candidate; [B111 picker](docs/development/B111_EMOJI_PICKER.md) builds on the [B110 contract](docs/development/B110_TELEMETRY_AND_PROFILES.md). User confirms B110 emoji rendering, advert confirmed/OK and scrolling works; the wider #46/#47/#48 matrix remains separate. B108 first SET transition and favorite-safe clear still need #40/#44 native acceptance. B106 lighter RAW and B107 restored chooser/selection are user-accepted. MC restore/DEV flicker checks remain accepted; wider MT/VGA/lifecycle, physical QR and channel editing remain unverified. A newer Wi-Fi/command timeout case #49 is separate from the earlier positive four-mode/reconnect report; MC Wi-Fi reconnection after correct AP association is confirmed. M5 B100 and protected B88/B96 flash backups are preserved.
 
 - [ ] [Validate emoji picker and MC/MT Unicode exchange](https://github.com/Iron-panda666/MeshPDA-CE/issues/47)
 
-  **What:** Insert supported emoji like a keyboard panel and render them on PDA. **How:** B110 adds a 24-PNG touch/HW picker, preview and surrogate-safe Unicode/pixel wrapping. **Done when:** Native QVGA/VGA touch/HW/caret and Android round-trip checks pass; wire/catalog/storage tests already pass.
+  **What:** Insert supported emoji like a keyboard panel and render them on PDA. **How:** B110 adds touch/HW selection, preview and surrogate-safe Unicode/pixel wrapping; user accepts rendering. B111 expands to 36 centered icons without captions. **Done when:** B111 native QVGA/VGA touch/HW/caret and Android round-trip checks pass; wire/catalog/storage tests already pass. Native editor squares are missing font glyphs, not duplicate transmitted emoji.
 
 - [ ] [Validate CONT My advert and retained history](https://github.com/Iron-panda666/MeshPDA-CE/issues/48)
 
-  **What:** Open Zero Hop/Flood from My detail and see requested/type/accepted history. **How:** B110 exposes the guarded preview and identity-keyed checked snapshots, with the same DEV summary. **Done when:** Native layout, deliberate send/error/timeout and restart-history checks pass without automatic sends or false remote-delivery claims.
+  **What:** Open Zero Hop/Flood from My detail and see requested/type/accepted history. **How:** B110 exposes the guarded preview and identity-keyed checked snapshots, with the same DEV summary; user reports advert confirmed/OK. **Done when:** Both modes, error/timeout and restart-history checks pass without automatic sends or false remote-delivery claims.
 
 - [ ] [Validate truthful bridge timeout/PIN errors](https://github.com/Iron-panda666/MeshPDA-CE/issues/49)
 
@@ -18,7 +18,7 @@ Last reviewed: 2026-10-13. A87 remains the retained working milestone. PDA B110 
 
 - [ ] [Verify MSG touch and hardware history navigation](https://github.com/Iron-panda666/MeshPDA-CE/issues/46)
 
-  **What:** Scroll older/newer messages reliably across conversations. **How:** B109 adds input/drag/anchors; B110 corrects measured font/emoji/header extents so the oldest retained row fits below the header. **Done when:** Native MC/MT/channel/private/Room touch/HW/editor/long-press/RX and oldest-boundary checks pass. Messages already evicted by the history limit are outside the range.
+  **What:** Scroll older/newer messages reliably across conversations. **How:** B109 adds input/drag/anchors; B110 corrects measured font/emoji/header extents; user reports scrolling works. **Done when:** Wider MC/MT/channel/private/Room touch/HW/editor/long-press/RX/VGA checks pass. Messages already evicted by the history limit are outside the range.
 
 - [ ] [Verify favorite-safe local node/contact cleanup](https://github.com/Iron-panda666/MeshPDA-CE/issues/44)
 

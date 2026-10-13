@@ -1,6 +1,6 @@
 # Noto Emoji pictograms
 
-The 24 `emoji_*.png` files embedded from `MeshPDA-CE/Assets/Pictograms` are
+The 36 `emoji_*.png` files embedded from `MeshPDA-CE/Assets/Pictograms` are
 unmodified 128px PNGs from [Google Noto Emoji](https://github.com/googlefonts/noto-emoji/tree/aac7ccaa4d1dea4543453b96f7d6fc47066a57ff/png/128).
 
 - Source tag: `v2020-09-16-unicode13_1`.

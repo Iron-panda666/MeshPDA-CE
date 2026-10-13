@@ -1,8 +1,14 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **PDA B110 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+Current source: **PDA B111 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
 
-## Current task: B110 telemetry, profiles, emoji and RF feedback
+## Current task: B111 compact emoji picker
+
+2026-10-13 user confirms B110 emoji rendering, advert confirmed/OK and scrolling works. Record those scopes; full MC/MT/VGA, restart-history and RF acceptance remain separate. B111 removes each caption, centers larger pictograms and expands 24 to 36 using 12 original PNGs from the same pinned Apache Noto revision. A shared column calculation drives paint/touch/HW navigation (six on QVGA, up to eight landscape/VGA). Preserve lazy decode/disposal and actual Unicode in editor/storage/wire. Two native editor squares can represent one supplementary Unicode scalar as two UTF-16 units; the PNG preview remains the readable representation. No custom editor or ASCII alias replacement.
+
+Expanded feature suite passes 159 assertions, production transaction 31 and prior navigation/preferences/bridge-health checks; generic/Honeywell CF builds pass. Candidate binary SHA256 A88D3C2FCB0D7FD8EFF60742D4E059982DD7F42ADC52700B486FB49EBD4103EF. See [B111 changes/evidence](docs/development/B111_EMOJI_PICKER.md). B111 native layout is separate from B110 acceptance. M5 B100 and COM4 remain unchanged.
+
+## Previous task: B110 telemetry, profiles, emoji and RF feedback
 
 User accepted improved B109 input but reported oldest MSG reach; B110 aligns pixel/font/emoji row extent with actual top/bottom dock overlap and pointer capture. Implements real MC tagged BASE/ENV telemetry (self 0x27, remote 0x32/0x8C), MT typed requests with firmware Data.request_id field6 correlation, full reading modal and local private MSG entries. No app auto-responder: incoming MC requests are not exposed by Companion; observed MT requests remain node-owned. One request, monotonic timeout/session guard, no replay; defer MC async commands that would replace the node's pending slot.
 

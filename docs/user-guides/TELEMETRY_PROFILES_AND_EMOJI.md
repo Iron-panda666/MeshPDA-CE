@@ -1,4 +1,4 @@
-# Telemetry, protocol profiles and emoji (B110)
+# Telemetry, protocol profiles and emoji (B110/B111)
 
 B110 is a development candidate paired with the existing M5 B100, not a new
 packaged release. These controls require their own physical acceptance on each
@@ -72,10 +72,18 @@ Enter; Cancel/Escape leaves the draft intact. The chosen Unicode is inserted at
 the caret or replaces the selected text. A PNG preview appears above the editor
 because native Windows Mobile fonts may show a square in the editable field.
 
-The 24-entry picker includes faces, heart, hands, check/cross/warning, battery,
-radio/map/antenna and celebration symbols. Supported incoming Unicode is also
+The B111 36-entry picker has centered pictograms without individual captions;
+six columns fit QVGA and up to eight fit larger/landscape layouts. It includes
+faces, heart, hands, check/cross/warning, battery, radio/map/antenna, celebration,
+additional reactions, rocket, satellite and wrench. Supported incoming Unicode is also
 drawn as PNG in MC and MT bubbles. Messages keep actual UTF-8, so compatible
 Android clients can display the same emoji. PNG names are never sent on air.
+
+The native Windows Mobile input font may show **two squares for one emoji**:
+supplementary Unicode uses two UTF-16 code units, which this old editor may draw
+separately. This does not insert two emoji or extra text. The PNG preview/bubble
+shows the symbol; sending and storing retain the original Unicode. An emoji can
+also occupy several transport bytes, so native character count is not RF length.
 
 Supported variation selectors/skin modifiers stay intact in transmitted text;
 skin variants use the base image on PDA. Unknown emoji and complex joined/family

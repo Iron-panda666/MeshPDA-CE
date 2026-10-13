@@ -11,9 +11,11 @@
 - [QVGA/VGA screenshots](screenshots/README.md)
 - [Light, Dark and Field Amber themes](user-guides/THEMES.md)
 - [Clear local contacts/nodes while preserving favorites](user-guides/LOCAL_CLEANUP.md)
-- [Telemetry, independent profiles, emoji and local position privacy (B110)](user-guides/TELEMETRY_PROFILES_AND_EMOJI.md)
+- [Telemetry, independent profiles, emoji and local position privacy (B110/B111)](user-guides/TELEMETRY_PROFILES_AND_EMOJI.md)
 
 ## Developing MeshPDA-CE
+
+- [B111 compact 36-icon emoji picker](development/B111_EMOJI_PICKER.md)
 
 - [B110 telemetry, profiles, emoji and RF feedback](development/B110_TELEMETRY_AND_PROFILES.md)
 

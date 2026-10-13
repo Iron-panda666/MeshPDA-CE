@@ -94,5 +94,53 @@
   {
     "asset": "emoji_wink.png",
     "source": "png/128/emoji_u1f609.png"
+  },
+  {
+    "asset": "emoji_happy.png",
+    "source": "png/128/emoji_u1f604.png"
+  },
+  {
+    "asset": "emoji_sweatsmile.png",
+    "source": "png/128/emoji_u1f605.png"
+  },
+  {
+    "asset": "emoji_hearteyes.png",
+    "source": "png/128/emoji_u1f60d.png"
+  },
+  {
+    "asset": "emoji_rofl.png",
+    "source": "png/128/emoji_u1f923.png"
+  },
+  {
+    "asset": "emoji_tongue.png",
+    "source": "png/128/emoji_u1f61c.png"
+  },
+  {
+    "asset": "emoji_sleep.png",
+    "source": "png/128/emoji_u1f634.png"
+  },
+  {
+    "asset": "emoji_angry.png",
+    "source": "png/128/emoji_u1f621.png"
+  },
+  {
+    "asset": "emoji_eyes.png",
+    "source": "png/128/emoji_u1f440.png"
+  },
+  {
+    "asset": "emoji_thanks.png",
+    "source": "png/128/emoji_u1f64f.png"
+  },
+  {
+    "asset": "emoji_rocket.png",
+    "source": "png/128/emoji_u1f680.png"
+  },
+  {
+    "asset": "emoji_satellite.png",
+    "source": "png/128/emoji_u1f6f0.png"
+  },
+  {
+    "asset": "emoji_wrench.png",
+    "source": "png/128/emoji_u1f527.png"
   }
 ]
