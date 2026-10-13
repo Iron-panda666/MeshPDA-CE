@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B112 - Development candidate: inline emoji composer
+
+- Draw supported emoji inside the actual message-entry field alongside text, caret and selection; replace the separate preview row. Retain one native Unicode draft for SIP/HW input, clipboard shortcuts, sending and conversation restoration.
+- Use common measured visual positions for wrapping, stylus caret/drag selection and HW movement. Whole-cluster backspace/delete and selection replacement preserve surrogate pairs, variation selectors, skin modifiers and CRLF; scroll the editor to its active caret.
+- Add production composer edit/layout/UTF-8 checks alongside the existing generic/Honeywell CF and navigation suites. M5 remains B100; native keyboard/editing acceptance is separate from B111 picker layout.
+
 ## B111 - Development candidate: compact emoji picker
 
 - Remove per-emoji captions and center larger pictograms in a responsive 36-icon grid; add 12 faces/reactions/tools from the same pinned, Apache-licensed Noto source. Preserve Unicode, caret insertion, HW navigation and lazy image decoding.

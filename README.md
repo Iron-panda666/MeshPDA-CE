@@ -17,9 +17,9 @@
 | Build | PDA | M5 |
 |---|---|---|
 | Working reference | **03-A87 / 0.3.87.0** | **A87** |
-| Development | **03-B111 / 0.3.111.0** | **B100** |
+| Development | **03-B112 / 0.3.112.0** | **B100** |
 
-The repository and its downloads are private; sign in with repository access. B111 expands the emoji picker to 36 centered icons without captions, retaining B110 telemetry, independent profiles, own advert history and RF feedback. The user confirms B110 emoji rendering, advert and scrolling on Honeywell; wider physical acceptance remains in progress. This is a development candidate, not a new packaged release; see [B111 changes](docs/development/B111_EMOJI_PICKER.md), [B110 implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
+The repository and its downloads are private; sign in with repository access. B112 renders emoji directly inside the message composer with text, caret and selection. It retains the B111 caption-free 36-icon picker and B110 telemetry, independent profiles, own advert history and RF feedback. The user confirms B110 emoji/advert/scrolling, and B111 QVGA picker layout is captured; wider physical acceptance remains in progress. This is a development candidate, not a new packaged release; see [B112 composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md), [B111 picker](docs/development/B111_EMOJI_PICKER.md), [B110 implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
 
 ## Overview
 

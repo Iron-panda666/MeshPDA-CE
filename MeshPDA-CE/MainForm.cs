@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B111";
-        private const string AppChangeTitle = "Development: compact 36-icon emoji picker";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B112";
+        private const string AppChangeTitle = "Development: inline emoji message composer";
         private const string AppBuildDate = "2026-10-13";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -4080,8 +4080,8 @@ namespace MeshPDACE
             bool tallInput = w >= 420;
             int panelH = tallInput ? 84 : 40;
             int inputH = tallInput ? 72 : 28;
-            int emojiPreviewH=chatEmojiPreview.Visible?GetChatLineHeight()+4:0;
-            int top = 6+emojiPreviewH;panelH+=emojiPreviewH;
+            inputH=Math.Max(inputH,GetChatLineHeight()+8);panelH=Math.Max(panelH,inputH+12);
+            int top = 6;
             int sendW = tallInput ? 58 : (w <= 260 ? 62 : 72);
             bool showHash = false;
             int hashW = showHash ? (w <= 260 ? 48 : 58) : 0;
@@ -4097,11 +4097,8 @@ namespace MeshPDACE
             meshCoreHashtagButton.Width = hashW;
             meshCoreHashtagButton.Height = inputH;
             chatEmojiButton.Bounds=new Rectangle(Math.Max(margin,chatSendButton.Left-34-margin),top,34,inputH);
-            chatEmojiPreview.Bounds=new Rectangle(margin,1,Math.Max(40,w-8),Math.Max(1,emojiPreviewH));
-            chatInput.Left = margin;
-            chatInput.Top = top;
-            chatInput.Width = Math.Max(50, chatEmojiButton.Left - margin * 2);
-            chatInput.Height = inputH;
+            chatComposer.Bounds=new Rectangle(margin,top,Math.Max(50,chatEmojiButton.Left-margin*2),inputH);
+            chatInput.Bounds=new Rectangle(-1000,-1000,chatComposer.Width,inputH);
         }
 
         private void BuildSettingsPanel()
@@ -6468,6 +6465,7 @@ namespace MeshPDACE
         private void SoftKeyboardInsert(string text)
         {
             if (activeTextBox == null || text == null) return;
+            if(activeTextBox==chatInput){InsertComposer(text);try{chatInput.Focus();}catch{}return;}
             try
             {
                 int start = activeTextBox.SelectionStart;
@@ -6487,6 +6485,7 @@ namespace MeshPDACE
         private void SoftKeyboardBackspace()
         {
             if (activeTextBox == null) return;
+            if(activeTextBox==chatInput){DeleteComposer(true);try{chatInput.Focus();}catch{}return;}
             try
             {
                 int start = activeTextBox.SelectionStart;
@@ -16259,6 +16258,8 @@ namespace MeshPDACE
 
         protected override void OnClosed(EventArgs e)
         {
+            chatComposerTimer.Enabled=false;chatComposerTimer.Dispose();
+            if(composerBuffer!=null){composerBuffer.Dispose();composerBuffer=null;}
             meshCoreContactStoreLoadTimer.Enabled = false;
             if (meshCoreContactStoreReader != null)
             {
@@ -16345,6 +16346,7 @@ namespace MeshPDACE
         {
             if (textKeyboardOpen && e.KeyCode == Keys.Escape)
             { HideTextKeyboard(); FocusAfterKeyboard(); e.Handled = true; return; }
+            if(HandleComposerKey(e.KeyData)){e.Handled=true;return;}
             if (activeTextBox != null && activeTextBox.Focused && !activeTextBox.ReadOnly &&
                 !(activeTextBox == chatInput && CanNavigateChatHistory()))
             {

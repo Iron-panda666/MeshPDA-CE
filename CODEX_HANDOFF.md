@@ -1,8 +1,16 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **PDA B111 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+Current source: **PDA B112 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
 
-## Current task: B111 compact emoji picker
+## Current task: B112 inline emoji composer
+
+User asks to draw the emoji inside the input field instead of native surrogate squares (#50, related #47/#46). A buffered visible composer shares the existing native Unicode TextBox draft/caret/selection, with its focusable window clipped offscreen for SIP/HW input and clipboard shortcuts. No second draft or ASCII alias/wire conversion. Shared measured token layout drives text/PNG painting, stylus caret/drag selection and HW moves; selection's active end scrolls into view. Whole-cluster replacement/backspace/delete protects surrogate/variation/skin/CRLF. Fallback keyboard edits through the same routines. Remove the separate preview row; retain picker and conversation/history logic.
+
+Production composer checks pass 96 assertions, plus 159 feature/31 admin and previous navigation/preferences/health checks; genuine generic/Honeywell CF builds pass. Native SIP/HW/fallback typing, inline image, selection, deletion, long drafts and wider MC/MT/VGA remain separate device acceptance. Timer/bitmap/regions are disposed; positions invalidate on font/width/text change. SHA256 058B170551482F55D5B5812A05D7D4615801788491FADC83A4DB9F41A9984FA3. See [B112 editor](docs/development/B112_INLINE_EMOJI_COMPOSER.md). M5 B100 and COM4 stay unchanged.
+
+B112 is staged/readback verified at both Storage Card2 EXE paths with B111 rollback in _archive-before-B112-20261013. Native bootstrap confirms 0.3.112.0/CLR 3.5.9198.0 chooser/start; launch screenshot shows protocol choice. User has been asked to verify a mixed Ahoj/emoji/test draft and whole-emoji Backspace, leaving the field open for dock inspection. No test message is sent automatically. Private raw captures stay ignored.
+
+## Previous task: B111 compact emoji picker
 
 2026-10-13 user confirms B110 emoji rendering, advert confirmed/OK and scrolling works. Record those scopes; full MC/MT/VGA, restart-history and RF acceptance remain separate. B111 removes each caption, centers larger pictograms and expands 24 to 36 using 12 original PNGs from the same pinned Apache Noto revision. A shared column calculation drives paint/touch/HW navigation (six on QVGA, up to eight landscape/VGA). Preserve lazy decode/disposal and actual Unicode in editor/storage/wire. Two native editor squares can represent one supplementary Unicode scalar as two UTF-16 units; the PNG preview remains the readable representation. No custom editor or ASCII alias replacement.
 

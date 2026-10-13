@@ -15,6 +15,8 @@
 
 ## Developing MeshPDA-CE
 
+- [B112 inline emoji message composer](development/B112_INLINE_EMOJI_COMPOSER.md)
+
 - [B111 compact 36-icon emoji picker](development/B111_EMOJI_PICKER.md)
 
 - [B110 telemetry, profiles, emoji and RF feedback](development/B110_TELEMETRY_AND_PROFILES.md)

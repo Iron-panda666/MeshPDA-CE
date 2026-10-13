@@ -7,13 +7,10 @@ namespace MeshPDACE
     public sealed partial class MainForm
     {
         private readonly Button chatEmojiButton=new Button();
-        private readonly Panel chatEmojiPreview=new Panel();
         private void BuildChatEmojiControls()
         {
             chatEmojiButton.Text=":)";chatEmojiButton.Click+=delegate{ShowEmojiPicker();};chatInputPanel.Controls.Add(chatEmojiButton);
-            chatEmojiPreview.Paint+=delegate(object sender,PaintEventArgs e){e.Graphics.Clear(uiPanel);DrawPictogramTextLine(e.Graphics,chatInput.Text,4,2,uiText);};
-            chatInputPanel.Controls.Add(chatEmojiPreview);chatEmojiPreview.Visible=false;
-            chatInput.TextChanged+=delegate{chatEmojiPreview.Visible=EmojiCatalog.Contains(chatInput.Text);LayoutChatInput();chatEmojiPreview.Invalidate();};
+            BuildChatComposer();
         }
         private void ShowEmojiPicker()
         {
@@ -49,9 +46,9 @@ namespace MeshPDACE
                 form.ShowDialog();
             }
             if(chosen<0)return;
-            int after;string text=EmojiCatalog.Insert(chatInput.Text,caret,length,EmojiCatalog.Items[chosen].Unicode,out after);
+            int after;string text=ChatComposer.Replace(chatInput.Text,caret,length,EmojiCatalog.Items[chosen].Unicode,out after);
             if(chatInput.MaxLength>0 && text.Length>chatInput.MaxLength){MessageBox.Show("The message input is full.","Emoji");return;}
-            chatInput.Text=text;chatInput.SelectionStart=after;chatInput.SelectionLength=0;activeTextBox=chatInput;chatInput.Focus();
+            SetComposerText(text,after);activeTextBox=chatInput;chatInput.Focus();
         }
     }
 }

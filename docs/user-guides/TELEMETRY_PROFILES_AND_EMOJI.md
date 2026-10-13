@@ -1,4 +1,4 @@
-# Telemetry, protocol profiles and emoji (B110/B111)
+# Telemetry, protocol profiles and emoji (B110–B112)
 
 B110 is a development candidate paired with the existing M5 B100, not a new
 packaged release. These controls require their own physical acceptance on each
@@ -69,8 +69,12 @@ separate; channel keys and admin session keys are not written into these profile
 
 Press **`:)` beside Send**. Choose a pictogram with the stylus, or HW arrows and
 Enter; Cancel/Escape leaves the draft intact. The chosen Unicode is inserted at
-the caret or replaces the selected text. A PNG preview appears above the editor
-because native Windows Mobile fonts may show a square in the editable field.
+the caret or replaces the selected text. B112 draws its PNG **inside the entry
+field beside your text**, rather than in a separate preview row. Tap to place
+the caret before/after an emoji, or drag to select a range. HW arrows move over
+an entire emoji; Backspace/Delete remove it as one visual token. SIP and the
+fallback keyboard still edit the same Unicode draft, and long drafts wrap/scroll
+to the caret. Closing the keyboard returns HW arrows to MSG history as before.
 
 The B111 36-entry picker has centered pictograms without individual captions;
 six columns fit QVGA and up to eight fit larger/landscape layouts. It includes
@@ -79,11 +83,12 @@ additional reactions, rocket, satellite and wrench. Supported incoming Unicode i
 drawn as PNG in MC and MT bubbles. Messages keep actual UTF-8, so compatible
 Android clients can display the same emoji. PNG names are never sent on air.
 
-The native Windows Mobile input font may show **two squares for one emoji**:
-supplementary Unicode uses two UTF-16 code units, which this old editor may draw
-separately. This does not insert two emoji or extra text. The PNG preview/bubble
-shows the symbol; sending and storing retain the original Unicode. An emoji can
-also occupy several transport bytes, so native character count is not RF length.
+In B110/B111 the native input font could show **two squares for one emoji**:
+supplementary Unicode uses two UTF-16 units, which the old font drew separately.
+B112 replaces that visible presentation with an inline pictogram, preserving
+the underlying Unicode. An emoji can occupy several transport bytes, so native
+character count is not RF length. Unknown emoji/complex joined sequences remain
+outside the supported catalog.
 
 Supported variation selectors/skin modifiers stay intact in transmitted text;
 skin variants use the base image on PDA. Unknown emoji and complex joined/family
