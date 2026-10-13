@@ -1,5 +1,7 @@
 # Codex handoff for MeshPDA-CE
 
+2026-10-13 default-page documentation correction (#58): Field Amber README/branding/gallery is published on main, with the missing standalone Android initialization step in the A87 setup guide. Only presentation/docs are changed; A87 working source and downloads remain. B114 implementation and current device records are on codex/node-reconnect / PR #30; README links missing development-only pages to that branch explicitly. Validate local assets/anchors and 1120/736/360/320 widths, then verify the remote main README, not only the development ref. Prior current-state paragraphs below are historical.
+
 Current state: **2026-10-05, A87 working milestone published on private GitHub; last deployed SD/M5 is B86**. [CHANGELOG](CHANGELOG.md) owns version history, [TODO](TODO.md) indexes open Issues, [ReleasePackages](ReleasePackages/README.md) owns downloads. Both repositories remain private.
 
 ## A87 working milestone

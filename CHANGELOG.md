@@ -4,6 +4,8 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## Unreleased
 
+- 2026-10-13: Publish the approved Field Amber banner, centered local badges/navigation and linked screenshot thumbnails on the default repository page. Add the explicit Android-first node initialization prerequisite to README and bridge setup. Keep A87 working source/download identity distinct from B114 development in PR #30. Application/firmware source is unchanged by this documentation update.
+
 - Remaining device acceptance and planned features are tracked in TODO; overheard-repeat feedback and QR/contact sharing are not part of A87.
 
 ## A87 - Working milestone: adverts, channels and chat contacts

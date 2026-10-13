@@ -2,6 +2,19 @@
 
 Current paired build: A87 (working). Start the root portable EXE from the [complete ZIP](../../ReleasePackages/README.md), or install the ARM CAB; do not run both copies. Preserve existing maps/logs/data/backup when updating. CAB installation remains unvalidated.
 
+## First use: initialize the node in Android
+
+Before the first PDA connection:
+
+1. Prepare the physical node in its corresponding **Android application — MeshCore or Meshtastic**.
+2. Complete the first-time setup and verify the node configuration, radio settings, channel names/keys and **BLE PIN**. Confirm the Android app can communicate with the node.
+3. **Disconnect Android from the node**. Merely backgrounding the app may leave its BLE connection active.
+4. Only then connect the **PDA through the M5 bridge**, using the matching protocol and mode.
+
+The node BLE PIN is separate from the PDA-to-M5 Classic Bluetooth SPP pairing PIN. Reconnect Android later only after releasing the PDA/M5 node connection, then disconnect it again before returning to PDA use. Preserve existing settings and bonds.
+
+For B-series candidates, use the [development setup guide](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/node-reconnect/docs/user-guides/BRIDGE_SETUP.md). The A87 instructions below remain the working-package reference.
+
 ## Choose the firmware and mode
 
 The M5 supports four selectable modes: `WiFi>Bridge>TCP`, `BT>Bridge>TCP`, `WiFi>Bridge>BLE`, and `BT>Bridge>BLE`. M5 A cycles modes when unlocked. The app mode in SET must match the M5 mode.
