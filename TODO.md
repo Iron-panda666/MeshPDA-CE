@@ -6,7 +6,7 @@ Last reviewed: 2026-10-13. A87 remains the retained working milestone. PDA B111 
 
 - [ ] [Validate emoji picker and MC/MT Unicode exchange](https://github.com/Iron-panda666/MeshPDA-CE/issues/47)
 
-  **What:** Insert supported emoji like a keyboard panel and render them on PDA. **How:** B110 adds touch/HW selection, preview and surrogate-safe Unicode/pixel wrapping; user accepts rendering. B111 expands to 36 centered icons without captions. **Done when:** B111 native QVGA/VGA touch/HW/caret and Android round-trip checks pass; wire/catalog/storage tests already pass. Native editor squares are missing font glyphs, not duplicate transmitted emoji.
+  **What:** Insert supported emoji like a keyboard panel and render them on PDA. **How:** B110 adds touch/HW selection, preview and surrogate-safe Unicode/pixel wrapping; user accepts rendering. B111 expands to 36 centered icons without captions; native QVGA capture confirms all icons fit. **Done when:** Wider VGA/landscape, touch/HW/caret and Android round-trip checks pass; wire/catalog/storage tests already pass. Native editor squares are missing font glyphs, not duplicate transmitted emoji.
 
 - [ ] [Validate CONT My advert and retained history](https://github.com/Iron-panda666/MeshPDA-CE/issues/48)
 

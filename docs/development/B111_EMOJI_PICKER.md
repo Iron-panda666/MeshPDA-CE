@@ -50,3 +50,12 @@ Previous B110 EXEs/metadata are retained in `_archive-before-B111-20261013`.
 Settings, history, favorites, maps, node keys and SDK/ZXing files are retained.
 Noto attribution beside the installation records 36 original assets. M5 firmware
 is not flashed; no CAB/ZIP/tag/Release is produced.
+
+## Native B111 checkpoint
+
+Fresh bootstrap confirms 0.3.111.0 on CLR 3.5.9198.0, chooser ready and APP start.
+After the user opened the picker, a private dock capture shows all 36 icons in
+six rows/columns, centered without captions or clipping, with Cancel below.
+This confirms the Honeywell QVGA layout. HW/caret interaction, VGA/landscape and
+bidirectional MC/MT exchange remain separate; the capture sends nothing on air.
+Implementation source is `4c985a4956e53a20ec4e18b5ad9fd819036d90fa`.
