@@ -13,7 +13,7 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B114";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B115";
         private const string AppChangeTitle = "Development: map marker selection and emoji baseline";
         private const string AppBuildDate = "2026-10-13";
         private const string AppLicense = "Open source";
@@ -10571,6 +10571,7 @@ namespace MeshPDACE
                     AppendRawLog("MESHCORE ignored message channel index " + msg.ChannelIndex.ToString());
                     return;
                 }
+                if(!AcceptMeshCoreReceivedMessage(msg))return;
                 string text = CleanMeshCoreText(msg.Text);
                 if (text.Length == 0) text = "message payload " + data.Length.ToString() + " bytes";
                 ChatMessage received = AddChatLine("MeshCore -> " + GetMeshCoreChannelDisplayName(msg.ChannelIndex) + ": " + text, 0, false, DateTime.Now, msg.ChannelIndex);
@@ -10582,6 +10583,7 @@ namespace MeshPDACE
                 return;
             }
 
+            if(!AcceptMeshCoreReceivedMessage(msg))return;
             string prefix = msg.PublicKeyPrefix;
             if(HandleRoomMessage(msg,FindMeshCoreContactByPrefix(prefix)))return;
             string directText = CleanMeshCoreText(msg.Text);

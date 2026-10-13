@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B115 - Development candidate: received-message duplicate guard
+
+- Suppress repeated MC inbox messages before adding bubbles, unread notifications or Room entries. Message identity includes receiver, sender/channel/author, sender timestamp, type and exact content; path/SNR and v2/v3 envelope differences do not create another message.
+- Bound recent receipt fingerprints to 512 entries/30 minutes and retain recent snapshots for reconnect/restart continuity. Missing sender timestamps are displayed rather than guessed as duplicates. Existing history is retained; actual Echo_snp_L1 duplicate packets still need capture on PDA.
+- Production replay/identity/expiry/eviction/recovery checks and genuine generic/Honeywell CF builds pass. B115 is not deployed while dock access is unavailable; M5 remains B100.
+
 ## B114 - Development candidate: routing, regions and delivery
 
 - Show actual Direct/Flood on MC private messages and correlated DELIVERED/NO ACK states. Preserve historical mode separately from the compatible chat store; never equate channel repeats with delivery.

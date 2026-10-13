@@ -1,8 +1,8 @@
 1 ICON "MeshPDACE_icon_simple_32.ico"
 
 1 VERSIONINFO
- FILEVERSION 0,3,114,0
- PRODUCTVERSION 0,3,114,0
+ FILEVERSION 0,3,115,0
+ PRODUCTVERSION 0,3,115,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x4L
@@ -15,13 +15,13 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "MeshPDA-CE contributors\0"
             VALUE "FileDescription", "MeshPDA-CE portable Windows Mobile client\0"
-            VALUE "FileVersion", "0.3.114.0\0"
+            VALUE "FileVersion", "0.3.115.0\0"
             VALUE "InternalName", "MeshPDACE\0"
             VALUE "LegalCopyright", "Copyright (c) 2026 Jirka and MeshPDA-CE contributors\0"
             VALUE "OriginalFilename", "MeshPDACE.exe\0"
             VALUE "ProductName", "MeshPDA-CE Ver. 03\0"
-            VALUE "ProductVersion", "0.3.114.0\0"
-            VALUE "Comments", "B114 development: routes, regions and message delivery. Paired with M5 B100.\0"
+            VALUE "ProductVersion", "0.3.115.0\0"
+            VALUE "Comments", "B115 development: received-message duplicate guard. Paired with M5 B100.\0"
         END
     END
     BLOCK "VarFileInfo"

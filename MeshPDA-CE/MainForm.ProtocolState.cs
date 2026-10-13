@@ -32,6 +32,7 @@ namespace MeshPDACE
             AppendRawLog("PROTOCOL selected " + ActiveProtocolName() + " bootstrap=" + bootstrap);
             LoadConnectionProfile();
             LoadRoutePreferences();
+            LoadReceivedMessageReceipts();
             RestoreSavedChat();
             if (activeProtocol == ProtocolMeshCore)
             {
@@ -178,6 +179,7 @@ namespace MeshPDACE
                 }
                 WriteStore(ProtocolStorePath("chat-history.tsv"), "MeshPDA chat 1", rows);
                 SaveMessageRouteHistory();
+                SaveReceivedMessageReceipts();
                 if (activeProtocol == ProtocolMeshtastic && meshtasticStoreReader == null)
                 {
                     rows.Clear();
