@@ -6,7 +6,7 @@ class CheckChatNavigation
 {
     static void Check(bool value, string message) { if (!value) throw new Exception(message); }
     static ChatScrollRow Row(object key, string text) { return new ChatScrollRow(key, ChatTextLayout.Wrap(text, 24).Count * 14 + 34); }
-    static int Maximum(ArrayList rows, int page) { int h = 10; foreach (ChatScrollRow r in rows) h += r.Height; return DevScrollMath.Maximum(h, page); }
+    static int Maximum(ArrayList rows, int page) { int h = 20; foreach (ChatScrollRow r in rows) h += r.Height; return DevScrollMath.Maximum(h, page); }
     static void Main()
     {
         Check(ChatScrollPosition.CanNavigate(false, true, true), "History focus navigates with an untouched draft");
@@ -52,6 +52,15 @@ class CheckChatNavigation
         rows.RemoveAt(2); // Remove the anchored message itself.
         Check(position.Restore(rows, offset, Maximum(rows, 80)) == Math.Min(offset, Maximum(rows, 80)), "Evicted anchor safely clamps retained history");
         Check(Maximum(new ArrayList(), 80) == 0, "Empty channel has no scroll range");
+        foreach(int fontHeight in new int[]{14,19,26})
+        foreach(int top in new int[]{0,24,78}){
+            int page=220-top,total=20;
+            int rowHeight=ChatTextLayout.RowHeight(8,fontHeight);
+            for(int n=0;n<20;n++)total+=rowHeight;
+            int bottom=top+page-10+DevScrollMath.Maximum(total,page);
+            int oldestTop=bottom-20*rowHeight;
+            Check(oldestTop==top+10,"Oldest sender/body starts below actual docked headers at every font size");
+        }
         Console.WriteLine("MSG focus, touch/thumb bounds, multiline and per-view RX/trim anchors passed.");
     }
 }

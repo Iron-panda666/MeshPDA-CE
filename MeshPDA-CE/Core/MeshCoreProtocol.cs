@@ -22,6 +22,7 @@ namespace MeshPDACE.Core
         public const byte CommandSendLogin = 0x1A;
         public const byte CommandLogout = 0x1D;
         public const byte CommandSendBinaryRequest = 0x32;
+        public const byte CommandSendTelemetryRequest = 0x27;
         public const byte CommandGetChannel = 0x1F;
         public const byte CommandGetContactByKey = 0x1E;
         public const byte CommandSetChannel = 0x20;
@@ -115,6 +116,18 @@ namespace MeshPDACE.Core
         {
             return new byte[] { CommandSyncNextMessage };
         }
+
+        public static byte[] CreateTelemetryRequest(string contactId)
+        {
+            byte[] key=FullPublicKey(contactId);
+            if(key==null)throw new ArgumentException("A full contact public key is required.");
+            byte[] payload=new byte[38];payload[0]=CommandSendBinaryRequest;Array.Copy(key,0,payload,1,32);
+            payload[33]=3; // REQ_TYPE_GET_TELEMETRY_DATA
+            payload[34]=0xFA; // inverse BASE|ENV: do not request location by default
+            return payload;
+        }
+        public static byte[] CreateSelfTelemetryRequest()
+        {return new byte[]{CommandSendTelemetryRequest,0,0,0};}
 
         public static byte[] CreateGetChannel(int index)
         {

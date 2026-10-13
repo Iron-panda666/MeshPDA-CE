@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Globalization;
+using MeshPDACE.Core;
 using System.IO;
 using System.IO.Ports;
 using System.Text;
@@ -125,6 +126,10 @@ namespace MeshPDACE
 
         private void LoadConnectionProfile()
         {
+            // New preferences and legacy app-settings.ini are the user's most
+            // recent editable settings. Do not overwrite them with the older
+            // connection.tsv cache during protocol restore.
+            if (AppPreferenceStore.HasValidSnapshot(AppPreferenceProfiles.ProfilePath(GetAppFolder(), activeProtocol == ProtocolMeshCore ? "meshcore" : "meshtastic")) || appLegacyPreferences["Host"] != null) return;
             try
             {
                 foreach (string row in ReadStore(ProtocolStorePath("connection.tsv"), "MeshPDA connection 1", 1))

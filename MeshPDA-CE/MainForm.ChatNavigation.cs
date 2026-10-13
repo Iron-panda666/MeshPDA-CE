@@ -12,6 +12,52 @@ namespace MeshPDACE
         private bool chatPointerDown, chatPointerMoved, chatPointerOnRail, chatPointerOnThumb;
         private Point chatPointerStart, chatPointerLast;
         private int chatPointerStartOffset, chatPointerMaximum, chatPointerTravel;
+        private Font chatMeasuredFont;
+        private int chatMeasuredLineHeight = 14;
+        private readonly Hashtable chatTokenWidths=new Hashtable();
+
+        private int GetChatLineHeight()
+        {
+            if (chatMeasuredFont != uiFont)
+            {
+                using (Bitmap image = new Bitmap(1, 1))
+                using (Graphics graphics = Graphics.FromImage(image))
+                    chatMeasuredLineHeight = Math.Max(14, (int)Math.Ceiling(graphics.MeasureString("Ag", uiFont).Height) + 2);
+                chatMeasuredFont = uiFont;
+                chatTokenWidths.Clear();
+            }
+            return chatMeasuredLineHeight;
+        }
+
+        private int MeasureChatToken(string token)
+        {
+            string key;int length;
+            if(TryMatchPictogramToken(token,0,out key,out length) && length==token.Length)return 16;
+            object cached=chatTokenWidths[token];if(cached!=null)return (int)cached;
+            int width;using(Bitmap image=new Bitmap(1,1))using(Graphics graphics=Graphics.FromImage(image))width=Math.Max(1,MeasureTextWidth(graphics,token,uiFont));
+            // Bound the glyph cache independently from message/RAM limits.
+            if(chatTokenWidths.Count>=256)chatTokenWidths.Clear();chatTokenWidths[token]=width;return width;
+        }
+        private ArrayList GetChatMessageLines(ChatMessage message)
+        {
+            GetChatLineHeight();int width=Math.Max(44,chatCanvas.Width-16-38-14);
+            if(message.LayoutLines==null || message.LayoutFont!=uiFont || message.LayoutWidth!=width || message.LayoutText!=message.Text){
+                message.LayoutText=message.Text;message.LayoutFont=uiFont;message.LayoutWidth=width;
+                message.LayoutLines=ChatTextLayout.WrapPixels(message.Text,width,new ChatTextLayout.MeasureToken(MeasureChatToken));
+            }
+            return message.LayoutLines;
+        }
+
+        private int GetChatCanvasVisibleTop()
+        {
+            int top = 0;
+            // CE can leave Fill behind Top-docked native headers. Count the
+            // actual overlap, not just the bottom composer, in the scroll page.
+            foreach (Control header in new Control[] { chatTabsPanel, chatChannelInfo, chatTargetPanel })
+                if (header.Visible && header.Parent == chatCanvas.Parent && header.Top < chatCanvas.Bottom && header.Bottom > chatCanvas.Top)
+                    top = Math.Max(top, header.Bottom - chatCanvas.Top);
+            return Math.Min(chatCanvas.Height, Math.Max(0, top));
+        }
 
         private ArrayList GetChatScrollRows()
         {
@@ -20,14 +66,14 @@ namespace MeshPDACE
             {
                 ChatMessage message = (ChatMessage)chatHistory[i];
                 if (ShouldShowChatMessage(message))
-                    rows.Add(new ChatScrollRow(message, WrapChatText(message.Text, 24).Count * 14 + 34));
+                    rows.Add(new ChatScrollRow(message, ChatTextLayout.RowHeight(GetChatMessageLines(message).Count, GetChatLineHeight())));
             }
             return rows;
         }
 
         private static int ChatRowsHeight(ArrayList rows)
         {
-            int height = 10;
+            int height = 20;
             foreach (ChatScrollRow row in rows) height += row.Height;
             return height;
         }
@@ -71,6 +117,7 @@ namespace MeshPDACE
 
         private void CancelChatPointer()
         {
+            chatCanvas.Capture=false;
             chatPointerDown = false; chatPointerMoved = false;
             CancelChatSenderHold();
         }
@@ -84,6 +131,7 @@ namespace MeshPDACE
             chatPointerMaximum = DevScrollMath.Maximum(contentHeight, visibleHeight);
             RestoreChatReadingPosition(rows, chatPointerMaximum);
             chatPointerDown = true;
+            chatCanvas.Capture=true;
             chatPointerStart = chatPointerLast = new Point(e.X, e.Y);
             chatPointerStartOffset = chatScrollOffset;
             chatPointerOnRail = chatPointerMaximum > 0 && e.X >= chatCanvas.Width - 24;

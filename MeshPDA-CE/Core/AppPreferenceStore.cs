@@ -89,6 +89,9 @@ namespace MeshPDACE.Core
         public static Hashtable Load(string path)
         { long generation; return Load(path, out generation); }
 
+        public static bool HasValidSnapshot(string path)
+        { long generation; Load(path, out generation); return generation >= 0; }
+
         public static void Save(string path, Hashtable values)
         {
             long generation;

@@ -18,8 +18,9 @@ namespace MeshPDACE
         private string DevAdvertText()
         {
             if(activeProtocol!=ProtocolMeshCore)return "My advert: Zero Hop / Flood is MeshCore only.";
-            if(localNodeInfo==null || devAdvertNode!=localNodeInfo.Id || devAdvertRequested==DateTime.MinValue)return "My advert: none requested in this app session.";
-            return "My advert: "+devAdvertMode+" / requested "+devAdvertRequested.ToString("HH:mm:ss")+"\r\n"+devAdvertResult+(devAdvertAccepted==DateTime.MinValue?"":"\r\nLast node acceptance: "+devAdvertAccepted.ToString("HH:mm:ss"));
+            RestoreAdvertHistory();
+            if(localNodeInfo==null || devAdvertNode!=localNodeInfo.Id || devAdvertRequested==DateTime.MinValue)return "My advert: no request recorded for this node.";
+            return "My advert: "+devAdvertMode+" / requested "+devAdvertRequested.ToString("yyyy-MM-dd HH:mm:ss")+"\r\n"+devAdvertResult+(devAdvertAccepted==DateTime.MinValue?"":"\r\nLast node acceptance: "+devAdvertAcceptedMode+" "+devAdvertAccepted.ToString("yyyy-MM-dd HH:mm:ss"));
         }
 
         private void BuildAdvertSettingsSection(ref int y)
@@ -45,7 +46,7 @@ namespace MeshPDACE
 
         private void FinishSelfAdvert(string result)
         {
-            if(selfAdvertBusy){devAdvertResult=result;if(result.StartsWith("Advert accepted by node"))devAdvertAccepted=DateTime.Now;devLayoutDirty=true;AddDevEvent(result);}
+            if(selfAdvertBusy){devAdvertResult=result;if(result.StartsWith("Advert accepted by node")){devAdvertAccepted=DateTime.Now;devAdvertAcceptedMode=devAdvertMode;}devLayoutDirty=true;AddDevEvent(result);if(!SaveAdvertHistory())result+=" History was not saved.";}
             selfAdvertBusy = false;
             selfAdvertButton.Enabled = true;
             selfAdvertStatus.Text = result;
@@ -76,10 +77,10 @@ namespace MeshPDACE
                 Rectangle area = Screen.PrimaryScreen.WorkingArea;
                 form.Bounds = new Rectangle(area.Left, area.Top, Math.Min(420, area.Width), Math.Min(320, area.Height));
                 Panel body = new Panel(); body.Dock = DockStyle.Fill; body.AutoScroll = true; form.Controls.Add(body);
-                Label preview = new Label(); preview.Left = 8; preview.Top = 8; preview.Height = 360; body.Controls.Add(preview);
+                Label preview = new Label(); preview.Left = 8; preview.Top = 8; preview.Height = 540; body.Controls.Add(preview);
                 preview.Text = "Node: " + localNodeInfo.DisplayName + "\r\n" +
                     (selfAdvertLocationPolicy == 0 ? "Location: not shared in advert." : "Location: included by node settings.") +
-                    "\r\n\r\nZero Hop: nearby radios only, no repeater forwarding.\r\n\r\nFlood: repeaters may forward it through the network.\r\n\r\nUses this node's public key. Changes no node settings.";
+                    "\r\n\r\nZero Hop: nearby radios only, no repeater forwarding.\r\n\r\nFlood: repeaters may forward it through the network.\r\n\r\nUses this node's public key. Changes no node settings.\r\n\r\n"+DevAdvertText();
                 Panel footer = new Panel(); footer.Dock = DockStyle.Bottom; footer.Height = 36;
                 form.Controls.Add(footer); footer.BringToFront();
                 Button nearby = new Button(); nearby.Text = "Zero Hop"; footer.Controls.Add(nearby);
@@ -107,6 +108,7 @@ namespace MeshPDACE
             selfAdvertBusy = true; selfAdvertButton.Enabled = false;
             if(devAdvertNode!=localNodeInfo.Id)devAdvertAccepted=DateTime.MinValue;
             devAdvertNode=localNodeInfo.Id;devAdvertMode=flood?"Flood":"Zero Hop";devAdvertRequested=DateTime.Now;devAdvertResult="Queued; remote reception unconfirmed.";devLayoutDirty=true;
+            SaveAdvertHistory();
             selfAdvertStatus.Text = "Advert queued: " + (flood ? "Flood" : "Zero Hop");
             EnqueueMeshCoreCommand(MeshCoreProtocol.CreateSendSelfAdvert(flood), "self advert " + (flood ? "flood" : "zero hop"), 5000, null);
         }
@@ -131,11 +133,11 @@ namespace MeshPDACE
             if (message.SenderContactId.Length == 0 && message.SenderKeyPrefix.Length == 0 && message.SenderName.Length == 0) return;
             string label = channel ? message.SenderName + ":" : Shorten(message.From, 18);
             if (channel && message.SenderName.Length == 0) return;
-            int top = channel ? y + 16 : y;
+            int top = channel ? y + GetChatLineHeight() + 2 : y;
             int left = channel ? x + 6 : x;
             int hitWidth = Math.Min(width - 8, MeasureTextWidth(graphics, label, uiFont));
             int height = Math.Max(14, (int)Math.Ceiling(graphics.MeasureString(label, uiFont).Height));
-            if (top < 0 || top + height > visibleHeight || hitWidth < 1) return;
+            if (top < GetChatCanvasVisibleTop() || top + height > visibleHeight || hitWidth < 1) return;
             ChatSenderHit hit = new ChatSenderHit(); hit.Message = message;
             hit.Bounds = new Rectangle(left, top, hitWidth, height); chatSenderHits.Add(hit);
         }
@@ -175,6 +177,7 @@ namespace MeshPDACE
             CancelChatSenderHold();
             if (!valid) return;
             chatPointerDown = false; // Long press must not become a page tap on release.
+            chatCanvas.Capture=false;
             if (chatSenderMenu != null) chatSenderMenu.Dispose();
             chatSenderMenu = new ContextMenu();
             MenuItem details = new MenuItem(); details.Text = "Contact details";

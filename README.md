@@ -17,9 +17,9 @@
 | Build | PDA | M5 |
 |---|---|---|
 | Working reference | **03-A87 / 0.3.87.0** | **A87** |
-| Development | **03-B109 / 0.3.109.0** | **B100** |
+| Development | **03-B110 / 0.3.110.0** | **B100** |
 
-The repository and its downloads are private; sign in with repository access. B109 is a source/device candidate, not a new packaged release. It fixes MSG history input and preserves a scrolled reading position across new messages and conversation switches; see [development evidence](docs/development/B109_MSG_NAVIGATION.md) and the [open task list](TODO.md).
+The repository and its downloads are private; sign in with repository access. B110 adds deliberate MC/MT telemetry requests and local MSG results, independent protocol profiles, a Unicode/PNG emoji picker, CONT My advert history and MeshCore RF repeat observations. It also refines oldest-message scrolling, MT position privacy and bridge timeout reporting. It is a development candidate with physical acceptance still in progress, not a new packaged release; see [implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
 
 ## Overview
 
@@ -33,10 +33,13 @@ The PDA still boots, has real buttons and a stylus, and deserves a more interest
 |---|---|
 | Contacts and nodes | Browse the local contact/node store, details, favorites and notes; MeshCore contact QR sharing/import supports an optional Honeywell scanner or camera. |
 | Messages and channels | Channel and direct conversations, unread indicators and sender actions. MeshCore hashtag/private channels and Rooms remain separate from Meshtastic radio slots. |
+| Telemetry and own advert | Full received-readings list, deliberate requests and local private MSG results. CONT My detail exposes MC Zero Hop/Flood advert and saved node-acceptance history. |
+| Emoji and RF feedback | 24 Unicode pictograms with a stylus/HW picker and PNG rendering; MC overheard flood-path observations in DEV and MSG, separate from delivery ACK. |
 | Offline maps | Local map tiles, node positions, zoom/pan, cluster counts and metric/imperial/nautical distance display. |
 | DEV diagnostics | Synchronization phases, separate PDA/LINK/NODE states, TX/RX and last data RX, Events and independently scrollable RAW. |
 | Recovery | MeshCore node-loss waiting and automatic bridge recovery, with a fresh handshake after node return. |
 | Personalization | **Light** by default, **Dark**, or **Field Amber**; saved local preferences, system/EN language and partial DE/PL/SK/CZ previews. |
+| Protocol profiles | Shared screen/language choices, separate MC/MT route/endpoints/COM and position choices, with checked snapshot recovery. |
 
 Field Amber uses graphite surfaces, ivory text and amber accents with dark text on filled selections. RAW uses two lighter gray row surfaces for readability. Health states keep their green/yellow/red meanings. Choose **SET → SCREEN → Theme → Field Amber**; see the [theme guide](docs/user-guides/THEMES.md).
 
@@ -118,6 +121,7 @@ No maps, personal contacts, credentials or private logs are bundled. This README
 - [Documentation index](docs/README.md) · [Channels and chat](docs/user-guides/CHANNELS_AND_CHAT.md) · [Clock and messaging](docs/user-guides/CLOCK_AND_MESSAGES.md).
 - [MeshCore contact QR](docs/user-guides/MESHCORE_CONTACT_QR.md) · [Advert and contact actions](docs/user-guides/ADVERT_AND_CONTACT_ACTIONS.md) · [Themes](docs/user-guides/THEMES.md).
 - [Clear local contacts/nodes while keeping favorites](docs/user-guides/LOCAL_CLEANUP.md).
+- [Telemetry, protocol profiles, emoji, My advert and local position privacy](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md).
 - [Build setup](docs/development/SETUP.md) · [Development workflow](docs/development/WORKFLOW.md) · [Changelog](CHANGELOG.md) · [Open tasks](TODO.md) · [Handoff](CODEX_HANDOFF.md).
 - [Banner and badge sources](docs/branding/README.md).
 
@@ -171,4 +175,4 @@ The [GitHub Contributors graph](https://github.com/Iron-panda666/MeshPDA-CE/grap
 
 ## License
 
-A project-wide license file has not been added yet; the badge records that status. Bundled third-party components retain their own notices, including [ZXing.Net](ThirdParty/ZXing.Net-0.16.11/LICENSE.txt). See the [branding provenance](docs/branding/README.md) for the supplied illustration.
+A project-wide license file has not been added yet; the badge records that status. Bundled third-party components retain their own notices, including [ZXing.Net](ThirdParty/ZXing.Net-0.16.11/LICENSE.txt) and the [pinned Noto Emoji PNGs](ThirdParty/NotoEmoji/README.md). See the [branding provenance](docs/branding/README.md) for the supplied illustration.

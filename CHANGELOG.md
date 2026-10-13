@@ -2,6 +2,14 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B110 - Development candidate: telemetry, profiles and emoji
+
+- Replace MC inbox polling with real tagged BASE/ENV telemetry requests and local self readings; add full MC/MT sensor lists, deliberate MT metric requests and local private MSG results. Match peer/session/request tags, honor node permissions and never replay after reconnect.
+- Split shared UI preferences from independent MC/MT checked profiles with migration/recovery and named COM ports. Add a 24-entry Unicode/PNG touch/HW picker and composer preview, preserving wire text and bounded caches.
+- Expose own advert from CONT with identity-keyed requested/accepted history. Show exact-packet, unique flood-path observations in DEV/MSG separately from delivery. Improve oldest MSG reach using measured font/glyph/header bounds.
+- Separate MT local map/GPS from mesh sharing, with all-active-channel precision-zero OFF and secure channel/config readback. Preserve raw unknown fields; fix a pre-existing protobuf length-prefix skip defect. Stop bridge preparation on missing acknowledgements and distinguish timeout from PIN refusal.
+- Genuine CF and focused production storage/protocol/crypto/navigation/admin tests are recorded in [B110 evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md). M5 B100 remains unchanged; new native/RF acceptance remains in the linked Issues. No CAB/ZIP/tag/Release.
+
 ## B109 - Development candidate: MSG touch and hardware navigation
 
 - Let HW history keys pass the empty/closed chat-input guard while preserving actual editor keys. Add common MC/MT body/rail-thumb dragging and keep sender long press and tap paging.

@@ -1,0 +1,98 @@
+[
+  {
+    "asset": "emoji_antenna.png",
+    "source": "png/128/emoji_u1f4e1.png"
+  },
+  {
+    "asset": "emoji_battery.png",
+    "source": "png/128/emoji_u1f50b.png"
+  },
+  {
+    "asset": "emoji_clap.png",
+    "source": "png/128/emoji_u1f44f.png"
+  },
+  {
+    "asset": "emoji_cool.png",
+    "source": "png/128/emoji_u1f60e.png"
+  },
+  {
+    "asset": "emoji_cross.png",
+    "source": "png/128/emoji_u274c.png"
+  },
+  {
+    "asset": "emoji_cry.png",
+    "source": "png/128/emoji_u1f622.png"
+  },
+  {
+    "asset": "emoji_fire.png",
+    "source": "png/128/emoji_u1f525.png"
+  },
+  {
+    "asset": "emoji_grin.png",
+    "source": "png/128/emoji_u1f600.png"
+  },
+  {
+    "asset": "emoji_heart.png",
+    "source": "png/128/emoji_u2764.png"
+  },
+  {
+    "asset": "emoji_check.png",
+    "source": "png/128/emoji_u2705.png"
+  },
+  {
+    "asset": "emoji_laugh.png",
+    "source": "png/128/emoji_u1f602.png"
+  },
+  {
+    "asset": "emoji_map.png",
+    "source": "png/128/emoji_u1f5fa.png"
+  },
+  {
+    "asset": "emoji_ok.png",
+    "source": "png/128/emoji_u1f44c.png"
+  },
+  {
+    "asset": "emoji_party.png",
+    "source": "png/128/emoji_u1f389.png"
+  },
+  {
+    "asset": "emoji_question.png",
+    "source": "png/128/emoji_u2753.png"
+  },
+  {
+    "asset": "emoji_radio.png",
+    "source": "png/128/emoji_u1f4fb.png"
+  },
+  {
+    "asset": "emoji_sad.png",
+    "source": "png/128/emoji_u1f641.png"
+  },
+  {
+    "asset": "emoji_smile.png",
+    "source": "png/128/emoji_u1f642.png"
+  },
+  {
+    "asset": "emoji_think.png",
+    "source": "png/128/emoji_u1f914.png"
+  },
+  {
+    "asset": "emoji_thumbdown.png",
+    "source": "png/128/emoji_u1f44e.png"
+  },
+  {
+    "asset": "emoji_thumbup.png",
+    "source": "png/128/emoji_u1f44d.png"
+  },
+  {
+    "asset": "emoji_warning.png",
+    "source": "png/128/emoji_u26a0.png"
+  },
+  {
+    "asset": "emoji_wave.png",
+    "source": "png/128/emoji_u1f44b.png"
+  },
+  {
+    "asset": "emoji_wink.png",
+    "source": "png/128/emoji_u1f609.png"
+  }
+]

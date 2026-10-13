@@ -357,6 +357,7 @@ namespace MeshPDACE
 
     public sealed class RadioConfigInfo
     {
+        public byte[] RawPositionConfig;
         public bool HasRole;
         public int Role;
         public bool HasRegion;

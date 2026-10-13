@@ -58,6 +58,32 @@ namespace MeshPDACE.Core
 
     public static class ChatTextLayout
     {
+        public delegate int MeasureToken(string token);
+        public static int RowHeight(int lines, int lineHeight)
+        { return Math.Max(1, lines) * Math.Max(14, lineHeight) + 2 * Math.Max(14, lineHeight) + 6; }
+
+        public static ArrayList WrapPixels(string text,int maximum,MeasureToken measure)
+        {
+            ArrayList lines=new ArrayList();maximum=Math.Max(1,maximum);
+            foreach(string paragraph in (text??"").Replace("\r\n","\n").Replace('\r','\n').Split(new char[]{'\n'})){
+                int start=0,index=0,width=0,lastSpace=-1;
+                while(index<paragraph.Length){
+                    string key;int length;
+                    if(!EmojiCatalog.Match(paragraph,index,out key,out length))length=index+1<paragraph.Length && paragraph[index]>='\uD800' && paragraph[index]<='\uDBFF' && paragraph[index+1]>='\uDC00' && paragraph[index+1]<='\uDFFF'?2:1;
+                    int next=measure(paragraph.Substring(index,length));
+                    if(width+next>maximum && index>start){
+                        int cut=lastSpace>=start?lastSpace:index;lines.Add(paragraph.Substring(start,cut-start));
+                        start=cut;while(start<paragraph.Length && paragraph[start]==' ')start++;
+                        index=start;width=0;lastSpace=-1;continue;
+                    }
+                    if(paragraph[index]==' ')lastSpace=index;
+                    width+=next;index+=length;
+                }
+                lines.Add(paragraph.Substring(start));
+            }
+            return lines;
+        }
+
         public static ArrayList Wrap(string text, int maxChars)
         {
             if (maxChars < 1) throw new ArgumentOutOfRangeException("maxChars");

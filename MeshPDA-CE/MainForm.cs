@@ -13,9 +13,9 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B109";
-        private const string AppChangeTitle = "Development: MSG touch and hardware history navigation";
-        private const string AppBuildDate = "2026-10-12";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B110";
+        private const string AppChangeTitle = "Development: telemetry, profiles, emoji and RF feedback";
+        private const string AppBuildDate = "2026-10-13";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
         private const string TagMeshCoreOnly = "MESHCORE_ONLY";
@@ -736,6 +736,8 @@ namespace MeshPDACE
             public int ChannelWriteStage;
             public string RoomId = "";
             public int RoomStage;
+            public bool IsTelemetryRequest;
+            public TelemetryRequestMatch TelemetryRequest;
 
             public MeshCoreQueuedCommand(byte[] payload, string label, int timeoutMs, ChatMessage chatMessage, int maxAttempts)
             {
@@ -772,6 +774,11 @@ namespace MeshPDACE
             public string SenderContactId = "";
             public string SenderKeyPrefix = "";
             public string SenderName = "";
+            public string LayoutText;
+            public Font LayoutFont;
+            public int LayoutWidth;
+            public ArrayList LayoutLines;
+            public string RepeatStatus="";
         }
 
         private sealed class ChannelStats
@@ -2585,6 +2592,7 @@ namespace MeshPDACE
 
         private void DrawNodeToolbar(Graphics g, Rectangle rect)
         {
+            nodeToolbarMyRect=Rectangle.Empty;
             nodeToolbarRefreshRect = Rectangle.Empty;
             nodeToolbarSortRect = Rectangle.Empty;
             nodeToolbarFilterRect = Rectangle.Empty;
@@ -2631,6 +2639,8 @@ namespace MeshPDACE
                     DrawSmallToolbarButton(g, x, y, pageW, ">");
                 }
             }
+            nodeToolbarMyRect=new Rectangle(8,GetNodeListTop()-26,Math.Max(80,rect.Width-16),smallDisplayProfile?20:22);
+            DrawSmallToolbarButton(g,nodeToolbarMyRect.X,nodeToolbarMyRect.Y,nodeToolbarMyRect.Width,activeProtocol==ProtocolMeshCore?"My detail / advert":"My detail / telemetry");
         }
 
         private static void DrawCenteredCellText(Graphics g, string text, Font font, Color color, Rectangle bounds)
@@ -2651,7 +2661,7 @@ namespace MeshPDACE
             int h = smallDisplayProfile ? 20 : 22;
             g.FillRectangle(new SolidBrush(bg), x, y, w, h);
             g.DrawRectangle(new Pen(uiBorder), x, y, w, h);
-            DrawCenteredCellText(g, Shorten(text, w < 60 ? 7 : 11), uiFont, uiText, new Rectangle(x, y, w, h));
+            DrawCenteredCellText(g, Shorten(text, w < 60 ? 7 : w < 140 ? 11 : 30), uiFont, uiText, new Rectangle(x, y, w, h));
         }
 
         private string GetNodeSortText()
@@ -2684,8 +2694,8 @@ namespace MeshPDACE
 
         private int GetNodeListTop()
         {
-            if (activeProtocol == ProtocolMeshCore) return smallDisplayProfile ? 34 : 36;
-            return NodeListTop;
+            if (activeProtocol == ProtocolMeshCore) return (smallDisplayProfile ? 34 : 36)+28;
+            return NodeListTop+28;
         }
 
         private void EnsureNodeViewCache()
@@ -3254,6 +3264,7 @@ namespace MeshPDACE
             if (record == null || record.Node == null) return 0;
             NodeInfo node = record.Node;
             int rows = 5; // Name, ID, role/type, last seen/advert and hops/route.
+            if(activeProtocol==ProtocolMeshCore && IsOwnCleanupNode(node))rows+=3;
             if (node.HasPosition) rows++;
             if (record.HasBestDistance) rows++;
             if (record.HasBestRssi) rows++;
@@ -3304,11 +3315,17 @@ namespace MeshPDACE
             DrawNodeDetailRow(g, x, y, width, "Name", node.DisplayName, uiText); y += 20;
             if (activeProtocol == ProtocolMeshCore)
             {
-                string contactId = contact == null ? GetEntityIdText(node) : contact.ContactId;
+                bool own=IsOwnCleanupNode(node);if(own)RestoreAdvertHistory();
+                string contactId = contact == null ? (own?node.Id:GetEntityIdText(node)) : contact.ContactId;
                 DrawNodeDetailRow(g, x, y, width, "Contact ID", ShortenIdentifierMiddle(contactId, smallDisplayProfile ? 18 : 30), uiBlue); y += 20;
                 DrawNodeDetailRow(g, x, y, width, "Type", GetNodeEntityKind(record), uiText); y += 20;
-                DrawNodeDetailRow(g, x, y, width, "Last advert", FormatMeshCoreLastAdvertAge(contact), uiText); y += 20;
+                DrawNodeDetailRow(g, x, y, width, own?"Requested":"Last advert", own?(devAdvertRequested==DateTime.MinValue?"none":devAdvertRequested.ToString("MM-dd HH:mm:ss")):FormatMeshCoreLastAdvertAge(contact), uiText); y += 20;
                 DrawNodeDetailRow(g, x, y, width, "Route", GetPathText(node), uiText); y += 20;
+                if(own){
+                    DrawNodeDetailRow(g,x,y,width,"Advert mode",devAdvertMode.Length==0?"none":devAdvertMode,uiText);y+=20;
+                    DrawNodeDetailRow(g,x,y,width,"Accepted",devAdvertAccepted==DateTime.MinValue?"none":devAdvertAcceptedMode+" "+devAdvertAccepted.ToString("MM-dd HH:mm:ss"),uiText);y+=20;
+                    DrawNodeDetailRow(g,x,y,width,"Result",devAdvertResult.Length==0?"none":devAdvertResult,uiText);y+=20;
+                }
             }
             else
             {
@@ -3380,9 +3397,9 @@ namespace MeshPDACE
             int buttonW = Math.Max(42, (width - gap * 3) / 4);
             DrawMeshCoreContactActionButton(g, x, y, buttonW, "Msg", selectedAction == 0);
             DrawMeshCoreContactActionButton(g, x + buttonW + gap, y, buttonW,
-                activeProtocol == ProtocolMeshCore ? (record != null && record.Favorite ? "Fav*" : "Fav") : "Ping", selectedAction == 1);
+                activeProtocol == ProtocolMeshCore ? (record!=null && IsOwnCleanupNode(record.Node)?"Advert":record != null && record.Favorite ? "Fav*" : "Fav") : "Ping", selectedAction == 1);
             DrawMeshCoreContactActionButton(g, x + (buttonW + gap) * 2, y, buttonW,
-                activeProtocol == ProtocolMeshCore ? "Tele" : "Trace", selectedAction == 2);
+                "Tele", selectedAction == 2);
             DrawMeshCoreContactActionButton(g, x + (buttonW + gap) * 3, y, buttonW, "Map", selectedAction == 3);
         }
 
@@ -3768,13 +3785,14 @@ namespace MeshPDACE
             if (action == 0) OpenSelectedNodeChat();
             else if (action == 1)
             {
-                if (activeProtocol == ProtocolMeshCore) ToggleSelectedMeshCoreFavorite();
+                if (activeProtocol == ProtocolMeshCore && IsOwnCleanupNode(expandedNodeRecord.Node))SelfAdvertClick(this,EventArgs.Empty);
+                else if (activeProtocol == ProtocolMeshCore) ToggleSelectedMeshCoreFavorite();
                 else NodeDetailPingClick(this, EventArgs.Empty);
             }
             else if (action == 2)
             {
                 if (activeProtocol == ProtocolMeshCore) RequestMeshCoreTelemetryForSelected();
-                else NodeDetailTracerouteClick(this, EventArgs.Empty);
+                else ShowTelemetryDialog(GetSelectedNodeRecord());
             }
             else if (action == 3) ShowSelectedNodeOnMap();
         }
@@ -3890,17 +3908,7 @@ namespace MeshPDACE
 
         private void RequestMeshCoreTelemetryForSelected()
         {
-            NodeRecord record = GetSelectedNodeRecord();
-            if (record == null || record.MeshCoreContact == null) return;
-            record.MeshCoreContact.TelemetryRequestedAt = DateTime.Now;
-            record.MeshCoreContact.HardwareStatus = "telemetry requested";
-            UpdateMeshCoreContactRow(record.MeshCoreContact, record.Node, record);
-            MarkMeshCoreContactStoreDirty();
-            FlushMeshCoreContactStoreIfDirty();
-            AppendRawLog("MESHCORE telemetry request " + Shorten(record.Node.DisplayName, 16));
-            AddChatLine("SYSTEM -> MeshCore: telemetry requested for " + Shorten(record.Node.DisplayName, 16));
-            try { EnqueueMeshCoreCommand(MeshCoreProtocol.CreateSyncNextMessage(), "telemetry/info poll", 5000, null); }
-            catch (Exception ex) { AppendRawLog("MESHCORE telemetry request failed " + SafeExceptionText(ex)); }
+            ShowTelemetryDialog(GetSelectedNodeRecord());
         }
 
         private void ShowSelectedNodeOnMap()
@@ -4007,6 +4015,7 @@ namespace MeshPDACE
             chatSenderHoldTimer.Interval = 700;
             chatSenderHoldTimer.Tick += new EventHandler(ChatSenderHoldTick);
             chatPanel.Controls.Add(chatCanvas);
+            BuildChatEmojiControls();
             SetChatTab(0);
             chatTabsPanel.BringToFront();
             chatChannelInfo.BringToFront();
@@ -4071,7 +4080,8 @@ namespace MeshPDACE
             bool tallInput = w >= 420;
             int panelH = tallInput ? 84 : 40;
             int inputH = tallInput ? 72 : 28;
-            int top = 6;
+            int emojiPreviewH=chatEmojiPreview.Visible?GetChatLineHeight()+4:0;
+            int top = 6+emojiPreviewH;panelH+=emojiPreviewH;
             int sendW = tallInput ? 58 : (w <= 260 ? 62 : 72);
             bool showHash = false;
             int hashW = showHash ? (w <= 260 ? 48 : 58) : 0;
@@ -4086,9 +4096,11 @@ namespace MeshPDACE
             meshCoreHashtagButton.Top = top;
             meshCoreHashtagButton.Width = hashW;
             meshCoreHashtagButton.Height = inputH;
+            chatEmojiButton.Bounds=new Rectangle(Math.Max(margin,chatSendButton.Left-34-margin),top,34,inputH);
+            chatEmojiPreview.Bounds=new Rectangle(margin,1,Math.Max(40,w-8),Math.Max(1,emojiPreviewH));
             chatInput.Left = margin;
             chatInput.Top = top;
-            chatInput.Width = Math.Max(50, (showHash ? meshCoreHashtagButton.Left : chatSendButton.Left) - margin * 2);
+            chatInput.Width = Math.Max(50, chatEmojiButton.Left - margin * 2);
             chatInput.Height = inputH;
         }
 
@@ -4135,7 +4147,7 @@ namespace MeshPDACE
 
             Label connectionHint = new Label();
             connectionHint.Left = 8; connectionHint.Top = y; connectionHint.Width = 210; connectionHint.Height = 54;
-            connectionHint.Text = "Connection profiles are shared by Meshtastic and MeshCore. Normal mode shows WiFi bridge, BT bridge and direct TCP.";
+            connectionHint.Text = "MeshCore and Meshtastic keep separate connection profiles. Screen and language preferences are shared. Normal mode shows WiFi bridge, BT bridge and direct TCP.";
             settingsPanel.Controls.Add(connectionHint);
             y += 64;
 
@@ -6851,20 +6863,28 @@ namespace MeshPDACE
 
                         byte[] buffer = new byte[512];
                         string response = "";
-                        DateTime end = DateTime.Now.AddMilliseconds(timeoutMs);
-                        while (DateTime.Now < end)
+                        int started=Environment.TickCount,lastBytes=started;
+                        while (!BridgeCommandReply.Expired(started,Environment.TickCount,timeoutMs))
                         {
+                            // Several CF builds ignore TcpClient.ReceiveTimeout.
+                            // Avoid a blocking Read while the peer has sent no bytes.
+                            if(!stream.DataAvailable){
+                                if(BridgeCommandReply.ResponseComplete(response.Length>0,lastBytes,Environment.TickCount))break;
+                                if(pumpUi)try{Application.DoEvents();}catch{}
+                                System.Threading.Thread.Sleep(10);continue;
+                            }
                             try
                             {
                                 int read = stream.Read(buffer, 0, buffer.Length);
                                 if (read <= 0) break;
                                 response += System.Text.Encoding.ASCII.GetString(buffer, 0, read);
+                                lastBytes=Environment.TickCount;
                                 try { client.ReceiveTimeout = 220; } catch { }
                             }
                             catch (IOException)
                             {
                                 if (response.Length > 0) break;
-                                if (DateTime.Now >= end) break;
+                                if (BridgeCommandReply.Expired(started,Environment.TickCount,timeoutMs)) break;
                                 continue;
                             }
                             catch (Exception readEx)
@@ -7301,14 +7321,15 @@ namespace MeshPDACE
                 AppendRawLogFileOnly("BRIDGE BLE scan begin mode=" + bridgeBleScanMode.ToString() + " com=" + GetSelectedSerialCom() + " profile=" + bridgeBleScanProfile);
                 stage = "profile-command";
                 SetBridgeProgressFromWorker("Bridge scan: profile...");
-                SendBridgeCommandForMode(bridgeBleScanMode, commandIp, "PMB PROFILE " + bridgeBleScanProfile, 2500, false);
+                string profileReply=SendBridgeCommandForMode(bridgeBleScanMode, commandIp, "PMB PROFILE " + bridgeBleScanProfile, 2500, false);
+                if(!BridgeCommandReply.Accepts(profileReply,"profile="+bridgeBleScanProfile))throw new InvalidOperationException(BridgeCommandReply.Failure(profileReply,"scan profile"));
                 stage = "mode-command";
                 SetBridgeProgressFromWorker("Bridge scan: mode...");
-                if (bridgeBleScanMode == 3) SendBridgeCommandTo(commandIp, "PMB MODE WIFI_BLE", 2500, false);
+                if (bridgeBleScanMode == 3){string modeReply=SendBridgeCommandTo(commandIp,"PMB MODE WIFI_BLE",2500,false);if(!BridgeCommandReply.Accepts(modeReply,"mode=WIFI_BLE"))throw new InvalidOperationException(BridgeCommandReply.Failure(modeReply,"scan mode"));}
                 stage = "start-command";
                 SetBridgeProgressFromWorker("Scanning... 18s");
                 string startResponse = SendBridgeCommandForMode(bridgeBleScanMode, commandIp, "PMB BLESCAN START 8", 3500, false);
-                if (startResponse.IndexOf("PMB ERR") >= 0 || startResponse.IndexOf("bridge_cmd_unreachable") >= 0)
+                if (!BridgeCommandReply.Accepts(startResponse,"ble_scan_started") && startResponse.IndexOf("PMB WARN ble_scan_already_running")<0)
                 {
                     result.Response = startResponse;
                     result.Cancelled = bridgeBleScanCancelRequested;
@@ -7443,30 +7464,18 @@ namespace MeshPDACE
             SetBridgeProgress("Bridge 1/5: profile...");
             string commandIp = BridgeCommandIp();
             string profileResponse = SendBridgeCommandForMode(mode, commandIp, "PMB PROFILE " + GetBridgeBleProfileToken(), 2500, true);
-            if (profileResponse.IndexOf("bridge_cmd_unreachable") >= 0)
-            {
-                bridgeBleStatus.Text = "Bridge command port not reachable";
-                return false;
-            }
+            if(!CheckBridgePrepareReply(profileResponse,"profile="+GetBridgeBleProfileToken(),"profile"))return false;
             if (applyBridgeMode && mode == 3)
             {
                 SetBridgeProgress("Bridge 2/5: mode...");
                 string modeResponse = SendBridgeCommandForMode(mode, commandIp, "PMB MODE WIFI_BLE", 2500, true);
-                if (modeResponse.IndexOf("bridge_cmd_unreachable") >= 0)
-                {
-                    bridgeBleStatus.Text = "Bridge command port not reachable";
-                    return false;
-                }
+                if(!CheckBridgePrepareReply(modeResponse,"mode=WIFI_BLE","mode"))return false;
             }
             if (item != null)
             {
                 SetBridgeProgress("Bridge 3/5: select target...");
                 string selectResponse = SendBridgeCommandForMode(mode, commandIp, "PMB BLESELECT " + item.Index.ToString(), 4000, true);
-                if (selectResponse.IndexOf("PMB ERR") >= 0)
-                {
-                    bridgeBleStatus.Text = "BLE target select failed";
-                    return false;
-                }
+                if(!CheckBridgePrepareReply(selectResponse,"ble_selected","target selection"))return false;
                 bridgeBleStatus.Text = "Connecting " + item.Profile + " " + item.Name + "...";
             }
             else
@@ -7477,12 +7486,7 @@ namespace MeshPDACE
             {
                 // Both transports receive the same validated snapshot. Never log its value.
                 string pinResponse = SendBridgeCommandForMode(mode, commandIp, "PMB BLEPIN " + pin, 4000, true);
-                if (pinResponse.IndexOf("PMB OK ble_pin_set") < 0)
-                {
-                    bridgeBleStatus.Text = "Node PIN could not be applied";
-                    MessageBox.Show("The M5 did not accept the BLE PIN. Use matching B84 or newer firmware; disconnect the node before changing its PIN.\r\n" + pinResponse, "MeshPDA-CE");
-                    return false;
-                }
+                if(!CheckBridgePrepareReply(pinResponse,"ble_pin_set","BLE PIN setup"))return false;
                 SaveBlePinForKey(BlePinKey(item), pin);
             }
             try { Application.DoEvents(); } catch { }
@@ -7492,7 +7496,7 @@ namespace MeshPDACE
             string response = SendBridgeCommandForMode(mode, commandIp, "PMB BLECONNECT " + connectTarget, 60000, true);
             bridgeLastResponse = response;
             UpdateBridgeDiagnosticsFromResponse(response);
-            bool ok = response.IndexOf("PMB OK ble_connected") >= 0;
+            bool ok = BridgeCommandReply.Accepts(response,"ble_connected");
             if (ok)
                 bridgeBleStatus.Text = "BLE connected";
             else if (bridgeMeshCoreProbe.Length > 0 && bridgeMeshCoreProbe != "-" && bridgeMeshCoreProbe != "idle")
@@ -7508,6 +7512,15 @@ namespace MeshPDACE
                 try { SendBridgeCommandForMode(mode, commandIp, "PMB STATUS", 2500, true); } catch { }
             }
             return ok;
+        }
+
+        private bool CheckBridgePrepareReply(string reply,string token,string step)
+        {
+            if(BridgeCommandReply.Accepts(reply,token))return true;
+            bridgeBleStatus.Text="Bridge stopped at "+step;
+            string failure=BridgeCommandReply.Failure(reply,step);
+            status.Text=failure;AppendRawLog("BRIDGE prepare stopped at "+step+"; no verified acknowledgement");
+            MessageBox.Show(failure,"MeshPDA-Bridge");return false;
         }
 
         private void BridgeBleConnectClick(object sender, EventArgs e)
@@ -7741,11 +7754,11 @@ namespace MeshPDACE
             // The M5 bridge is the normal MeshCore path.  Apply it when the
             // user explicitly chooses MeshCore; advanced users may still pick
             // a different route afterwards in CONNECT.
-            if (activeProtocol == ProtocolMeshCore && !connectExpertBox.Checked)
-                SelectOption(connectModeBox, 3);
+            RestoreProtocolAppPreferences(protocol);
             SelectBridgeBleProfileForProtocol();
             EnsureProtocolDataFolders();
             RestoreProtocolState();
+            appPreferencesDirty = true; SaveAppPreferences();
             UpdateMemoryStatus("");
             UpdateProtocolUi();
             if (activeProtocol == ProtocolMeshCore)
@@ -9507,6 +9520,8 @@ namespace MeshPDACE
 
         private void ClearMeshCoreCommandQueue()
         {
+            ClearRepeatTracking();
+            FinishTelemetryRequest("Node session stopped; telemetry result unknown. No automatic retry.","UNKNOWN");
             meshCoreAdvertRefresh.Clear();
             if (meshCoreClockSyncBusy) FinishMeshCoreClockSync("Node clock: session stopped before verification");
             ResetChannelRoomSession();
@@ -9542,10 +9557,11 @@ namespace MeshPDACE
             if (meshCoreCurrentCommand != null)
             {
                 // A UTC correction must not change command timeout duration.
-                int deadlineTick = meshCoreCurrentCommand.AdvertRefreshKey == null && meshCoreCurrentCommand.TimeSyncStage == 0 && meshCoreCurrentCommand.ChannelWriteStage == 0 && meshCoreCurrentCommand.RoomStage == 0 && meshCoreCurrentCommand.CommandCode != MeshCoreProtocol.CommandSendSelfAdvert ? meshCoreCurrentCommand.ActivityTick : meshCoreCurrentCommand.StartedTick;
+                int deadlineTick = meshCoreCurrentCommand.AdvertRefreshKey == null && meshCoreCurrentCommand.TimeSyncStage == 0 && meshCoreCurrentCommand.ChannelWriteStage == 0 && meshCoreCurrentCommand.RoomStage == 0 && !meshCoreCurrentCommand.IsTelemetryRequest && meshCoreCurrentCommand.CommandCode != MeshCoreProtocol.CommandSendSelfAdvert ? meshCoreCurrentCommand.ActivityTick : meshCoreCurrentCommand.StartedTick;
                 if (unchecked((uint)(Environment.TickCount - deadlineTick)) > meshCoreCurrentCommand.TimeoutMs)
                 {
                     meshCoreTimeoutCount++;
+                    if(meshCoreCurrentCommand.IsTelemetryRequest)FinishTelemetryRequest("Telemetry command timed out; result unknown. No automatic retry.","TIMEOUT");
                     AppendRawLog("MESHCORE timeout cmd " + meshCoreCurrentCommand.CommandCode.ToString("X2") + FormatMeshCoreQueueLabel(meshCoreCurrentCommand));
                     if (meshCoreCurrentCommand.CommandCode == MeshCoreProtocol.CommandAppStart && !meshCoreRawVerified)
                     {
@@ -9605,7 +9621,13 @@ namespace MeshPDACE
                 return;
             }
 
-            meshCoreCurrentCommand = meshCoreCommandQueue[0] as MeshCoreQueuedCommand;
+            // Companion has one pending asynchronous request slot. Do not let
+            // Room/status/path requests replace an awaited telemetry reply.
+            MeshCoreQueuedCommand next=meshCoreCommandQueue[0] as MeshCoreQueuedCommand;
+            if(telemetryRequestWait!=null && telemetryRequestWait.Accepted && IsMeshCoreAsyncRequest(next)){
+                meshCoreCommandTimer.Enabled=true;return;
+            }
+            meshCoreCurrentCommand = next;
             meshCoreCommandQueue.RemoveAt(0);
             if (meshCoreCurrentCommand == null)
             {
@@ -9616,6 +9638,7 @@ namespace MeshPDACE
             meshCoreCurrentCommand.LastActivityAt = now;
             meshCoreCurrentCommand.ActivityTick = Environment.TickCount;
             meshCoreCurrentCommand.StartedTick = meshCoreCurrentCommand.ActivityTick;
+            if(meshCoreCurrentCommand.IsTelemetryRequest && object.ReferenceEquals(meshCoreCurrentCommand.TelemetryRequest,telemetryRequestWait) && telemetryRequestWait!=null)telemetryRequestWait.Start(Environment.TickCount,meshCoreCurrentCommand.TimeoutMs);
             meshCoreTxAttemptCount++;
             meshCoreLastTxAt = now;
             meshCoreLastTxLabel = meshCoreCurrentCommand.CommandCode.ToString("X2") + FormatMeshCoreQueueLabel(meshCoreCurrentCommand) + FormatMeshCoreAttemptLabel(meshCoreCurrentCommand);
@@ -9633,6 +9656,7 @@ namespace MeshPDACE
             catch (Exception ex)
             {
                 meshCoreTxFailCount++;
+                if(meshCoreCurrentCommand.IsTelemetryRequest)FinishTelemetryRequest("Telemetry write failed; result unknown. No automatic retry.","UNKNOWN");
                 AppendRawLog("MESHCORE tx failed " + SafeExceptionText(ex));
                 bool retryQueued = RetryMeshCoreCurrentCommand("write failed");
                 if (meshCoreCurrentCommand.AdvertRefreshKey != null)
@@ -10072,8 +10096,11 @@ namespace MeshPDACE
             }
             else if (code == MeshCoreProtocol.PushLogData)
             {
+                ObserveRepeats(payload);
                 AppendRawLog("MESHCORE rf log " + (payload.Length - 1).ToString() + " bytes");
             }
+            else if((code==MeshCoreProtocol.PushTelemetryResponse || code==MeshCoreProtocol.PushBinaryResponse) && ParseMeshCoreTelemetryResponse(payload))
+            { }
             else if (code == MeshCoreProtocol.PushRawData || code == MeshCoreProtocol.PushStatusResponse ||
                 code == MeshCoreProtocol.PushTelemetryResponse || code == MeshCoreProtocol.PushBinaryResponse ||
                 code == MeshCoreProtocol.PushControlData)
@@ -10267,6 +10294,7 @@ namespace MeshPDACE
             if (!MeshCoreResponseCompletesCurrentCommand(responseCode, payload)) return;
 
             MeshCoreQueuedCommand completed = meshCoreCurrentCommand;
+            if(completed.CommandCode==MeshCoreProtocol.CommandSendChannelTextMessage && completed.ChatMessage!=null)AcceptRepeatTracking(completed.ChatMessage,responseCode==MeshCoreProtocol.ResponseOk || responseCode==MeshCoreProtocol.ResponseSent);
             AppendRawLog("MESHCORE done cmd " + completed.CommandCode.ToString("X2") + " resp " + responseCode.ToString("X2"));
             // Most Companion replies are the acknowledgement for a request even
             // when they are not the literal ResponseOk frame.  Record them here so
@@ -10288,6 +10316,7 @@ namespace MeshPDACE
                 HandleMeshCoreQrLegacyImport(completed, responseCode, payload);
             if(completed.ChannelWriteStage!=0) CompleteChannelStep(completed,responseCode,payload);
             if(completed.RoomStage!=0) CompleteRoomStep(completed,responseCode,payload);
+            if(completed.IsTelemetryRequest)CompleteTelemetryCommand(completed,responseCode,payload);
             if (completed.CommandCode == MeshCoreProtocol.CommandSendSelfAdvert)
                 FinishSelfAdvert(responseCode == MeshCoreProtocol.ResponseOk
                     ? "Advert accepted by node; remote reception unconfirmed."
@@ -10331,6 +10360,12 @@ namespace MeshPDACE
         {
             if (meshCoreCurrentCommand == null) return false;
             byte cmd = meshCoreCurrentCommand.CommandCode;
+            if(meshCoreCurrentCommand.IsTelemetryRequest){
+                if(responseCode==MeshCoreProtocol.ResponseError)return true;
+                if(cmd==MeshCoreProtocol.CommandSendBinaryRequest)return responseCode==MeshCoreProtocol.ResponseSent;
+                return responseCode==MeshCoreProtocol.PushTelemetryResponse && payload.Length>=8 &&
+                    meshCoreCurrentCommand.TelemetryRequest!=null && meshCoreCurrentCommand.TelemetryRequest.Identity.Length>=17 && MeshCoreProtocol.Hex(payload,2,6)==meshCoreCurrentCommand.TelemetryRequest.Identity.Substring(5,12);
+            }
             if (meshCoreCurrentCommand.AdvertRefreshKey != null)
                 return AdvertRefreshResponseMatches(responseCode, payload);
             if(meshCoreCurrentCommand.RoomStage!=0)return RoomResponseMatches(meshCoreCurrentCommand,responseCode,payload);
@@ -10499,6 +10534,8 @@ namespace MeshPDACE
                 return;
             }
             string previousTag = GetMeshCoreChannelTag(details.Index);
+            byte[] oldKey=meshCoreRepeatKeys[details.Index] as byte[];if(oldKey!=null)Array.Clear(oldKey,0,oldKey.Length);
+            meshCoreRepeatKeys[details.Index]=details.Secret;
             ChannelInfo channel = new ChannelInfo();
             channel.Index = details.Index;
             channel.Name = CleanMeshCoreText(details.Name);
@@ -11923,8 +11960,13 @@ namespace MeshPDACE
             if (channel == null) return;
             if (channel.Index < 0 || channel.Index > 7) return;
             channelInfosByIndex[channel.Index] = channel;
-            if (channel.Role == 1 && channel.HasPositionPrecision)
+            if (channel.Role == 1 && channel.HasPositionPrecision && channel.PositionPrecision>0)
+            {
+                bool loading=appPreferencesLoading;appPreferencesLoading=true;
                 SelectOption(positionPrecisionBox, channel.PositionPrecision);
+                appPreferencesLoading=loading;
+            }
+            RefreshMeshtasticPositionPrivacy();
             AddOrUpdateChannelRow(channel);
             ApplyChannelToChatTabs(channel);
             RefreshSelectedChannelDetails();
@@ -12862,6 +12904,7 @@ namespace MeshPDACE
                 int channelIndex = message != null && message.MeshCoreChannelIndex >= 0
                     ? message.MeshCoreChannelIndex : RequireMeshCoreChannelIndex(meshCorePublicHashtag);
                 byte[] payload = MeshCoreProtocol.CreatePublicText(text, channelIndex, GetMeshCoreTransmitUnixTime());
+                RegisterRepeatTracking(message,payload);
                 EnqueueMeshCoreCommand(payload, "channel tx ch" + channelIndex.ToString() + " " + textBytes.Length.ToString() + "B", 7000, message, 3);
                 nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
             }
@@ -13778,6 +13821,7 @@ namespace MeshPDACE
 
         private bool HandleNodeToolbarClick(int x, int y)
         {
+            if(nodeToolbarMyRect.Contains(x,y)){OpenOwnDetail();return true;}
             if (nodeToolbarRefreshRect.Contains(x, y))
             {
                 SoftRefreshNodeView();
@@ -14150,6 +14194,12 @@ namespace MeshPDACE
         private Image GetPictogram(string key)
         {
             if (key == null) return null;
+            // Decode supported emoji only when a bubble/preview/picker uses
+            // them. The bounded catalog must not slow every application boot.
+            if(key.StartsWith("emoji_") && !pictogramImages.Contains(key)){
+                Bitmap icon=null;try{icon=LoadEmbeddedBitmap("Assets.Pictograms."+key+".png");}catch{}
+                pictogramImages[key]=icon;
+            }
             return pictogramImages[key] as Image;
         }
 
@@ -14210,7 +14260,7 @@ namespace MeshPDACE
                 else if (y >= thumb.Bottom) ScrollChatBy(-Math.Max(40, visibleHeight - 24));
                 return;
             }
-            ScrollChatBy(y < visibleHeight / 2 ? 40 : -40);
+            ScrollChatBy(y < GetChatCanvasVisibleTop() + visibleHeight / 2 ? 40 : -40);
         }
 
         private int GetChatContentHeight()
@@ -14233,7 +14283,7 @@ namespace MeshPDACE
         {
             int trackHeight = Math.Max(1, visibleHeight - 4);
             int thumbHeight = DevScrollMath.ThumbLength(trackHeight, visibleHeight, contentHeight, 20);
-            int top = 2 + DevScrollMath.ThumbOffset(maxScroll - chatScrollOffset, maxScroll, trackHeight - thumbHeight);
+            int top = GetChatCanvasVisibleTop() + 2 + DevScrollMath.ThumbOffset(maxScroll - chatScrollOffset, maxScroll, trackHeight - thumbHeight);
             return new Rectangle(chatCanvas.Width - 11, top, 8, thumbHeight);
         }
 
@@ -14250,7 +14300,7 @@ namespace MeshPDACE
                 }
             }
             catch { }
-            return visibleHeight;
+            return Math.Max(0, visibleHeight - GetChatCanvasVisibleTop());
         }
 
         private void ChatCanvasPaint(object sender, PaintEventArgs e)
@@ -14261,12 +14311,14 @@ namespace MeshPDACE
             g.Clear(uiBg);
             int visibleHeight = GetChatCanvasVisibleHeight();
             if (visibleHeight <= 0) visibleHeight = rect.Height;
+            int visibleTop = GetChatCanvasVisibleTop(), visibleBottom = visibleTop + visibleHeight;
+            int lineHeight = GetChatLineHeight();
             ArrayList rows = GetChatScrollRows();
             int contentHeight = ChatRowsHeight(rows);
             int maxScroll = Math.Max(0, contentHeight - visibleHeight);
             RestoreChatReadingPosition(rows, maxScroll);
             int chatWidth = maxScroll > 0 ? rect.Width - 16 : rect.Width;
-            int y = visibleHeight - 10 + chatScrollOffset;
+            int y = visibleBottom - 10 + chatScrollOffset;
             int i;
             for (i = chatHistory.Count - 1; i >= 0; i--)
             {
@@ -14279,44 +14331,45 @@ namespace MeshPDACE
                 // an unsynchronized node clock; SenderTime remains stored as metadata.
                 string meta = msg.Time.ToString("HH:mm") +
                     ((shownStatus.Length > 0 && (shownStatus == "SENT" || !tickStatus)) ? " " + shownStatus : "");
+                int repeats;if(msg.RepeatStatus.Length>0 && TryParseInt32(msg.RepeatStatus.Split(new char[]{' '})[0],out repeats))meta+=" R"+repeats.ToString();
                 int metaWidth = MeasureTextWidth(g, meta, uiFont);
                 if (tickStatus) metaWidth += statusText == "ACK" ? 18 : 10;
-                ArrayList lines = WrapChatText(msg.Text, 24);
+                ArrayList lines = GetChatMessageLines(msg);
                 int bubbleW = metaWidth + 12;
                 int li;
                 for (li = 0; li < lines.Count; li++)
                 {
-                    int w = ((string)lines[li]).Length * 7 + 14;
+                    int w = 14;string line=(string)lines[li];for(int ti=0;ti<line.Length;){string icon;int unit;if(!TryMatchPictogramToken(line,ti,out icon,out unit))unit=1;w+=MeasureChatToken(line.Substring(ti,unit));ti+=unit;}
                     if (w > bubbleW) bubbleW = w;
                 }
                 if (bubbleW < 44) bubbleW = 44;
                 if (bubbleW > chatWidth - 38) bubbleW = Math.Max(44, chatWidth - 38);
 
-                int bubbleH = lines.Count * 14 + 20;
-                y -= bubbleH + 14;
-                if (y > visibleHeight) continue;
-                if (y + bubbleH < 0) break;
+                int bubbleH = lines.Count * lineHeight + lineHeight + 6;
+                y -= bubbleH + lineHeight;
+                if (y > visibleBottom) continue;
+                if (y + bubbleH + lineHeight < visibleTop) break;
 
                 int x = msg.Outgoing ? chatWidth - bubbleW - 8 : 8;
                 Color bubbleColor = GetChatBubbleColor(msg.Outgoing);
-                DrawSoftBubble(g, x, y + 12, bubbleW, bubbleH, bubbleColor);
+                DrawSoftBubble(g, x, y + lineHeight - 2, bubbleW, bubbleH, bubbleColor);
 
                 if (!msg.Outgoing && msg.From.Length > 0)
                     g.DrawString(Shorten(msg.From, 18), uiFont, new SolidBrush(uiMuted), x, y);
 
-                int textY = y + 16;
-                AddChatSenderHit(g, msg, x, y, bubbleW, visibleHeight);
+                int textY = y + lineHeight + 2;
+                AddChatSenderHit(g, msg, x, y, bubbleW, visibleBottom);
                 for (li = 0; li < lines.Count; li++)
                 {
                     DrawPictogramTextLine(g, (string)lines[li], x + 6, textY, GetChatTextColor(msg.Outgoing));
-                    textY += 14;
+                    textY += lineHeight;
                 }
 
                 // A single drawn tick means that the local MeshCore client accepted
                 // the message.  A second tick is reserved for a later delivery ACK.
                 int metaX = x + bubbleW - metaWidth - 6;
                 if (metaX < x + 4) metaX = x + 4;
-                int metaY = y + bubbleH - 2;
+                int metaY = y + lines.Count * lineHeight + lineHeight + 4;
                 Color metaColor = statusText == "FAIL" ? uiRed : uiMuted;
                 g.DrawString(meta, uiFont, new SolidBrush(metaColor), metaX, metaY);
                 if (tickStatus)
@@ -14328,7 +14381,7 @@ namespace MeshPDACE
             if (maxScroll > 0)
             {
                 using (Pen border = new Pen(uiBorder))
-                    g.DrawRectangle(border, rect.Width - 12, 2, 9, Math.Max(1, visibleHeight - 4));
+                    g.DrawRectangle(border, rect.Width - 12, visibleTop + 2, 9, Math.Max(1, visibleHeight - 4));
                 using (SolidBrush thumb = new SolidBrush(uiBlue))
                     g.FillRectangle(thumb, GetChatScrollThumb(visibleHeight, contentHeight, maxScroll));
             }
@@ -14386,7 +14439,7 @@ namespace MeshPDACE
                         g.DrawImage(image, new Rectangle(currentX, y - 1, 14, 14), new Rectangle(0, 0, image.Width, image.Height), GraphicsUnit.Pixel);
                         currentX += 16;
                     }
-                    else if (key == "unknown")
+                    else
                     {
                         DrawUnknownPictogram(g, currentX, y - 1);
                         currentX += 16;
@@ -14423,6 +14476,7 @@ namespace MeshPDACE
             key = "";
             length = 0;
             if (text == null || index < 0 || index >= text.Length) return false;
+            if(EmojiCatalog.Match(text,index,out key,out length))return true;
             if (MatchToken(text, index, ":star:", "star", out key, out length)) return true;
             if (MatchToken(text, index, "[fav]", "star", out key, out length)) return true;
             if (MatchToken(text, index, ":user:", "user", out key, out length)) return true;
@@ -15201,6 +15255,7 @@ namespace MeshPDACE
             double lon = 0;
             int alt = 0;
             bool fixedMode = source.Value == 1;
+            fixedMode=fixedMode && positionEnabled.Checked;
             if (fixedMode)
             {
                 if (!TryParseDouble(fixedLatitude.Text, out lat) || !TryParseDouble(fixedLongitude.Text, out lon))
@@ -15210,9 +15265,10 @@ namespace MeshPDACE
                 }
                 try { alt = int.Parse(fixedAltitude.Text.Trim()); }
                 catch { alt = 0; }
+                if(double.IsNaN(lat) || double.IsInfinity(lat) || double.IsNaN(lon) || double.IsInfinity(lon) || lat < -90 || lat>90 || lon < -180 || lon>180){MessageBox.Show("Coordinates must be within latitude -90..90 and longitude -180..180.","Position");return;}
             }
 
-            DialogResult result = MessageBox.Show("Write GPS sampling and mesh broadcast settings to the node, then set position privacy on all active channels? Local map refresh uses BLE NodeDB reloads and does not broadcast a position. Continue?", "MeshPDA-CE", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            DialogResult result = MessageBox.Show("Apply GPS and mesh sharing to this node? Sharing Off sets position precision to 0 on every active channel. GPS sampling and local map refresh are independent. Changes will be checked by reading them back from the node.", "Position", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (result != DialogResult.Yes) return;
 
             try
@@ -15220,15 +15276,15 @@ namespace MeshPDACE
                 bool gpsEnabled = positionEnabled.Checked && source.Value == 0;
                 bool noPosition = !positionEnabled.Checked || source.Value == 2;
                 int gpsMode = noPosition ? 0 : (gpsEnabled ? 1 : 0);
-                int broadcastSecs = sharePositionToMesh.Checked ? interval.Value : 0;
+                bool share=sharePositionToMesh.Checked && !noPosition;
+                int broadcastSecs = PositionSharingPolicy.Broadcast(share,interval.Value);
                 OptionItem gpsUpdate = gpsUpdateIntervalBox.SelectedItem as OptionItem;
                 OptionItem precision = positionPrecisionBox.SelectedItem as OptionItem;
                 if (gpsUpdate == null || precision == null) return;
-                radio.ApplyPositionSettings(broadcastSecs, smartPositionEnabled.Checked, fixedMode, gpsMode, gpsUpdate.Value, fixedMode, lat, lon, alt);
-                radio.RequestPositionPrecisionUpdate(FindActiveMeshtasticChannelIndices(), precision.Value);
+                if(!meshtasticConfigurationLoaded)throw new InvalidOperationException("Wait for a complete node configuration before changing position privacy.");
+                radio.ApplyPositionAndPrivacy(FindActiveMeshtasticChannelIndices(),PositionSharingPolicy.Precision(share,interval.Value,precision.Value),broadcastSecs,PositionSharingPolicy.Smart(share,interval.Value,smartPositionEnabled.Checked),fixedMode,gpsMode,gpsUpdate.Value,lat,lon,alt);
                 SavePositionPreferences();
-                status.Text = "Position settings sent";
-                ShowReconnectNotice("GPS and broadcast settings sent. Privacy is being updated on active channels. Local map refresh is BLE-only.");
+                status.Text = "Position update requested; awaiting channel/config readback";
                 ShowPanel(devPanel);
             }
             catch (Exception ex)
@@ -15246,7 +15302,7 @@ namespace MeshPDACE
                 ChannelInfo channel = channelInfosByIndex[i] as ChannelInfo;
                 if (channel != null && (channel.Role == 1 || channel.Role == 2)) active.Add(i);
             }
-            if (active.Count == 0) active.Add(0);
+            if (active.Count == 0)throw new InvalidOperationException("No active channel snapshot is available. Reload configuration first.");
             int[] result = new int[active.Count];
             for (i = 0; i < result.Length; i++) result[i] = (int)active[i];
             return result;
@@ -15254,16 +15310,17 @@ namespace MeshPDACE
 
         private void LocalGpsRefreshTimerTick(object sender, EventArgs e)
         {
+            radio.PollPositionOperationTimeout();
             OptionItem refresh = localMapRefreshBox.SelectedItem as OptionItem;
             if (refresh == null || refresh.Value <= 0 || !showPositionOnMap.Checked ||
-                activeProtocol != ProtocolMeshtastic || radio.Status != "Connected") return;
+                activeProtocol != ProtocolMeshtastic || !radio.CanReadLocalConfig || telemetryRequestWait!=null) return;
             if (lastLocalGpsRefreshAt != DateTime.MinValue &&
                 DateTime.Now.Subtract(lastLocalGpsRefreshAt).TotalSeconds < refresh.Value) return;
             try
             {
                 radio.RequestConfig();
                 lastLocalGpsRefreshAt = DateTime.Now;
-                AppendRawLog("GPS local refresh requested over BLE; position broadcast unchanged");
+                AppendRawLog("GPS local NodeDB refresh over the node link; no RF position packet requested");
             }
             catch (Exception ex) { AppendRawLog("GPS local refresh failed " + ex.GetType().Name); }
         }
@@ -15329,26 +15386,10 @@ namespace MeshPDACE
 
         private void SavePositionPreferences()
         {
-            try
-            {
-                string file = PositionPreferencesPath;
-                string folder = Path.GetDirectoryName(file);
-                if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
-                OptionItem refresh = localMapRefreshBox.SelectedItem as OptionItem;
-                OptionItem gps = gpsUpdateIntervalBox.SelectedItem as OptionItem;
-                OptionItem precision = positionPrecisionBox.SelectedItem as OptionItem;
-                OptionItem broadcast = positionIntervalBox.SelectedItem as OptionItem;
-                using (StreamWriter writer = new StreamWriter(file, false))
-                {
-                    writer.WriteLine("LocalMapRefresh=" + (refresh == null ? 0 : refresh.Value).ToString());
-                    writer.WriteLine("GpsUpdateInterval=" + (gps == null ? 30 : gps.Value).ToString());
-                    writer.WriteLine("PositionPrecision=" + (precision == null ? 32 : precision.Value).ToString());
-                    writer.WriteLine("BroadcastInterval=" + (broadcast == null ? 900 : broadcast.Value).ToString());
-                    writer.WriteLine("SharePositionToMesh=" + sharePositionToMesh.Checked.ToString());
-                    writer.WriteLine("ShowPositionOnMap=" + showPositionOnMap.Checked.ToString());
-                }
-            }
-            catch (Exception ex) { AppendRawLog("Position preferences save failed " + ex.GetType().Name); }
+            if (appPreferencesLoading || loadingPositionPreferences) return;
+            // Keep the old file as migration/rollback input; new position
+            // choices belong to the selected protocol's checked snapshot.
+            appPreferencesDirty = true; SaveAppPreferences();
         }
 
         private static bool TryParseDouble(string text, out double value)
@@ -15638,7 +15679,7 @@ namespace MeshPDACE
             if (value == null) value = "";
             if(CurrentBridgeHealth())
             {
-                bool verified=activeProtocol==ProtocolMeshCore?meshCoreRawVerified && !meshCoreWaitingForNode:radio.Status=="Connected";
+                bool verified=activeProtocol==ProtocolMeshCore?meshCoreRawVerified && !meshCoreWaitingForNode:radio.IsConnected;
                 if(bridgeHealth.Expired(Environment.TickCount))SetOverviewState("OFF",uiRed);
                 else if(bridgeHealth.Link==1 && bridgeHealth.Node==6 && verified)SetOverviewState("ON",uiGreen);
                 else SetOverviewState("WAIT",uiYellow);
@@ -15763,7 +15804,7 @@ namespace MeshPDACE
             if (item == null) return;
             protocolStoreDirty = true;
             if (item.Kind == FromRadioKind.MyInfo) meshtasticConfigurationLoaded = false;
-            if (item.Kind == FromRadioKind.ConfigComplete && item.Number == radio.ConfigurationNonce) meshtasticConfigurationLoaded = true;
+            if (item.Kind == FromRadioKind.ConfigComplete && item.Number == radio.ConfigurationNonce){meshtasticConfigurationLoaded = true;RefreshMeshtasticPositionPrivacy();}
             if(item.Kind==FromRadioKind.ConfigComplete && item.Number==radio.ConfigurationNonce)AddDevEvent("Configuration synchronization complete");
             string rxDescription = "RX session=" + received.SessionId.ToString() + " len=" + received.PayloadLength.ToString() +
                 " " + item.Kind.ToString() + " variant=" + item.FromRadioVariant + " !" + item.Number.ToString("x8");
@@ -15801,11 +15842,13 @@ namespace MeshPDACE
                 meshtasticLastNodeRx = DateTime.Now;
                 ApplyMeshtasticNodePacket(item.Node, true);
             }
-            else if (item.Kind == FromRadioKind.Telemetry && item.Telemetry != null && telemetryEnabled.Checked)
+            else if (item.Kind == FromRadioKind.Telemetry && item.Telemetry != null && (telemetryEnabled.Checked || telemetryRequestWait!=null))
             {
                 UpdateChannelStats(item);
                 UpsertTelemetry(item.Number, item.Telemetry, item.HasRssi, item.Rssi, item.HasSnr, item.Snr);
+                ObserveMeshtasticTelemetry(item);
             }
+            else if(item.Kind==FromRadioKind.TelemetryRequest)ObserveMeshtasticTelemetryRequest(item);
             else if (item.Kind == FromRadioKind.TextMessage && item.Text != null)
             {
                 UpdateChannelStats(item);
@@ -15882,6 +15925,8 @@ namespace MeshPDACE
         private void ApplyRadioConfigToSettings(RadioConfigInfo config)
         {
             if (config == null || !config.HasAny) return;
+            bool loading=appPreferencesLoading;appPreferencesLoading=true;
+            try{
 
             if (config.HasRole) SelectOption(roleBox, config.Role);
             if (config.HasRegion) SelectOption(regionBox, config.Region);
@@ -15890,12 +15935,13 @@ namespace MeshPDACE
 
             if (config.HasPositionBroadcastSecs)
             {
-                sharePositionToMesh.Checked = config.PositionBroadcastSecs > 0;
-                SelectNearestPositionInterval(config.PositionBroadcastSecs);
+                // Protobuf zero selects the firmware's 15-minute default. It
+                // never proves that sharing is disabled; channels do that.
+                SelectNearestPositionInterval(config.PositionBroadcastSecs==int.MaxValue?0:config.PositionBroadcastSecs==0?900:config.PositionBroadcastSecs);
             }
             if (config.HasGpsUpdateInterval) SelectNearestGpsUpdateInterval(config.GpsUpdateInterval);
             if (config.HasSmartPosition) smartPositionEnabled.Checked = config.SmartPosition;
-            if (config.HasGpsMode) positionEnabled.Checked = config.GpsMode == 1;
+            if (config.HasGpsMode || config.HasFixedPosition) positionEnabled.Checked = config.GpsMode == 1 || config.FixedPosition;
             if (config.HasFixedPosition || config.HasGpsMode)
             {
                 if (config.HasFixedPosition && config.FixedPosition) SelectOption(positionSourceBox, 1);
@@ -15903,8 +15949,25 @@ namespace MeshPDACE
                 else SelectOption(positionSourceBox, 0);
             }
 
+            }finally{appPreferencesLoading=loading;}
+            RefreshMeshtasticPositionPrivacy();
             UpdateMemoryStatus("Radio config loaded " + DateTime.Now.ToString("HH:mm:ss"));
             AppendRawLog("CFG applied to SET");
+        }
+
+        private void RefreshMeshtasticPositionPrivacy()
+        {
+            if(activeProtocol!=ProtocolMeshtastic || !meshtasticConfigurationLoaded)return;
+            bool shared=false,known=false;
+            for(int i=0;i<8;i++){
+                ChannelInfo channel=channelInfosByIndex[i] as ChannelInfo;
+                if(channel==null || channel.Role==0)continue;
+                if(!channel.HasPositionPrecision)return; // An absent snapshot is unknown.
+                known=true;shared|=channel.PositionPrecision>0;
+            }
+            if(!known)return;
+            bool loading=appPreferencesLoading;appPreferencesLoading=true;
+            sharePositionToMesh.Checked=shared;appPreferencesLoading=loading;
         }
 
         private void SelectNearestGpsUpdateInterval(int seconds)
@@ -16075,7 +16138,7 @@ namespace MeshPDACE
             text += DetailRow("GPS", node.PositionText);
             if (record != null && record.HasBestDistance) text += DetailRow("Distance", FormatDistance(record.BestDistanceMeters));
             if (telemetryNodeEnabled.Checked && record != null && record.Telemetry.HasAny)
-                text += "TELEMETRY\r\n" + BuildTelemetryText(record.Telemetry, 4);
+                text += "TELEMETRY\r\n" + AllTelemetryText(record.Telemetry);
             nodeDetails.Text = text;
         }
 

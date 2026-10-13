@@ -16,6 +16,13 @@ The TCP modes forward to a configured network TCP target instead of a BLE compan
 
 ## Wi-Fi>Bridge>BLE
 
+Development B110 stops at the first missing profile/mode/select/PIN acknowledgement.
+`PMB WARN no_response` means that the command path did not reply; it is not proof
+of an incorrect PIN. Confirm actual association to the M5 AP, not merely Wi-Fi power.
+If docking disables Wi-Fi, reapply WMDC's allow-data-connections setting. Keep USB
+desktop Internet passthrough disabled independently; changing Wi-Fi power does not
+require enabling Internet sharing. See [B110 evidence](../development/B110_TELEMETRY_AND_PROFILES.md).
+
 1. Turn on M5 with the Unified firmware and select WiFi>Bridge>BLE using A.
 2. Connect Windows Mobile Wi-Fi to `MeshPDA-Bridge`, WPA-PSK/TKIP, factory password `meshpda123`. Bridge IP is `192.168.77.1`; data port 4403, command/status port 4499.
 3. Disconnect any Android companion from the node. Start the PDA app; choose MeshCore and WiFi>Bridge>BLE in SET.

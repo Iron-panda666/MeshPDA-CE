@@ -47,6 +47,20 @@ namespace MeshPDACE.Core
             }
         }
 
+        public static byte[] Hash(byte[] data)
+        {
+            int padded=(data.Length+9+63)/64*64;byte[] blocks=new byte[padded];Array.Copy(data,blocks,data.Length);blocks[data.Length]=0x80;
+            ulong bits=(ulong)data.Length*8;for(int i=0;i<8;i++)blocks[padded-1-i]=(byte)(bits>>(i*8));
+            uint[] state=new uint[]{0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19},w=new uint[64];
+            unchecked{for(int offset=0;offset<padded;offset+=64){
+                for(int i=0;i<16;i++){int p=offset+i*4;w[i]=((uint)blocks[p]<<24)|((uint)blocks[p+1]<<16)|((uint)blocks[p+2]<<8)|blocks[p+3];}
+                for(int i=16;i<64;i++){uint x=w[i-15],y=w[i-2];w[i]=w[i-16]+(R(x,7)^R(x,18)^(x>>3))+w[i-7]+(R(y,17)^R(y,19)^(y>>10));}
+                uint a=state[0],b=state[1],c=state[2],d=state[3],e=state[4],f=state[5],g=state[6],h=state[7];
+                for(int i=0;i<64;i++){uint t1=h+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[i]+w[i],t2=(R(a,2)^R(a,13)^R(a,22))+((a&b)^(a&c)^(b&c));h=g;g=f;f=e;e=d+t1;d=c;c=b;b=a;a=t1+t2;}
+                state[0]+=a;state[1]+=b;state[2]+=c;state[3]+=d;state[4]+=e;state[5]+=f;state[6]+=g;state[7]+=h;
+            }}
+            byte[] result=new byte[32];for(int i=0;i<32;i++)result[i]=(byte)(state[i/4]>>(24-(i%4)*8));Array.Clear(blocks,0,blocks.Length);Array.Clear(w,0,w.Length);return result;
+        }
         public static void ValidateName(string name)
         {
             if (name == null || name.Length == 0 || name != name.Trim() || Encoding.UTF8.GetBytes(name).Length > 31)

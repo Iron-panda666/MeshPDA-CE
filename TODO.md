@@ -2,11 +2,23 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B109 / M5 B100 is the current source candidate; both Storage Card2 EXEs are hash-verified and native startup logs chooser ready and APP start. B109 MSG input needs #46 interactive acceptance; B108 first SET transition and favorite-safe clear need #40/#44 native acceptance. B106 lighter RAW and B107 restored chooser/selection are user-accepted; wider startup/lifecycle edges remain #43. Native MC restore previously loaded 519 contacts, skipped 0; user confirms flicker/DEV are acceptable. QVGA RAW rails render correctly; wider HW/touch/MT/themes/VGA acceptance remains #35–#38/#41. Full B88/B96 backups remain private. Physical Honeywell QR scan and Meshtastic channel editing remain unverified.
+Last reviewed: 2026-10-13. A87 remains the retained working milestone. PDA B110 / M5 B100 is the current source candidate; [B110 contract](docs/development/B110_TELEMETRY_AND_PROFILES.md) records implemented telemetry/profiles/emoji/own advert/repeats/privacy and their separate physical acceptance. B109 input improved per the user, but oldest reach remains #46. B108 first SET transition and favorite-safe clear still need #40/#44 native acceptance. B106 lighter RAW and B107 restored chooser/selection are user-accepted. MC restore/DEV flicker checks remain accepted; wider MT/VGA/lifecycle, physical QR and channel editing remain unverified. A newer Wi-Fi/command timeout case #49 is separate from the earlier positive four-mode/reconnect report. M5 B100 and protected B88/B96 flash backups are preserved.
+
+- [ ] [Validate emoji picker and MC/MT Unicode exchange](https://github.com/Iron-panda666/MeshPDA-CE/issues/47)
+
+  **What:** Insert supported emoji like a keyboard panel and render them on PDA. **How:** B110 adds a 24-PNG touch/HW picker, preview and surrogate-safe Unicode/pixel wrapping. **Done when:** Native QVGA/VGA touch/HW/caret and Android round-trip checks pass; wire/catalog/storage tests already pass.
+
+- [ ] [Validate CONT My advert and retained history](https://github.com/Iron-panda666/MeshPDA-CE/issues/48)
+
+  **What:** Open Zero Hop/Flood from My detail and see requested/type/accepted history. **How:** B110 exposes the guarded preview and identity-keyed checked snapshots, with the same DEV summary. **Done when:** Native layout, deliberate send/error/timeout and restart-history checks pass without automatic sends or false remote-delivery claims.
+
+- [ ] [Validate truthful bridge timeout/PIN errors](https://github.com/Iron-panda666/MeshPDA-CE/issues/49)
+
+  **What:** Stop labeling an unanswered M5 command as a rejected PIN. **How:** B110 verifies each setup ack and bounds no-data reply polling on CF; restore actual M5 AP association separately. **Done when:** Wi-Fi/SPP error and reconnect cases pass on device while Internet isolation, PINs and bonds stay intact.
 
 - [ ] [Verify MSG touch and hardware history navigation](https://github.com/Iron-panda666/MeshPDA-CE/issues/46)
 
-  **What:** Scroll older/newer messages reliably across conversations. **How:** B109 fixes empty-editor HW routing, adds shared body/thumb drag, counts multiline extent and retains per-view reading anchors/drafts. **Done when:** Native MC/MT/channel/private/Room touch/HW/editor/long-press/RX checks pass. Production-model tests, genuine CF, both SD readback and native startup already pass.
+  **What:** Scroll older/newer messages reliably across conversations. **How:** B109 adds input/drag/anchors; B110 corrects measured font/emoji/header extents so the oldest retained row fits below the header. **Done when:** Native MC/MT/channel/private/Room touch/HW/editor/long-press/RX and oldest-boundary checks pass. Messages already evicted by the history limit are outside the range.
 
 - [ ] [Verify favorite-safe local node/contact cleanup](https://github.com/Iron-panda666/MeshPDA-CE/issues/44)
 
@@ -14,7 +26,7 @@ Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B109 
 
 - [ ] [Send and verify real MeshCore telemetry requests](https://github.com/Iron-panda666/MeshPDA-CE/issues/45)
 
-  **What:** Stop reporting telemetry requests when only polling the local inbox. **How:** Verify supported companion/firmware commands, correlate response/error/timeout and respect permissions without reconnect replay. **Done when:** Native remote request/response/timeout tests pass and UI accurately distinguishes command acceptance from delivery. B107 private log/source confirm 0x0A inbox polling; B108 does not implement the remote request.
+  **What:** Send actual telemetry and distinguish request acceptance from readings. **How:** B110 uses MC tagged BASE/ENV requests, local self telemetry, LPP parsing and local MSG results, honoring permissions/session/timeouts without replay. **Done when:** Native request/response/refusal/timeout/reconnect checks pass; production protocol/parser tests already pass. Incoming peer MC requests remain node-owned and are not exposed by Companion.
 
 - [ ] [Verify startup protocol choice after saved preferences](https://github.com/Iron-panda666/MeshPDA-CE/issues/43)
 
@@ -140,7 +152,7 @@ Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B109 
 
 - [ ] [Show overheard retransmissions for channel messages](https://github.com/Iron-panda666/MeshPDA-CE/issues/21)
 
-  **What:** Display repeaters that forwarded a channel message separately from direct message ACKs. **How:** Study the protocol's repeat feedback, correlate packet/path data and deduplicate repeat events. **Done when:** The chat can show confirmed repeaters for one message without presenting them as delivery/read receipts.
+  **What:** Show observations separately from delivery ACKs. **How:** B110 matches own encrypted RF payload and deduplicates nonempty flood paths; DEV resolves unique 1/2/3-byte repeater hashes and MSG shows R counts. **Done when:** Same-node Android/known-traffic comparison passes and missing observations are not labeled delivery failure; independent crypto/path fixtures already pass.
 
 - [ ] [Build the bilingual Map Prep tool with licensed source links](https://github.com/Iron-panda666/MeshPDA-CE/issues/2)
 
@@ -148,15 +160,15 @@ Last reviewed: 2026-10-12. A87 remains the retained working milestone. PDA B109 
 
 - [ ] [Show parsed environmental telemetry in Meshtastic node details](https://github.com/Iron-panda666/MeshPDA-CE/issues/8)
 
-  **What:** Make already-parsed sensor data useful in the node detail page. **How:** Add a scrollable, units-labeled view for available temperature, humidity, pressure, air quality, light, wind, rain, soil and power values. **Done when:** The PDA shows only values actually received and preserves existing node identity/position fields.
+  **What:** Make received MT sensor data useful and request it deliberately. **How:** B110 adds the full scrollable Tele modal, Device/Environment/Air/Power/Stats requests and request_id-matched local MSG results. **Done when:** Native representative readings/units and request cases pass without inventing unavailable fields; parser fixtures already pass.
 
 - [ ] [Persist separate MeshCore and Meshtastic settings profiles](https://github.com/Iron-panda666/MeshPDA-CE/issues/9)
 
-  **What:** Keep connection and display preferences from one protocol from overwriting the other. **How:** Store explicitly shared UI preferences separately from protocol-specific endpoints and settings. **Done when:** Switching protocols restores the correct profile while shared display settings remain consistent.
+  **What:** Keep MC and MT choices separate. **How:** B110 stores shared UI plus two checked profile snapshots with legacy migration, named COM and independent recovery. **Done when:** Native restart/protocol choices restore correctly and shared screen choices remain consistent; isolation/locked-save/recovery fixtures pass.
 
 - [ ] [Add local-only T1000-E GPS updates and position privacy controls](https://github.com/Iron-panda666/MeshPDA-CE/issues/12)
 
-  **What:** Use local BLE position data for the map without silently broadcasting it. **How:** Parse T1000-E GPS updates, show their source/freshness, and require an explicit choice before radio position sharing. **Done when:** Local map movement works with position broadcasts disabled and the privacy state is visible.
+  **What:** Read local GPS without silently broadcasting it. **How:** B110 keeps NodeDB refresh separate, writes all-active-channel precision0 for OFF, preserves GPS/raw config and verifies secure channel/config readback. **Done when:** T1000-E local GPS movement plus RF capture confirms no position transmissions while OFF; production transaction/failure fixtures pass.
 
 - [ ] [Reduce BLE discovery time without losing reliability](https://github.com/Iron-panda666/MeshPDA-CE/issues/14)
 

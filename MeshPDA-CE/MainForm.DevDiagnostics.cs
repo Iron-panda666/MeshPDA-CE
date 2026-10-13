@@ -49,7 +49,7 @@ namespace MeshPDACE
         private void BuildFixedDevControls()
         {
             devHeaderLabel.Text="DEV / Synchronization";devNodeTitle.Text="Node and connection";devEventsTitle.Text="Events";devTelemetryTitle.Text="Telemetry / details";
-            foreach(Control control in new Control[]{devHeaderLabel,devSyncLabel,devNodeTitle,devEventsTitle,devEventsLog,devTelemetryTitle,devAdvertSummary,devSyncBar})devPanel.Controls.Add(control);
+            foreach(Control control in new Control[]{devHeaderLabel,devSyncLabel,devNodeTitle,devEventsTitle,devEventsLog,devTelemetryTitle,devAdvertSummary,devRepeatSummary,devSyncBar})devPanel.Controls.Add(control);
             devSyncBar.Paint += delegate(object sender,PaintEventArgs e) {
                 e.Graphics.Clear(uiBorder);int width=devSyncBar.Width;
                 if(devProgressPercent>=0)using(Brush brush=new SolidBrush(uiBlue))e.Graphics.FillRectangle(brush,0,0,width*devProgressPercent/100,devSyncBar.Height);
@@ -232,6 +232,7 @@ namespace MeshPDACE
                 if(devReconnectShown){PutDev(reconnectText,reconnectText.Text,width,ref y,false);AddDevButton("Dismiss notice",new Rectangle(12,y,width,28),3);y+=34;}
                 FinishDevCard(cardTop,y,width);cardTop=y+6;y+=12;
                 DevHeading(devEventsTitle,"Events",width,ref y);PutDev(devEventsLog,devEventsLog.Text.Length==0?"No session events yet.":devEventsLog.Text,width,ref y,false);
+                PutDev(devRepeatSummary,RepeatSummary(),width,ref y,false);
                 FinishDevCard(cardTop,y,width);cardTop=y+6;y+=12;
                 DevHeading(devRawTitleLabel,"RAW / COMM LOG (last 25 rows)",width,ref y);PutDevRaw(width,ref y);
                 FinishDevCard(cardTop,y,width);cardTop=y+6;y+=12;

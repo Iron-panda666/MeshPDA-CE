@@ -62,7 +62,7 @@ namespace MeshPDACE
             RefreshBridgeHealthControls();UpdateOverviewStatus(status.Text);
             if(bridgeHealthSending)return;
             bool mc=bridgeHealthMeshCore;
-            bool verified=mc ? meshCoreRawVerified && !meshCoreWaitingForNode : radio.Status=="Connected";
+            bool verified=mc ? meshCoreRawVerified && !meshCoreWaitingForNode : radio.IsConnected;
             // A status reply is not a request for another reply. Throttle even
             // when Observe is called immediately after our preceding heartbeat.
             if(bridgeHealthSentToken==bridgeHealth.Token && bridgeHealthSentVerified==verified && unchecked((uint)(Environment.TickCount-bridgeHealthSentAt))<3000U)return;

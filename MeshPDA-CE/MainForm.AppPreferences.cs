@@ -18,6 +18,8 @@ namespace MeshPDACE
         private bool appPreferencesDirty;
         private int appPreviousUnits;
         private int imperialJokeIndex;
+        private Hashtable appLegacyPreferences = new Hashtable();
+        private readonly Hashtable appProtocolDefaults = new Hashtable();
 
         private void BuildAppPreferenceSection(ref int y)
         {
@@ -71,10 +73,14 @@ namespace MeshPDACE
             BindAppPreference("MapRefresh", localMapRefreshBox); BindAppPreference("GPSInterval", gpsUpdateIntervalBox);
             BindAppPreference("PositionPrecision", positionPrecisionBox); BindAppPreference("BroadcastInterval", positionIntervalBox);
             BindAppPreference("Latitude", fixedLatitude); BindAppPreference("Longitude", fixedLongitude); BindAppPreference("AltitudeMeters", fixedAltitude);
+            BindAppPreference("PositionEnabled", positionEnabled); BindAppPreference("PositionSource", positionSourceBox); BindAppPreference("SmartPosition", smartPositionEnabled);
+            foreach (DictionaryEntry item in appPreferenceControls)
+                if (AppPreferenceProfiles.IsProtocolKey((string)item.Key)) appProtocolDefaults[item.Key] = (string)item.Key=="COM"?GetSelectedSerialCom():CaptureAppPreference((Control)item.Value);
             loadingPositionPreferences = true;
             try
             {
-                Hashtable saved = AppPreferenceStore.Load(Path.Combine(GetAppFolder(), "app-settings.ini"));
+                appLegacyPreferences = AppPreferenceStore.Load(Path.Combine(GetAppFolder(), "app-settings.ini"));
+                Hashtable saved = AppPreferenceProfiles.Shared(appLegacyPreferences);
                 // Expert mode rebuilds the route choices; restore it before Route.
                 if (saved["Expert"] != null) connectExpertBox.Checked = (string)saved["Expert"] == "True";
                 int route;
@@ -127,14 +133,57 @@ namespace MeshPDACE
                 foreach (DictionaryEntry entry in appPreferenceControls)
                 {
                     Control control = (Control)entry.Value; ComboBox combo = control as ComboBox; CheckBox check = control as CheckBox;
-                    values[entry.Key] = combo != null ? GetOptionValue(combo).ToString() : check != null ? check.Checked.ToString() : control.Text;
+                    values[entry.Key] = (string)entry.Key=="COM"?GetSelectedSerialCom():CaptureAppPreference(control);
                 }
                 values["ImperialJokeIndex"] = imperialJokeIndex.ToString();
-                AppPreferenceStore.Save(Path.Combine(GetAppFolder(), "app-settings.ini"), values);
+                if (protocolChosen)
+                    AppPreferenceProfiles.Save(GetAppFolder(), activeProtocol == ProtocolMeshCore ? "meshcore" : "meshtastic", appLegacyPreferences, values);
+                else
+                {
+                    Hashtable shared = new Hashtable(appLegacyPreferences);
+                    foreach (DictionaryEntry item in values) if (!AppPreferenceProfiles.IsProtocolKey((string)item.Key)) shared[item.Key] = item.Value;
+                    AppPreferenceStore.Save(Path.Combine(GetAppFolder(), "app-settings.ini"), shared);
+                }
                 appPreferencesDirty = false;
-                appPreferenceStatus.Text = "Local preferences saved. " + AppLocaleStatus();
+                appPreferenceStatus.Text = "Local preferences saved" + (protocolChosen ? " (" + ActiveProtocolName() + " profile). " : ". ") + AppLocaleStatus();
             }
             catch (Exception ex) { appPreferenceStatus.Text = "Preferences NOT saved: " + ex.GetType().Name; AppendRawLogFileOnly(appPreferenceStatus.Text); }
+        }
+        private static string CaptureAppPreference(Control control)
+        {
+            ComboBox combo = control as ComboBox; CheckBox check = control as CheckBox;
+            return combo != null ? GetOptionValue(combo).ToString() : check != null ? check.Checked.ToString() : control.Text;
+        }
+        private void RestoreProtocolAppPreferences(int protocol)
+        {
+            bool wasLoading = appPreferencesLoading;
+            appPreferencesLoading = true; loadingPositionPreferences = true;
+            try
+            {
+                Hashtable saved = AppPreferenceProfiles.Load(GetAppFolder(), protocol == ProtocolMeshCore ? "meshcore" : "meshtastic", appLegacyPreferences);
+                foreach (DictionaryEntry item in appProtocolDefaults) if (saved[item.Key] == null) saved[item.Key] = item.Value;
+                connectExpertBox.Checked = (string)saved["Expert"] == "True";
+                foreach (DictionaryEntry item in appPreferenceControls)
+                {
+                    string key = (string)item.Key;
+                    if (!AppPreferenceProfiles.IsProtocolKey(key) || key == "Expert" || key == "Route") continue;
+                    string value = saved[key] as string; if (value == null) continue;
+                    Control control = (Control)item.Value; ComboBox combo = control as ComboBox; CheckBox check = control as CheckBox;
+                    if(key=="COM" && value.StartsWith("COM")){
+                        for(int i=0;i<bridgeComBox.Items.Count;i++)if(bridgeComBox.Items[i].ToString()==value){bridgeComBox.SelectedIndex=i;break;}
+                        selectedSerialComCache=GetSelectedSerialCom();continue;
+                    }
+                    if (combo != null) { int option; if (TryParseInt32(value, out option)) RestoreAppOption(combo, option); }
+                    else if (check != null) check.Checked = value == "True";
+                    else control.Text = value;
+                }
+                int route;
+                if (TryParseInt32(saved["Route"] as string, out route)) SelectOption(connectModeBox, route);
+                if (protocol == ProtocolMeshCore && !connectExpertBox.Checked && !appLegacyPreferences.Contains("Route") && !AppPreferenceStore.HasValidSnapshot(AppPreferenceProfiles.ProfilePath(GetAppFolder(), "meshcore")))
+                    SelectOption(connectModeBox, 3);
+            }
+            finally { loadingPositionPreferences = false; appPreferencesLoading = wasLoading; }
+            lastLocalGpsRefreshAt = DateTime.MinValue;
         }
         private void AppLocaleChanged(object sender, EventArgs e)
         {

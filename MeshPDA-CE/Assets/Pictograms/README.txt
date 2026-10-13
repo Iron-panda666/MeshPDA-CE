@@ -13,3 +13,8 @@ Bundled files:
 
 Keep this folder small. The app falls back to simple built-in GDI drawings if
 an asset is missing or cannot be loaded on a Compact Framework target.
+
+B110 adds 24 unmodified emoji_*.png Noto Emoji assets, pinned to commit
+aac7ccaa4d1dea4543453b96f7d6fc47066a57ff (Unicode 13.1 tag). See the exact
+Apache 2.0 license, attribution and file mapping in ThirdParty/NotoEmoji.
+PNG artwork is local presentation; messages retain their original Unicode.

@@ -50,7 +50,18 @@ namespace MeshPDACE.Core
         private bool configRequestPending;
         private int pendingPositionPrecision = -1;
         private readonly ArrayList pendingPrecisionChannels = new ArrayList();
-        private bool positionPrecisionTransactionStarted;
+        private bool pendingPrecisionVerify;
+        private int positionOperationTick;
+        private byte[] latestPositionConfig;
+        private PositionWritePlan pendingPositionPlan,expectedPositionReadback;
+        private RadioConfigInfo positionReadbackConfig;
+        private sealed class PositionWritePlan
+        {
+            public int Broadcast,GpsMode,GpsInterval,Altitude;
+            public bool Smart,Fixed,SetFixed;
+            public double Latitude,Longitude;
+            public byte[] Original,Passkey;
+        }
         private int pendingChannelWriteIndex = -1;
         private bool pendingChannelWriteDelete;
         private bool pendingChannelWriteCreate;
@@ -68,6 +79,8 @@ namespace MeshPDACE.Core
         public uint LocalNodeNumber { get { return localNodeNumber; } }
         public int SessionId { get { return generation; } }
         public uint ConfigurationNonce { get { return nonce; } }
+        public bool IsConnected { get { return session!=null && !session.Stopped && localNodeNumber!=0; } }
+        public bool CanReadLocalConfig { get { return session!=null && !session.Stopped && localNodeNumber!=0 && !configRequestPending && pendingPositionPrecision<0 && pendingChannelWriteIndex<0 && pendingChannelVerifyIndex<0 && expectedPositionReadback==null; } }
         public string Diagnostics
         {
             get
@@ -108,8 +121,8 @@ namespace MeshPDACE.Core
                 localNodeNumber = 0;
                 configRequestPending = false;
                 pendingPositionPrecision = -1;
+                ClearPositionOperation();latestPositionConfig=null;
                 pendingPrecisionChannels.Clear();
-                positionPrecisionTransactionStarted = false;
                 ClearPendingChannelOperations();
             }
             worker = new Thread(new ThreadStart(delegate { Run(next); }));
@@ -126,6 +139,7 @@ namespace MeshPDACE.Core
                 ++generation;
                 if (session != null) session.Stopped = true;
                 localNodeNumber = 0;
+                ClearPositionOperation();latestPositionConfig=null;configRequestPending=false;
                 ClearPendingChannelOperations();
             }
             transport.Close();
@@ -174,6 +188,7 @@ namespace MeshPDACE.Core
                         byte[] payload = current.Transport.ReadFrame();
                         current.FramesReceived++;
                         BridgeHealth probe = new BridgeHealth();
+                        PollPositionOperationTimeout();
                         if (probe.Observe(payload,true,Environment.TickCount))
                         {
                             EventHandler healthHandler=BridgeHealthReceived;
@@ -187,8 +202,10 @@ namespace MeshPDACE.Core
                         {
                             if (current.Stopped || current.Id != generation) break;
                             if (item.Kind == FromRadioKind.MyInfo) localNodeNumber = item.Number;
+                            if(item.Kind==FromRadioKind.Config && item.Config!=null && item.Config.RawPositionConfig!=null){latestPositionConfig=CopyBytes(item.Config.RawPositionConfig);if(expectedPositionReadback!=null)positionReadbackConfig=item.Config;}
                             bool configComplete = item.Kind == FromRadioKind.ConfigComplete && item.Number == nonce;
                             if (configComplete) configRequestPending = false;
+                            bool positionComplete=configComplete && expectedPositionReadback!=null;
                             if (item.Kind == FromRadioKind.AdminChannel)
                             {
                                 ApplyPendingPositionPrecision(item);
@@ -197,6 +214,9 @@ namespace MeshPDACE.Core
                             }
                             OnItemReceived(item, current.Id, payload.Length);
                             if (configComplete) SetSessionStatus(current, "Connected");
+                            // Keep the verified result visible after the transport's
+                            // generic synchronization status has been delivered.
+                            if(positionComplete)VerifyPositionReadback();
                         }
                     }
                 }
@@ -214,9 +234,7 @@ namespace MeshPDACE.Core
                         {
                             localNodeNumber = 0;
                             configRequestPending = false;
-                            pendingPositionPrecision = -1;
-                            pendingPrecisionChannels.Clear();
-                            positionPrecisionTransactionStarted = false;
+                            ClearPositionOperation();latestPositionConfig=null;
                             ClearPendingChannelOperations();
                         }
                     }
@@ -289,7 +307,6 @@ namespace MeshPDACE.Core
                 // not interleave channel writes with privacy-setting updates.
                 EnsureNoPendingChannelOperation();
                 pendingPrecisionChannels.Clear();
-                positionPrecisionTransactionStarted = false;
                 int i;
                 for (i = 0; i < channelIndices.Length; i++)
                 {
@@ -297,6 +314,7 @@ namespace MeshPDACE.Core
                     pendingPrecisionChannels.Add(channelIndices[i]);
                 }
                 pendingPositionPrecision = precisionBits;
+                pendingPrecisionVerify=false;positionOperationTick=Environment.TickCount;
                 RequestNextPositionPrecisionChannel();
             }
             SetStatus("Reading active-channel privacy settings");
@@ -306,6 +324,7 @@ namespace MeshPDACE.Core
         {
             if (pendingPrecisionChannels.Count == 0) { pendingPositionPrecision = -1; return; }
             int channelIndex = (int)pendingPrecisionChannels[0];
+            positionOperationTick=Environment.TickCount;
             transport.WriteFrame(MeshtasticCodec.EncodeGetChannel(localNodeNumber, NextPacketId(), channelIndex));
         }
 
@@ -314,10 +333,16 @@ namespace MeshPDACE.Core
             lock (sendLock)
             {
                 if (pendingPositionPrecision < 0 || item.Channel == null || pendingPrecisionChannels.Count == 0 || item.Channel.Index != (int)pendingPrecisionChannels[0]) return;
+                if(pendingPrecisionVerify){
+                    if(!item.Channel.HasPositionPrecision || item.Channel.PositionPrecision!=pendingPositionPrecision){ClearPositionOperation();SetStatus("Position privacy readback mismatch; sharing state unverified. Reload before retrying.");return;}
+                    pendingPrecisionChannels.RemoveAt(0);pendingPrecisionVerify=false;
+                    if(pendingPrecisionChannels.Count==0){pendingPositionPrecision=-1;FinishPositionPrivacy();}
+                    else RequestNextPositionPrecisionChannel();
+                    return;
+                }
                 if (item.SessionPasskey == null || item.SessionPasskey.Length == 0 || item.Channel.RawChannelBytes == null)
                 {
-                    pendingPositionPrecision = -1;
-                    pendingPrecisionChannels.Clear();
+                    ClearPositionOperation();
                     SetStatus("Channel privacy update unavailable: no session key or channel data");
                     return;
                 }
@@ -325,27 +350,17 @@ namespace MeshPDACE.Core
                 try { updated = MeshtasticCodec.SetChannelPositionPrecision(item.Channel.RawChannelBytes, pendingPositionPrecision); }
                 catch (Exception ex)
                 {
-                    pendingPositionPrecision = -1;
-                    pendingPrecisionChannels.Clear();
+                    ClearPositionOperation();
                     SetStatus("Channel privacy update failed: " + ex.Message);
                     return;
                 }
-                if (!positionPrecisionTransactionStarted)
-                {
-                    transport.WriteFrame(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber, NextPacketId()));
-                    positionPrecisionTransactionStarted = true;
-                }
+                if(pendingPositionPlan!=null){if(pendingPositionPlan.Passkey!=null)Array.Clear(pendingPositionPlan.Passkey,0,pendingPositionPlan.Passkey.Length);pendingPositionPlan.Passkey=CopyBytes(item.SessionPasskey);}
+                transport.WriteFrame(MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber, NextPacketId()),item.SessionPasskey));
                 transport.WriteFrame(MeshtasticCodec.EncodeSetChannel(localNodeNumber, NextPacketId(), updated, item.SessionPasskey));
-                pendingPrecisionChannels.RemoveAt(0);
-                if (pendingPrecisionChannels.Count == 0)
-                {
-                    transport.WriteFrame(MeshtasticCodec.EncodeCommitEditSettings(localNodeNumber, NextPacketId()));
-                    pendingPositionPrecision = -1;
-                    positionPrecisionTransactionStarted = false;
-                }
-                else RequestNextPositionPrecisionChannel();
+                transport.WriteFrame(MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeCommitEditSettings(localNodeNumber, NextPacketId()),item.SessionPasskey));
+                pendingPrecisionVerify=true;RequestNextPositionPrecisionChannel();
             }
-            SetStatus(pendingPositionPrecision < 0 ? "Position privacy sent to all active channels" : "Position privacy sent; updating next channel");
+            SetStatus("Position privacy written; awaiting channel readback");
         }
 
         public void AddMeshtasticChannel(int index, string name, byte[] psk)
@@ -369,8 +384,7 @@ namespace MeshPDACE.Core
             if (localNodeNumber == 0) throw new InvalidOperationException("Connect and wait for local node information before editing channels.");
             lock (sendLock)
             {
-                if (pendingPositionPrecision >= 0 || pendingChannelWriteIndex >= 0 || pendingChannelVerifyIndex >= 0)
-                    throw new InvalidOperationException("Another secure channel update is in progress. Wait for it to finish first.");
+                EnsureNoPendingChannelOperation();
                 pendingChannelWriteIndex = index;
                 pendingChannelWriteDelete = delete;
                 pendingChannelWriteCreate = create;
@@ -487,26 +501,49 @@ namespace MeshPDACE.Core
 
         private void EnsureNoPendingChannelOperation()
         {
-            if (pendingChannelWriteIndex >= 0 || pendingChannelVerifyIndex >= 0 || pendingPositionPrecision >= 0)
+            if (pendingChannelWriteIndex >= 0 || pendingChannelVerifyIndex >= 0 || pendingPositionPrecision >= 0 || expectedPositionReadback!=null)
                 throw new InvalidOperationException("Wait for the current secure channel/privacy update to finish before starting another node configuration operation.");
         }
 
-        public void ApplyPositionSettings(int broadcastSecs, bool smartEnabled, bool fixedPosition, int gpsMode, int gpsUpdateInterval, bool setFixedPosition, double lat, double lon, int alt)
+        public void ApplyPositionAndPrivacy(int[] channels,int precision,int broadcast,bool smart,bool fixedMode,int gpsMode,int gpsInterval,double latitude,double longitude,int altitude)
         {
-            if (localNodeNumber == 0) throw new InvalidOperationException("Connect first and wait for local node info.");
-            if (broadcastSecs < 0) broadcastSecs = 0;
-            lock (sendLock)
-            {
+            lock(sendLock){
                 EnsureNoPendingChannelOperation();
-                transport.WriteFrame(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber, NextPacketId()));
-                transport.WriteFrame(MeshtasticCodec.EncodeSetPositionConfig(localNodeNumber, NextPacketId(), broadcastSecs, smartEnabled, fixedPosition, gpsMode, gpsUpdateInterval));
-                if (setFixedPosition)
-                    transport.WriteFrame(MeshtasticCodec.EncodeSetFixedPosition(localNodeNumber, NextPacketId(), lat, lon, alt));
-                else
-                    transport.WriteFrame(MeshtasticCodec.EncodeRemoveFixedPosition(localNodeNumber, NextPacketId()));
-                transport.WriteFrame(MeshtasticCodec.EncodeCommitEditSettings(localNodeNumber, NextPacketId()));
+                if(!CanReadLocalConfig || latestPositionConfig==null)throw new InvalidOperationException("Reload the node configuration before applying position settings.");
+                PositionWritePlan plan=new PositionWritePlan();plan.Broadcast=broadcast;plan.Smart=smart;plan.Fixed=plan.SetFixed=fixedMode;plan.GpsMode=gpsMode;plan.GpsInterval=gpsInterval;plan.Latitude=latitude;plan.Longitude=longitude;plan.Altitude=altitude;plan.Original=CopyBytes(latestPositionConfig);
+                pendingPositionPlan=plan;
+                try{RequestPositionPrecisionUpdate(channels,precision);}catch{ClearPositionOperation();throw;}
             }
-            SetStatus("Position settings sent");
+        }
+        private void FinishPositionPrivacy()
+        {
+            PositionWritePlan plan=pendingPositionPlan;pendingPositionPlan=null;
+            if(plan==null){SetStatus("Position privacy readback verified on all selected channels");return;}
+            try{
+                transport.WriteFrame(MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber,NextPacketId()),plan.Passkey));
+                transport.WriteFrame(MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeMergedPositionConfig(localNodeNumber,NextPacketId(),plan.Original,plan.Broadcast,plan.Smart,plan.Fixed,plan.GpsMode,plan.GpsInterval),plan.Passkey));
+                transport.WriteFrame(MeshtasticCodec.WithSessionPasskey(plan.SetFixed?MeshtasticCodec.EncodeSetFixedPosition(localNodeNumber,NextPacketId(),plan.Latitude,plan.Longitude,plan.Altitude):MeshtasticCodec.EncodeRemoveFixedPosition(localNodeNumber,NextPacketId()),plan.Passkey));
+                transport.WriteFrame(MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeCommitEditSettings(localNodeNumber,NextPacketId()),plan.Passkey));
+                Array.Clear(plan.Passkey,0,plan.Passkey.Length);plan.Passkey=null;
+                expectedPositionReadback=plan;positionReadbackConfig=null;positionOperationTick=Environment.TickCount;
+                nonce=NextPacketId();transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));configRequestPending=true;
+                SetStatus("Channel privacy verified; awaiting position configuration readback");
+            }catch(Exception ex){if(plan.Passkey!=null)Array.Clear(plan.Passkey,0,plan.Passkey.Length);ClearPositionOperation();SetStatus("Position write incomplete: "+ex.Message+". Reload before retrying.");}
+        }
+        private void VerifyPositionReadback()
+        {
+            PositionWritePlan plan=expectedPositionReadback;RadioConfigInfo read=positionReadbackConfig;
+            bool valid=read!=null && read.RawPositionConfig!=null && read.PositionBroadcastSecs==plan.Broadcast && read.SmartPosition==plan.Smart && read.FixedPosition==plan.Fixed && read.GpsMode==plan.GpsMode && read.GpsUpdateInterval==plan.GpsInterval;
+            ClearPositionOperation();SetStatus(valid?"Position configuration and channel privacy readback verified":"Position readback mismatch; settings unverified. Reload before retrying.");
+        }
+        private void ClearPositionOperation()
+        {
+            if(pendingPositionPlan!=null && pendingPositionPlan.Passkey!=null)Array.Clear(pendingPositionPlan.Passkey,0,pendingPositionPlan.Passkey.Length);
+            pendingPositionPlan=null;expectedPositionReadback=null;positionReadbackConfig=null;pendingPositionPrecision=-1;pendingPrecisionChannels.Clear();pendingPrecisionVerify=false;
+        }
+        public void PollPositionOperationTimeout()
+        {
+            lock(sendLock){if((pendingPositionPrecision>=0 || expectedPositionReadback!=null) && unchecked((uint)(Environment.TickCount-positionOperationTick))>60000){ClearPositionOperation();SetStatus("Position update timed out; some changes may have applied. Reload before retrying.");}}
         }
 
         public void RebootRadio(int seconds)
@@ -565,6 +602,16 @@ namespace MeshPDACE.Core
                 transport.WriteFrame(MeshtasticCodec.EncodePing(toNode, NextPacketId()));
             }
             SetStatus("Ping sent");
+        }
+
+        public uint RequestTelemetry(uint toNode)
+        {return RequestTelemetry(toNode,2);}
+        public uint RequestTelemetry(uint toNode,int variant)
+        {
+            lock(sendLock){
+                if(localNodeNumber==0 || configRequestPending || session==null || session.Stopped)throw new InvalidOperationException("Wait for a connected node and completed configuration.");
+                uint packetId=NextPacketId();transport.WriteFrame(MeshtasticCodec.EncodeTelemetryRequest(toNode,packetId,variant));return packetId;
+            }
         }
 
         private uint NextPacketId()

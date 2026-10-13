@@ -5,7 +5,7 @@ using System.Text;
 
 namespace MeshPDACE.Core
 {
-    internal enum FromRadioKind { Unknown, MyInfo, Node, UserInfo, Position, Channel, Config, ConfigComplete, Telemetry, TextMessage, AdminChannel }
+    internal enum FromRadioKind { Unknown, MyInfo, Node, UserInfo, Position, Channel, Config, ConfigComplete, Telemetry, TextMessage, AdminChannel, TelemetryRequest }
 
     internal sealed class FromRadioItem
     {
@@ -13,6 +13,9 @@ namespace MeshPDACE.Core
         public string FromRadioVariant = "unknown";
         public int PortNum = -1;
         public uint PacketId;
+        public uint RequestId;
+        public uint ReplyId;
+        public bool WantResponse;
         public uint Number;
         public uint ExpectedNodeCount;
         public uint ToNode;
@@ -136,6 +139,24 @@ namespace MeshPDACE.Core
             MemoryStream admin = new MemoryStream(40);
             WriteBytes(admin, 34, config.ToArray());
             return EncodeAdminPacket(toNode, packetId, admin.ToArray());
+        }
+
+        public static byte[] EncodeMergedPositionConfig(uint toNode,uint packetId,byte[] original,int broadcastSecs,bool smartEnabled,bool fixedPosition,int gpsMode,int gpsUpdateInterval)
+        {
+            if(original==null)throw new ArgumentException("Reload the node position configuration first.");
+            byte[] position=ReplaceRawField(original,1,EncodeRawVarintField(1,(uint)broadcastSecs));
+            position=ReplaceRawField(position,2,EncodeRawVarintField(2,smartEnabled?1u:0u));
+            position=ReplaceRawField(position,3,EncodeRawVarintField(3,fixedPosition?1u:0u));
+            position=ReplaceRawField(position,5,EncodeRawVarintField(5,(uint)gpsUpdateInterval));
+            position=ReplaceRawField(position,13,EncodeRawVarintField(13,(uint)gpsMode));
+            MemoryStream config=new MemoryStream();WriteBytes(config,2,position);
+            MemoryStream admin=new MemoryStream();WriteBytes(admin,34,config.ToArray());return EncodeAdminPacket(toNode,packetId,admin.ToArray());
+        }
+        public static byte[] WithSessionPasskey(byte[] packet,byte[] passkey)
+        {
+            if(passkey==null || passkey.Length==0)throw new ArgumentException("Missing admin session passkey.");
+            byte[] mesh=GetBytesField(packet,1),data=GetBytesField(mesh,4),admin=GetBytesField(data,2);
+            admin=ReplaceBytesField(admin,101,passkey);data=ReplaceBytesField(data,2,admin);mesh=ReplaceBytesField(mesh,4,data);return ReplaceBytesField(packet,1,mesh);
         }
 
         public static byte[] EncodeSetFixedPosition(uint toNode, uint packetId, double lat, double lon, int alt)
@@ -265,10 +286,20 @@ namespace MeshPDACE.Core
         public static byte[] SetChannelPositionPrecision(byte[] rawChannel, int precisionBits)
         {
             byte[] settings = GetBytesField(rawChannel, 2);
-            byte[] modules = GetBytesField(settings, 7);
+            byte[] modules = GetOptionalBytesField(settings, 7);
             modules = ReplaceRawField(modules, 1, EncodeRawVarintField(1, (uint)precisionBits));
             settings = ReplaceBytesField(settings, 7, modules);
             return ReplaceBytesField(rawChannel, 2, settings);
+        }
+
+        private static byte[] GetOptionalBytesField(byte[] message,int wantedField)
+        {
+            ProtoReader reader=new ProtoReader(message);int field,wire;
+            while(reader.ReadTag(out field,out wire)){
+                if(field==wantedField && wire==2)return reader.ReadBytes();
+                reader.Skip(wire);
+            }
+            return new byte[0];
         }
 
         private static byte[] GetBytesField(byte[] message, int wantedField)
@@ -341,7 +372,14 @@ namespace MeshPDACE.Core
         {
             if (wire == 0) ReadRawVarint(data, ref offset);
             else if (wire == 1) offset += 8;
-            else if (wire == 2) offset += checked((int)ReadRawVarint(data, ref offset));
+            else if (wire == 2)
+            {
+                // ReadRawVarint moves offset itself. A compound assignment
+                // would reuse its old value and lose the length-prefix bytes.
+                int length=checked((int)ReadRawVarint(data,ref offset));
+                if(length>data.Length-offset)throw new InvalidOperationException("Truncated protobuf field.");
+                offset+=length;
+            }
             else if (wire == 5) offset += 4;
             else throw new InvalidOperationException("Unsupported channel protobuf wire type.");
             if (offset > data.Length) throw new InvalidOperationException("Truncated channel protobuf field.");
@@ -365,6 +403,15 @@ namespace MeshPDACE.Core
         {
             byte[] payload = Encoding.ASCII.GetBytes("ping");
             return EncodeDataPacket(toNode, packetId, 32, payload, true); // PortNum.REPLY_APP
+        }
+
+        public static byte[] EncodeTelemetryRequest(uint toNode,uint packetId)
+        {return EncodeTelemetryRequest(toNode,packetId,2);}
+        public static byte[] EncodeTelemetryRequest(uint toNode,uint packetId,int variant)
+        {
+            if(toNode==0 || toNode==0xffffffff)throw new ArgumentException("Select one node.");
+            if(variant<2 || variant>6)throw new ArgumentException("Unsupported telemetry request type.");
+            return EncodeDataPacket(toNode,packetId,67,new byte[]{(byte)((variant<<3)|2),0},true);
         }
 
         public static byte[] EncodeReboot(uint toNode, uint packetId, int seconds)
@@ -460,7 +507,11 @@ namespace MeshPDACE.Core
             while (reader.ReadTag(out field, out wire))
             {
                 if (field == 1 && wire == 2) ParseDeviceConfig(reader.ReadMessage(), config);
-                else if (field == 2 && wire == 2) ParsePositionConfig(reader.ReadMessage(), config);
+                else if (field == 2 && wire == 2) {
+                    config.RawPositionConfig=reader.ReadBytes();
+                    config.HasPositionBroadcastSecs=config.HasSmartPosition=config.HasFixedPosition=config.HasGpsUpdateInterval=config.HasGpsMode=true;
+                    ParsePositionConfig(new ProtoReader(config.RawPositionConfig),config);
+                }
                 else if (field == 6 && wire == 2) ParseLoraConfig(reader.ReadMessage(), config);
                 else reader.Skip(wire);
             }
@@ -560,12 +611,15 @@ namespace MeshPDACE.Core
             result.Number = from;
             result.ToNode = to;
             if (packetData != null) result.PortNum = packetData.PortNum;
+            if(packetData!=null){result.RequestId=packetData.RequestId;result.ReplyId=packetData.ReplyId;result.WantResponse=packetData.WantResponse;}
             if (packetData != null && packetData.Channel != null)
             {
                 result.Kind = FromRadioKind.AdminChannel;
                 result.Channel = packetData.Channel;
                 result.SessionPasskey = packetData.SessionPasskey;
             }
+            else if(packetData!=null && packetData.Telemetry!=null && !packetData.Telemetry.HasAny && packetData.WantResponse)
+                result.Kind=FromRadioKind.TelemetryRequest;
             else if (packetData != null && packetData.Telemetry != null && packetData.Telemetry.HasAny)
             {
                 result.Kind = FromRadioKind.Telemetry;
@@ -596,6 +650,9 @@ namespace MeshPDACE.Core
         private sealed class PacketData
         {
             public int PortNum = -1;
+            public uint RequestId;
+            public uint ReplyId;
+            public bool WantResponse;
             public TelemetryInfo Telemetry;
             public string Text;
             public ChannelInfo Channel;
@@ -607,16 +664,21 @@ namespace MeshPDACE.Core
         private static PacketData ParsePacketData(ProtoReader reader)
         {
             int portnum = 0;
+            bool resultWantResponse=false;uint resultReplyId=0,resultRequestId=0;
             byte[] payload = null;
             int field, wire;
             while (reader.ReadTag(out field, out wire))
             {
                 if (field == 1 && wire == 0) portnum = (int)reader.ReadVarint();
                 else if (field == 2 && wire == 2) payload = reader.ReadBytes();
+                else if(field==3 && wire==0)resultWantResponse=reader.ReadVarint()!=0;
+                else if(field==6 && wire==5)resultRequestId=reader.ReadFixed32();
+                else if(field==7 && wire==5)resultReplyId=reader.ReadFixed32();
                 else reader.Skip(wire);
             }
             PacketData result = new PacketData();
             result.PortNum = portnum;
+            result.WantResponse=resultWantResponse;result.RequestId=resultRequestId;result.ReplyId=resultReplyId;
             if (payload == null) return result;
             if (portnum == 6) ParseAdminChannelResponse(payload, result); // ADMIN_APP
             else if (portnum == 67) result.Telemetry = ParseTelemetry(new ProtoReader(payload)); // TELEMETRY_APP
@@ -774,7 +836,9 @@ namespace MeshPDACE.Core
                 if (wire == 5 && field >= 1 && field <= 16)
                 {
                     int channel = ((field - 1) / 2) + 1;
-                    string kind = (field % 2) == 1 ? "V" : "A";
+                    // Upstream PowerTelemetry/INA sensors report current in
+                    // milliamps, just like EnvironmentMetrics.current.
+                    string kind = (field % 2) == 1 ? "V" : "mA";
                     telemetry.Set("CH" + channel.ToString() + " " + kind, reader.ReadFloat().ToString("0.00") + kind);
                 }
                 else reader.Skip(wire);
@@ -943,6 +1007,7 @@ namespace MeshPDACE.Core
 
         private static void ParseChannelSettings(ProtoReader reader, ChannelInfo channel)
         {
+            channel.PositionPrecision=0;channel.HasPositionPrecision=true;
             // Proto3 omits an empty bytes field. Treat a missing PSK as the
             // canonical no-encryption value so edit/readback remains usable.
             channel.Psk = new byte[0];
@@ -976,6 +1041,9 @@ namespace MeshPDACE.Core
 
         private static void ParseChannelModuleSettings(ProtoReader reader, ChannelInfo channel)
         {
+            // This is a complete protobuf message. Omitted precision is the
+            // defined zero value, including when a radio reads OFF back as {}.
+            channel.PositionPrecision=0;channel.HasPositionPrecision=true;
             int field, wire;
             while (reader.ReadTag(out field, out wire))
             {
@@ -1019,7 +1087,6 @@ namespace MeshPDACE.Core
             WriteVarintField(data, 1, portNum);
             WriteBytes(data, 2, payload);
             if (wantResponse) WriteBool(data, 3, true);
-            if (wantResponse) WriteBool(data, 4, true);
 
             MemoryStream packet = new MemoryStream(192);
             if (toNode != 0) WriteFixed32(packet, 2, toNode);
