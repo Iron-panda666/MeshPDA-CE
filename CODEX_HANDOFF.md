@@ -1,8 +1,22 @@
 # Codex handoff for MeshPDA-CE
 
-Current source: **PDA B112 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+## Current B114 work
 
-## Current task: B112 inline emoji composer
+MC MSG exposes actual Direct/Flood and DELIVERED only on existing hash-correlated ACK; NO ACK is bounded and permits a late ACK. A separate delivery row shares scroll-height geometry. MC route/scope preferences are identity/peer scoped in routes.tsv; actual message modes are a bounded checked sidecar retaining the existing 16-field history for rollback compatibility. Restoring history clears stale ACK hashes. Auto/Flood/learned Direct/manual route modes prepare full-key contact snapshots with favourite/name/GPS preservation and verify node readback before explicit text. Checked continuations run ahead of polls with fixed-start deadlines, capability-gated node-global scope and reset; session loss discards preparation. The ordered map picker is a stored-position geographical overview, not the tiled map. Public hashtag scopes only; repeater ACL/private transport-key management is not claimed.
+
+SET NETWORK / REGIONS exposes checked default-scope and radio writes. Official offline preset snapshot from api.meshcore.nz on 2026-10-13 includes Czech Narrow; no PDA Internet fetch or automatic radio change. MT retains its existing NODE region settings; no new MT delivery receipts or MC manual routes are inferred for MT. No M5/COM4 flash, auto advert, text or telemetry was sent. User-authorized Dual coordinate change already read back with all other self-info fields preserved; private location/raw logs remain ignored.
+
+Genuine generic/Honeywell CF builds and 163 feature, 31 admin, 104 composer and 121 routing assertions pass, alongside navigation/map/preferences/health checks. EXE is 0.3.114.0, CF mscorlib 3.5, 36 embedded PNGs; SHA256 D41EDFF2F30E1B087536AE5020440E325D44A60592AF0CB4D08279006490E666. README link/layout checks pass. B114 is not yet deployed: the PDA stays running B113 during DM investigation. Sgd's 08:27 send has node acceptance but no subsequent captured ACK; its historical radio mode is unknown. The 08:05 Direct send to Tomket-mobile did receive ACK. Do not claim Android displayed/read either message from node ACK alone. Native/RF acceptance #53–#57 remains open; see the route/region/delivery guide.
+
+The earlier B113 follow-ups below are retained as preparation notes; their date/picker changes are included in the B114 source candidate.
+
+B113 picker follow-up (#54): compact 32 px small-screen / 48 px VGA cells, up to 12 columns, conditional 10/20 px right rail, HW selection reveal, Enter insertion and Done/Escape dismissal. Shell SIP button is hidden on picker activation and main fullscreen policy restored in finally. Existing 36-entry catalog and one-draft Unicode insertion remain unchanged. Feature checks now 163, composer 104; generic/Honeywell CF builds pass. Native QVGA/VGA and shell restoration remain pending; picker/date updates are not yet on PDA.
+
+B113 working-tree follow-up (#53): shared chat painting now shows stored local `dd.MM.yyyy HH:mm` for MC/MT incoming/outgoing private/channel history, preserving delivery and repeat metadata. Generic and Honeywell Compact Framework builds and focused checks pass. Desktop QVGA width estimate: 160 px including SENT/R12/ACK ticks versus 186 px available at the normal font. This date change has not been deployed; avoid stopping the running PDA during the current private-message diagnostic session. Physical small-display acceptance remains pending.
+
+Current source: **PDA B114 / M5 B100 development candidate**, branch `codex/node-reconnect`, based on B95 `568f33bf`. A87 remains the retained working milestone.
+
+## Previous task: B112 inline emoji composer
 
 User asks to draw the emoji inside the input field instead of native surrogate squares (#50, related #47/#46). A buffered visible composer shares the existing native Unicode TextBox draft/caret/selection, with its focusable window clipped offscreen for SIP/HW input and clipboard shortcuts. No second draft or ASCII alias/wire conversion. Shared measured token layout drives text/PNG painting, stylus caret/drag selection and HW moves; selection's active end scrolls into view. Whole-cluster replacement/backspace/delete protects surrogate/variation/skin/CRLF. Fallback keyboard edits through the same routines. Remove the separate preview row; retain picker and conversation/history logic.
 

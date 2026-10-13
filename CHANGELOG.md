@@ -2,6 +2,20 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B114 - Development candidate: routing, regions and delivery
+
+- Show actual Direct/Flood on MC private messages and correlated DELIVERED/NO ACK states. Preserve historical mode separately from the compatible chat store; never equate channel repeats with delivery.
+- Add per-companion/per-contact Auto, Flood, learned Direct and ordered repeater routes, selected from full-key contacts or a stored-position overview. Serialize snapshot-preserving route writes/readbacks before explicit Send; abort failed preparation and session loss.
+- Add per-chat/channel public Flood scopes, checked persistent node default scope, and MC radio parameters with offline official presets/readback. Keep existing MT region configuration separate; preserve repeat/hash/PIN/keys.
+- Include message dates, compact scrolling emoji picker, map-marker selection and baseline improvements prepared since B112. See the route/region/delivery guide; native QVGA/VGA/RF acceptance remains pending.
+
+## B113 - Development candidate: map selection and message presentation
+
+- Show each message's stored local date beside its time in MC/MT private and channel conversations, including retained history. Keep delivery ticks and heard-repeat indicators.
+- Make the caption-free emoji picker compact and resolution-aware: 32 px cells on small screens, 48 px cells on VGA, up to 12 columns, and a right scroll rail when needed. HW arrows reveal the selected row; Enter inserts, Done/Escape close without insertion. Hide the shell keyboard button only during the modal picker.
+- Allow tap/hold selection of individual map markers at every zoom; exclude merged clusters. Align composer emoji to the text baseline.
+- Add a separate first-time Android node initialization step in the setup guide and README. Native device acceptance remains separate from compilation.
+
 ## B112 - Development candidate: inline emoji composer
 
 - Draw supported emoji inside the actual message-entry field alongside text, caret and selection; replace the separate preview row. Retain one native Unicode draft for SIP/HW input, clipboard shortcuts, sending and conversation restoration.

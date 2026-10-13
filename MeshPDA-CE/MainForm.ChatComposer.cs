@@ -10,6 +10,8 @@ namespace MeshPDACE
         private readonly Timer chatComposerTimer=new Timer();
         private ComposerLayout composerLayout;
         private Font composerFont;
+        private Font composerMetricsFont;
+        private ComposerMetrics composerMetrics;
         private int composerWidth,composerScroll,composerAnchor,composerSelection=-1,composerLength=-1,composerTicks;
         private bool composerDragging,composerCaret=true;
         private Bitmap composerBuffer;
@@ -48,9 +50,23 @@ namespace MeshPDACE
             int width=Math.Max(1,chatComposer.Width-8);GetChatLineHeight();
             if(composerLayout==null || composerLayout.Text!=chatInput.Text || composerWidth!=width || composerFont!=uiFont){
                 composerWidth=width;composerFont=uiFont;
-                composerLayout=new ComposerLayout(chatInput.Text,width,Math.Max(20,GetChatLineHeight()),MeasureChatToken);
+                composerLayout=new ComposerLayout(chatInput.Text,width,GetComposerMetrics().LineHeight,MeasureChatToken);
             }
             return composerLayout;
+        }
+        private ComposerMetrics GetComposerMetrics()
+        {
+            if(composerMetrics==null || composerMetricsFont!=uiFont){
+                int textHeight=Math.Max(1,GetChatLineHeight()-2),baseline=textHeight;
+                // CF does not expose native font ascent. Measure the rendered
+                // capital's ink baseline once per font, matching DrawString.
+                using(Bitmap sample=new Bitmap(64,Math.Max(32,textHeight+8))){
+                    using(Graphics g=Graphics.FromImage(sample))using(Brush ink=new SolidBrush(Color.White)){g.Clear(Color.Black);g.DrawString("M",uiFont,ink,0,0);}
+                    bool found=false;for(int y=sample.Height-1;y>=0&&!found;y--)for(int x=0;x<sample.Width;x++)if((sample.GetPixel(x,y).ToArgb()&0xFFFFFF)!=0){baseline=y+1;found=true;break;}
+                }
+                composerMetrics=new ComposerMetrics(textHeight,baseline,16);composerMetricsFont=uiFont;
+            }
+            return composerMetrics;
         }
         private void RefreshChatComposer()
         {composerSelection=chatInput.SelectionStart;composerLength=chatInput.SelectionLength;composerCaret=true;composerTicks=0;chatComposer.Invalidate();}
@@ -105,8 +121,9 @@ namespace MeshPDACE
                         int x=glyph.X+4,y=glyph.Y+4-composerScroll;if(y+layout.LineHeight<0 || y>height)continue;
                         bool highlighted=glyph.Start<end && glyph.Start+glyph.Length>start;
                         if(highlighted)g.FillRectangle(selected,x,y,Math.Max(3,glyph.Width),layout.LineHeight);
-                        if(glyph.Asset.Length>0){Image icon=GetPictogram(glyph.Asset);if(icon!=null)g.DrawImage(icon,new Rectangle(x,y+(layout.LineHeight-16)/2,16,16),new Rectangle(0,0,icon.Width,icon.Height),GraphicsUnit.Pixel);}
-                        else if(glyph.Width>0)g.DrawString(glyph.Text,uiFont,highlighted?selectedText:text,x,y);
+                        ComposerMetrics metrics=GetComposerMetrics();
+                        if(glyph.Asset.Length>0){Image icon=GetPictogram(glyph.Asset);if(icon!=null)g.DrawImage(icon,new Rectangle(x,y+metrics.IconTop,16,16),new Rectangle(0,0,icon.Width,icon.Height),GraphicsUnit.Pixel);}
+                        else if(glyph.Width>0)g.DrawString(glyph.Text,uiFont,highlighted?selectedText:text,x,y+metrics.TextLeading);
                     }
                 }
                 if(chatInput.Focused && composerCaret && chatInput.SelectionLength==0)using(Pen caret=new Pen(uiInputText))g.DrawLine(caret,cx+4,cy+4-composerScroll,cx+4,cy+4-composerScroll+layout.LineHeight-2);

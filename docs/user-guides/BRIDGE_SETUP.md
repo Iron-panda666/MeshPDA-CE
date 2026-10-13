@@ -2,6 +2,26 @@
 
 Current paired build: A87 (working). Start the root portable EXE from the [complete ZIP](../../ReleasePackages/README.md), or install the ARM CAB; do not run both copies. Preserve existing maps/logs/data/backup when updating. CAB installation remains unvalidated.
 
+## First use: initialize the node in Android
+
+Complete this **before the PDA's first connection**, using the Android app for
+the protocol installed on your node:
+
+1. Connect the node in **MeshCore Android** or **Meshtastic Android**.
+2. Finish the initial setup. Verify the intended radio/network configuration,
+   configured channels and their keys, and the node's BLE PIN/pairing settings.
+   Set its name and, if desired, fixed/GPS position and sharing policy. Check the
+   node works in that app; the M5 bridge does not create this configuration for you.
+3. **Disconnect Android from the node** and release its BLE connection. Merely
+   putting Android in the background may leave it connected.
+4. Only then connect the **PDA → M5 → node**, selecting the same protocol and
+   matching bridge mode. Scan/select the correct node and supply its BLE PIN.
+
+The node BLE PIN differs from the PDA/M5 Classic SPP PIN. Preserve the configured
+keys, settings and bonds; the PDA reads the prepared node's contacts/channels.
+If you later edit the node in Android, disconnect the PDA first, then disconnect
+Android before reconnecting the PDA.
+
 ## Choose the firmware and mode
 
 The M5 supports four selectable modes: `WiFi>Bridge>TCP`, `BT>Bridge>TCP`, `WiFi>Bridge>BLE`, and `BT>Bridge>BLE`. M5 A cycles modes when unlocked. The app mode in SET must match the M5 mode.
@@ -42,13 +62,18 @@ The MeshCore node BLE PIN is separate from the PDA/M5 Classic PIN; this developm
 
 | Row | Meaning |
 |---|---|
-| PDA WAIT / OK | No active app data session / active app data session; Wi-Fi association alone is insufficient |
-| LINK READY | Bridge endpoint ready to accept the PDA connection |
+| PDA OFF / WAIT / OK | No associated peer / peer present but waiting for app / verified app communication; Wi-Fi association alone is insufficient |
+| LINK WAIT / READY | Incomplete end-to-end path / app lease and node handshake verified; a quiet healthy connection stays READY |
 | NODE BLE FOUND | A scan found a candidate; selecting/connecting it is still required |
 | NODE BLE OK | BLE companion handshake is ready |
 | TX / RX | Transport traffic counters; not proof of mesh delivery |
 
-BLE Scan may show BLE FOUND before selecting a node. Use Disconnect or SET Exit to close the app session. Wi-Fi association may remain after Exit; PDA should return to WAIT. BLE/session cleanup and prolonged reconnect behavior still need hardware validation; a persistent WAIT/OK mismatch should be captured, not treated as a confirmed healthy connection.
+These health meanings describe the current B100 M5 paired with development PDA;
+the retained A87 package has older status behavior. BLE Scan may show BLE FOUND
+before selecting a node. Use Disconnect or SET Exit to close the app session.
+Wi-Fi association may remain after Exit; PDA should return to WAIT. BLE/session
+cleanup and prolonged reconnect behavior still need hardware validation; a
+persistent WAIT/OK mismatch should be captured rather than assumed healthy.
 
 ## Channels and current limits
 

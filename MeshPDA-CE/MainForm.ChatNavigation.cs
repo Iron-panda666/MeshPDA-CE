@@ -53,7 +53,7 @@ namespace MeshPDACE
             int top = 0;
             // CE can leave Fill behind Top-docked native headers. Count the
             // actual overlap, not just the bottom composer, in the scroll page.
-            foreach (Control header in new Control[] { chatTabsPanel, chatChannelInfo, chatTargetPanel })
+            foreach (Control header in new Control[] { chatTabsPanel, chatChannelInfo, chatTargetPanel,chatRouteButton })
                 if (header.Visible && header.Parent == chatCanvas.Parent && header.Top < chatCanvas.Bottom && header.Bottom > chatCanvas.Top)
                     top = Math.Max(top, header.Bottom - chatCanvas.Top);
             return Math.Min(chatCanvas.Height, Math.Max(0, top));
@@ -66,7 +66,7 @@ namespace MeshPDACE
             {
                 ChatMessage message = (ChatMessage)chatHistory[i];
                 if (ShouldShowChatMessage(message))
-                    rows.Add(new ChatScrollRow(message, ChatTextLayout.RowHeight(GetChatMessageLines(message).Count, GetChatLineHeight())));
+                    rows.Add(new ChatScrollRow(message, ChatTextLayout.RowHeight(GetChatMessageLines(message).Count, GetChatLineHeight())+(HasDeliveryRow(message)?GetChatLineHeight():0)));
             }
             return rows;
         }

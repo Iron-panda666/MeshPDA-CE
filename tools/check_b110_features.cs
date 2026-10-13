@@ -127,7 +127,11 @@ class CheckB110Features
         Check(EmojiCatalog.Match("\u2764\uFE0F",0,out asset,out used) && used==2,"Emoji variation selector belongs to the icon");
         int caret;string grin="\uD83D\uDE00";
         Check(grin.Length==2 && char.IsSurrogatePair(grin,0) && Encoding.UTF8.GetBytes(grin).Length==4,"Two native editor code units represent one four-byte Unicode emoji");
-        Check(EmojiCatalog.PickerColumns(240)==6 && EmojiCatalog.PickerColumns(320)==8 && EmojiCatalog.PickerColumns(480)==8,"Caption-free picker retains QVGA/landscape/VGA column bounds");
+        Check(EmojiCatalog.PickerColumns(240)==7 && EmojiCatalog.PickerColumns(320)==9 && EmojiCatalog.PickerColumns(480)==9 && EmojiCatalog.PickerColumns(800)==12,"Compact picker scales QVGA/landscape/VGA columns");
+        Check(EmojiCatalog.PickerScrollWidth(240)==10 && EmojiCatalog.PickerScrollWidth(480)==20,"Picker rail scales with display resolution");
+        Check(EmojiCatalog.PickerReveal(35,7,32,100,0,36)==92,"Last emoji becomes fully visible by HW navigation");
+        Check(EmojiCatalog.PickerReveal(0,7,32,100,92,36)==0,"HW navigation can return to first row");
+        Check(EmojiCatalog.PickerReveal(35,9,48,300,0,36)==0,"Tall VGA picker needs no scrolling");
         Check(EmojiCatalog.Insert("abc",1,1,grin,out caret)=="a"+grin+"c" && caret==3,"Selection replacement and caret placement");
         Check(EmojiCatalog.Insert("A"+grin+"B",2,0,"!",out caret)=="A!"+grin+"B","Insertion cannot split a surrogate pair");
         Check(EmojiCatalog.Insert("A"+grin+"B",1,1,"!",out caret)=="A!B","Selecting half a surrogate removes the whole glyph");

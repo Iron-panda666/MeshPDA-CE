@@ -18,9 +18,19 @@ namespace MeshPDACE.Core
             new EmojiChoice("Happy","\uD83D\uDE04","happy"),new EmojiChoice("Sweat smile","\uD83D\uDE05","sweatsmile"),new EmojiChoice("Heart eyes","\uD83D\uDE0D","hearteyes"),new EmojiChoice("ROFL","\uD83E\uDD23","rofl"),
             new EmojiChoice("Tongue","\uD83D\uDE1C","tongue"),new EmojiChoice("Sleep","\uD83D\uDE34","sleep"),new EmojiChoice("Angry","\uD83D\uDE21","angry"),new EmojiChoice("Eyes","\uD83D\uDC40","eyes"),
             new EmojiChoice("Thanks","\uD83D\uDE4F","thanks"),new EmojiChoice("Rocket","\uD83D\uDE80","rocket"),new EmojiChoice("Satellite","\uD83D\uDEF0","satellite"),new EmojiChoice("Wrench","\uD83D\uDD27","wrench")};
-        // Caption-free cells fit six columns on QVGA, more in landscape/VGA.
+        // Keep compact stylus targets on QVGA and larger physical targets on VGA.
+        public static int PickerCellSize(int width) { return width >= 400 ? 48 : 32; }
+        public static int PickerScrollWidth(int width) { return width >= 400 ? 20 : 10; }
         public static int PickerColumns(int width)
-        {return Math.Max(4,Math.Min(8,(width-8)/36));}
+        {return Math.Max(1,Math.Min(12,(width-8)/PickerCellSize(width)));}
+        public static int PickerReveal(int selected,int columns,int cellHeight,int pageHeight,int offset,int count)
+        {
+            int extent=((count+columns-1)/columns)*cellHeight;
+            int top=(selected/columns)*cellHeight,bottom=top+cellHeight;
+            if(top<offset)offset=top;
+            else if(bottom>offset+pageHeight)offset=bottom-pageHeight;
+            return Math.Max(0,Math.Min(Math.Max(0,extent-pageHeight),offset));
+        }
         public static bool Match(string text,int index,out string asset,out int length)
         {
             asset="";length=0;if(text==null || index<0 || index>=text.Length)return false;

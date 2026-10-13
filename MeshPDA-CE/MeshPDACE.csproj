@@ -79,6 +79,9 @@
     <Compile Include="MainForm.OwnDetail.cs" />
     <Compile Include="Core\EmojiCatalog.cs" />
     <Compile Include="MainForm.EmojiPicker.cs" />
+    <Compile Include="MainForm.Routing.cs" />
+    <Compile Include="Core\MeshCoreRouting.cs" />
+    <Compile Include="Core\MeshCoreRadioPresets.cs" />
     <Compile Include="Core\ChatComposer.cs" />
     <Compile Include="MainForm.ChatComposer.cs" />
     <Compile Include="Core\MeshCoreRepeats.cs" />

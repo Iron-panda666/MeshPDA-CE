@@ -4,6 +4,26 @@ This file is the human-readable project checklist. Each open item includes a sho
 
 Last reviewed: 2026-10-13. A87 remains the retained working milestone. PDA B112 / M5 B100 is the current source candidate; [B112 inline composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md) retains the [B111 picker](docs/development/B111_EMOJI_PICKER.md) and builds on the [B110 contract](docs/development/B110_TELEMETRY_AND_PROFILES.md). User confirms B110 emoji rendering, advert confirmed/OK and scrolling works; the wider #46/#47/#48 matrix remains separate. B108 first SET transition and favorite-safe clear still need #40/#44 native acceptance. B106 lighter RAW and B107 restored chooser/selection are user-accepted. MC restore/DEV flicker checks remain accepted; wider MT/VGA/lifecycle, physical QR and channel editing remain unverified. A newer Wi-Fi/command timeout case #49 is separate from the earlier positive four-mode/reconnect report; MC Wi-Fi reconnection after correct AP association is confirmed. M5 B100 and protected B88/B96 flash backups are preserved.
 
+- [ ] [Validate explicit delivery and radio mode](https://github.com/Iron-panda666/MeshPDA-CE/issues/55)
+
+  **What:** Distinguish SENT from recipient-confirmed DELIVERED and missing ACK. **How:** B114 keeps hash-correlated ACK, records actual Direct/Flood from node acceptance, displays a separate delivery row and bounds the wait without rejecting late ACK. **Done when:** Actual MC Direct/Flood peer exchange, NO ACK/late ACK and restart-history tests pass. Channel repeats are not delivery receipts; MT support remains separate.
+
+- [ ] [Validate per-contact routes](https://github.com/Iron-panda666/MeshPDA-CE/issues/56)
+
+  **What:** Auto/Flood/learned Direct/manual repeater preferences in MSG. **How:** Full-key list/geographic-overview selection, scoped checked local preferences, snapshot-preserving node writes/readback and serialized explicit Send. **Done when:** Native selection, hash collisions, stop-on-error/session loss and real repeater paths pass. No automatic RF test is sent.
+
+- [ ] [Validate Flood and radio regions](https://github.com/Iron-panda666/MeshPDA-CE/issues/57)
+
+  **What:** Per-chat/channel public Flood scopes, node default and radio presets. **How:** Scope/default wire API and checked radio readback preserve repeat/hash/PIN/keys; official presets are bundled offline. **Done when:** Scope isolation, compatibility gates, default readback, native screen and selected local network operation pass. Existing MT region selection remains separate.
+
+- [ ] [Validate message dates in MC and MT](https://github.com/Iron-panda666/MeshPDA-CE/issues/53)
+
+  **What:** Show date beside time in private/channel messages. **How:** Shared B113 chat rendering formats the retained local timestamp as `dd.MM.yyyy HH:mm`. **Done when:** Incoming/outgoing and saved MC/MT messages remain readable with delivery/repeat indicators on the small Honeywell display.
+
+- [ ] [Validate compact adaptive emoji picker](https://github.com/Iron-panda666/MeshPDA-CE/issues/54)
+
+  **What:** More compact cells, adaptive columns and a right rail when needed. **How:** Shared MC/MT picker uses 32/48 px cells and 10/20 px rails, with HW selection reveal, Enter insertion, Done/Escape close and temporary shell SIP-button hiding. **Done when:** QVGA/VGA, constrained-height last-row selection, scrollbar/HW input and keyboard restoration pass on actual devices. The catalog remains 36 entries.
+
 - [ ] [Validate inline emoji composition](https://github.com/Iron-panda666/MeshPDA-CE/issues/50)
 
   **What:** Show emoji beside text inside the message-entry field. **How:** B112 buffered rendering shares the native Unicode draft/caret/selection and SIP/HW input; cluster-safe editing and measured hit positions replace missing-glyph squares. **Done when:** Native inline image, typing, middle insertion, selection, whole-emoji deletion and long-draft scrolling pass on MC/MT/QVGA/VGA. Production edit/layout/wire tests and genuine CF builds pass.

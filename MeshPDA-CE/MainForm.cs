@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B112";
-        private const string AppChangeTitle = "Development: inline emoji message composer";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B114";
+        private const string AppChangeTitle = "Development: map marker selection and emoji baseline";
         private const string AppBuildDate = "2026-10-13";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -450,6 +450,7 @@ namespace MeshPDACE
         private double mapCenterLon = 14.4378;
         private bool mapDragging;
         private bool mapLongPressTriggered;
+        private bool mapPointerMoved;
         private Point mapPointerDown;
         private Point mapPopupAnchor;
         private NodeRecord mapPopupRecord;
@@ -738,6 +739,9 @@ namespace MeshPDACE
             public int RoomStage;
             public bool IsTelemetryRequest;
             public TelemetryRequestMatch TelemetryRequest;
+            public CheckedRouteReply CheckedReply;
+            public byte CheckedResponse;
+            public string CheckedContactKey;
 
             public MeshCoreQueuedCommand(byte[] payload, string label, int timeoutMs, ChatMessage chatMessage, int maxAttempts)
             {
@@ -769,6 +773,9 @@ namespace MeshPDACE
             public string ChannelTag;
             public int MeshCoreChannelIndex = -1;
             public uint MeshCoreAckHash;
+            public string RadioRoute = "";
+            public int DeliveryStartedTick;
+            public int DeliveryWaitMs;
             public string RoomId = "";
             // Channel names are not authenticated contact identities.
             public string SenderContactId = "";
@@ -3941,6 +3948,7 @@ namespace MeshPDACE
             meshCoreContactAddButton.Visible = false;
             meshCoreContactAddButton.Click += new EventHandler(MeshCoreContactAddClick);
             chatTargetPanel.Controls.Add(meshCoreContactAddButton);
+            BuildRoutingControls();
 
             chatChannelInfo.Dock = DockStyle.Top;
             chatChannelInfo.Height = 24;
@@ -4080,7 +4088,7 @@ namespace MeshPDACE
             bool tallInput = w >= 420;
             int panelH = tallInput ? 84 : 40;
             int inputH = tallInput ? 72 : 28;
-            inputH=Math.Max(inputH,GetChatLineHeight()+8);panelH=Math.Max(panelH,inputH+12);
+            inputH=Math.Max(inputH,GetComposerMetrics().LineHeight+8);panelH=Math.Max(panelH,inputH+12);
             int top = 6;
             int sendW = tallInput ? 58 : (w <= 260 ? 62 : 72);
             bool showHash = false;
@@ -4182,6 +4190,9 @@ namespace MeshPDACE
             settingsPanel.Controls.Add(meshCoreImport);
             y += 42;
 
+            AddSection("NETWORK / REGIONS", ref y);
+            Button networkRegions=new Button();networkRegions.Left=8;networkRegions.Top=y;networkRegions.Width=210;networkRegions.Height=36;networkRegions.Text="Radio / Flood regions";
+            networkRegions.Click+=delegate{ShowMeshCoreNetwork();};settingsPanel.Controls.Add(networkRegions);y+=46;
             AddSection("ROOMS", ref y);
             Label roomsHint = new Label();
             roomsHint.Left = 8; roomsHint.Top = y; roomsHint.Width = 210; roomsHint.Height = 64;
@@ -4945,6 +4956,7 @@ namespace MeshPDACE
             }
             if (section == "CONTACTS") return false;
             if (section == "ROOMS") return false;
+            if (section == "NETWORK / REGIONS") return false;
             if (section == "MY ADVERT (MeshCore)") return false;
             return true;
         }
@@ -7951,6 +7963,8 @@ namespace MeshPDACE
         {
             mapLongPressTimer.Enabled = false;
             mapLongPressTriggered = false;
+            mapPointerMoved=false;
+            mapPanel.Capture=true;
             if (!mapPopupBounds.IsEmpty)
             {
                 if (mapPopupBounds.Contains(new Point(e.X, e.Y)))
@@ -7969,14 +7983,15 @@ namespace MeshPDACE
             mapPointerDown = new Point(e.X, e.Y);
             mapDragStartPixelX = LonToPixelX(mapCenterLon, mapZoom);
             mapDragStartPixelY = LatToPixelY(mapCenterLat, mapZoom);
-            if (mapZoom >= 12) mapLongPressTimer.Enabled = true;
+            Point ignoredAnchor;
+            mapLongPressTimer.Enabled=HitTestMapContact(mapPointerDown,out ignoredAnchor)!=null;
         }
 
         private void MapPanelMouseMove(object sender, MouseEventArgs e)
         {
-            if (mapLongPressTimer.Enabled && MapPointDistance(new Point(e.X, e.Y), mapPointerDown) > 14)
-                mapLongPressTimer.Enabled = false;
             if (!mapDragging) return;
+            if(MapPointDistance(new Point(e.X,e.Y),mapPointerDown)>14){mapPointerMoved=true;mapLongPressTimer.Enabled=false;}
+            if(!mapPointerMoved)return;
             double centerX = mapDragStartPixelX - (e.X - mapDragStart.X);
             double centerY = mapDragStartPixelY - (e.Y - mapDragStart.Y);
             SetMapCenterFromPixels(centerX, centerY);
@@ -7985,6 +8000,7 @@ namespace MeshPDACE
 
         private void MapPanelMouseUp(object sender, MouseEventArgs e)
         {
+            mapPanel.Capture=false;
             bool activateDetail = !mapPopupBounds.IsEmpty && mapPopupDetailButton.Contains(mapPointerDown) && mapPopupDetailButton.Contains(new Point(e.X, e.Y));
             mapLongPressTimer.Enabled = false;
             mapDragging = false;
@@ -7998,6 +8014,10 @@ namespace MeshPDACE
                 OpenMapContactDetail();
                 return;
             }
+            if(!mapPointerMoved && mapPopupBounds.IsEmpty && MapPointDistance(mapPointerDown,new Point(e.X,e.Y))<=14){
+                NodeRecord record=HitTestMapContact(new Point(e.X,e.Y),out mapPopupAnchor);
+                if(record!=null){mapPopupRecord=record;mapPanel.Invalidate();return;}
+            }
             if (!mapPopupBounds.IsEmpty && !mapPopupBounds.Contains(new Point(e.X, e.Y)))
             {
                 mapPopupRecord = null;
@@ -8010,7 +8030,7 @@ namespace MeshPDACE
         private void MapLongPressTimerTick(object sender, EventArgs e)
         {
             mapLongPressTimer.Enabled = false;
-            if (mapZoom < 12 || !mapDragging || !MapRootHasTilesCached(mapPath.Text)) return;
+            if (!mapDragging || mapPointerMoved) return;
             // Map records are protocol-neutral. Keep this gesture available for
             // both MeshCore contacts and Meshtastic nodes in the shared NodeDB.
             NodeRecord record = HitTestMapContact(mapPointerDown, out mapPopupAnchor);
@@ -8024,8 +8044,6 @@ namespace MeshPDACE
         private NodeRecord HitTestMapContact(Point point, out Point markerPoint)
         {
             markerPoint = Point.Empty;
-            NodeRecord best = null;
-            int bestDistance = 22;
             double centerX = LonToPixelX(mapCenterLon, mapZoom);
             double centerY = LatToPixelY(mapCenterLat, mapZoom);
             double topLeftX = centerX - mapPanel.ClientSize.Width / 2.0;
@@ -8064,64 +8082,20 @@ namespace MeshPDACE
                 }
             }
 
-            int i;
-            for (i = 0; i < singles.Count; i++)
-            {
-                MapMarkerInfo marker = singles[i] as MapMarkerInfo;
-                ConsiderMapContactHit(marker.Record, marker.X, marker.Y, point, 22, ref best, ref bestDistance, ref markerPoint);
-            }
+            ArrayList hitGroups=new ArrayList();
+            foreach(MapMarkerInfo single in singles){ArrayList group=new ArrayList();group.Add(single);hitGroups.Add(group);}
             buckets = MergeMapBuckets(buckets, clusterCell);
             foreach (DictionaryEntry entry in buckets)
             {
                 ArrayList bucket = entry.Value as ArrayList;
                 if (bucket == null || bucket.Count == 0) continue;
-                if (bucket.Count == 1)
-                {
-                    MapMarkerInfo marker = bucket[0] as MapMarkerInfo;
-                    ConsiderMapContactHit(marker.Record, marker.X, marker.Y, point, 22, ref best, ref bestDistance, ref markerPoint);
-                    continue;
-                }
-                int sumX = 0;
-                int sumY = 0;
-                int nearestDistance = Int32.MaxValue;
-                NodeRecord nearestRecord = null;
-                Point nearestPoint = Point.Empty;
-                for (i = 0; i < bucket.Count; i++)
-                {
-                    MapMarkerInfo member = bucket[i] as MapMarkerInfo;
-                    if (member == null) continue;
-                    sumX += member.X;
-                    sumY += member.Y;
-                    int memberDistance = MapPointDistance(point, new Point(member.X, member.Y));
-                    if (memberDistance < nearestDistance)
-                    {
-                        nearestDistance = memberDistance;
-                        nearestRecord = member.Record;
-                        nearestPoint = new Point(member.X, member.Y);
-                    }
-                }
-                int cx = sumX / bucket.Count;
-                int cy = sumY / bucket.Count;
-                ConsiderMapContactHit(nearestRecord, cx, cy, point, 22, ref best, ref bestDistance, ref markerPoint, nearestPoint);
+                hitGroups.Add(bucket);
             }
-            return best;
-        }
-
-        private void ConsiderMapContactHit(NodeRecord record, int x, int y, Point point, int maxDistance, ref NodeRecord best, ref int bestDistance, ref Point bestPoint)
-        {
-            ConsiderMapContactHit(record, x, y, point, maxDistance, ref best, ref bestDistance, ref bestPoint, new Point(x, y));
-        }
-
-        private void ConsiderMapContactHit(NodeRecord record, int x, int y, Point point, int maxDistance, ref NodeRecord best, ref int bestDistance, ref Point bestPoint, Point selectedMarkerPoint)
-        {
-            if (record == null) return;
-            int distance = MapPointDistance(point, new Point(x, y));
-            if (distance <= maxDistance && distance < bestDistance)
-            {
-                best = record;
-                bestDistance = distance;
-                bestPoint = selectedMarkerPoint;
-            }
+            // The same final groups as painting determine eligibility. Never
+            // infer an arbitrary member from a drawn multi-node cluster.
+            MapMarkerInfo hit=MapClusterLayout.HitSingle(hitGroups,point.X,point.Y,22) as MapMarkerInfo;
+            if(hit==null)return null;
+            markerPoint=new Point(hit.X,hit.Y);return hit.Record;
         }
 
         private static int MapPointDistance(Point a, Point b)
@@ -9519,6 +9493,7 @@ namespace MeshPDACE
 
         private void ClearMeshCoreCommandQueue()
         {
+            ResetRoutingSession();
             ClearRepeatTracking();
             FinishTelemetryRequest("Node session stopped; telemetry result unknown. No automatic retry.","UNKNOWN");
             meshCoreAdvertRefresh.Clear();
@@ -9556,7 +9531,7 @@ namespace MeshPDACE
             if (meshCoreCurrentCommand != null)
             {
                 // A UTC correction must not change command timeout duration.
-                int deadlineTick = meshCoreCurrentCommand.AdvertRefreshKey == null && meshCoreCurrentCommand.TimeSyncStage == 0 && meshCoreCurrentCommand.ChannelWriteStage == 0 && meshCoreCurrentCommand.RoomStage == 0 && !meshCoreCurrentCommand.IsTelemetryRequest && meshCoreCurrentCommand.CommandCode != MeshCoreProtocol.CommandSendSelfAdvert ? meshCoreCurrentCommand.ActivityTick : meshCoreCurrentCommand.StartedTick;
+                int deadlineTick = meshCoreCurrentCommand.CheckedReply==null && meshCoreCurrentCommand.AdvertRefreshKey == null && meshCoreCurrentCommand.TimeSyncStage == 0 && meshCoreCurrentCommand.ChannelWriteStage == 0 && meshCoreCurrentCommand.RoomStage == 0 && !meshCoreCurrentCommand.IsTelemetryRequest && meshCoreCurrentCommand.CommandCode != MeshCoreProtocol.CommandSendSelfAdvert ? meshCoreCurrentCommand.ActivityTick : meshCoreCurrentCommand.StartedTick;
                 if (unchecked((uint)(Environment.TickCount - deadlineTick)) > meshCoreCurrentCommand.TimeoutMs)
                 {
                     meshCoreTimeoutCount++;
@@ -9582,6 +9557,7 @@ namespace MeshPDACE
                     if(meshCoreCurrentCommand.ChannelWriteStage!=0) FinishChannelWrite(false,"Channel command timed out; result unverified. Reload the node before retrying.");
                     if(meshCoreCurrentCommand.RoomStage!=0) FailRoomCommand(meshCoreCurrentCommand,"Room command timed out: wrong password, unreachable server or no reply; rejoin manually.");
                     WipeSensitiveCommand(meshCoreCurrentCommand);
+                    FailCheckedRouteCommand(meshCoreCurrentCommand,"Command timed out; result unverified.");
                     if (meshCoreCurrentCommand.CommandCode == MeshCoreProtocol.CommandGetContacts)
                     {
                         meshCoreContactSyncActive = false;
@@ -9663,6 +9639,7 @@ namespace MeshPDACE
                 if(meshCoreCurrentCommand.ChannelWriteStage!=0) FinishChannelWrite(false,"Channel command could not be sent; check the node before retrying.");
                 if(meshCoreCurrentCommand.RoomStage!=0) FailRoomCommand(meshCoreCurrentCommand,"Room command could not be sent");
                 WipeSensitiveCommand(meshCoreCurrentCommand);
+                FailCheckedRouteCommand(meshCoreCurrentCommand,"Command write failed; result unverified.");
                 if (meshCoreCurrentCommand.ChatMessage != null && !retryQueued)
                 {
                     SetChatMessageStatus(meshCoreCurrentCommand.ChatMessage, "FAIL");
@@ -10046,7 +10023,10 @@ namespace MeshPDACE
                 if(meshCoreCurrentCommand!=null&&meshCoreCurrentCommand.RoomStage==2) RoomLoginSent(meshCoreCurrentCommand);
                 ChatMessage sent = GetMeshCoreCurrentChatMessage();
                 if (sent != null && payload.Length >= 10)
+                {
                     sent.MeshCoreAckHash = ReadUInt32(payload, 2);
+                    RecordRouteAcceptance(sent,payload);
+                }
                 SetChatMessageStatus(sent, "SENT");
                 nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
             }
@@ -10305,6 +10285,7 @@ namespace MeshPDACE
                 meshCoreLastAck = responseCode.ToString("X2");
             }
             meshCoreCurrentCommand = null;
+            if(completed.CheckedReply!=null)completed.CheckedReply(responseCode,payload);
             if (completed.AdvertRefreshKey != null)
                 CompleteMeshCoreAdvertRefresh(completed, responseCode, payload);
             if (completed.TimeSyncStage != 0)
@@ -10357,6 +10338,9 @@ namespace MeshPDACE
 
         private bool MeshCoreResponseCompletesCurrentCommand(byte responseCode, byte[] payload)
         {
+            if(meshCoreCurrentCommand!=null && meshCoreCurrentCommand.CheckedReply!=null)
+                return responseCode==MeshCoreProtocol.ResponseError || (responseCode==meshCoreCurrentCommand.CheckedResponse &&
+                    (meshCoreCurrentCommand.CheckedContactKey==null || MeshCoreProtocol.IsContactReplyForKey(payload,meshCoreCurrentCommand.CheckedContactKey)));
             if (meshCoreCurrentCommand == null) return false;
             byte cmd = meshCoreCurrentCommand.CommandCode;
             if(meshCoreCurrentCommand.IsTelemetryRequest){
@@ -10477,6 +10461,7 @@ namespace MeshPDACE
         {
             MeshCoreDeviceInfo info = MeshCoreProtocol.ParseDeviceInfo(data);
             if (info == null) return;
+            routeDeviceInfo=info;routeFirmwareCode=info.FirmwareCode;
             meshCoreMaxChannels = info.MaxChannels > 0 ? info.MaxChannels : meshCoreMaxChannels;
             string build = CleanMeshCoreText(info.Build);
             string model = CleanMeshCoreText(info.Model);
@@ -11538,6 +11523,7 @@ namespace MeshPDACE
             CancelChatSenderHold();
             activeChatTab = tab;
             meshCoreContactAddButton.Visible = tab == 1 && activeProtocol == ProtocolMeshCore && directChatNode != 0;
+            chatRouteButton.Visible=activeProtocol==ProtocolMeshCore && (tab==0 || (tab==1 && directChatNode!=0));
             meshCoreContactAddButton.Text="Add to node";
             meshCoreContactAddButton.Enabled=!meshCoreContactAddBusy;
             chatSendButton.Enabled = activeProtocol != ProtocolMeshCore || tab == 0 || (tab == 1 && directChatNode != 0) || (tab==2&&CanPostRoom());
@@ -11718,6 +11704,7 @@ namespace MeshPDACE
 
         private void UpdateChatChannelInfo()
         {
+            UpdateRouteButton();
             ActivateChatViewState();
             if (activeProtocol == ProtocolMeshCore)
             {
@@ -12904,7 +12891,7 @@ namespace MeshPDACE
                     ? message.MeshCoreChannelIndex : RequireMeshCoreChannelIndex(meshCorePublicHashtag);
                 byte[] payload = MeshCoreProtocol.CreatePublicText(text, channelIndex, GetMeshCoreTransmitUnixTime());
                 RegisterRepeatTracking(message,payload);
-                EnqueueMeshCoreCommand(payload, "channel tx ch" + channelIndex.ToString() + " " + textBytes.Length.ToString() + "B", 7000, message, 3);
+                QueueRoutedText(null,payload,message,"channel:"+channelIndex.ToString());
                 nextMeshCoreInboxPoll = DateTime.Now.AddSeconds(5);
             }
             catch
@@ -12933,7 +12920,7 @@ namespace MeshPDACE
                 byte[] prefix = MeshCoreContactPrefix(contact);
                 if (prefix == null) throw new InvalidOperationException("Contact key prefix is missing.");
                 byte[] payload = MeshCoreProtocol.CreateDirectText(prefix, text, GetMeshCoreTransmitUnixTime());
-                EnqueueMeshCoreCommand(payload, "direct tx " + Shorten(contact.DisplayName, 16), 7000, chatMessage, 3);
+                QueueRoutedText(contact,payload,chatMessage,contact.ContactId);
             }
             catch
             {
@@ -14325,16 +14312,20 @@ namespace MeshPDACE
                 if (!ShouldShowChatMessage(msg)) continue;
                 string statusText = msg.Status == null ? "" : msg.Status;
                 bool tickStatus = msg.Outgoing && (statusText == "OK" || statusText == "SENT" || statusText == "ACK");
-                string shownStatus = statusText == "ACK" ? "SENT" : statusText;
-                // Show local receipt time. Remote timestamps can be stale or use
+                bool deliveryRow=HasDeliveryRow(msg);
+                string shownStatus = statusText == "ACK" ? "DELIVERED" : statusText;
+                // Show the stored local date/time for both MC and MT messages.
+                // Remote timestamps can be stale or use
                 // an unsynchronized node clock; SenderTime remains stored as metadata.
-                string meta = msg.Time.ToString("HH:mm") +
-                    ((shownStatus.Length > 0 && (shownStatus == "SENT" || !tickStatus)) ? " " + shownStatus : "");
+                string meta = msg.Time.ToString("dd.MM.yyyy HH:mm") +
+                    ((!deliveryRow && shownStatus.Length > 0 && (shownStatus == "SENT" || !tickStatus)) ? " " + shownStatus : "");
                 int repeats;if(msg.RepeatStatus.Length>0 && TryParseInt32(msg.RepeatStatus.Split(new char[]{' '})[0],out repeats))meta+=" R"+repeats.ToString();
                 int metaWidth = MeasureTextWidth(g, meta, uiFont);
                 if (tickStatus) metaWidth += statusText == "ACK" ? 18 : 10;
                 ArrayList lines = GetChatMessageLines(msg);
                 int bubbleW = metaWidth + 12;
+                string delivery=deliveryRow?DeliveryText(msg):"";
+                if(deliveryRow)bubbleW=Math.Max(bubbleW,MeasureTextWidth(g,delivery,uiFont)+12);
                 int li;
                 for (li = 0; li < lines.Count; li++)
                 {
@@ -14344,7 +14335,7 @@ namespace MeshPDACE
                 if (bubbleW < 44) bubbleW = 44;
                 if (bubbleW > chatWidth - 38) bubbleW = Math.Max(44, chatWidth - 38);
 
-                int bubbleH = lines.Count * lineHeight + lineHeight + 6;
+                int bubbleH = lines.Count * lineHeight + lineHeight + 6+(deliveryRow?lineHeight:0);
                 y -= bubbleH + lineHeight;
                 if (y > visibleBottom) continue;
                 if (y + bubbleH + lineHeight < visibleTop) break;
@@ -14370,6 +14361,7 @@ namespace MeshPDACE
                 if (metaX < x + 4) metaX = x + 4;
                 int metaY = y + lines.Count * lineHeight + lineHeight + 4;
                 Color metaColor = statusText == "FAIL" ? uiRed : uiMuted;
+                if(deliveryRow){using(Brush brush=new SolidBrush(statusText=="ACK"?uiGreen:statusText=="NO ACK"?uiYellow:uiMuted))g.DrawString(delivery,uiFont,brush,x+6,metaY);metaY+=lineHeight;}
                 g.DrawString(meta, uiFont, new SolidBrush(metaColor), metaX, metaY);
                 if (tickStatus)
                 {
@@ -15156,7 +15148,7 @@ namespace MeshPDACE
                 text = text.Substring(1).Trim();
             if (text.Length < 3) return false;
             if (text == "INFO" || text == "CONNECT" || text == "CONNECTION" || text == "DEV/DIAGNOSTICS" || text == "NODE" || text == "POSITION") return true;
-            if (text == "CONTACTS" || text == "ROOMS") return true;
+            if (text == "CONTACTS" || text == "ROOMS" || text == "NETWORK / REGIONS") return true;
             if (text == "MAPS" || text == "CHAT" || text == "TELEMETRY" || text == "DATA") return true;
             if (text == "MEMORY" || text == "SYSTEM" || text == "SCREEN" || text == "REMOTE NODE") return true;
             if (text == "EXIT") return true;

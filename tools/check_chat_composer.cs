@@ -9,6 +9,7 @@ class CheckChatComposer
     static void Main()
     {
         string smile="\uD83D\uDE42",skin="\uD83D\uDC4D\uD83C\uDFFD",heart="\u2764\uFE0F";int caret;
+        foreach(int baseline in new int[]{10,14,18,26}){ComposerMetrics metrics=new ComposerMetrics(baseline+3,baseline,16);Check(metrics.IconTop+16==metrics.TextLeading+baseline,"Emoji bottom shares the font ink baseline");Check(metrics.IconTop>=0 && metrics.LineHeight>=metrics.TextLeading+baseline+3,"Small and large fonts retain unclipped icon/text space");}
         Check(ChatComposer.Delete("A"+smile+"B",3,0,true,out caret)=="AB" && caret==1,"Backspace removes one whole supplementary emoji");
         Check(ChatComposer.Delete("A"+skin+"B",1,0,false,out caret)=="AB" && caret==1,"Delete removes emoji and its skin modifier");
         Check(ChatComposer.Delete("A"+heart,3,0,true,out caret)=="A","Backspace removes the emoji variation selector");

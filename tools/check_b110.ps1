@@ -19,6 +19,8 @@ try {
     Invoke-Check 'check-position' (@('tools/check_position_transaction.cs','MeshPDA-CE/Core/RadioClient.cs','MeshPDA-CE/Core/BridgeHealth.cs')+$taskCore)
     Invoke-Check 'check-chat' @('tools/check_chat_navigation.cs','MeshPDA-CE/Core/ChatScrollPosition.cs','MeshPDA-CE/Core/DevScrollMath.cs','MeshPDA-CE/Core/EmojiCatalog.cs')
     Invoke-Check 'check-composer' @('tools/check_chat_composer.cs','MeshPDA-CE/Core/ChatComposer.cs','MeshPDA-CE/Core/ChatScrollPosition.cs','MeshPDA-CE/Core/DevScrollMath.cs','MeshPDA-CE/Core/EmojiCatalog.cs')
+    Invoke-Check 'check-map' @('tools/check_map_clusters.cs','MeshPDA-CE/Core/MapClusterLayout.cs')
+    Invoke-Check 'check-routing' (@('tools/check_meshcore_routing.cs','MeshPDA-CE/Core/MeshCoreRouting.cs')+$taskCore)
     Invoke-Check 'check-preferences' @('tools/check_app_preferences.cs','MeshPDA-CE/Core/AppPreferenceStore.cs','MeshPDA-CE/Core/DisplayUnits.cs','MeshPDA-CE/Core/UiLanguage.cs','MeshPDA-CE/Core/ImperialJokes.cs')
     Invoke-Check 'check-health' @('tools/check_bridge_health.cs','MeshPDA-CE/Core/BridgeHealth.cs')
     # Validate a generic PDA target without a proprietary Honeywell dependency.

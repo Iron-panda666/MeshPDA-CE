@@ -31,6 +31,7 @@ namespace MeshPDACE
             InitializeDevSessionLog();
             AppendRawLog("PROTOCOL selected " + ActiveProtocolName() + " bootstrap=" + bootstrap);
             LoadConnectionProfile();
+            LoadRoutePreferences();
             RestoreSavedChat();
             if (activeProtocol == ProtocolMeshCore)
             {
@@ -176,6 +177,7 @@ namespace MeshPDACE
                         m.RoomId, m.SenderContactId, m.SenderKeyPrefix, m.SenderName));
                 }
                 WriteStore(ProtocolStorePath("chat-history.tsv"), "MeshPDA chat 1", rows);
+                SaveMessageRouteHistory();
                 if (activeProtocol == ProtocolMeshtastic && meshtasticStoreReader == null)
                 {
                     rows.Clear();
@@ -219,6 +221,8 @@ namespace MeshPDACE
                         m.PeerNode = StoreUInt(f[7]); m.Status = f[8]; m.ChannelTag = f[9];
                         m.MeshCoreChannelIndex = StoreInt(f[10]); m.MeshCoreAckHash = StoreUInt(f[11]);
                         m.RoomId = f[12]; m.SenderContactId = f[13]; m.SenderKeyPrefix = f[14]; m.SenderName = f[15];
+                        if(m.MeshCoreAckHash!=0 && m.Status=="SENT")m.Status="NO ACK";
+                        m.MeshCoreAckHash=0;
                         chatHistory.Add(m);
                     }
                     catch { }
@@ -226,6 +230,7 @@ namespace MeshPDACE
                 // Restoring messages never queues TX, ACK waiting, unread
                 // notifications or radio configuration changes.
                 TrimChatHistory();
+                RestoreMessageRouteHistory();
                 AppendRawLog("STORE restored chat=" + chatHistory.Count.ToString());
             }
             catch (Exception ex) { LogStoreFailure("load chat", ex); }

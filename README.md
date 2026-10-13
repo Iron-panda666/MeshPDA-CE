@@ -17,13 +17,17 @@
 | Build | PDA | M5 |
 |---|---|---|
 | Working reference | **03-A87 / 0.3.87.0** | **A87** |
-| Development | **03-B112 / 0.3.112.0** | **B100** |
+| Development | **03-B114 / 0.3.114.0** | **B100** |
 
-The repository and its downloads are private; sign in with repository access. B112 renders emoji directly inside the message composer with text, caret and selection. It retains the B111 caption-free 36-icon picker and B110 telemetry, independent profiles, own advert history and RF feedback. The user confirms B110 emoji/advert/scrolling, and B111 QVGA picker layout is captured; wider physical acceptance remains in progress. This is a development candidate, not a new packaged release; see [B112 composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md), [B111 picker](docs/development/B111_EMOJI_PICKER.md), [B110 implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
+The repository and its downloads are private; sign in with repository access. B114 adds explicit MeshCore delivery/route states, per-contact repeater routes, Flood scopes and checked radio configuration. It also draws emoji inside the composer with text, caret and selection; see [routes, regions and delivery](docs/user-guides/ROUTES_REGIONS_AND_DELIVERY.md). It retains the B111 caption-free 36-icon picker and B110 telemetry, independent profiles, own advert history and RF feedback. The user confirms B110 emoji/advert/scrolling, and B111 QVGA picker layout is captured; wider physical acceptance remains in progress. This is a development candidate, not a new packaged release; see [B112 composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md), [B111 picker](docs/development/B111_EMOJI_PICKER.md), [B110 implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
 
 ## Overview
 
 MeshPDA-CE brings **MeshCore and Meshtastic to classic Windows Mobile / Windows CE handhelds**. Use real buttons and a stylus for contacts, messages, offline maps and bridge diagnostics. Each protocol retains its own state and channel model.
+
+B114 shows the stored local date and time (`dd.MM.yyyy HH:mm`) beside each private/channel message in both protocols, including saved history. Small-display device acceptance is tracked in [#53](https://github.com/Iron-panda666/MeshPDA-CE/issues/53).
+
+The B114 emoji picker uses compact cells, more columns on wider displays and a right scrollbar when needed. Select with hardware arrows and insert with Enter or a stylus tap; Done/Escape returns without inserting. The system keyboard button is hidden only while this picker is open. Device acceptance: [#54](https://github.com/Iron-panda666/MeshPDA-CE/issues/54).
 
 The PDA still boots, has real buttons and a stylus, and deserves a more interesting job than being a drawer ornament. Built in C# with Visual Studio 2008 and .NET Compact Framework 3.5, MeshPDA-CE gives it a second life as a mesh-radio console. Windows Mobile is still getting new software in 2026.
 
@@ -97,6 +101,12 @@ Click a thumbnail to open the original image at full size.
 </details>
 
 ## Installation
+
+**First initialize the node in Android:** connect it in MeshCore or Meshtastic
+Android, complete initial setup and verify configuration, channels/keys and BLE
+PIN. **Disconnect Android from the node**, then connect the PDA through M5 using
+the same protocol. Backgrounding Android may leave BLE occupied. See the
+[separate first-initialization step](docs/user-guides/BRIDGE_SETUP.md#first-use-initialize-the-node-in-android).
 
 1. Download and extract the [complete A87 working ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip), or build the intended candidate using the [Windows build guide](docs/development/SETUP.md).
 2. Copy the portable EXE and its dependencies to the PDA's storage card. Preserve existing maps, data, logs, backups and settings when updating. Run one executable copy.

@@ -316,7 +316,7 @@ namespace MeshPDACE.Core
             contact.ContactId = "mc:" + Hex(data, ContactPubKeyOffset, Math.Min(32, data.Length - ContactPubKeyOffset));
             contact.AdvertType = data.Length > 33 ? data[33] : 0;
             contact.Flags = data.Length > 34 ? data[34] : 0;
-            contact.PathLength = data.Length > 35 ? SignedByte(data[35]) : -1;
+            contact.PathLength = data.Length > 35 && data[35]!=255 ? data[35] : -1;
             contact.Alias = data.Length >= ContactNameOffset + ContactNameLength ? ReadUtf8Z(data, ContactNameOffset, ContactNameLength) : "";
             contact.PathSummary = ContactPathSummary(data, contact.PathLength);
             contact.LastAdvert = data.Length >= 136 ? ReadUInt32(data, 132) : 0;
@@ -505,8 +505,7 @@ namespace MeshPDACE.Core
         public static string ContactRouteStatus(int pathLength)
         {
             if (pathLength < 0) return "Path unknown";
-            if (pathLength == 0) return "Direct";
-            return "Route " + pathLength.ToString();
+            return "Direct / " + (pathLength&63).ToString() + " hops / " + ((pathLength>>6)+1).ToString() + "B";
         }
 
         public static string MessageRouteStatus(int pathLength)
@@ -520,8 +519,9 @@ namespace MeshPDACE.Core
         {
             string route = ContactRouteStatus(pathLength);
             if (data == null || pathLength <= 0 || data.Length <= 36) return route;
-            int available = data.Length - 36;
-            int count = pathLength < available ? pathLength : available;
+            int available = Math.Min(64,data.Length - 36);
+            int bytes=(pathLength&63)*((pathLength>>6)+1);
+            int count = bytes < available ? bytes : available;
             if (count <= 0) return route;
             return route + " " + Hex(data, 36, count);
         }

@@ -11,6 +11,17 @@ namespace MeshPDACE.Core
 
     public static class MapClusterLayout
     {
+        public static MapClusterPoint HitSingle(ArrayList groups,int x,int y,int radius)
+        {
+            MapClusterPoint best=null;long closest=(long)radius*radius+1;
+            foreach(ArrayList group in groups){
+                if(group.Count!=1)continue;
+                MapClusterPoint point=(MapClusterPoint)group[0];
+                long dx=(long)point.X-x,dy=(long)point.Y-y,distance=dx*dx+dy*dy;
+                if(distance<closest){closest=distance;best=point;}
+            }
+            return best;
+        }
         // Merge neighbouring grid groups by screen distance. Drawing and hit
         // testing must use the same final groups, including grid-edge cases.
         public static ArrayList Merge(ArrayList groups, int spacing)

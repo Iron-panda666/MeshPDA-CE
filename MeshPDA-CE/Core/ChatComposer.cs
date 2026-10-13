@@ -45,6 +45,16 @@ namespace MeshPDACE.Core
         public int Start,Length,X,Y,Width;
         public string Text,Asset;
     }
+    public sealed class ComposerMetrics
+    {
+        public readonly int TextLeading,LineHeight,IconTop;
+        public ComposerMetrics(int textHeight,int inkBaseline,int iconHeight)
+        {
+            TextLeading=Math.Max(0,iconHeight-inkBaseline);
+            IconTop=TextLeading+inkBaseline-iconHeight;
+            LineHeight=Math.Max(20,textHeight+TextLeading+2);
+        }
+    }
     public sealed class ComposerLayout
     {
         public readonly ArrayList Glyphs=new ArrayList();
