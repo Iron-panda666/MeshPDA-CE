@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="#overview"><img src="docs/branding/badge-working.svg" alt="Current working build: A116" width="108"></a>
-  <a href="#devices"><img src="docs/branding/badge-platform.svg" alt="Platform: Windows Mobile 5/6 · CE" width="229"></a>
+  <a href="#devices"><img src="docs/branding/badge-platform.svg" alt="Target: Windows Mobile 5/6 / Pocket PC" width="229"></a>
   <a href="#architecture"><img src="docs/branding/badge-bridge.svg" alt="Bridge: M5StickC PLUS2" width="166"></a>
   <a href="#features"><img src="docs/branding/badge-mesh.svg" alt="Mesh: MeshCore · Meshtastic" width="202"></a>
   <a href="#license"><img src="docs/branding/badge-license.svg" alt="Project license: pending" width="122"></a>
@@ -20,9 +20,11 @@
 
 The repository and its downloads are private; sign in with repository access. A116 is the current user-confirmed working build, with matching PDA/M5 identifiers and explicit PDA/node list cleanup ([details](docs/development/A116_PAIRED_BUILD.md)). It includes B116 message details on bubble hold in MC/MT, verified Add-to-node visibility and separate unread/last-heard contact presentation ([evidence](docs/development/B116_MESSAGE_DETAILS.md)). It retains B115's bounded MC received-message duplicate guard ([evidence](docs/development/B115_RECEIVED_MESSAGES.md)), retaining B114's explicit MeshCore delivery/route states, per-contact repeater routes, Flood scopes and checked radio configuration. It also draws emoji inside the composer with text, caret and selection; see [routes, regions and delivery](docs/user-guides/ROUTES_REGIONS_AND_DELIVERY.md). It retains the B111 caption-free 36-icon picker and B110 telemetry, independent profiles, own advert history and RF feedback. The user confirms B110 emoji/advert/scrolling, and B111 QVGA picker layout is captured; wider physical acceptance remains in progress. A87 remains a historical rollback; broader feature/device acceptance remains tracked separately; see [B112 composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md), [B111 picker](docs/development/B111_EMOJI_PICKER.md), [B110 implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
 
+**Local development:** [B117](docs/development/B117_ADVERT_AND_DELIVERY.md) prepares optional MC advert after sync and correlated MT private receipts. A116 remains the working device reference; B117 implementation/binaries are not uploaded or deployed. [Project status](docs/development/PROJECT_STATUS.md) separates source/build checks, issue closure and device acceptance.
+
 ## Overview
 
-MeshPDA-CE brings **MeshCore and Meshtastic to classic Windows Mobile / Windows CE handhelds**. Use real buttons and a stylus for contacts, messages, offline maps and bridge diagnostics. Each protocol retains its own state and channel model.
+MeshPDA-CE brings **MeshCore and Meshtastic to classic Windows Mobile / Pocket PC handhelds**, using **.NET Compact Framework 3.5**. Use real buttons and a stylus for contacts, messages, offline maps and bridge diagnostics. Each protocol retains its own state and channel model.
 
 B114 shows the stored local date and time (`dd.MM.yyyy HH:mm`) beside each private/channel message in both protocols, including saved history. Small-display device acceptance is tracked in [#53](https://github.com/Iron-panda666/MeshPDA-CE/issues/53).
 
@@ -57,13 +59,13 @@ Capabilities have separate acceptance scopes. Current Honeywell testing does not
 | **M5StickC PLUS2** | Wi-Fi or Classic Bluetooth SPP connection to the PDA; BLE or configured TCP connection to the node. One unified firmware. |
 | **MeshCore / Meshtastic node** | Standard supported node firmware; custom Heltec firmware is optional and maintained separately. |
 
-The PDA needs a compatible **Windows Mobile 5/6 or Windows CE environment with .NET Compact Framework 3.5**. Build tools use the Windows Mobile 6 SDK. The platform label describes the target family; every model/OS combination still needs its own device check.
+The application targets **Windows Mobile 5/6 / Pocket PC with .NET Compact Framework 3.5**. Build tools use the Windows Mobile 6 SDK; the project specifies the PocketPC platform family. Windows Mobile is based on Windows CE, but this does not establish support for standalone Windows CE devices. Those devices require a separate compatibility check, including the available shell and input-panel APIs. Every model/OS combination still needs its own device check.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    PDA["Windows Mobile / CE PDA"] -->|"Wi-Fi / TCP or Bluetooth SPP"| M5["M5StickC PLUS2 bridge"]
+    PDA["Windows Mobile / Pocket PC PDA"] -->|"Wi-Fi / TCP or Bluetooth SPP"| M5["M5StickC PLUS2 bridge"]
     M5 -->|"BLE / GATT"| MC["MeshCore node"]
     M5 -->|"BLE / GATT"| MT["Meshtastic node"]
     M5 -.->|"Expert TCP target route"| TCP["Configured TCP endpoint"]
