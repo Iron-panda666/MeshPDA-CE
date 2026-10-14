@@ -81,7 +81,7 @@ namespace MeshPDACE
                     NodeRecord record = item.Tag as NodeRecord;
                     if (record == null || record.Node == null) continue;
                     LocalCleanupEntry entry = new LocalCleanupEntry(); entry.Key = record.Node.Number;
-                    entry.Favorite = record.Favorite; entry.OwnNode = IsOwnCleanupNode(record.Node);
+                    entry.Favorite = record.Favorite || record.Node.IsNodeFavorite; entry.OwnNode = IsOwnCleanupNode(record.Node);
                     entry.StoreRow = MeshtasticNodeStoreRow(record); entries.Add(entry);
                 }
             }
@@ -120,7 +120,10 @@ namespace MeshPDACE
                 {
                     foreach (LocalCleanupEntry entry in plan.Removed)
                     {
-                        string id = (string)entry.Key; meshCoreContactsById.Remove(id); meshCoreContactIds.Remove(id);
+                        string id = (string)entry.Key;
+                        RoomState room = GetRoom(id); if (room != null) { room.Joined = room.CanWrite = false; WipeRoomPassword(room); }
+                        if (selectedRoomId == id) selectedRoomId = "";
+                        meshCoreContactsById.Remove(id); meshCoreContactIds.Remove(id);
                         meshCoreContactRowsById.Remove(id); meshCoreContactRowIds.Remove(id);
                     }
                     foreach (LocalCleanupEntry entry in plan.Kept)

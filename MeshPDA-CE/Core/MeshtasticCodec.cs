@@ -191,6 +191,14 @@ namespace MeshPDACE.Core
             return EncodeDataPacket(toNode, packetId, 1, payload, direct); // PortNum.TEXT_MESSAGE_APP
         }
 
+        public static byte[] EncodeRemoveNode(uint localNode, uint packetId, uint removeNode, byte[] key)
+        {
+            if (removeNode == 0 || removeNode == 0xffffffff || removeNode == localNode) throw new ArgumentException("Cannot remove the own/broadcast node.");
+            if (key == null || key.Length == 0) throw new ArgumentException("Secure session key required.");
+            MemoryStream admin = new MemoryStream(); WriteVarintField(admin, 38, removeNode); WriteBytes(admin, 101, key);
+            return EncodeAdminPacket(localNode, packetId, admin.ToArray());
+        }
+
         public static byte[] EncodeGetChannel(uint toNode, uint packetId, int channelIndex)
         {
             MemoryStream admin = new MemoryStream(8);
@@ -933,7 +941,7 @@ namespace MeshPDACE.Core
 
         private static NodeInfo ParseNode(ProtoReader reader)
         {
-            NodeInfo node = new NodeInfo();
+            NodeInfo node = new NodeInfo(); node.HasNodeFavorite = true;
             int field, wire;
             while (reader.ReadTag(out field, out wire))
             {
@@ -943,6 +951,7 @@ namespace MeshPDACE.Core
                 else if (field == 4 && wire == 5) { node.Snr = reader.ReadFloat(); node.HasSnr = true; }
                 else if (field == 5 && wire == 5) node.LastHeard = reader.ReadFixed32();
                 else if (field == 6 && wire == 2) ParseDeviceMetrics(reader.ReadMessage(), node);
+                else if (field == 10 && wire == 0) node.IsNodeFavorite = reader.ReadVarint() != 0;
                 else if (field == 9 && wire == 0) { node.HopsAway = (uint)reader.ReadVarint(); node.HasHopsAway = true; }
                 else reader.Skip(wire);
             }

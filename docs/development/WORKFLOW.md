@@ -30,7 +30,8 @@ Pull requests are for review, not for recording ideas. Reference the Issue a PR 
 ## Source updates, versions and product releases
 
 - The retained working milestone is **A87**. Its PDA metadata is `03-A87` / `0.3.87.0` and the unified M5 image reports `A87`.
-- B-series labels identify internal development candidates. A B-series source commit and changelog entry may be pushed when requested; this does not make it a product release.
+- The current user-requested paired build is **A116** (PDA and M5). Keep remaining device acceptance explicit; A87 remains a retained rollback.
+- B-series labels identify historical internal development candidates. A B-series source commit and changelog entry may be pushed when requested; this does not make it a product release.
 - Do not create a B-series product ZIP, CAB, firmware download, version tag or GitHub Release unless the user explicitly requests that distribution. Do not install a development candidate to the SD card or flash it to the M5 unless requested.
 - A-series release tags bind a validated source commit to the paired binaries. Create tags and GitHub Releases only after the user requests a release and source/binary identity and validation status are recorded.
 - For an explicit request to prepare a product package, include the matching PDA EXE, ARM CAB, unified M5 firmware, instructions, checksums and empty data/log/backup/maps scaffolding. Never include personal data or map tiles. Preserve existing packages and protected A74/A76/A77 rollback references.

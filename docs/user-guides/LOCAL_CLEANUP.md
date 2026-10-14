@@ -1,11 +1,13 @@
-# Clear local nodes and contacts
+# Clear PDA and connected-node lists
 
-Open **SET → DATA → Clear nodes**. In MeshCore this clears the local contact cache; in Meshtastic it clears the local node cache.
+Open **SET → DATA → Clear lists** and choose **PDA list only**, **Connected node only**, or **Node + PDA lists**.
 
-The confirmation shows how many non-favorite records will be removed. **Favorite entries and your own node are kept**, including their saved metadata. This applies to the full active-protocol cache, not just the current CONT/NODE filter. The other protocol's data is unaffected.
+PDA-only cleanup applies to the active MC/MT cache, retains favorites and the own node, stages a checked kept-row snapshot before changing lists/maps, and retains private rollback files. The other protocol and message history remain. Wait for complete local restore; incomplete/unreadable data and Demo block cleanup.
 
-The app stages the kept records, retains a pre-clear backup, then updates its lists/map/counts. If storage fails, it reports the failure; the removal plan is not applied to memory. Favorite/router export refresh failures are reported separately if the primary contact snapshot already succeeded.
+Connected-node cleanup requires synchronization and an explicit confirmation. It preserves favorites in both the PDA and node, own identity, channels, keys/PINs, radio settings and chat history. MC reads each full-key contact, checks its actual favorite flag, saves a private snapshot, removes it and verifies NOT_FOUND. MT reads a fresh bounded NodeDB, saves actual NodeInfo frames privately, obtains a current secure session key, removes only unprotected node numbers and checks a fresh NodeDB. No factory reset or automatic retries occur; node data and configuration are separate.
 
-Wait for local store loading to complete before clearing. Cleanup is unavailable in Demo or when restore has unreadable/unloaded records, to protect favorites that cannot be classified.
+Node + PDA runs local cleanup only after the remote operation is verified, with the usual local confirmation. A failure/session change reports partial or unverified removal and keeps the PDA copy. Live adverts can repopulate either list. Reconnect/Refresh retrieves the node list again. Historical messages remain even if their sender is removed; removed Room entries lose local join state rather than deleting their chat history.
 
-This is a local PDA action. Radio contact tables, settings and chat history remain. Live adverts or a later radio synchronization can add contacts/nodes again. Backups are retained in the active protocol's data folder as `.before-clear-*` files; do not delete them while validating a cleanup.
+Backups live in the active protocol's internal data directory, not a distributable package. Keep them while validating cleanup. Every user prepares their own node/router/Room/channel lists and favorites. Deployment does not clear our internal lists.
+
+Wire references: [official Meshtastic AdminMessage](https://github.com/meshtastic/protobufs/blob/master/meshtastic/admin.proto) (remove_by_nodenum 38, secure session_passkey 101), [NodeInfo](https://github.com/meshtastic/protobufs/blob/master/meshtastic/mesh.proto) (is_favorite 10), and [firmware admin handler](https://github.com/meshtastic/firmware/blob/master/src/modules/AdminModule.cpp). The broad NodeDB/factory reset is deliberately not used.

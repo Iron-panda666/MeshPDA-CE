@@ -1,5 +1,13 @@
 # Codex handoff for MeshPDA-CE
 
+## Current A116 paired update
+
+2026-10-14 user explicitly requests A-series naming, synchronized PDA/M5 labels, deployment and clean source publication. Do not ship internal logs/settings/channels/favorites/node/router/Room records; every user makes their own. AGENTS forbids exact GPS in images; two old mock PNGs replaced by safe SVG references. Preserve PDA data/maps and latest two rollback archives. First next-build TODO priorities: regions #57, automatic advert #64 and MT receipts #65.
+
+A116 retains B116 and adds explicit SET DATA PDA/node/both list cleanup (#63), local/node favorite and own-key protection, private backup-before-delete, MC full-key verification and MT secure fresh-NodeDB removal/readback. No actual list cleanup executed. Production MT transaction 14 and local cleanup cases plus previous suites pass with generic/Honeywell CF builds. Deploy Previous B113, because B116 never reached PDA.
+
+M5 COM3 confirmed CH9102/ESP32-PICO-V3-02. B100 8MB flash backed up privately on PC, partitions matched, A116 application written at 0x10000/hash-verified. Firmware SHA256 215878043BBD916E47D896064FC20738F67D2BFC393454BC114E1755C83A1224; UART A116. NVS 149 vs149 values: only boot count changed; settings/bonds preserved. COM4 Dual not flashed. PDA dock now connected; private history/log captured confirms one identical incoming-message/sender-time pair, without proving RF cause. PDA deploy/card cleanup pending in this checkpoint.
+
 ## Current B116 work — contact reception and message details
 
 2026-10-14: user provides actual B113 Echo duplicate screenshots and says dock connected. Services RapiMgr/WcesComm run, but PnP exposes no connected PDA and repeated read-only RAPI attempts return PDA connection unavailable. Asked user to verify WMDC Connected/reseat. Fresh private history/log capture and deployment are not complete; last verified device remains B113 / M5 B100. Do not claim a cause for the Echo duplication without frames; preserve existing history.

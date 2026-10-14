@@ -68,6 +68,8 @@
     <Compile Include="MainForm.ChatNavigation.cs" />
     <Compile Include="Core\LocalNodeCleanup.cs" />
     <Compile Include="MainForm.LocalCleanup.cs" />
+    <Compile Include="MainForm.NodeCleanup.cs" />
+    <Compile Include="Core\RadioClient.NodeCleanup.cs" />
     <Compile Include="MainForm.BridgeHealth.cs" />
     <Compile Include="MainForm.DevDiagnostics.cs" />
     <Compile Include="Core\MapClusterLayout.cs" />

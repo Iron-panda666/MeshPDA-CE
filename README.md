@@ -17,9 +17,9 @@
 | Build | PDA | M5 |
 |---|---|---|
 | Working reference | **03-A87 / 0.3.87.0** | **A87** |
-| Development | **03-B116 / 0.3.116.0** | **B100** |
+| Current paired A-series build | **03-A116 / 0.3.116.0** | **A116** |
 
-The repository and its downloads are private; sign in with repository access. B116 adds message details on bubble hold in MC/MT, verified Add-to-node visibility and separate unread/last-heard contact presentation ([evidence](docs/development/B116_MESSAGE_DETAILS.md)). It retains B115's bounded MC received-message duplicate guard ([evidence](docs/development/B115_RECEIVED_MESSAGES.md)), retaining B114's explicit MeshCore delivery/route states, per-contact repeater routes, Flood scopes and checked radio configuration. It also draws emoji inside the composer with text, caret and selection; see [routes, regions and delivery](docs/user-guides/ROUTES_REGIONS_AND_DELIVERY.md). It retains the B111 caption-free 36-icon picker and B110 telemetry, independent profiles, own advert history and RF feedback. The user confirms B110 emoji/advert/scrolling, and B111 QVGA picker layout is captured; wider physical acceptance remains in progress. This is a development candidate, not a new packaged release; see [B112 composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md), [B111 picker](docs/development/B111_EMOJI_PICKER.md), [B110 implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
+The repository and its downloads are private; sign in with repository access. A116 continues the A-series with matched PDA/M5 identifiers and explicit PDA/node list cleanup ([details](docs/development/A116_PAIRED_BUILD.md)). It includes B116 message details on bubble hold in MC/MT, verified Add-to-node visibility and separate unread/last-heard contact presentation ([evidence](docs/development/B116_MESSAGE_DETAILS.md)). It retains B115's bounded MC received-message duplicate guard ([evidence](docs/development/B115_RECEIVED_MESSAGES.md)), retaining B114's explicit MeshCore delivery/route states, per-contact repeater routes, Flood scopes and checked radio configuration. It also draws emoji inside the composer with text, caret and selection; see [routes, regions and delivery](docs/user-guides/ROUTES_REGIONS_AND_DELIVERY.md). It retains the B111 caption-free 36-icon picker and B110 telemetry, independent profiles, own advert history and RF feedback. The user confirms B110 emoji/advert/scrolling, and B111 QVGA picker layout is captured; wider physical acceptance remains in progress. A-series naming does not substitute for remaining device acceptance; no new packaged release is created here; see [B112 composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md), [B111 picker](docs/development/B111_EMOJI_PICKER.md), [B110 implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
 
 ## Overview
 
@@ -91,7 +91,7 @@ These are generated interface references, not physical captures or current B106 
 <p align="center">
   <a href="docs/screenshots/hx4700-vga/01-map.png"><img src="docs/screenshots/hx4700-vga/01-map.png" alt="Historical VGA map interface reference — open full size" width="160"></a>
   <a href="docs/screenshots/hx4700-vga/03-node-list.png"><img src="docs/screenshots/hx4700-vga/03-node-list.png" alt="Historical VGA contact list interface reference — open full size" width="160"></a>
-  <a href="docs/screenshots/hx4700-vga/05-dev.png"><img src="docs/screenshots/hx4700-vga/05-dev.png" alt="Historical VGA DEV interface reference — open full size" width="160"></a>
+  <a href="docs/screenshots/hx4700-vga/05-dev.svg"><img src="docs/screenshots/hx4700-vga/05-dev.svg" alt="Historical VGA DEV interface reference — open full size" width="160"></a>
 </p>
 
 Click a thumbnail to open the original image at full size.

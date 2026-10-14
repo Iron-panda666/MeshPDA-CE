@@ -13,8 +13,8 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-B116";
-        private const string AppChangeTitle = "Development: received messages and contact details";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A116";
+        private const string AppChangeTitle = "Paired build: received messages and contact details";
         private const string AppBuildDate = "2026-10-14";
         private const string AppLicense = "Open source";
         private const string TagMeshtasticOnly = "MESHTASTIC_ONLY";
@@ -839,6 +839,7 @@ namespace MeshPDACE
             if (devSessionLogFailed) UpdateMemoryStatus("DEV log unavailable: " + devSessionLogFailureReason);
             LogRamTelemetry("startup", true);
             Resize += new EventHandler(MainFormResize);
+            Disposed += delegate { nodeCleanupTimer.Dispose(); };
             radio.StatusChanged += new EventHandler(RadioStatusChanged);
             radio.ItemReceived += new EventHandler(RadioItemReceived);
             InitializeBridgeHealth();
@@ -3699,6 +3700,7 @@ namespace MeshPDACE
             SelectNodeRecord(record);
             if (e.X >= listX && e.X <= listX + 40)
             {
+                if (nodeCleanupBusy) return;
                 record.Favorite = !record.Favorite;
                 protocolStoreDirty = true;
                 if (activeProtocol == ProtocolMeshCore && record.MeshCoreContact != null)
@@ -3910,6 +3912,7 @@ namespace MeshPDACE
         {
             NodeRecord record = GetSelectedNodeRecord();
             if (record == null || record.MeshCoreContact == null) return;
+            if (nodeCleanupBusy) return;
             record.Favorite = !record.Favorite;
             record.MeshCoreContact.Favorite = record.Favorite;
             UpdateMeshCoreContactRow(record.MeshCoreContact, record.Node, record);
@@ -4577,7 +4580,7 @@ namespace MeshPDACE
             settingsPanel.Controls.Add(exportData);
 
             Button clearData = new Button();
-            clearData.Left = 118; clearData.Top = y; clearData.Width = 100; clearData.Height = 34; clearData.Text = "Clear nodes";
+            clearData.Left = 118; clearData.Top = y; clearData.Width = 100; clearData.Height = 34; clearData.Text = "Clear lists";
             clearData.Click += new EventHandler(ClearNodesClick);
             settingsPanel.Controls.Add(clearData);
             y += 42;
@@ -10425,6 +10428,7 @@ namespace MeshPDACE
             MeshCoreContactInfo contact = new MeshCoreContactInfo();
             contact.ContactId = frame.ContactId;
             contact.AdvertType = frame.AdvertType;
+            contact.Favorite = (frame.Flags & 1) != 0;
             contact.PathLength = frame.PathLength;
             contact.Alias = frame.Alias.Length > 0 ? CleanMeshCoreDisplayName(frame.Alias, contact.ContactId) : ShortContactId(contact.ContactId);
             contact.RouteStatus = MeshCoreProtocol.ContactRouteStatus(contact.PathLength);
@@ -14628,7 +14632,7 @@ namespace MeshPDACE
 
         private void ClearNodesClick(object sender, EventArgs e)
         {
-            ClearLocalNodesPreservingFavorites();
+            ChooseListCleanup();
         }
 
         private void ExportNodesClick(object sender, EventArgs e)
@@ -15679,6 +15683,7 @@ namespace MeshPDACE
             if(devInitialConnectPending && change.Status.IndexOf("Connected")>=0)ShowPanel(devPanel);
             if (change.Status == "Connected, loading configuration" || change.Status == "Config requested")
                 BeginMeshtasticConfiguration();
+            ObserveNodeCleanupStatus(change.Status);
             status.Text = change.Status;
             AppendRawLog("STATUS session=" + change.SessionId.ToString() + " " + change.Status);
             UpdateOverviewStatus(change.Status);
@@ -15908,6 +15913,7 @@ namespace MeshPDACE
             if (existing != null)
             {
                 merged.Id = existing.Id;
+                merged.IsNodeFavorite = existing.IsNodeFavorite; merged.HasNodeFavorite = existing.HasNodeFavorite;
                 merged.LongName = existing.LongName;
                 merged.ShortName = existing.ShortName;
                 merged.Snr = existing.Snr; merged.HasSnr = existing.HasSnr;
@@ -15918,6 +15924,7 @@ namespace MeshPDACE
                 merged.Voltage = existing.Voltage; merged.HasVoltage = existing.HasVoltage;
             }
             merged.Number = incoming.Number;
+            if (incoming.HasNodeFavorite) { merged.IsNodeFavorite = incoming.IsNodeFavorite; merged.HasNodeFavorite = true; }
             if (incoming.Id != null && incoming.Id.Length > 0) merged.Id = incoming.Id;
             if (incoming.LongName != null && incoming.LongName.Length > 0) merged.LongName = incoming.LongName;
             if (incoming.ShortName != null && incoming.ShortName.Length > 0) merged.ShortName = incoming.ShortName;

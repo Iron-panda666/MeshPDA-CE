@@ -1,8 +1,8 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-[assembly: AssemblyTitle("MeshPDA-CE - Ver. 03-B116")]
-[assembly: AssemblyDescription("MeshPDA-CE - Ver. 03-B116 - development candidate")]
+[assembly: AssemblyTitle("MeshPDA-CE - Ver. 03-A116")]
+[assembly: AssemblyDescription("MeshPDA-CE - Ver. 03-A116 - paired build")]
 [assembly: AssemblyCompany("MeshPDA-CE contributors")]
 [assembly: AssemblyProduct("MeshPDA-CE - Ver. 03")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Jirka and MeshPDA-CE contributors")]

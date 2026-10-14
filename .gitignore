@@ -60,6 +60,19 @@ output/
 **/app-settings.ini.bak
 **/app-settings.ini.new
 
+# All personal protocol profiles, state and captures (never distribute these).
+**/app-settings*.ini*
+**/position-settings.ini*
+**/my-adverts.ini*
+**/ble-pins.ini*
+**/LOGS/
+**/UART/
+*.log
+*.jsonl
+*.tsv
+*.csv
+*.before-clear-*
+
 # OS/editor noise
 Thumbs.db
 Desktop.ini

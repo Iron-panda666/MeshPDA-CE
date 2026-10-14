@@ -16,8 +16,8 @@ Suggested filenames:
 - `01-map.png`
 - `02-chat.png`
 - `03-node-list.png`
-- `04-node-detail.png`
-- `05-dev.png`
+- `04-node-detail.svg`
+- `05-dev.svg`
 - `06-settings.png`
 - `07-connect.png`
 
@@ -26,8 +26,8 @@ Current reference mock screenshots:
 - `01-map.png`
 - `02-chat.png`
 - `03-node-list.png`
-- `04-node-detail.png`
-- `05-dev.png`
+- `04-node-detail.svg`
+- `05-dev.svg`
 - `06-settings.png`
 
 Notes:

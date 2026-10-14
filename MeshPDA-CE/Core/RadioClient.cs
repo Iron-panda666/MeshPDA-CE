@@ -26,7 +26,7 @@ namespace MeshPDACE.Core
         public RadioStatusEventArgs(int sessionId, string status) { SessionId = sessionId; Status = status; }
     }
 
-    internal sealed class RadioClient
+    internal sealed partial class RadioClient
     {
         private TcpTransport transport = new TcpTransport();
         private sealed class Session
@@ -80,7 +80,7 @@ namespace MeshPDACE.Core
         public int SessionId { get { return generation; } }
         public uint ConfigurationNonce { get { return nonce; } }
         public bool IsConnected { get { return session!=null && !session.Stopped && localNodeNumber!=0; } }
-        public bool CanReadLocalConfig { get { return session!=null && !session.Stopped && localNodeNumber!=0 && !configRequestPending && pendingPositionPrecision<0 && pendingChannelWriteIndex<0 && pendingChannelVerifyIndex<0 && expectedPositionReadback==null; } }
+        public bool CanReadLocalConfig { get { return session!=null && !session.Stopped && localNodeNumber!=0 && !configRequestPending && nodeCleanupPhase==0 && pendingPositionPrecision<0 && pendingChannelWriteIndex<0 && pendingChannelVerifyIndex<0 && expectedPositionReadback==null; } }
         public string Diagnostics
         {
             get
@@ -189,6 +189,7 @@ namespace MeshPDACE.Core
                         current.FramesReceived++;
                         BridgeHealth probe = new BridgeHealth();
                         PollPositionOperationTimeout();
+                        PollNodeCleanupTimeout();
                         if (probe.Observe(payload,true,Environment.TickCount))
                         {
                             EventHandler healthHandler=BridgeHealthReceived;
@@ -213,7 +214,8 @@ namespace MeshPDACE.Core
                                 if (!writeHandled) VerifyPendingMeshtasticChannelWrite(item);
                             }
                             OnItemReceived(item, current.Id, payload.Length);
-                            if (configComplete) SetSessionStatus(current, "Connected");
+                            ObserveNodeCleanup(item, payload, configComplete);
+                            if (configComplete && nodeCleanupPhase == 0 && !Status.StartsWith("Node clear")) SetSessionStatus(current, "Connected");
                             // Keep the verified result visible after the transport's
                             // generic synchronization status has been delivered.
                             if(positionComplete)VerifyPositionReadback();
@@ -495,13 +497,14 @@ namespace MeshPDACE.Core
 
         private void ClearPendingChannelOperations()
         {
+            ClearNodeCleanup();
             ClearPendingChannelWriteOnly();
             ClearPendingChannelVerifyOnly();
         }
 
         private void EnsureNoPendingChannelOperation()
         {
-            if (pendingChannelWriteIndex >= 0 || pendingChannelVerifyIndex >= 0 || pendingPositionPrecision >= 0 || expectedPositionReadback!=null)
+            if (nodeCleanupPhase > 0 || pendingChannelWriteIndex >= 0 || pendingChannelVerifyIndex >= 0 || pendingPositionPrecision >= 0 || expectedPositionReadback!=null)
                 throw new InvalidOperationException("Wait for the current secure channel/privacy update to finish before starting another node configuration operation.");
         }
 

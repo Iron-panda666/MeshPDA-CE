@@ -21,7 +21,7 @@ BEGIN
             VALUE "OriginalFilename", "MeshPDACE.exe\0"
             VALUE "ProductName", "MeshPDA-CE Ver. 03\0"
             VALUE "ProductVersion", "0.3.116.0\0"
-            VALUE "Comments", "B116 development: message details and contact reception. Paired with M5 B100.\0"
+            VALUE "Comments", "A116 paired build: message details and contact reception. Paired with M5 A116.\0"
         END
     END
     BLOCK "VarFileInfo"

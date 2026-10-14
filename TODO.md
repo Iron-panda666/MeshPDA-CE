@@ -2,7 +2,19 @@
 
 This file is the human-readable project checklist. Each open item includes a short description of the goal, the next work and the acceptance result. A checked box means the linked GitHub Issue is closed; implementation alone does not close an item while required device acceptance remains.
 
-Last reviewed: 2026-10-13. A87 remains the retained working milestone. PDA B115 / M5 B100 is the current source candidate; [B112 inline composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md) retains the [B111 picker](docs/development/B111_EMOJI_PICKER.md) and builds on the [B110 contract](docs/development/B110_TELEMETRY_AND_PROFILES.md). User confirms B110 emoji rendering, advert confirmed/OK and scrolling works; the wider #46/#47/#48 matrix remains separate. B108 first SET transition and favorite-safe clear still need #40/#44 native acceptance. B106 lighter RAW and B107 restored chooser/selection are user-accepted. MC restore/DEV flicker checks remain accepted; wider MT/VGA/lifecycle, physical QR and channel editing remain unverified. A newer Wi-Fi/command timeout case #49 is separate from the earlier positive four-mode/reconnect report; MC Wi-Fi reconnection after correct AP association is confirmed. M5 B100 and protected B88/B96 flash backups are preserved.
+Last reviewed: 2026-10-14. A87 remains the retained working milestone. PDA A116 / M5 A116 is the current paired A-series build; [B112 inline composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md) retains the [B111 picker](docs/development/B111_EMOJI_PICKER.md) and builds on the [B110 contract](docs/development/B110_TELEMETRY_AND_PROFILES.md). User confirms B110 emoji rendering, advert confirmed/OK and scrolling works; the wider #46/#47/#48 matrix remains separate. B108 first SET transition and favorite-safe clear still need #40/#44 native acceptance. B106 lighter RAW and B107 restored chooser/selection are user-accepted. MC restore/DEV flicker checks remain accepted; wider MT/VGA/lifecycle, physical QR and channel editing remain unverified. A newer Wi-Fi/command timeout case #49 is separate from the earlier positive four-mode/reconnect report; MC Wi-Fi reconnection after correct AP association is confirmed. M5 A116 is installed with settings/bonds preserved; protected B88/B96/B100 flash backups stay private on PC.
+
+## First priorities for the next build
+
+1. [Regions: complete native radio/Flood scope verification and refine UI](https://github.com/Iron-panda666/MeshPDA-CE/issues/57). Existing MC public-scope/radio and MT radio-region controls are implemented; wider physical checks remain open.
+2. [Optional automatic advert after successful connection and synchronization](https://github.com/Iron-panda666/MeshPDA-CE/issues/64). Off/Zero Hop/Flood, default Off, identity/session guard and cooldown; not implemented yet.
+3. [Meshtastic private-message delivery confirmation](https://github.com/Iron-panda666/MeshPDA-CE/issues/65). Packet-correlated ACK/error/timeout without claiming reading or treating channel repeats as delivery; not implemented yet.
+
+## Current device acceptance
+
+- [ ] [Verify separate PDA/node list cleanup](https://github.com/Iron-panda666/MeshPDA-CE/issues/63)
+
+  **What:** Select PDA only, connected node only or both in SET DATA. **How:** A116 protects local/node favorites and own identity, privately backs up actual snapshots, removes with full-key/secure commands and verifies readback; fail/session loss stops without replay. **Done when:** Native MC/MT, Room handling, failure/reappearance and reload tests pass. Internal device lists are not automatically cleared during deployment.
 
 - [ ] [Validate verified Add-to-node visibility](https://github.com/Iron-panda666/MeshPDA-CE/issues/60)
 

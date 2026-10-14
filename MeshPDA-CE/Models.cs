@@ -68,6 +68,7 @@ namespace MeshPDACE
 
     public sealed class NodeInfo
     {
+        public bool IsNodeFavorite, HasNodeFavorite;
         public uint Number;
         public string Id = "";
         public string LongName = "";

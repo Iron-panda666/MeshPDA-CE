@@ -2,6 +2,13 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## A116 - Paired A-series PDA and M5 build
+
+- Continue under the user-requested A-series label: PDA 03-A116 / 0.3.116.0 and unified M5 A116. M5 retains B100 bridge behavior; preserve NVS/bonds/settings with an application-only update. A87 stays a protected reference.
+- SET DATA Clear lists separates PDA-only, connected-node-only and combined cleanup. Preserve local/node favorites, own identity, channels, settings and chat history. Privately back up snapshots, use MC full-key read/delete/readback or MT authenticated NodeDB removal/fresh verification, and stop partial/session-lost work without replay. Do not run cleanup on internal records automatically.
+- Add AI privacy rules, broad personal-state ignores and a source/archive publication audit. Replace two coordinate-bearing historical mock images with safe vector illustrations. Real node/router/Room/channel/favorite/settings records remain internal; every user initializes their own configuration.
+- Prioritize regions, optional advert after synchronization and correlated MT delivery confirmation for the next build. Preserve B116's message details/duplicate guard and all earlier app features. Compilation, deployment and full native/RF acceptance remain separately recorded.
+
 ## B116 - Development candidate: message details and contact reception
 
 - Hide Add to node after current MeshCore synchronization or full-key transfer readback verifies membership. Keep Room Join/Leave behavior and reset verification across sessions.
