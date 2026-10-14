@@ -3,7 +3,7 @@
 ![MeshPDA-CE — Classic handhelds. Modern mesh. Windows Mobile 5/6 · CE.](docs/branding/field-amber-banner.png)
 
 <p align="center">
-  <a href="#downloads"><img src="docs/branding/badge-working.svg" alt="Working milestone: A87" width="108"></a>
+  <a href="https://github.com/Iron-panda666/MeshPDA-CE/pull/30"><img src="docs/branding/badge-working.svg" alt="Current paired build: A116" width="108"></a>
   <a href="#devices"><img src="docs/branding/badge-platform.svg" alt="Platform: Windows Mobile 5/6 · CE" width="229"></a>
   <a href="#architecture"><img src="docs/branding/badge-bridge.svg" alt="Bridge: M5StickC PLUS2" width="166"></a>
   <a href="#features"><img src="docs/branding/badge-mesh.svg" alt="Mesh: MeshCore · Meshtastic" width="202"></a>
