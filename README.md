@@ -3,7 +3,7 @@
 ![MeshPDA-CE — Classic handhelds. Modern mesh. Windows Mobile 5/6 · CE.](docs/branding/field-amber-banner.png)
 
 <p align="center">
-  <a href="#downloads"><img src="docs/branding/badge-working.svg" alt="Working milestone: A87" width="108"></a>
+  <a href="https://github.com/Iron-panda666/MeshPDA-CE/pull/30"><img src="docs/branding/badge-working.svg" alt="Current paired build: A116" width="108"></a>
   <a href="#devices"><img src="docs/branding/badge-platform.svg" alt="Platform: Windows Mobile 5/6 · CE" width="229"></a>
   <a href="#architecture"><img src="docs/branding/badge-bridge.svg" alt="Bridge: M5StickC PLUS2" width="166"></a>
   <a href="#features"><img src="docs/branding/badge-mesh.svg" alt="Mesh: MeshCore · Meshtastic" width="202"></a>
@@ -130,7 +130,7 @@ No maps, personal contacts, credentials or private logs are bundled. This README
 
 - [Documentation index](docs/README.md) · [Channels and chat](docs/user-guides/CHANNELS_AND_CHAT.md) · [Clock and messaging](docs/user-guides/CLOCK_AND_MESSAGES.md).
 - [MeshCore contact QR](docs/user-guides/MESHCORE_CONTACT_QR.md) · [Advert and contact actions](docs/user-guides/ADVERT_AND_CONTACT_ACTIONS.md) · [Themes](docs/user-guides/THEMES.md).
-- [Clear local contacts/nodes while keeping favorites](docs/user-guides/LOCAL_CLEANUP.md).
+- [Clear PDA/node lists while keeping favorites](docs/user-guides/LOCAL_CLEANUP.md).
 - [Telemetry, protocol profiles, emoji, My advert and local position privacy](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md).
 - [Build setup](docs/development/SETUP.md) · [Development workflow](docs/development/WORKFLOW.md) · [Changelog](CHANGELOG.md) · [Open tasks](TODO.md) · [Handoff](CODEX_HANDOFF.md).
 - [Banner and badge sources](docs/branding/README.md).
@@ -144,7 +144,7 @@ No maps, personal contacts, credentials or private logs are bundled. This README
 
 ## Development and validation
 
-Current candidate: **PDA B109 / M5 B100** on `codex/node-reconnect`, reviewed in [PR #30](https://github.com/Iron-panda666/MeshPDA-CE/pull/30). B109 adds shared MSG body/thumb dragging, corrects empty-editor HW routing and retains per-conversation reading anchors. It retains B108 first SET/favorite-safe local cleanup, B107 startup choice, B106 Amber/README and B103 small-batch contact restoration. See [B109 evidence](docs/development/B109_MSG_NAVIGATION.md), [B108 evidence](docs/development/B108_SET_AND_CLEAR.md) and [B106 theme notes](docs/development/B106_FIELD_AMBER.md).
+Current paired build: **PDA A116 / M5 A116**, source on `codex/node-reconnect` in [PR #30](https://github.com/Iron-panda666/MeshPDA-CE/pull/30). Both devices are deployed; PDA native startup and executable hashes, M5 firmware/UART and preserved settings are verified. A116 includes message reception/details, routes/regions and separate PDA/node list cleanup. Internal data/maps/settings remain private and unchanged. See [A116 build and deployment evidence](docs/development/A116_PAIRED_BUILD.md); full feature/RF acceptance remains separate.
 
 Full MC/MT, Wi-Fi/BT, QVGA/VGA, settings lifecycle, QR/CAB and long-runtime acceptance remains tracked in [TODO](TODO.md). Native checks for MSG navigation [#46](https://github.com/Iron-panda666/MeshPDA-CE/issues/46), the first CONT-to-SET transition [#40](https://github.com/Iron-panda666/MeshPDA-CE/issues/40) and favorite-safe cleanup [#44](https://github.com/Iron-panda666/MeshPDA-CE/issues/44) remain separate from build/synthetic test results.
 
