@@ -2,10 +2,192 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
-## Unreleased
+## A116 - Paired A-series PDA and M5 build
 
-- 2026-10-13: Publish the approved Field Amber banner, centered local badges/navigation and linked screenshot thumbnails on the default repository page. Add the explicit Android-first node initialization prerequisite to README and bridge setup. Keep A87 working source/download identity distinct from B114 development in PR #30. Application/firmware source is unchanged by this documentation update.
+- Continue under the user-requested A-series label: PDA 03-A116 / 0.3.116.0 and unified M5 A116. M5 retains B100 bridge behavior; preserve NVS/bonds/settings with an application-only update. A87 stays a protected reference.
+- SET DATA Clear lists separates PDA-only, connected-node-only and combined cleanup. Preserve local/node favorites, own identity, channels, settings and chat history. Privately back up snapshots, use MC full-key read/delete/readback or MT authenticated NodeDB removal/fresh verification, and stop partial/session-lost work without replay. Do not run cleanup on internal records automatically.
+- Add AI privacy rules, broad personal-state ignores and a source/archive publication audit. Replace two coordinate-bearing historical mock images with safe vector illustrations. Real node/router/Room/channel/favorite/settings records remain internal; every user initializes their own configuration.
+- Prioritize regions, optional advert after synchronization and correlated MT delivery confirmation for the next build. Preserve B116's message details/duplicate guard and all earlier app features. Generic/Honeywell CF and M5 builds pass; both devices deployed/readback verified with native PDA startup and M5 UART A116. Internal data/maps/settings preserved; 52 obsolete SD files removed only after verified PC backup. Full native/RF acceptance remains separate.
 
+## B116 - Development candidate: message details and contact reception
+
+- Hide Add to node after current MeshCore synchronization or full-key transfer readback verifies membership. Keep Room Join/Leave behavior and reset verification across sessions.
+- Keep contact unread badges separate from last-heard text and IDs. Incoming MC messages update last heard; advert age remains a distinct value, including after cache restore or later synchronization.
+- Hold a visible message bubble/header in MC/MT to open Message details; retain MC sender actions. Store actual inbox SNR/path/type or MT packet ID/RSSI/SNR in a recoverable protocol sidecar, preserving the rollback-compatible history. Unavailable routes/signal values remain explicitly unknown.
+- Decode packed MC inbox paths without confusing hash width with hop count or 3-byte Flood with Direct. Keep B115's duplicate guard; existing duplicate history is not deleted.
+- 36 new production metadata/path/recovery checks and generic/Honeywell CF builds pass. Dock currently reports unavailable; native QVGA acceptance and fresh Echo packet capture remain pending (#59–#62).
+
+## B115 - Development candidate: received-message duplicate guard
+
+- Suppress repeated MC inbox messages before adding bubbles, unread notifications or Room entries. Message identity includes receiver, sender/channel/author, sender timestamp, type and exact content; path/SNR and v2/v3 envelope differences do not create another message.
+- Bound recent receipt fingerprints to 512 entries/30 minutes and retain recent snapshots for reconnect/restart continuity. Missing sender timestamps are displayed rather than guessed as duplicates. Existing history is retained; actual Echo_snp_L1 duplicate packets still need capture on PDA.
+- Production replay/identity/expiry/eviction/recovery checks and genuine generic/Honeywell CF builds pass. B115 is not deployed while dock access is unavailable; M5 remains B100.
+
+## B114 - Development candidate: routing, regions and delivery
+
+- Show actual Direct/Flood on MC private messages and correlated DELIVERED/NO ACK states. Preserve historical mode separately from the compatible chat store; never equate channel repeats with delivery.
+- Add per-companion/per-contact Auto, Flood, learned Direct and ordered repeater routes, selected from full-key contacts or a stored-position overview. Serialize snapshot-preserving route writes/readbacks before explicit Send; abort failed preparation and session loss.
+- Add per-chat/channel public Flood scopes, checked persistent node default scope, and MC radio parameters with offline official presets/readback. Keep existing MT region configuration separate; preserve repeat/hash/PIN/keys.
+- Include message dates, compact scrolling emoji picker, map-marker selection and baseline improvements prepared since B112. See the route/region/delivery guide; native QVGA/VGA/RF acceptance remains pending.
+
+## B113 - Development candidate: map selection and message presentation
+
+- Show each message's stored local date beside its time in MC/MT private and channel conversations, including retained history. Keep delivery ticks and heard-repeat indicators.
+- Make the caption-free emoji picker compact and resolution-aware: 32 px cells on small screens, 48 px cells on VGA, up to 12 columns, and a right scroll rail when needed. HW arrows reveal the selected row; Enter inserts, Done/Escape close without insertion. Hide the shell keyboard button only during the modal picker.
+- Allow tap/hold selection of individual map markers at every zoom; exclude merged clusters. Align composer emoji to the text baseline.
+- Add a separate first-time Android node initialization step in the setup guide and README. Native device acceptance remains separate from compilation.
+
+## B112 - Development candidate: inline emoji composer
+
+- Draw supported emoji inside the actual message-entry field alongside text, caret and selection; replace the separate preview row. Retain one native Unicode draft for SIP/HW input, clipboard shortcuts, sending and conversation restoration.
+- Use common measured visual positions for wrapping, stylus caret/drag selection and HW movement. Whole-cluster backspace/delete and selection replacement preserve surrogate pairs, variation selectors, skin modifiers and CRLF; scroll the editor to its active caret.
+- Add production composer edit/layout/UTF-8 checks alongside the existing generic/Honeywell CF and navigation suites. M5 remains B100; native keyboard/editing acceptance is separate from B111 picker layout.
+
+## B111 - Development candidate: compact emoji picker
+
+- Remove per-emoji captions and center larger pictograms in a responsive 36-icon grid; add 12 faces/reactions/tools from the same pinned, Apache-licensed Noto source. Preserve Unicode, caret insertion, HW navigation and lazy image decoding.
+- Explain native Windows Mobile editor squares: a supplementary emoji occupies two UTF-16 units, but remains one Unicode character on air. Keep the PNG composer preview and unchanged wire text.
+- User confirms B110 emoji rendering, advert and scrolling on Honeywell. Record that scope separately from B111 layout and remaining MC/MT/VGA/RF acceptance; M5 remains B100.
+
+## B110 - Development candidate: telemetry, profiles and emoji
+
+- Replace MC inbox polling with real tagged BASE/ENV telemetry requests and local self readings; add full MC/MT sensor lists, deliberate MT metric requests and local private MSG results. Match peer/session/request tags, honor node permissions and never replay after reconnect.
+- Split shared UI preferences from independent MC/MT checked profiles with migration/recovery and named COM ports. Add a 24-entry Unicode/PNG touch/HW picker and composer preview, preserving wire text and bounded caches.
+- Expose own advert from CONT with identity-keyed requested/accepted history. Show exact-packet, unique flood-path observations in DEV/MSG separately from delivery. Improve oldest MSG reach using measured font/glyph/header bounds.
+- Separate MT local map/GPS from mesh sharing, with all-active-channel precision-zero OFF and secure channel/config readback. Preserve raw unknown fields; fix a pre-existing protobuf length-prefix skip defect. Stop bridge preparation on missing acknowledgements and distinguish timeout from PIN refusal.
+- Genuine CF and focused production storage/protocol/crypto/navigation/admin tests are recorded in [B110 evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md). M5 B100 remains unchanged; new native/RF acceptance remains in the linked Issues. No CAB/ZIP/tag/Release.
+
+## B109 - Development candidate: MSG touch and hardware navigation
+
+- Let HW history keys pass the empty/closed chat-input guard while preserving actual editor keys. Add common MC/MT body/rail-thumb dragging and keep sender long press and tap paging.
+- Retain a per-conversation message/pixel anchor across matching RX, channel switches and bounded history trims. Count explicit/blank lines equally in drawing and scroll extent; preserve pictogram wrap boundaries.
+- Genuine CF and focused production navigation/model tests pass. Both SD EXEs are read-back verified with B108 rollback, native chooser/start passes. Interactive MSG acceptance remains #46; see [B109 notes](docs/development/B109_MSG_NAVIGATION.md). Retain B108 SET/favorite-safe clear and M5 B100.
+
+## B108 - Development candidate: stable first SET and favorite-safe cleanup
+
+- Prepare SET captions/selection before showing it, skip unchanged translations/bounds, cache logical ordering and guard reentrant layout. Paint the complete SET background and refresh the first page; video showed headers over CONTACT for about two seconds.
+- Clear the authoritative active-protocol local cache through a staged kept-row snapshot, preserving Favorite and own-node metadata with rollback backup. Refresh MC indexes/subset exports, MT persistence and visible counts; block incomplete restore/Demo and report storage failures. No radio deletion or chat-history removal.
+- Genuine CF build and synthetic favorite/reload/write-failure/rollback tests pass. Both SD EXEs are read-back verified with B107 rollback; native chooser/start passes. Transition/actual cleanup acceptance remains #40/#44. Separate telemetry diagnosis #45 confirms the existing MC button only polls the local inbox. See [B108 notes](docs/development/B108_SET_AND_CLEAR.md).
+
+## Documentation - centered README header and linked thumbnails
+
+- Put badges, navigation and primary links in a centered GitHub-compatible block. Scale badges for a wide single row and retain centered wrapping/stacking; add approximately 1.5 cm of spacing without unsupported inline CSS.
+- Reduce gallery images to 160 px thumbnails linked to the original PNGs. Local desktop/narrow checks cover alignment, spacing, image/link targets and full-size navigation. PDA B107/M5 B100 and image originals unchanged; review tracked in #42.
+
+## B107 - Development candidate: preserve startup protocol choice
+
+- Defer screen-option callbacks during preference restoration, retain the visible chooser during genuine screen updates, and explicitly show it after startup settings load. This fixes saved Amber dismissing protocol selection after a normal EXIT APPLICATION.
+- Genuine CF Release and native startup pass; log records chooser ready after settings. Both Storage Card2 EXEs hash-verified with B106 rollback. Normal exit/relaunch and both-choice device checks remain #43; see [B107 notes](docs/development/B107_PROTOCOL_CHOOSER.md). Retain accepted B106 lighter RAW and README; M5 B100/COM4/data unchanged.
+
+## B106 - Development candidate: Field Amber and README branding
+
+- Add stable saved Field Amber theme value 2 while retaining Dark/Light values and Light default. Shared panels, selections, headers, rails and chat surfaces use amber/graphite tokens with dark ink on filled accents; semantic health colors remain distinct. Refresh buffered DEV colors when switching themes.
+- Following native feedback, lift both RAW stripes to lighter grays independently of the other Amber cards. Revised B106 is hash-verified on both Storage Card2 EXEs with B105/initial B106 rollback. Genuine CF builds, native APP start and saved Amber restoration pass; wider theme/device acceptance remains #41.
+- Integrate the approved static banner, faint wordmark-colored mesh, Windows Mobile 5/6 · CE platform label, local badges and README navigation. Add overview/devices/architecture/installation/download sections, retain historical evidence/contributor credit and identify screenshot provenance. Local image/link/anchor/layout checks pass; see [B106 notes](docs/development/B106_FIELD_AMBER.md) and #42. M5 B100/COM4/data unchanged; no new release package.
+
+## B105 - Development candidate: visible SET keyboard targets
+
+- Replace SET layout's caption whitelist with its registered header controls. Restore CLOCK / UTC and MY ADVERT as standalone sections; restrict MY ADVERT to MeshCore. Navigation and selection restoration use only headers in the completed layout cache, eliminating invisible stops.
+- Genuine CF build and native startup pass; both Storage Card2 EXEs hash-verified with B104 rollback. User accepts the current Honeywell/MC navigation. Wider acceptance remains #39; first-switch repaint is a separate investigation in #40. M5 B100/COM4/data unchanged. See [B105 notes](docs/development/B105_SET_HEADERS.md).
+
+## B104 - Development candidate: SET selection without automatic expansion
+
+- Separate selected and expanded SET sections. HW arrows change the highlight and reveal off-screen headers without relaying out or opening their contents; Enter opens, stylus taps toggle. Skip protocol-hidden headers and preserve focused setting-field keys.
+- Genuine CF Release and native Honeywell APP start pass; both Storage Card2 EXEs hash-verified with B103 rollback. M5 remains B100, COM4/data untouched. Interactive and wider MC/MT/LCD/theme acceptance remains [#39](https://github.com/Iron-panda666/MeshPDA-CE/issues/39); see [B104 notes](docs/development/B104_SET_KEYBOARD.md).
+
+## B103 - Development candidate: independent RAW navigation and contact paint
+
+- Add RAW's bounded viewport, left vertical/bottom horizontal rails and HW arrows. Paint all CAN-style rails with the completed DEV image (9 px on small LCDs, 18 on larger); preserve all records, stripes and independent offsets.
+- Keep startup's existing 24-row slices. Suppress per-record count/view repaint, coalesce visible updates at 150 ms and force final update; buffer the shared CONTACT canvas without background erasure.
+- Genuine CF build and scroll-range/drag tests pass. Native Honeywell restores 519 contacts, skipped 0; user confirms startup flicker/DEV are acceptable. Both Storage Card2 EXEs hash-verified with B102 rollback; M5 B100 and COM4/data untouched. Wider acceptance remains #37/#38/#35; see [B103 notes](docs/development/B103_RAW_NAVIGATION.md).
+
+## B102 - Development candidate: single-line RAW and stable scrollbars
+
+- Show each RAW record on one unwrapped, clipped line with a dedicated horizontal scrollbar; alternate white/light gray in Light and two dark surfaces in Dark. Preserve the last 25 records, redaction and original SD logs; Events still wrap.
+- Avoid unchanged native scrollbar bounds/range/page/step/z-order assignments to reduce residual bar flicker. Progress-track clicks no longer dismiss a reconnect notice.
+- Genuine CF Release and native startup pass; both Storage Card2 EXEs verified by SHA256 with B101 rollback copies. M5 remains B100, COM4/data untouched. Full native acceptance remains in #36/#35; see [B102 notes](docs/development/B102_RAW_TABLE.md).
+
+## B101 - Development candidate: stable DEV scrolling and section cards
+
+- Render DEV as one buffered viewport with an independent scrollbar; changing text no longer moves native child windows. Two intermediate native-control attempts failed physical testing and were replaced after restoring B100 for rollback.
+- Add fixed diagnostic cards, borders, accents and theme-aware header bands; preserve the original joke, Demo, truthful progress, status colors and full-wrap Events/RAW.
+- Genuine CF Release passes; stage both Storage Card2 EXEs with hash verification and B100 rollback copies. M5 remains B100; COM4 and runtime data untouched. Native acceptance is tracked in #35; see [B101 notes](docs/development/B101_DEV_CARDS.md).
+
+## B100 - Development candidate: paired health and fixed DEV
+
+- Credit Tomket/Iron-Panda666 and Codex explicitly in README; describe the author's AI-assisted/vibe-coding workflow, code understanding, human decisions and hardware testing. Distinguish this credit from GitHub's automatic Contributors graph.
+
+- Pair PDA/M5 B100: verified application lease, full-route LINK readiness, fresh scan/node states, forwarded TX/RX and last data RX. Capability-gated local MC/MT heartbeats never reach RF or inflate counters.
+- Implement fixed DEV v2 with Demo right, original centered clickable joke, real synchronization, M5 states/colors, separate full-wrap Events/RAW and telemetry below. Own advert summary is session-only; automatic recovery does not steal focus.
+- Fix persisted string-dropdown startup InvalidCastException and incorrect selection saving; retain genuine CF compile gate and log constructor settings failures.
+- Flash COM3 after full B96 backup and partition comparison; hash verified and serial reports B100. Both Storage Card2 EXEs have verified read-back. Native startup and 240x320 DEV header pass. Remove requested B98 archive files; preserve maps/settings/backups and COM4. Broader device checks remain open. See [B100 notes](docs/development/B100_BRIDGE_DEV.md), #34, #28 and #33.
+
+## B99 - Development candidate: Compact Framework startup fix
+
+- Fix B98 missing Int64.Parse at startup; preserve preference format with bounded decimal/hex parsing. Explicit CF mscorlib/NoStdLib prevents desktop-only APIs passing compilation.
+- Replace unsupported proxy/route/store/QR helper calls found by the CF compile gate. Detect Storage Card2 for diagnostics.
+- Stage verified B99 with Honeywell scan support; native startup passes preferences loading. Retain B98. Back up complete working M5 B88 flash and update COM3 to B96 with verified upload and serial version. COM4 is untouched; broader device acceptance remains pending. See [B99 notes](docs/development/B99_CF_STARTUP.md) and #33.
+
+## B98 - Development candidate: preferences, language preview and units
+
+- 2026-10-12: at the user's request, stage B98 with device-owned Honeywell scan support to both existing executable paths on Dolphin 6110 Storage Card2. Read-back hashes verify transfer; retain B95 backups and archive obsolete installers/notes. Preserve maps/user data; M5 is not flashed. Allow a local `HoneywellSdkPath` build override without committing vendor binaries.
+- Document persisted language IDs, CE language fallback, partial-translation behavior, save debounce/modal lifecycle, checksum limits and display-only unit conversion in source comments.
+- Save general local preferences immediately for choices, after 500 ms for text and on deactivation/close; restore the newest valid checksummed snapshot after interruption. Existing position/PIN stores remain.
+- Add automatic OS UI-language detection and manual English/DE/PL/SK/CZ preview choices. Add metric default, imperial and nautical distance/map-scale display, preserving metric protocol/export values.
+- Translate six supplied Imperial jokes to English and rotate an OK popup on manual selection, without a startup popup. Switch the actual DEV API caption with MC/MT.
+- Move Demo to the right of the English DEV/Synchronization preview heading. The larger DEV/SET redesign remains a proposal. See [B98 notes](docs/development/B98_APP_PREFERENCES.md); physical acceptance is pending in #31/#32. B96 M5 remains unchanged; the initial source push did not deploy to SD or create a product release.
+
+## B97 - Development candidate: shared map and control layout
+
+- Merge neighbouring map groups for both MeshCore and Meshtastic, using the same font-aware groups for rendering and hit testing. Preserve full counts, local marker and high-zoom individual nodes.
+- Center shared painted controls and explicitly center native WinCE buttons. Light is the default; Dark remains selectable. Physical layout acceptance is pending.
+- Document two DEV layouts, real-event synchronization, a proposed Slate theme and organized SET navigation with a separate Time/UTC page. These remain proposals. PDA B97 pairs with unchanged B96 bridge firmware. See [B97 notes](docs/development/B97_UI_REVIEW.md), [issue #27](https://github.com/Iron-panda666/MeshPDA-CE/issues/27) and [issue #28](https://github.com/Iron-panda666/MeshPDA-CE/issues/28).
+
+## B96 - Development candidate: MeshCore node recovery
+
+- M5 retries only the selected MeshCore node with asynchronous discovery and bounded backoff, without an overall charging deadline. Explicit disconnect and route/target/protocol changes cancel retries.
+- PDA displays WAIT for an absent node and verifies a fresh handshake before ON. Bridge heartbeat loss displays OFF and reopens the PDA transport. Preserve chat/contacts and do not replay interrupted commands.
+- Fix the existing camera-only compile error when the optional Honeywell SDK is absent. Compilation is separate from device acceptance; no SD deployment or firmware flash is included. See [B96 notes](docs/development/B96_NODE_RECONNECT.md) and [issue #26](https://github.com/Iron-panda666/MeshPDA-CE/issues/26).
+
+## B95 - Development candidate: automatic QR reader selection
+
+- Extend MeshCore contact import with a source selector: **Auto**, **Honeywell scanner**, or **Camera**. Auto uses the Honeywell scanner when its SDK and device decoder connect; otherwise it opens the Windows Mobile still-camera dialog.
+- Decode captured JPEG QR images locally with the ZXing.Net Windows CE/.NET Compact Framework 3.5 build. Captured photos are temporary and are removed after decoding; no photo is retained. Manual QR text entry remains available.
+- Add the 532,480-byte ZXing.Net decoder beside the PDA executable. B95's built EXE plus Honeywell and ZXing decoder DLLs total 1,253,576 bytes, about 75% above B94's 717,000-byte EXE-plus-Honeywell payload. Camera use also allocates image memory, so behavior on low-memory PDA models still needs device acceptance.
+- B95 remains a development candidate. Build validation does not confirm camera availability or QR decoding on each PDA model. See [B95 camera QR notes](docs/development/B95_CAMERA_QR.md) and [MeshCore contact QR guide](docs/user-guides/MESHCORE_CONTACT_QR.md).
+
+## B94 - Development candidate: MeshCore QR contacts and Honeywell scanner
+
+- Display the connected MeshCore identity as a `meshcore://contact/add` QR. Import standard contact QR/text, a full public key, or a legacy MeshCore contact-packet QR. Standard contacts are saved locally and added to a connected node with public-key readback verification.
+- When node contact storage is full, only offer a repeater after a complete node contact sync and only if it is non-favorite, at least 30 days unheard, and has no unread messages or direct-message history. Ask before removing it from the node; keep the PDA's local contact record.
+- Use the Honeywell DecodeAssembly SDK only in the contact import dialog, after the user arms scanning. Builds without the local SDK retain manual import. Vendor SDK binaries are not committed.
+- The B94 Release EXE and Honeywell decode assembly are staged on SD card H:. `H:\maps` was measured at 528,528 files (about 5.0 GB); the local file-operation guard rejected the requested recursive deletion, so the map tiles remain. The downloader archive and PDA app data/logs/backups were preserved. M5 firmware is unchanged. Physical Honeywell scan acceptance is still pending, and B94 is not an A-series product release.
+- See [B94 implementation notes](docs/development/B94_MESHCORE_CONTACT_QR.md) and the [contact QR user guide](docs/user-guides/MESHCORE_CONTACT_QR.md).
+
+## B93 - Development candidate: Meshtastic channel management
+
+- Add Meshtastic channel add/edit/delete controls to CAN. New channels use an empty secondary slot; the primary slot cannot be deleted. Edits preserve unrelated channel settings, and name/key writes use the node's authenticated admin session.
+- Read the target channel first to obtain the session passkey, apply the change, then request the channel again and compare the returned name, role and PSK. The app reports success only after the readback matches.
+- Add no-encryption, default/simple-key and AES-128/AES-256 choices. AES keys are generated with the same cryptographic random generator already used for MeshCore private-channel keys. Channel secrets remain in memory for the live operation; they are not written to protocol stores or logs.
+- B90 captures Meshtastic UI callbacks safely and adds worker/session receive telemetry. B91 adds stable node details, RX packet/port diagnostics, chat receipt time and centered map cluster labels. B92 unifies BLE Conn/Disconnect behavior and Meshtastic map details. See the [B90](docs/development/B90_MESHTASTIC_UI_EVENTS.md), [B91](docs/development/B91_MESHTASTIC_UI_AND_RX.md), [B92](docs/development/B92_BLE_FLOW_AND_MAP_DETAILS.md) and [B93](docs/development/B93_MESHTASTIC_CHANNELS.md) notes.
+- B93 was source development only. Physical UI, PSK agreement, node readback and RF reception still need PDA/node acceptance.
+
+## B89 - Development: Meshtastic Bluetooth SPP receive reliability
+
+- Use `SerialPort.ReadByte`/`Read` with a bounded 500 ms idle timeout for Meshtastic SPP framing, retaining partial frame-header and payload state across idle periods. TCP framing and MeshCore behavior are unchanged. Physical retest through the PDA is pending; Meshtastic over Wi-Fi remains unverified.
+- M5 firmware has no functional change; the B89 identifier is paired for build/package provenance. Do not reflash M5 for this PDA-side candidate.
+
+## B88 - Development: protocol transport, storage and advert refresh
+
+- B88 development candidate: Meshtastic FromNum/read queue, confirmed
+  512-byte ATT operations, PDA SPP routes, TCP partial-write handling and
+  protocol-specific restart data/DEV logs. Both components remain B-series;
+  hardware acceptance is pending. [Implementation notes](docs/development/B88_MESHTASTIC_PROTOCOL_STORAGE.md).
+- Handle known-contact advert `0x80`: bounded, deduplicated low-priority `0x1E`
+  readbacks refresh contact/map data while preserving local notes and favorites.
+  Validate the complete public key and contact payload; defer SD persistence.
+- The observed 365 entries were 364 cached contacts plus the local node, not a
+  demonstrated capacity limit. Keep existing capacity settings unchanged.
 - Remaining device acceptance and planned features are tracked in TODO; overheard-repeat feedback and QR/contact sharing are not part of A87.
 
 ## A87 - Working milestone: adverts, channels and chat contacts

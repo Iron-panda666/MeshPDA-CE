@@ -1,3 +1,7 @@
+# Current paired A116 note
+
+PDA and M5 A116 are deployed from codex/node-reconnect, PR #30. Main retains A87 application source; current deployment evidence is docs/development/A116_PAIRED_BUILD.md, implementation handoff is on codex/node-reconnect. Read AGENTS.md privacy rules before publishing; never include personal runtime state or precise GPS in images. Next-build priorities: regions #57, optional after-sync advert #64, MT delivery #65. The following main handoff is historical.
+
 # Codex handoff for MeshPDA-CE
 
 2026-10-13 default-page documentation correction (#58): Field Amber README/branding/gallery is published on main, with the missing standalone Android initialization step in the A87 setup guide. Only presentation/docs are changed; A87 working source and downloads remain. B114 implementation and current device records are on codex/node-reconnect / PR #30; README links missing development-only pages to that branch explicitly. Validate local assets/anchors and 1120/736/360/320 widths, then verify the remote main README, not only the development ref. Prior current-state paragraphs below are historical.
