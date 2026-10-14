@@ -4,22 +4,22 @@ The accepted work index is [`../TODO.md`](../TODO.md), the release inventory is 
 
 ## Current paired build
 
-- Latest published pair is `A82`, anchored by `meshpdace-A82`; its complete ZIP remains in ReleasePackages.
-- Current source candidate is `B86`: PDA `03-B86` / `0.3.86.0` and unified PLUS2 M5 `B86`. PDA implements channel configuration/Rooms; M5 functional behavior remains B84-compatible and only its metadata advances. See [B86 notes](../docs/development/B86_CHANNELS_ROOMS.md).
-- Compilation and physical deployment/validation are separate records in [`../CODEX_HANDOFF.md`](../CODEX_HANDOFF.md). B86 was subsequently copied to H: and flashed app-only to M5 COM3 on 2026-10-05 at the user's request; matching hashes and live `fw=B86` were confirmed. Actual PDA/UI/RF and Room acceptance remain pending.
+- Current working main/device pair is **A116**. A87 remains an older rollback; an A116 source promotion does not create a new product ZIP/tag/Release.
+- Current local candidate is **B117**: PDA `03-B117` / `0.3.117.0`, unified M5 label `B117`. PDA adds optional MC advert after sync and MT private receipts; M5 operational behaviour is unchanged from A116. See [B117 scope](../docs/development/B117_ADVERT_AND_DELIVERY.md).
+- B117 source/build remains local under the user's instruction. No SD write, firmware deployment, node setting or RF command is part of its preparation. Separate compilation/deployment/feature evidence is retained in [`../CODEX_HANDOFF.md`](../CODEX_HANDOFF.md).
 
 ## Implemented bridge paths
 
 - `m5stickc_plus2`: historical Wi-Fi-only NimBLE reference; not distributed in the current pair.
 - `m5stickc_plus2_bt_bridge`: one Bluedroid image for all four WiFi/BT-to-TCP/BLE routes, without restart/reflash when changing modes.
-- BT SPP is enabled in the BT environment. MeshCore scan/connect, companion handshake, contact/message synchronization, and bridge status are implemented.
+- BT SPP is enabled in the BT environment. MeshCore and Meshtastic scan/connect, MTU negotiation, companion synchronization and bridge health are implemented. MC and MT payload limits/semantics remain distinct.
 - The M5 LCD reports PDA/link/node stages, selected mode and TX/RX counters. B83 replaces `B SCAN` with `B LOCK`; a three-second B hold toggles physical A/joystick protection. Scans remain initiated by PDA.
 - Wi-Fi data/command endpoints are `192.168.77.1:4403` and `192.168.77.1:4499`.
 - BLE data uses a protected 512-frame PSRAM queue on PLUS2 (32-frame internal fallback) and explicit rejection/reset counters. PDA forwarding preserves partial write offsets and reports completed frames/failures; the app drains inbox messages only after completing the preceding request.
 
 ## Remaining work
 
-- Validate B83 lock/communication behavior ([#23](https://github.com/Iron-panda666/MeshPDA-CE/issues/23)). A82 implements PDA UTC synchronization ([#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18)); physical acceptance remains pending. B86 implements node-channel creation/reload and Rooms; validate [#19](https://github.com/Iron-panda666/MeshPDA-CE/issues/19)/[#20](https://github.com/Iron-panda666/MeshPDA-CE/issues/20)/[#24](https://github.com/Iron-panda666/MeshPDA-CE/issues/24).
+- Follow the current open issue index instead of stale historical deployment TODOs. The maintainer closed #18/#19/#20/#23/#24; preserve that state without inferring unrecorded physical coverage. Current reconnect/PIN error reporting ([#49](https://github.com/Iron-panda666/MeshPDA-CE/issues/49)) and paired health ([#34](https://github.com/Iron-panda666/MeshPDA-CE/issues/34)) retain their explicit acceptance scopes.
 
 - Complete current paired-build checks with fresh incoming messages; compare M5 drop/write counters and PDA parsed/displayed messages. Compilation or socket acceptance alone does not prove delivery.
 - Test CAB installation on the target PDA separately from the portable EXE path.
@@ -29,4 +29,4 @@ The accepted work index is [`../TODO.md`](../TODO.md), the release inventory is 
 
 ## Version and packaging rule
 
-Use one shared `A##` release identifier for the paired PDA and M5. PDA assembly/file metadata encodes the ID as `0.3.##.0`; the M5 displays/reports `A##`. B-series builds were unstable internal debug experiments and are not release artifacts. Publish the PDA EXE, M5 image, CAB, instructions, scaffold folders and hashes together; retain named milestones plus only the latest three A-series packages.
+Use a shared paired identifier; A-series marks a user-confirmed working reference, B-series a development candidate. PDA assembly/file metadata encodes the number as `0.3.##.0`; M5 displays/reports its A/B identifier. Source/build/device acceptance are separate. Only an explicit product-release request permits a downloadable EXE/CAB/M5 package, version tag or GitHub Release. B117 implementation/binaries stay local; documentation may be shared separately. Preserve protected A74/A76/A77 and A87 rollback references and never package internal device records.
