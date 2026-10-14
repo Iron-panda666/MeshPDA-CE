@@ -2,6 +2,14 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## B117 - Local development: optional advert and private delivery
+
+- Add opt-in MC Off/Zero Hop/Flood after successful initial synchronization, one attempt per session, ten-minute identity cooldown and saved-history guard. Default Off; retain node location policy and manual advert.
+- Track MT private text by original packet/local node/peer/session: queue acceptance, local ACK, peer-confirmed DELIVERED, routing errors, timeout and uncertain disconnect/write. Request routing ACK without an application response; submit once without app retry and preserve compatible history.
+- Verify MC existing four-byte hash-correlated receipts and MT routing/queue wire semantics against pinned official sources; document that channel repeats/local ACK are not recipient delivery or reading.
+- Create the private development project and B117 validation milestone, synchronize TODO with maintainer closures, review critical-path comments and reconcile handoff/backlog. Recover A16–A18 archive evidence while recording metadata mismatches and A53 as unknown. Clarify Windows Mobile/Pocket PC with Compact Framework 3.5; standalone Windows CE remains unverified.
+- PDA 03-B117 / 0.3.117.0; M5 B117 label only, operational bridge code unchanged. Local checks/builds are separate from physical acceptance. A116 remains working on main/devices; implementation and binaries stay local, with version information shared separately. No package/tag/Release or deployment.
+
 ## A116 - Promoted working main reference
 
 - At the user's confirmation on 2026-10-14, promote the deployed A116 PDA/M5 pair to the current working milestone on main; retain A87 as an older rollback.
@@ -328,3 +336,7 @@ Fixed Compact Framework layout behavior on Windows Mobile devices.
 Added the full-client chooser and a lightweight scrollable contact-detail view.
 
 The release index lists the retained downloads. Older implementation detail remains in Git history.
+
+### Recovered A16–A18 and unknown A53
+
+Historical Git package names record A16 BLE live sync, A17 message routing and A18 hashtag channels. A16/A17 EXEs report 0.3.15.0; A18 reports 0.3.18.0. These labels are not complete source/binary validation. A53 remains unreconstructed. See the [identity audit](docs/development/RELEASE_HISTORY_AUDIT.md); no retrospective release tag is created.
