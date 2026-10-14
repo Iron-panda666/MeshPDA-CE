@@ -1,6 +1,6 @@
 # PDA and M5 bridge setup
 
-Current paired build: A87 (working). Start the root portable EXE from the [complete ZIP](../../ReleasePackages/README.md), or install the ARM CAB; do not run both copies. Preserve existing maps/logs/data/backup when updating. CAB installation remains unvalidated.
+Current working pair: **PDA A116 / M5 A116**, source on main. Start the installed root portable EXE; do not run both executable copies. Preserve maps/data/settings/backup when updating. [Older packaged downloads](../../ReleasePackages/README.md) are rollback references; CAB installation remains unvalidated.
 
 ## First use: initialize the node in Android
 
@@ -68,7 +68,7 @@ The MeshCore node BLE PIN is separate from the PDA/M5 Classic PIN; this developm
 | NODE BLE OK | BLE companion handshake is ready |
 | TX / RX | Transport traffic counters; not proof of mesh delivery |
 
-These health meanings describe the current B100 M5 paired with development PDA;
+These health meanings describe the current A116 PDA/M5 pair (retaining B100 bridge behavior);
 the retained A87 package has older status behavior. BLE Scan may show BLE FOUND
 before selecting a node. Use Disconnect or SET Exit to close the app session.
 Wi-Fi association may remain after Exit; PDA should return to WAIT. BLE/session

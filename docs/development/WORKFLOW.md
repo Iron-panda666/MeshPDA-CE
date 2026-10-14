@@ -29,8 +29,8 @@ Pull requests are for review, not for recording ideas. Reference the Issue a PR 
 
 ## Source updates, versions and product releases
 
-- The retained working milestone is **A87**. Its PDA metadata is `03-A87` / `0.3.87.0` and the unified M5 image reports `A87`.
-- The current user-requested paired build is **A116** (PDA and M5). Keep remaining device acceptance explicit; A87 remains a retained rollback.
+- The current user-confirmed working milestone is **A116**: PDA `03-A116` / `0.3.116.0`, M5 **A116**, source on `main`. A87 remains a historical rollback.
+- Keep remaining feature/device acceptance explicit. Working designation does not close untested Issues or create a product package/release automatically.
 - B-series labels identify historical internal development candidates. A B-series source commit and changelog entry may be pushed when requested; this does not make it a product release.
 - Do not create a B-series product ZIP, CAB, firmware download, version tag or GitHub Release unless the user explicitly requests that distribution. Do not install a development candidate to the SD card or flash it to the M5 unless requested.
 - A-series release tags bind a validated source commit to the paired binaries. Create tags and GitHub Releases only after the user requests a release and source/binary identity and validation status are recorded.
@@ -41,9 +41,9 @@ Pull requests are for review, not for recording ideas. Reference the Issue a PR 
 
 `CHANGELOG.md` records changes, Git commits preserve implementation details, tags identify released source inputs and GitHub Releases hold requested downloads. If a historical build cannot be tied to a source commit or binary, record the identity as unknown instead of guessing.
 
-Current direction (2026-10-08):
+Current direction (2026-10-14):
 
-- A87 remains the retained working reference.
+- A116 is the working main reference; A87 remains a protected older rollback.
 - B90-B94 contain Meshtastic UI/receive, BLE flow/map, channel-management and MeshCore QR/scanner work. B94 is staged on SD for evaluation; physical Honeywell scan and Meshtastic channel acceptance remain pending.
 - One unified Bluedroid M5 firmware supports four A-button routes. The two normal PDA routes are BT>Bridge>BLE and WiFi>Bridge>BLE; TCP target routes are exposed through the PDA Expert menu.
 - MeshCore and Meshtastic have separate protocol state and channel semantics. Check the other protocol after shared UI or transport changes.

@@ -1,0 +1,103 @@
+# Connect MeshPDA CE through the M5 Bluetooth bridge
+
+[Download PDF](MeshPDA-CE-Application-Connection.pdf) · [Installation and first start](../INSTALLATION_AND_FIRST_START.md) · [Windows Mobile pairing and COM port](../bluetooth-serial-port/README.md)
+
+## Illustrated application setup for Windows Mobile 6.5 and MeshCore
+
+Connect MeshPDA-CE to a MeshCore NODE through an M5StickC PLUS2 in **BT → Bridge → BLE** mode. This guide continues after Windows Mobile Bluetooth pairing and outgoing COM-port setup.
+
+**Before you begin**
+
+Power on the M5 and NODE. Select **BT → Bridge → BLE** on the M5. Pair the PDA with the bridge and assign an outgoing COM port. Record that port. **Prepare and configure the NODE using its Android companion application first.** MeshPDA-CE does not currently initialize the NODE. Have the NODE’s current six-digit BLE PIN ready; if you changed it in Android, use that changed PIN. **Disconnect the NODE from the Android companion before connecting this PDA.**
+
+**Two separate PINs**
+
+The PDA–M5 classic Bluetooth pairing PIN is device-specific; the previous example uses **1234**. The **NODE BLE PIN** belongs to the NODE and is entered inside MeshPDA-CE. These credentials are not interchangeable.
+
+## 1. Start MeshPDA CE
+
+Launch MeshPDA-CE. On the startup screen, tap the **MeshCore** or **Meshtastic** profile shown in the figure’s open hands. **Select MeshCore for this guide.** The screen does not close automatically; choosing a profile continues into the application. The final screenshot identifies application version **03-A87**.
+
+<a href="images/step-1.png"><img src="images/step-1.png" alt="Application startup screen" width="300"></a>
+
+*Application startup screen*
+
+Windows Mobile 5 compatibility has not been verified. The screenshots illustrate one device and connection attempt; menu layout may differ between builds.
+
+## 2. Open the connection section
+
+Tap **SET** in the bottom navigation bar, then expand **CONNECTION**. The first screenshot shows **DEMO**; that is a demonstration state, not a real NODE connection.
+
+<a href="images/step-2.png"><img src="images/step-2.png" alt="SET page with the CONNECTION section collapsed" width="300"></a>
+
+*SET page with the CONNECTION section collapsed*
+
+## 3. Open connection setup
+
+In the expanded **CONNECTION** section, tap **Open connection setup**. This opens the **CONNECT** panel.
+
+<a href="images/step-3.png"><img src="images/step-3.png" alt="Expanded CONNECTION section with Open connection setup" width="300"></a>
+
+*Expanded CONNECTION section with Open connection setup*
+
+## 4. Select the bridge mode and port
+
+Set **Mode** to **BT>Bridge>BLE**, matching the M5. Under **Serial COM**, select the outgoing port assigned in Windows Mobile. **COM4 is only the example shown**. Set **BLE profile** to **MeshCore**. Leave **Expert mode** unchecked for this illustrated workflow.
+
+<a href="images/step-4.png"><img src="images/step-4.png" alt="CONNECT panel showing mode, Serial COM and BLE profile" width="300"></a>
+
+*CONNECT panel showing mode, Serial COM and BLE profile*
+
+## 5. Scan for the NODE
+
+Scroll down to the NODE list and connection controls. Tap **BLE Scan** and wait for discovery to finish. While scanning, the button changes to **Cancel** and the status shows **Scanning...**. An empty list during the scan does not yet mean discovery has failed.
+
+<a href="images/step-5.png"><img src="images/step-5.png" alt="BLE discovery in progress; NODE list is still empty" width="300"></a>
+
+*BLE discovery in progress; NODE list is still empty*
+
+## 6. Select the NODE and enter its BLE PIN
+
+When the scan finishes, select the intended NODE in the list. The example shows **MeshCore-Tomket-mobile** and **BLE found: 1 / MESHCORE**; your NODE name and result count will differ.
+
+Enter the NODE’s **six-digit BLE PIN** in **BLE PIN** before connecting. Use the current PIN configured on your NODE through Android. **If you changed the PIN, enter your changed value.** **123456** is the default used in the project’s setup example, not a guaranteed PIN for every NODE. The screenshot masks the value, so it cannot verify which PIN was entered. If the on-screen keyboard opens, tap **Hotovo** (Done) to finish editing.
+
+<a href="images/step-6.png"><img src="images/step-6.png" alt="Discovered NODE selected, with a masked BLE PIN field" width="300"></a>
+
+*Discovered NODE selected, with a masked BLE PIN field*
+
+## 7. Connect and wait
+
+Tap **BLE Conn**. The application progresses through bridge setup stages **1/5, 2/5, and onward to 5/5**; this sequence should normally be very quick. The illustrated **Bridge 4/5: BLE connect (up to 60s)...** is an intermediate progress message. The displayed 60 seconds is the allowed wait, not the expected duration.
+
+**Do not press a separate Connect button afterward.** BLE Conn also starts the application connection. On success, the next screen opens automatically; depending on the application version, a confirmation popup may also appear. Avoid repeated taps while the attempt is in progress.
+
+<a href="images/step-7.png"><img src="images/step-7.png" alt="Connection attempt in progress; success has not yet been confirmed" width="300"></a>
+
+*Connection attempt in progress; success has not yet been confirmed*
+
+## 8. Confirm the application connection
+
+After connection completes, check for the green **ON** indicator and **MeshCore connected**. The illustrated result also shows **Local contact: Tomket-mobile**. Your local contact name will differ. The final screenshot shows the information area under SET; open **INFO** there if needed.
+
+<a href="images/step-8.png"><img src="images/step-8.png" alt="Application reporting ON and MeshCore connected" width="300"></a>
+
+*Application reporting ON and MeshCore connected*
+
+**Allow time for the first data load**
+
+On the first run, the application may briefly respond slowly or appear to pause while loading contacts and other initial data. About **15 seconds** has been observed on a PDA with less RAM; the actual time can vary. Wait for loading to settle before using the menus, and avoid repeatedly starting the connection. Initial loading performance is being improved. This observation does not mean every prolonged freeze is normal.
+
+On the M5, distinguish **LINK READY** (bridge endpoint available), **PDA OK** (PDA transport client connected), and **NODE BLE OK** (NODE BLE link ready). Confirm actual communication by watching **TX/RX counters change** and checking application responses. The supplied screenshots do not show M5 counters, and connection status alone does not prove radio delivery to another mesh device.
+
+## If the connection does not complete
+
+**No NODE found:** check NODE power and BLE availability and the M5 mode. **The NODE must be disconnected from its Android companion application**; disconnect it in Android before retrying **BLE Scan**. If discovery remains unavailable, soft-reset the PDA and restart the M5, then confirm the mode again.
+
+**PIN rejected:** verify the NODE’s six-digit PIN; do not substitute the M5 pairing PIN. A restart does not remove an incompatible saved bond.
+
+**Wrong port:** select the outgoing PDA COM port assigned to the bridge, not the M5’s PC USB port.
+
+**M5 unavailable after repeated attempts:** restart it. Warming and loss of availability have been observed; their cause remains under investigation.
+
+All eight supplied screenshots are reused without changing their contents. Thin gray borders and smaller display sizes are applied. Click an image to view it at full size. The examples do not establish the hidden PIN value or successful mesh radio delivery.

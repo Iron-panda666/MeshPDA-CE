@@ -6,7 +6,7 @@ The user approved Field Amber and requested a faint mesh network on the right, m
 
 - `field-amber-banner.svg`: self-contained editable source, 1440 × 480. The original amber illustration supplied by the user is embedded unchanged on the left and cropped/faded declaratively. New wordmark/platform/diagnostic labels and the 19%-opacity network are vector elements.
 - `field-amber-banner.png`: 1440 × 480 export used by README for predictable rendering.
-- `badge-*.svg`: local, accessible badges. No live badge service or network request is needed. Working A87 is distinct from the current development candidate in the version table.
+- `badge-*.svg`: local, accessible badges. No live badge service or network request is needed. The working badge/table show A116; A87 is a retained historical rollback.
 - `build_branding.py`: regenerates badges; optional `--proposal <path>` refreshes the embedded original artwork from the supplied proposal. That original local proposal is not committed. The existing SVG remains self-contained without it.
 
 The decorative network is schematic, not a real mesh map. PDA/LINK/NODE and TX/RX are actual application diagnostic labels; the banner does not invent live traffic or node counts. The illustration is user-supplied design material, not a device screenshot. The root license badge says pending because the repository has no project-wide LICENSE file; no license was invented for the project or supplied illustration.
@@ -19,7 +19,7 @@ Edit labels/topology in the SVG, regenerate the PNG at 1440 × 480, then inspect
 python docs/branding/build_branding.py
 ```
 
-Update version facts in the root table and development notes separately. A candidate source update does not change the working A87 badge or create a release. Keep Markdown links relative to the repository root and retain the hidden historical evidence and contributor credit.
+Update version facts in the root table and development notes separately. The user-approved A116 promotion updates the working badge; a source promotion does not automatically create a downloadable release. Keep Markdown links relative to the repository root and retain the hidden historical evidence and contributor credit.
 
 Verification uses a local headless browser: embedded art loads, all SVG text fits, badges fit their segments, and the README preview is inspected at desktop and narrow widths. Native PDA theme acceptance is recorded separately in [B106 notes](../development/B106_FIELD_AMBER.md).
 

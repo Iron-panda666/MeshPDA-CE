@@ -1,11 +1,9 @@
 # Screenshots
 
-This folder stores MeshPDA-CE screenshots and UI reference images.
+[Browse the current application screenshots](current/README.md) for annotated examples of startup, contacts, channels, chat, connection setup, display and memory settings.
 
-Recommended structure:
+The gallery uses 300 px previews with thin borders; click a preview for the original image. DEMO, disconnected and connected states are identified in the captions.
 
-- `hx4700-vga/` - screenshots targeting HP iPAQ hx4700 VGA display.
-- `dolphin-6110/` - optional screenshots from Honeywell Dolphin 6110-class small displays.
-- `pc-emulator/` - optional screenshots from desktop/emulator test runs.
+These historical A87 captures were supplied on 2026-10-10; they are not current A116 screen captures. Precise-coordinate images are omitted. The root README also uses safe [illustrative VGA assets](hx4700-vga/04-node-detail.svg).
 
-Keep screenshots reasonably small. Do not store offline map datasets here.
+For a task-oriented walkthrough, start with [installation and first start](../user-guides/INSTALLATION_AND_FIRST_START.md), then follow the illustrated pairing and application-connection guides.

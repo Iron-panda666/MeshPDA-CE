@@ -15,6 +15,9 @@
 
 ## Developing MeshPDA-CE
 
+- [A116 current working milestone](development/A116_WORKING.md)
+- [A116 paired build and deployment](development/A116_PAIRED_BUILD.md)
+
 - [B112 inline emoji message composer](development/B112_INLINE_EMOJI_COMPOSER.md)
 
 - [B111 compact 36-icon emoji picker](development/B111_EMOJI_PICKER.md)

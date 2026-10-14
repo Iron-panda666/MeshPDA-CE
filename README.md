@@ -3,7 +3,7 @@
 ![MeshPDA-CE — Classic handhelds. Modern mesh. Windows Mobile 5/6 · CE.](docs/branding/field-amber-banner.png)
 
 <p align="center">
-  <a href="https://github.com/Iron-panda666/MeshPDA-CE/pull/30"><img src="docs/branding/badge-working.svg" alt="Current paired build: A116" width="108"></a>
+  <a href="#overview"><img src="docs/branding/badge-working.svg" alt="Current working build: A116" width="108"></a>
   <a href="#devices"><img src="docs/branding/badge-platform.svg" alt="Platform: Windows Mobile 5/6 · CE" width="229"></a>
   <a href="#architecture"><img src="docs/branding/badge-bridge.svg" alt="Bridge: M5StickC PLUS2" width="166"></a>
   <a href="#features"><img src="docs/branding/badge-mesh.svg" alt="Mesh: MeshCore · Meshtastic" width="202"></a>
@@ -11,15 +11,14 @@
   <br><br><br>
   <a href="#overview">Overview</a> · <a href="#features">Features</a> · <a href="#devices">Devices</a> · <a href="#architecture">Architecture</a> · <a href="#screenshots">Screenshots</a> · <a href="#installation">Installation</a> · <a href="#downloads">Downloads</a> · <a href="#documentation">Documentation</a>
   <br><br><br>
-  <strong><a href="ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip">Get the A87 working package</a> · <a href="docs/user-guides/BRIDGE_SETUP.md">Read the setup guide</a> · <a href="https://github.com/Iron-panda666/MeshPDA-CE/pull/30">Review current development</a></strong>
+  <strong><a href="ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip">Archived A87 package</a> · <a href="docs/user-guides/BRIDGE_SETUP.md">Read the setup guide</a> · <a href="https://github.com/Iron-panda666/MeshPDA-CE/pull/30">Review current development</a></strong>
 </p>
 
 | Build | PDA | M5 |
 |---|---|---|
-| Working reference | **03-A87 / 0.3.87.0** | **A87** |
-| Current paired A-series build | **03-A116 / 0.3.116.0** | **A116** |
+| Current working build | **03-A116 / 0.3.116.0** | **A116** |
 
-The repository and its downloads are private; sign in with repository access. A116 continues the A-series with matched PDA/M5 identifiers and explicit PDA/node list cleanup ([details](docs/development/A116_PAIRED_BUILD.md)). It includes B116 message details on bubble hold in MC/MT, verified Add-to-node visibility and separate unread/last-heard contact presentation ([evidence](docs/development/B116_MESSAGE_DETAILS.md)). It retains B115's bounded MC received-message duplicate guard ([evidence](docs/development/B115_RECEIVED_MESSAGES.md)), retaining B114's explicit MeshCore delivery/route states, per-contact repeater routes, Flood scopes and checked radio configuration. It also draws emoji inside the composer with text, caret and selection; see [routes, regions and delivery](docs/user-guides/ROUTES_REGIONS_AND_DELIVERY.md). It retains the B111 caption-free 36-icon picker and B110 telemetry, independent profiles, own advert history and RF feedback. The user confirms B110 emoji/advert/scrolling, and B111 QVGA picker layout is captured; wider physical acceptance remains in progress. A-series naming does not substitute for remaining device acceptance; no new packaged release is created here; see [B112 composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md), [B111 picker](docs/development/B111_EMOJI_PICKER.md), [B110 implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
+The repository and its downloads are private; sign in with repository access. A116 is the current user-confirmed working build, with matching PDA/M5 identifiers and explicit PDA/node list cleanup ([details](docs/development/A116_PAIRED_BUILD.md)). It includes B116 message details on bubble hold in MC/MT, verified Add-to-node visibility and separate unread/last-heard contact presentation ([evidence](docs/development/B116_MESSAGE_DETAILS.md)). It retains B115's bounded MC received-message duplicate guard ([evidence](docs/development/B115_RECEIVED_MESSAGES.md)), retaining B114's explicit MeshCore delivery/route states, per-contact repeater routes, Flood scopes and checked radio configuration. It also draws emoji inside the composer with text, caret and selection; see [routes, regions and delivery](docs/user-guides/ROUTES_REGIONS_AND_DELIVERY.md). It retains the B111 caption-free 36-icon picker and B110 telemetry, independent profiles, own advert history and RF feedback. The user confirms B110 emoji/advert/scrolling, and B111 QVGA picker layout is captured; wider physical acceptance remains in progress. A87 remains a historical rollback; broader feature/device acceptance remains tracked separately; see [B112 composer](docs/development/B112_INLINE_EMOJI_COMPOSER.md), [B111 picker](docs/development/B111_EMOJI_PICKER.md), [B110 implementation evidence](docs/development/B110_TELEMETRY_AND_PROFILES.md), [controls and limits](docs/user-guides/TELEMETRY_PROFILES_AND_EMOJI.md) and [open tasks](TODO.md).
 
 ## Overview
 
@@ -108,7 +107,7 @@ PIN. **Disconnect Android from the node**, then connect the PDA through M5 using
 the same protocol. Backgrounding Android may leave BLE occupied. See the
 [separate first-initialization step](docs/user-guides/BRIDGE_SETUP.md#first-use-initialize-the-node-in-android).
 
-1. Download and extract the [complete A87 working ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip), or build the intended candidate using the [Windows build guide](docs/development/SETUP.md).
+1. Build current A116 from `main` using the [Windows build guide](docs/development/SETUP.md). For an older rollback, extract the [archived A87 ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip).
 2. Copy the portable EXE and its dependencies to the PDA's storage card. Preserve existing maps, data, logs, backups and settings when updating. Run one executable copy.
 3. Use the matching unified M5 firmware. Configure the node's name, radio settings, channels and BLE PIN in its companion app; disconnect that companion before connecting the PDA.
 4. Connect the PDA to the M5 using Wi-Fi or Bluetooth SPP. In SET, choose the matching route and protocol, scan/select the node and connect.
@@ -118,9 +117,9 @@ The ARM CAB is included in A87, but CAB installation remains a separate unvalida
 
 ## Downloads
 
-**A87 is the retained working milestone.** Newer B-series builds remain development candidates until their acceptance is complete.
+**A116 is the current working build.** Its source is on `main` and both PDA/M5 are deployed. See [A116 working scope](docs/development/A116_WORKING.md). This promotion does not create a new downloadable bundle; the A87 files below are retained older rollback downloads.
 
-- [Complete A87 ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip) — portable EXE, ARM CAB, matching unified M5 image, user guides, source/build record, checksums and empty data/map folders.
+- [Archived A87 ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip) — portable EXE, ARM CAB, matching unified M5 image, user guides, source/build record, checksums and empty data/map folders.
 - [A87 GitHub Release](https://github.com/Iron-panda666/MeshPDA-CE/releases/tag/meshpdace-A87) and [working-milestone evidence](docs/development/A87_WORKING.md).
 - [Package inventory and checksums](ReleasePackages/README.md) — earlier milestones and protected A74/A76/A77 rollback references.
 
@@ -144,7 +143,7 @@ No maps, personal contacts, credentials or private logs are bundled. This README
 
 ## Development and validation
 
-Current paired build: **PDA A116 / M5 A116**, source on `codex/node-reconnect` in [PR #30](https://github.com/Iron-panda666/MeshPDA-CE/pull/30). Both devices are deployed; PDA native startup and executable hashes, M5 firmware/UART and preserved settings are verified. A116 includes message reception/details, routes/regions and separate PDA/node list cleanup. Internal data/maps/settings remain private and unchanged. See [A116 build and deployment evidence](docs/development/A116_PAIRED_BUILD.md); full feature/RF acceptance remains separate.
+Current working build: **PDA A116 / M5 A116**, source on `main`, reviewed in [PR #30](https://github.com/Iron-panda666/MeshPDA-CE/pull/30). Both devices are deployed; PDA native startup and executable hashes, M5 firmware/UART and preserved settings are verified. A116 includes message reception/details, routes/regions and separate PDA/node list cleanup. Internal data/maps/settings remain private and unchanged. See [A116 build and deployment evidence](docs/development/A116_PAIRED_BUILD.md); full feature/RF acceptance remains separate.
 
 Full MC/MT, Wi-Fi/BT, QVGA/VGA, settings lifecycle, QR/CAB and long-runtime acceptance remains tracked in [TODO](TODO.md). Native checks for MSG navigation [#46](https://github.com/Iron-panda666/MeshPDA-CE/issues/46), the first CONT-to-SET transition [#40](https://github.com/Iron-panda666/MeshPDA-CE/issues/40) and favorite-safe cleanup [#44](https://github.com/Iron-panda666/MeshPDA-CE/issues/44) remain separate from build/synthetic test results.
 

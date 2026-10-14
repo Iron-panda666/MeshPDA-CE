@@ -12,7 +12,7 @@ Read `docs/development/WORKFLOW.md` before making changes.
 
 ## Versions and device ownership
 
-- The current paired A-series label is A116 for PDA and M5. A87 remains a retained rollback reference. Keep source/build/deployment identity and hardware acceptance separate.
+- The current working build on main is A116 for PDA and M5, promoted by the user on 2026-10-14. A87 remains a retained rollback reference. Keep source/build/deployment identity and hardware acceptance separate.
 - COM3 is the M5StickC PLUS2 bridge; COM4 is the Heltec Dual node. Verify device identity before flashing; never flash the Dual as the M5.
 - Preserve M5 NVS, bonds, PINs and network configuration during firmware updates. Do not reset node configuration or send test radio messages automatically.
 - Local PDA list cleanup and connected-node list cleanup must be distinct, explicit user actions. Preserve favorites and own-node identity; report partial/unverified removals. Incoming adverts can repopulate lists.

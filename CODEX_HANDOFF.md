@@ -1,5 +1,9 @@
 # Codex handoff for MeshPDA-CE
 
+## Current working main promotion — A116
+
+2026-10-14 user confirms A116 is the working A-series and requests replacing A87 as primary. Integrate deployed A116 source with main; resolve only documentation conflicts, retaining meaningful main plan additions and privacy rules. PDA/M5 code remains identical to installed source 307c989; existing hashes/deployment evidence remain valid. Current working table/badge is A116; A87 files/tags remain historical rollback. Pending feature-specific Issues stay open; no new package/tag/release, device write or RF operation in this promotion.
+
 ## Current A116 paired update
 
 2026-10-14 user explicitly requests A-series naming, synchronized PDA/M5 labels, deployment and clean source publication. Do not ship internal logs/settings/channels/favorites/node/router/Room records; every user makes their own. AGENTS forbids exact GPS in images; two old mock PNGs replaced by safe SVG references. Preserve PDA data/maps and latest two rollback archives. First next-build TODO priorities: regions #57, automatic advert #64 and MT receipts #65.

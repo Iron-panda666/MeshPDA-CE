@@ -1,6 +1,10 @@
 # Release packages
 
-## Current paired build: A87 — working milestone
+## Current working build: A116
+
+PDA `03-A116` / `0.3.116.0` and unified M5 `A116` are deployed and the user promoted this pair to the working main reference on 2026-10-14. Source is on `main`; see [working scope](../docs/development/A116_WORKING.md) and [deployment evidence](../docs/development/A116_PAIRED_BUILD.md). This source/reference promotion creates no new CAB/ZIP/tag/GitHub Release. The following downloadable A87 and earlier artifacts are retained rollback references; their identities and checksums are unchanged.
+
+## Previous A87 working milestone — retained rollback
 
 - [Complete A87 ZIP](MeshPDA-CE-Ver-03-A87-Working.zip), [GitHub Release](https://github.com/Iron-panda666/MeshPDA-CE/releases/tag/meshpdace-A87).
 - PDA `03-A87` / `0.3.87.0`; one unified PLUS2 M5 application reports A87. Working/A-series designation requested by the user; no B87 binary is distributed.
@@ -28,7 +32,7 @@ The user reports current hardware after B82 preparation. A82 changes distributio
 
 ## Retained downloads
 
-The current paired product build is A87. B90-B93 are source-only development candidates; B-series binaries are not distributed. A82 and protected reference packages remain byte-identical. The older A78 ZIP leaves the current catalog; it remains in Git history and its historical build notes.
+A116 is the current working source/device pair; the newest retained downloadable product package is A87. B90-B93 are source-only development candidates; B-series binaries are not distributed. A82 and protected reference packages remain byte-identical. The older A78 ZIP leaves the current catalog; it remains in Git history and its historical build notes.
 
 Milestones: **A52/A54/A74/A79/A82/A87**. Latest three paired builds: **A79/A82/A87**. Permanent exceptions: A74 BT and A76/A77 Wi-Fi images, ZIPs and source references remain protected. See [ProtectedBaselines](ProtectedBaselines/README.md). No B-series package is distributed.
 
@@ -41,7 +45,7 @@ Milestones: **A52/A54/A74/A79/A82/A87**. Latest three paired builds: **A79/A82/A
 | [A77 - Node channel routing](MeshPDA-CE-Ver-03-A77-NodeChannelRouting.zip) | Permanently protected Wi-Fi reference |
 | [A79 - Unified bridge milestone](MeshPDA-CE-Ver-03-A79-UnifiedBridgeMilestone.zip) | Retained milestone; both BLE routes initially checked in B79 |
 | [A82 - Clock, chat and contacts](MeshPDA-CE-Ver-03-A82-ClockChatContact.zip) | Previous retained milestone; individual device checks recorded above |
-| [A87 - Working](MeshPDA-CE-Ver-03-A87-Working.zip) | Current working milestone; new advert/UI checks recorded in A87 notes |
+| [A87 - Working](MeshPDA-CE-Ver-03-A87-Working.zip) | Older working rollback; advert/UI checks recorded in A87 notes |
 
 A76-A78 contain historical alternative firmware images; A79/A82 contain one unified image. Historical packages are immutable. A74/A76/A77 source gaps and CAB validation limits remain in their build notes. The [catalog SHA-256 manifest](SHA256SUMS.txt) covers all retained ZIPs. Older source versions remain in Git history.
 

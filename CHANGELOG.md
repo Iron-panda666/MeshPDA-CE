@@ -2,6 +2,12 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## A116 - Promoted working main reference
+
+- At the user's confirmation on 2026-10-14, promote the deployed A116 PDA/M5 pair to the current working milestone on main; retain A87 as an older rollback.
+- Reconcile main documentation with the implemented A116 branch without changing PDA/M5 code or installed binaries. Align README, working badge, setup/workflow, plans, TODO and package inventory; preserve pending feature-specific acceptance.
+- Source/reference promotion creates no new CAB/ZIP/tag/release and preserves existing protected package identities and private device records.
+
 ## A116 - Paired A-series PDA and M5 build
 
 - Continue under the user-requested A-series label: PDA 03-A116 / 0.3.116.0 and unified M5 A116. M5 retains B100 bridge behavior; preserve NVS/bonds/settings with an application-only update. A87 stays a protected reference.
