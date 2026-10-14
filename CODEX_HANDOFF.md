@@ -1,5 +1,17 @@
 # Codex handoff for MeshPDA-CE
 
+## Current local candidate — B117
+
+2026-10-14: user requests optional advert after synchronization, MT private receipts, official MC/MT ACK review and project/documentation work. Keep code and binaries local; only version information may be published. A116 remains the working main/device reference. No card, COM port, firmware, node setting or RF operation is performed for B117.
+
+SET MY ADVERT adds protocol-specific Off(default)/Zero Hop/Flood. Consume once per companion session after identity/contact/channel/time sync and empty initial command queue; essential failures suppress it. Ten-minute node cooldown uses saved manual/automatic request history plus monotonic ticks. Save cooldown before automatic enqueue; storage failure prevents send. Duplicate callbacks do not replay an uncertain advert; node response is acceptance, not remote reception.
+
+MC already has expected-hash RESP_SENT / 0x82 receipt handling; preserve it. MT text requests want_ack without want_response and submits once. Decode QueueStatus varint packet ID and ROUTING_APP explicit error_reason/request_id; match original packet ID, local node, addressed peer and session. Local success is LOCAL ACK; only peer success is DELIVERED. Five-minute monotonic wait, late same-session success, relaying NAK, UNKNOWN on uncertain write/disconnect, and UNCONFIRMED for restored legacy OK are explicit. Trust companion-reported peer outcomes; no independent PKI ack_proof verification or read receipt. Live tokens are not restored from history.
+
+Focused checks report 34 assertions; existing regression suite and genuine generic/Honeywell CF builds pass. Unified M5 build passes; operational code unchanged, paired metadata B117 only. Outputs are isolated in ignored tmp/.pio; retain A116 bin/Release. Rebuild version resources before a final build when rc metadata changes. Physical BT/WiFi peer, failure/cooldown/history and cross-protocol acceptance remain pending. See [B117 scope](docs/development/B117_ADVERT_AND_DELIVERY.md) and [official sources](docs/development/ACK_PROTOCOL_EVIDENCE.md).
+
+Private project and milestone are configured; direct API shows 23 open / 37 closed issues excluding PRs. Preserve concurrent maintainer closures, especially #64/#65, without claiming B117 device acceptance. Handoff/backlog and TODO are reconciled; A16–A18 package/EXE evidence and A53 unknown are recorded. README names Windows Mobile/Pocket PC with CF3.5, not verified standalone CE. Documentation-only publication must not include local source, tests, resources, binaries, actual logs/settings/keys or backups.
+
 ## Current working main promotion — A116
 
 2026-10-14 user confirms A116 is the working A-series and requests replacing A87 as primary. Integrate deployed A116 source with main; resolve only documentation conflicts, retaining meaningful main plan additions and privacy rules. PDA/M5 code remains identical to installed source 307c989; existing hashes/deployment evidence remain valid. Current working table/badge is A116; A87 files/tags remain historical rollback. Pending feature-specific Issues stay open; no new package/tag/release, device write or RF operation in this promotion.
