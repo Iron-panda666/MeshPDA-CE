@@ -11,7 +11,7 @@
   <br><br><br>
   <a href="#overview">Overview</a> · <a href="#features">Features</a> · <a href="#devices">Devices</a> · <a href="#architecture">Architecture</a> · <a href="#screenshots">Screenshots</a> · <a href="#installation">Installation</a> · <a href="#downloads">Downloads</a> · <a href="#documentation">Documentation</a>
   <br><br><br>
-  <strong><a href="ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip">Archived A87 package</a> · <a href="docs/user-guides/BRIDGE_SETUP.md">Read the setup guide</a> · <a href="https://github.com/Iron-panda666/MeshPDA-CE/pull/30">Review current development</a></strong>
+  <strong><a href="ReleasePackages/MeshPDA-CE-Ver-03-A116-Working.zip">Archived A87 package</a> · <a href="docs/user-guides/BRIDGE_SETUP.md">Read the setup guide</a> · <a href="https://github.com/Iron-panda666/MeshPDA-CE/pull/30">Review current development</a></strong>
 </p>
 
 | Build | PDA | M5 |
@@ -107,23 +107,21 @@ PIN. **Disconnect Android from the node**, then connect the PDA through M5 using
 the same protocol. Backgrounding Android may leave BLE occupied. See the
 [separate first-initialization step](docs/user-guides/BRIDGE_SETUP.md#first-use-initialize-the-node-in-android).
 
-1. Build current A116 from `main` using the [Windows build guide](docs/development/SETUP.md). For an older rollback, extract the [archived A87 ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip).
+1. Extract the [current A116 package](ReleasePackages/MeshPDA-CE-Ver-03-A116-Working.zip), or build the matching source using the [Windows build guide](docs/development/SETUP.md).
 2. Copy the portable EXE and its dependencies to the PDA's storage card. Preserve existing maps, data, logs, backups and settings when updating. Run one executable copy.
 3. Use the matching unified M5 firmware. Configure the node's name, radio settings, channels and BLE PIN in its companion app; disconnect that companion before connecting the PDA.
 4. Connect the PDA to the M5 using Wi-Fi or Bluetooth SPP. In SET, choose the matching route and protocol, scan/select the node and connect.
 5. Check DEV synchronization and PDA/LINK/NODE readiness, then browse CONT/NODE, CAN, MAP and MSG.
 
-The ARM CAB is included in A87, but CAB installation remains a separate unvalidated path. Follow the [setup guide](docs/user-guides/BRIDGE_SETUP.md) for addresses, ports, PIN handling and troubleshooting, and the [offline map guide](docs/user-guides/OFFLINE_MAPS.md) for tiles.
+The ARM CAB is included in the A116 package; CAB installation remains a separate unvalidated path. Follow the [setup guide](docs/user-guides/BRIDGE_SETUP.md) for addresses, ports, PIN handling and troubleshooting, and the [offline map guide](docs/user-guides/OFFLINE_MAPS.md) for tiles.
 
 ## Downloads
 
-**A116 is the current working build.** Its source is on `main` and both PDA/M5 are deployed. See [A116 working scope](docs/development/A116_WORKING.md). This promotion does not create a new downloadable bundle; the A87 files below are retained older rollback downloads.
+**[Download the current working A116 package](ReleasePackages/MeshPDA-CE-Ver-03-A116-Working.zip).** The 2026-10-25 repack contains the exact original verified PDA/M5 binaries, an ARM CAB, QR decoder, user guides, privacy-safe PDFs, checksums, source materials and third-party license notices. CAB installation and broader device/RF acceptance remain separate.
 
-- [Archived A87 ZIP](ReleasePackages/MeshPDA-CE-Ver-03-A87-Working.zip) — portable EXE, ARM CAB, matching unified M5 image, user guides, source/build record, checksums and empty data/map folders.
-- [A87 GitHub Release](https://github.com/Iron-panda666/MeshPDA-CE/releases/tag/meshpdace-A87) and [working-milestone evidence](docs/development/A87_WORKING.md).
-- [Package inventory and checksums](ReleasePackages/README.md) — earlier milestones and protected A74/A76/A77 rollback references.
+[Package contents and installation limits](ReleasePackages/README.md) · [Version history](CHANGELOG.md) · [Historical releases](https://github.com/Iron-panda666/MeshPDA-CE/releases)
 
-No maps, personal contacts, credentials or private logs are bundled. This README update does not create a new ZIP, CAB, tag or GitHub Release.
+No personal contacts, PINs, channel keys, map tiles, logs or backups are included. A117 remains local development. The project-code license is still pending; third-party terms are included explicitly.
 
 ## Documentation
 
@@ -173,10 +171,10 @@ B97 improves shared MeshCore/Meshtastic map clustering across grid boundaries, c
 </details>
 
 ## Contributors and development approach
-- **Tomket/Iron-Panda666** — project creator and maintainer; requirements, design decisions, code review and testing on real PDA/radio hardware.
+- **Iron-panda666** — project creator and maintainer; requirements, design decisions, code review and testing on real PDA/radio hardware.
 - **Codex (OpenAI)** — AI development assistant helping with implementation, state combinations, debugging, documentation and automated checks.
 
-This project uses **AI-assisted development**, also commonly called **vibe coding**, with human review and hardware testing. Tomket/Iron-Panda666 understands the code and guides the project; AI helps cover the many combinations of protocols, connection modes and device states, and the debugging work they create.
+This project uses **AI-assisted development**, also commonly called **vibe coding**, with human review and hardware testing. Iron-panda666 understands the code and guides the project; AI helps cover the many combinations of protocols, connection modes and device states, and the debugging work they create.
 
 > "I understand the code, but I do not have the time to work through every possible combination and then debug all of them by hand. AI helps me develop and investigate those cases; I make the decisions and test the result on the hardware."
 
@@ -185,3 +183,7 @@ The [GitHub Contributors graph](https://github.com/Iron-panda666/MeshPDA-CE/grap
 ## License
 
 A project-wide license file has not been added yet; the badge records that status. Bundled third-party components retain their own notices, including [ZXing.Net](ThirdParty/ZXing.Net-0.16.11/LICENSE.txt) and the [pinned Noto Emoji PNGs](ThirdParty/NotoEmoji/README.md). See the [branding provenance](docs/branding/README.md) for the supplied illustration.
+
+## Third-party notices and privacy
+
+[Third-party software and licenses](THIRD_PARTY_NOTICES.md) · [Publication privacy](docs/PRIVACY.md). Historical Git author metadata is retained; new commits use the maintainer’s GitHub noreply identity.

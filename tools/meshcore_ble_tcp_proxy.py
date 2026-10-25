@@ -209,7 +209,7 @@ async def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description="MeshCore BLE UART to TCP companion proxy")
-    parser.add_argument("--address", default="", help="BLE address, for example FC:A0:10:13:36:88")
+    parser.add_argument("--address", default="", help="Optional BLE address of your own device; otherwise scan by name")
     parser.add_argument("--fallback-address", default="", help="Known paired MeshCore BLE address to try when scan is quiet")
     parser.add_argument("--name", default="MeshCore", help="Name fragment for scan fallback")
     parser.add_argument("--listen", default="127.0.0.1")

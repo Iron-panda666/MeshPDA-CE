@@ -138,8 +138,10 @@ If this occurs, restart the M5StickC PLUS2, confirm **BT → Bridge → BLE** ag
 
 ## Screenshot provenance and documentation limits
 
-All eight screenshots were extracted from the supplied **Zapnout BT.docx** and preserved as originals alongside display copies with a thin gray border. They are arranged here in setup order rather than their original placement. The English instructions retain the original workflow and distinguish visible controls from completion and verification steps that the source does not explicitly document.
+All eight screenshots were extracted from the supplied **Zapnout BT.docx** and retained as privacy-sanitized copies alongside display copies with a thin gray border. They are arranged here in setup order rather than their original placement. The English instructions retain the original workflow and distinguish visible controls from completion and verification steps that the source does not explicitly document.
 
-The two additional M5StickC PLUS2 photos supplied with this guide are preserved as originals alongside cropped display copies with a thin gray border. They show the required bridge mode and examples of waiting and connected status. The bridge hardware identification and required mode were supplied by the author.
+The two additional M5StickC PLUS2 photos supplied with this guide are retained as privacy-sanitized copies alongside cropped display copies with a thin gray border. They show the required bridge mode and examples of waiting and connected status. The bridge hardware identification and required mode were supplied by the author.
 
 Windows Mobile 5 compatibility and device-specific security requirements remain unverified. The connected-state photo shows bridge status and nonzero counters; it does not independently verify a particular MeshPDA-CE version or its COM-port configuration.
+
+Image metadata was removed for publication on 2026-10-25. PDF author/title metadata identifies MeshPDA-CE.

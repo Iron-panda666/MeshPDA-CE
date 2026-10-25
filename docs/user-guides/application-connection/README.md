@@ -16,7 +16,7 @@ The PDA–M5 classic Bluetooth pairing PIN is device-specific; the previous exam
 
 ## 1. Start MeshPDA CE
 
-Launch MeshPDA-CE. On the startup screen, tap the **MeshCore** or **Meshtastic** profile shown in the figure’s open hands. **Select MeshCore for this guide.** The screen does not close automatically; choosing a profile continues into the application. The final screenshot identifies application version **03-A87**.
+Launch MeshPDA-CE. On the startup screen, tap the **MeshCore** or **Meshtastic** profile shown in the figure’s open hands. **Select MeshCore for this guide.** The screen does not close automatically; choosing a profile continues into the application. The historical illustrations show A87-era controls; the current working source/device version is A116. Private node identities have been removed from this guide.
 
 <a href="images/step-1.png"><img src="images/step-1.png" alt="Application startup screen" width="300"></a>
 
@@ -58,31 +58,31 @@ Scroll down to the NODE list and connection controls. Tap **BLE Scan** and wait 
 
 ## 6. Select the NODE and enter its BLE PIN
 
-When the scan finishes, select the intended NODE in the list. The example shows **MeshCore-Tomket-mobile** and **BLE found: 1 / MESHCORE**; your NODE name and result count will differ.
+When the scan finishes, select the intended NODE in the list. The illustration intentionally shows setup without a personal device list. Select your own NODE after discovery; the selected name and result count are device-specific.
 
 Enter the NODE’s **six-digit BLE PIN** in **BLE PIN** before connecting. Use the current PIN configured on your NODE through Android. **If you changed the PIN, enter your changed value.** **123456** is the default used in the project’s setup example, not a guaranteed PIN for every NODE. The screenshot masks the value, so it cannot verify which PIN was entered. If the on-screen keyboard opens, tap **Hotovo** (Done) to finish editing.
 
-<a href="images/step-6.png"><img src="images/step-6.png" alt="Discovered NODE selected, with a masked BLE PIN field" width="300"></a>
+<a href="images/step-6.png"><img src="images/step-6.png" alt="Privacy-safe setup reference; personal discovery results omitted" width="300"></a>
 
-*Discovered NODE selected, with a masked BLE PIN field*
+*Privacy-safe setup reference; personal discovery results omitted*
 
 ## 7. Connect and wait
 
-Tap **BLE Conn**. The application progresses through bridge setup stages **1/5, 2/5, and onward to 5/5**; this sequence should normally be very quick. The illustrated **Bridge 4/5: BLE connect (up to 60s)...** is an intermediate progress message. The displayed 60 seconds is the allowed wait, not the expected duration.
+Tap **BLE Conn**. The application progresses through bridge setup stages **1/5, 2/5, and onward to 5/5**; this sequence should normally be very quick. A message such as **Bridge 4/5: BLE connect (up to 60s)...** is an intermediate progress message; it is described here rather than exposing a private connection screenshot. The displayed 60 seconds is the allowed wait, not the expected duration.
 
 **Do not press a separate Connect button afterward.** BLE Conn also starts the application connection. On success, the next screen opens automatically; depending on the application version, a confirmation popup may also appear. Avoid repeated taps while the attempt is in progress.
 
-<a href="images/step-7.png"><img src="images/step-7.png" alt="Connection attempt in progress; success has not yet been confirmed" width="300"></a>
+<a href="images/step-7.png"><img src="images/step-7.png" alt="Privacy-safe setup reference; follow connection progress on your PDA" width="300"></a>
 
-*Connection attempt in progress; success has not yet been confirmed*
+*Privacy-safe setup reference; follow connection progress on your PDA*
 
 ## 8. Confirm the application connection
 
-After connection completes, check for the green **ON** indicator and **MeshCore connected**. The illustrated result also shows **Local contact: Tomket-mobile**. Your local contact name will differ. The final screenshot shows the information area under SET; open **INFO** there if needed.
+After connection completes, check for the green **ON** indicator and **MeshCore connected**. Your local contact name will be device-specific. The illustration shows the disconnected setup entry only; it is not evidence of connection success. Open **INFO** to inspect your actual state.
 
-<a href="images/step-8.png"><img src="images/step-8.png" alt="Application reporting ON and MeshCore connected" width="300"></a>
+<a href="images/step-8.png"><img src="images/step-8.png" alt="Disconnected setup reference; verify actual ON status on your own PDA" width="300"></a>
 
-*Application reporting ON and MeshCore connected*
+*Disconnected setup reference; verify actual ON status on your own PDA*
 
 **Allow time for the first data load**
 
@@ -101,3 +101,7 @@ On the M5, distinguish **LINK READY** (bridge endpoint available), **PDA OK** (P
 **M5 unavailable after repeated attempts:** restart it. Warming and loss of availability have been observed; their cause remains under investigation.
 
 All eight supplied screenshots are reused without changing their contents. Thin gray borders and smaller display sizes are applied. Click an image to view it at full size. The examples do not establish the hidden PIN value or successful mesh radio delivery.
+
+## Publication privacy
+
+Personal node-result and connected-identity screenshots were replaced on 2026-10-25 with existing disconnected setup illustrations. They do not depict success or a live node list. The PDF is rebuilt from these sanitized assets. Image metadata is removed; PDF metadata identifies MeshPDA-CE.

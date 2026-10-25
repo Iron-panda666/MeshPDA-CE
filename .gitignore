@@ -78,3 +78,8 @@ Thumbs.db
 Desktop.ini
 .vs/
 .vscode/
+
+# Private local audit, screenshots and deployment evidence
+.local-private/
+privacy-backups/
+*.private.log

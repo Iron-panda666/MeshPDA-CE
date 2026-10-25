@@ -1,0 +1,31 @@
+[
+  {
+    "project": "MeshPDA-CE",
+    "library": "M5GFX",
+    "version": "0.2.31",
+    "license": "see included notice/source headers",
+    "notices": [
+      "LICENSES/dependencies/M5GFX/LICENSE",
+      "LICENSES/dependencies/M5GFX/src/lgfx/Fonts/GFXFF/license.txt"
+    ]
+  },
+  {
+    "project": "MeshPDA-CE",
+    "library": "M5GFX@src-5cf58dae3512aca22c07ee4869d5ba85",
+    "version": "0.2.25",
+    "license": "see included notice/source headers",
+    "notices": [
+      "LICENSES/dependencies/M5GFX-src-5cf58dae3512aca22c07ee4869d5ba85/LICENSE",
+      "LICENSES/dependencies/M5GFX-src-5cf58dae3512aca22c07ee4869d5ba85/src/lgfx/Fonts/GFXFF/license.txt"
+    ]
+  },
+  {
+    "project": "MeshPDA-CE",
+    "library": "M5Unified",
+    "version": "0.2.18",
+    "license": "see included notice/source headers",
+    "notices": [
+      "LICENSES/dependencies/M5Unified/LICENSE"
+    ]
+  }
+]

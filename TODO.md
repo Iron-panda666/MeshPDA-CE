@@ -30,7 +30,7 @@ Last reviewed: 2026-10-14. A116 is the user-confirmed working milestone on main 
 
 - [ ] [Validate received-message duplicate guard](https://github.com/Iron-panda666/MeshPDA-CE/issues/59)
 
-  **What:** Display a repeated MC receipt only once, retaining genuinely new identical text. **How:** B115 hashes receiver/sender/channel/author/time/type/content before chat/unread/Room insertion; path/SNR changes are ignored, recent cache is bounded and persisted. **Done when:** Echo_snp_L1 raw frames and actual chat confirm suppression without losing distinct replies. Missing sender timestamps remain visible. Generic/Honeywell CF and 21 production replay cases pass; dock is currently unavailable.
+  **What:** Display a repeated MC receipt only once, retaining genuinely new identical text. **How:** B115 hashes receiver/sender/channel/author/time/type/content before chat/unread/Room insertion; path/SNR changes are ignored, recent cache is bounded and persisted. **Done when:** Peer A raw frames and actual chat confirm suppression without losing distinct replies. Missing sender timestamps remain visible. Generic/Honeywell CF and 21 production replay cases pass; dock is currently unavailable.
 
 - [ ] [Validate explicit delivery and radio mode](https://github.com/Iron-panda666/MeshPDA-CE/issues/55)
 

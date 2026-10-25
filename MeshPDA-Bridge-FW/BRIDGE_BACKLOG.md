@@ -1,5 +1,7 @@
 # Bridge development status
 
+Publication maintenance 2026-10-25: the current downloadable package now contains the exact accepted A116 pair with license/source materials; older ordinary ZIPs are historical. See [maintenance evidence](../docs/development/PRIVACY_RELEASE_20261025.md). Historical build/deployment statements below describe their original dates.
+
 The accepted work index is [`../TODO.md`](../TODO.md), the release inventory is [`../ReleasePackages/README.md`](../ReleasePackages/README.md), and chronological changes belong in [`../CHANGELOG.md`](../CHANGELOG.md). This file records current implementation and remaining work only; obsolete B-series debugging notes remain in Git history.
 
 ## Current paired build

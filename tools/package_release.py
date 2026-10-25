@@ -45,6 +45,24 @@ def main():
     payloads[f"MeshPDA-CE/RELEASE_NOTES-{version}.txt"] = match.group().strip().encode("utf-8")
     for guide in ("BRIDGE_SETUP.md", "CHANNELS_AND_CHAT.md", "CLOCK_AND_MESSAGES.md", "ADVERT_AND_CONTACT_ACTIONS.md"):
         payloads[f"MeshPDA-CE/docs/{guide}"] = (repo / "docs" / "user-guides" / guide).read_bytes()
+    # License materials belong to every new distribution, not only the source
+    # repository. Keep an explicit allowlist; never copy a storage-card tree.
+    for notice in ("THIRD_PARTY_NOTICES.md", "LICENSE_STATUS.md"):
+        payloads[notice] = (repo / notice).read_bytes()
+        payloads["MeshPDA-CE/" + notice] = payloads[notice]
+    for notice in sorted((repo / "LICENSES").rglob("*")):
+        if notice.is_file():
+            relative = notice.relative_to(repo).as_posix()
+            payloads[relative] = notice.read_bytes()
+            payloads["MeshPDA-CE/" + relative] = payloads[relative]
+    decoder = repo / "ThirdParty" / "ZXing.Net-0.16.11" / "zxing.ce3.5.dll"
+    if decoder.is_file():
+        payloads["zxing.ce3.5.dll"] = decoder.read_bytes()
+    for component in ("NotoEmoji", "ZXing.Net-0.16.11"):
+        for notice in ("README.md", "LICENSE.txt"):
+            relative = "ThirdParty/" + component + "/" + notice
+            payloads[relative] = (repo / relative).read_bytes()
+            payloads["MeshPDA-CE/" + relative] = payloads[relative]
     status = "Development candidate: hardware acceptance pending." if version.startswith("B") else "Working milestone; see validation details."
     readme = f"""MeshPDA-CE {version} - paired build
 PDA: 03-{version} / 0.3.{number}.0. The unified M5StickC PLUS2 image reports {version}.

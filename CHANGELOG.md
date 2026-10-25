@@ -2,6 +2,13 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## Maintenance — 2026-10-25
+
+- Remove personal BLE-address examples and private device/contact screenshots; rebuild both PDF guides with project metadata and sanitize raster image metadata.
+- Add third-party license texts and source-provenance inventory without assigning an unreviewed blanket MIT license.
+- Repack the exact accepted A116 EXE/M5 binaries with a matching CAB, decoder, source materials and notices. Verify runtime hashes and CAB payload; retain device-installation/RF limits.
+- Retire ordinary old ZIPs from the current catalog after private backup; preserve protected A74/A76/A77 references and all Git history. New commits use GitHub noreply.
+
 ## A116 - Promoted working main reference
 
 - At the user's confirmation on 2026-10-14, promote the deployed A116 PDA/M5 pair to the current working milestone on main; retain A87 as an older rollback.
@@ -26,7 +33,7 @@ This is the concise, chronological product history. Git owns detailed implementa
 ## B115 - Development candidate: received-message duplicate guard
 
 - Suppress repeated MC inbox messages before adding bubbles, unread notifications or Room entries. Message identity includes receiver, sender/channel/author, sender timestamp, type and exact content; path/SNR and v2/v3 envelope differences do not create another message.
-- Bound recent receipt fingerprints to 512 entries/30 minutes and retain recent snapshots for reconnect/restart continuity. Missing sender timestamps are displayed rather than guessed as duplicates. Existing history is retained; actual Echo_snp_L1 duplicate packets still need capture on PDA.
+- Bound recent receipt fingerprints to 512 entries/30 minutes and retain recent snapshots for reconnect/restart continuity. Missing sender timestamps are displayed rather than guessed as duplicates. Existing history is retained; actual Peer A duplicate packets still need capture on PDA.
 - Production replay/identity/expiry/eviction/recovery checks and genuine generic/Honeywell CF builds pass. B115 is not deployed while dock access is unavailable; M5 remains B100.
 
 ## B114 - Development candidate: routing, regions and delivery
@@ -121,7 +128,7 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## B100 - Development candidate: paired health and fixed DEV
 
-- Credit Tomket/Iron-Panda666 and Codex explicitly in README; describe the author's AI-assisted/vibe-coding workflow, code understanding, human decisions and hardware testing. Distinguish this credit from GitHub's automatic Contributors graph.
+- Credit Iron-panda666 and Codex explicitly in README; describe the author's AI-assisted/vibe-coding workflow, code understanding, human decisions and hardware testing. Distinguish this credit from GitHub's automatic Contributors graph.
 
 - Pair PDA/M5 B100: verified application lease, full-route LINK readiness, fresh scan/node states, forwarded TX/RX and last data RX. Capability-gated local MC/MT heartbeats never reach RF or inflate counters.
 - Implement fixed DEV v2 with Demo right, original centered clickable joke, real synchronization, M5 states/colors, separate full-wrap Events/RAW and telemetry below. Own advert summary is session-only; automatic recovery does not steal focus.
