@@ -4,6 +4,8 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## Maintenance — 2026-10-25
 
+- Select GPL-3.0-only for original application/bridge code; add copyright/scope and a GPL badge. Carry notices into the current A116 ZIP/source/CAB without changing runtime bytes. Keep Meshtastic provenance and Honeywell SDK compatibility explicitly unresolved.
+
 - Remove personal BLE-address examples and private device/contact screenshots; rebuild both PDF guides with project metadata and sanitize raster image metadata.
 - Add third-party license texts and source-provenance inventory without assigning an unreviewed blanket MIT license.
 - Repack the exact accepted A116 EXE/M5 binaries with a matching CAB, decoder, source materials and notices. Verify runtime hashes and CAB payload; retain device-installation/RF limits.

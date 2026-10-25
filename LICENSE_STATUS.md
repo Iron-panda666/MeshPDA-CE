@@ -1,5 +1,20 @@
 # License status
 
-The license for original MeshPDA-CE/PDA and bridge source is pending the maintainer's decision and completion of code-provenance review. No blanket MIT grant is made by this maintenance update. Do not infer open-source redistribution rights from a historical application label or screenshot.
+## Selected project license
 
-Third-party assets, libraries and upstream code retain their own licenses. See THIRD_PARTY_NOTICES.md and LICENSES. In particular, independently speaking a protocol and copying GPL implementation/schema material require different analysis. Optional Honeywell and Microsoft components are governed by their vendor terms.
+The maintainer selected **GNU GPL version 3 only (`GPL-3.0-only`)** on 2026-10-25 for original MeshPDA-CE application code, M5 bridge code and project-authored tools/documentation. See [LICENSE](LICENSE) for the unmodified license text and [COPYRIGHT.md](COPYRIGHT.md) for the grant and scope. The project-license decision is no longer pending. No blanket MIT grant is made.
+
+Third-party source, assets and libraries retain their own licenses and attribution. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and LICENSES. This decision does not relicense Microsoft or Honeywell SDK/runtime components, supplied artwork, trademarks or map data.
+
+## Provenance and binary-distribution review still open
+
+- **Meshtastic:** the repository contains a handwritten `MeshtasticCodec.cs` and `ProtoReader.cs`, rather than a bundled generated protobuf assembly. That observation is not proof of independent authorship. The exact origin of adapted implementation/schema material remains to be established and credited. GPLv3 was selected for original code; it does not waive upstream notices or fix missing attribution. Interoperating with a protocol alone does not establish that GPL applies.
+- **Honeywell:** A116's accepted EXE was built with optional Honeywell DecodeAssembly support. The proprietary DLL is not bundled. Compatibility of this linked combination with GPLv3 has not been established; absence of the DLL from the package does not settle it. No linking exception or vendor redistribution permission is asserted. Do not describe the historical Honeywell binary or new SDK-enabled distributions as GPL-compliance-cleared until this review is resolved. The generic build avoids this optional dependency but requires separate device validation.
+- **M5/Arduino:** preserve exact dependency revisions, modified library sources and the source/object/build materials needed to meet applicable LGPL relinking requirements. The selected project license does not replace these obligations.
+- **Historical packages:** runtime bytes and protected rollback archives remain unchanged. A license added today is not evidence that earlier packages or build records were complete.
+
+The current license grant and the remaining provenance/distribution review are separate facts. No physical-device acceptance or new release approval is implied by this documentation change.
+
+## Packaging new builds
+
+`tools/package_release.py` requires one or more explicit `--source-archive` ZIP inputs. Supply the corresponding project source plus modified dependency sources and build materials, rather than an arbitrary source folder. `tools/build_release.ps1` forwards its required `-SourceArchive` array to that option. ZIP validity is checked; matching the sources to the binaries and completing the review above remain release responsibilities. The generated CAB also installs LICENSE, COPYRIGHT.md and the status/third-party notices. The already prepared A116 documentation repack includes its exact historical source revision and reconstructed modified Arduino library sources.

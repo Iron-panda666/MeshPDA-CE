@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][ValidatePattern('^[AB]\d+$')][string]$Version,
     [Parameter(Mandatory=$true)][string]$PackageName,
+    [Parameter(Mandatory=$true)][string[]]$SourceArchive,
     [string]$Validation = 'Builds compiled; physical validation pending.',
     [string]$ResourceCompiler = 'C:\Program Files\Microsoft SDKs\Windows\v6.0A\Bin\RC.Exe',
     [string]$MSBuild = 'C:\Windows\Microsoft.NET\Framework\v3.5\MSBuild.exe',
@@ -57,14 +58,25 @@ Shortcuts=0,%CE11%
 1=,"MeshPDA-CE @VERSION@",,.
 [SourceDisksFiles]
 MeshPDACE.exe=1
+LICENSE=1
+COPYRIGHT.md=1
+LICENSE_STATUS.md=1
+THIRD_PARTY_NOTICES.md=1
 [Files.Common]
 MeshPDACE.exe,,,0x00000000
+LICENSE,,,0x00000000
+COPYRIGHT.md,,,0x00000000
+LICENSE_STATUS.md,,,0x00000000
+THIRD_PARTY_NOTICES.md,,,0x00000000
 [Shortcuts]
 %AppName%,0,MeshPDACE.exe,%InstallDir%
 '@
     $taskInfPath = Join-Path $taskCabFolder 'MeshPDACE.inf'
     Set-Content -LiteralPath $taskInfPath -Value $taskInf.Replace('@VERSION@',$Version) -Encoding ASCII
     Copy-Item -LiteralPath $taskExe -Destination (Join-Path $taskCabFolder 'MeshPDACE.exe')
+    foreach ($taskNotice in @('LICENSE', 'COPYRIGHT.md', 'LICENSE_STATUS.md', 'THIRD_PARTY_NOTICES.md')) {
+        Copy-Item -LiteralPath (Join-Path $taskRoot $taskNotice) -Destination (Join-Path $taskCabFolder $taskNotice)
+    }
     # CabWiz resolves SourceDisksNames relative paths from its working directory.
     # Building elsewhere can silently pick an older EXE with the same filename.
     Push-Location $taskCabFolder
@@ -97,7 +109,9 @@ MeshPDACE.exe,,,0x00000000
     @{ source_input_sha256=$taskInputs; msbuild=$MSBuild; resource_compiler=$ResourceCompiler; cabwiz=$CabWiz;
        platformio=((& py -m platformio --version) -join ' '); environments=@('m5stickc_plus2_bt_bridge');
        built_at_utc=(Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $taskRecord -Encoding UTF8
-    & py 'tools\package_release.py' --version $Version --artifact-root $taskStage --output (Join-Path $taskRoot ('ReleasePackages\' + $PackageName)) --source-commit $taskCommit --build-record $taskRecord --validation $Validation
+    $taskSourceArguments = @()
+    foreach ($taskSourceZip in $SourceArchive) { $taskSourceArguments += @('--source-archive', $taskSourceZip) }
+    & py 'tools\package_release.py' --version $Version --artifact-root $taskStage --output (Join-Path $taskRoot ('ReleasePackages\' + $PackageName)) --source-commit $taskCommit --build-record $taskRecord --validation $Validation @taskSourceArguments
     if ($LASTEXITCODE -ne 0) { throw 'Release packaging failed' }
     Write-Output ('Source commit: ' + $taskCommit)
     Write-Output ('Build staging: ' + $taskStage)

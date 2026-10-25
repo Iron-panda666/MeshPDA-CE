@@ -10,7 +10,7 @@
 | `zxing.ce3.5.dll` | Optional camera QR decoder, Apache-2.0 |
 | `MeshPDA-CE/CAB/MeshPDA-CE-A116.ARM.CAB` | New ARM installer containing the identical EXE/DLL, notices and source materials; installation itself remains untested |
 | `MeshPDA-CE/firmware/Unified/*.bin` | Exact accepted PLUS2 A116 application image at 0x10000, one image for all four modes |
-| `LICENSES/`, `THIRD_PARTY_NOTICES.md`, `LICENSE_STATUS.md` | Third-party terms and the explicitly pending project-license decision |
+| `LICENSE`, `COPYRIGHT.md`, `LICENSES/`, `THIRD_PARTY_NOTICES.md`, `LICENSE_STATUS.md` | GPL-3.0-only for original project code, third-party terms and the remaining provenance/Honeywell review |
 | `MeshPDA-CE/sources/` | A116 application/bridge source and modified Arduino/BLE library source; source image metadata sanitized |
 | `MeshPDA-CE/docs/` | User guides and two rebuilt, privacy-safe PDF guides |
 | `README-A116.txt`, `MeshPDA-CE/BUILD_RECORD.json`, `SHA256SUMS.txt` | Installation, exact runtime provenance and file checksums |
@@ -18,7 +18,7 @@
 
 ## Installation and limits
 
-Extract to the storage-card root and run one application copy. Keep the decoder DLL beside the EXE. Preserve existing maps/settings/history/logs. The original Honeywell-enabled executable requires a separately licensed Honeywell scanner runtime for that feature; the proprietary DLL is not redistributed. Windows Mobile 5 and generic-device acceptance are not established by this package. See [installation](../docs/user-guides/INSTALLATION_AND_FIRST_START.md).
+Extract to the storage-card root and run one application copy. Keep the decoder DLL beside the EXE. Preserve existing maps/settings/history/logs. The original Honeywell-enabled executable requires a separately licensed Honeywell scanner runtime for that feature; the proprietary DLL is not redistributed. Compatibility of this historical linked combination with GPLv3 is not yet established; this repack does not certify its redistribution compliance. See [license review](../LICENSE_STATUS.md). Windows Mobile 5 and generic-device acceptance are not established by this package. See [installation](../docs/user-guides/INSTALLATION_AND_FIRST_START.md).
 
 Do not flash the M5 merely to obtain new documentation. If updating, the BIN is application-only at `0x10000`, not a complete flash image; preserve NVS, bonds and the matching partition layout. A working label does not close untested feature issues. See [A116 evidence](../docs/development/A116_WORKING.md).
 

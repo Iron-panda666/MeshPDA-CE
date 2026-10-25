@@ -7,7 +7,7 @@
   <a href="#devices"><img src="docs/branding/badge-platform.svg" alt="Platform: Windows Mobile 5/6 · CE" width="229"></a>
   <a href="#architecture"><img src="docs/branding/badge-bridge.svg" alt="Bridge: M5StickC PLUS2" width="166"></a>
   <a href="#features"><img src="docs/branding/badge-mesh.svg" alt="Mesh: MeshCore · Meshtastic" width="202"></a>
-  <a href="#license"><img src="docs/branding/badge-license.svg" alt="Project license: pending" width="122"></a>
+  <a href="#license"><img src="docs/branding/badge-license.svg" alt="Project code license: GPL-3.0-only" width="168"></a>
   <br><br><br>
   <a href="#overview">Overview</a> · <a href="#features">Features</a> · <a href="#devices">Devices</a> · <a href="#architecture">Architecture</a> · <a href="#screenshots">Screenshots</a> · <a href="#installation">Installation</a> · <a href="#downloads">Downloads</a> · <a href="#documentation">Documentation</a>
   <br><br><br>
@@ -121,7 +121,7 @@ The ARM CAB is included in the A116 package; CAB installation remains a separate
 
 [Package contents and installation limits](ReleasePackages/README.md) · [Version history](CHANGELOG.md) · [Historical releases](https://github.com/Iron-panda666/MeshPDA-CE/releases)
 
-No personal contacts, PINs, channel keys, map tiles, logs or backups are included. A117 remains local development. The project-code license is still pending; third-party terms are included explicitly.
+No personal contacts, PINs, channel keys, map tiles, logs or backups are included. A117 remains local development. Original project code is GPL-3.0-only; third-party terms and the unresolved Honeywell/provenance review are documented in [license status](LICENSE_STATUS.md).
 
 ## Documentation
 
@@ -182,7 +182,7 @@ The [GitHub Contributors graph](https://github.com/Iron-panda666/MeshPDA-CE/grap
 
 ## License
 
-A project-wide license file has not been added yet; the badge records that status. Bundled third-party components retain their own notices, including [ZXing.Net](ThirdParty/ZXing.Net-0.16.11/LICENSE.txt) and the [pinned Noto Emoji PNGs](ThirdParty/NotoEmoji/README.md). See the [branding provenance](docs/branding/README.md) for the supplied illustration.
+Original application and M5 bridge code is licensed under [GNU GPL version 3 only](LICENSE). See [copyright and scope](COPYRIGHT.md) and [remaining provenance and Honeywell SDK review](LICENSE_STATUS.md). This selection does not certify the historical Honeywell-enabled A116 binary as GPL-compliance-cleared. Bundled third-party components retain their own notices, including [ZXing.Net](ThirdParty/ZXing.Net-0.16.11/LICENSE.txt) and the [pinned Noto Emoji PNGs](ThirdParty/NotoEmoji/README.md). See the [branding provenance](docs/branding/README.md) for the supplied illustration.
 
 ## Third-party notices and privacy
 

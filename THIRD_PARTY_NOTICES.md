@@ -2,7 +2,7 @@
 
 This inventory distinguishes project code, protocol references, bundled assets and build dependencies. It does not relicense third-party work. Preserve the original copyright notices.
 
-The license for original MeshPDA-CE code is not yet selected. See [license status](LICENSE_STATUS.md). MeshCore protocol references are MIT. Meshtastic firmware/protobuf reference projects are GPLv3; this repository uses a handwritten codec, not an imported generated protobuf assembly. A reference is not by itself proof of copied code, and independent provenance must be established before selecting an overall license.
+Original MeshPDA-CE application and M5 bridge code is licensed under [GPL-3.0-only](LICENSE); see [copyright and scope](COPYRIGHT.md) and [remaining provenance/distribution review](LICENSE_STATUS.md). MeshCore protocol references are MIT. Meshtastic firmware/protobuf reference projects are GPLv3; this repository uses a handwritten codec, not an imported generated protobuf assembly. A reference is not by itself proof of copied code, and independent provenance must be established before selecting an overall license.
 
 | Component | Use | License/source |
 |---|---|---|

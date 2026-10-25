@@ -9,7 +9,7 @@ The user approved Field Amber and requested a faint mesh network on the right, m
 - `badge-*.svg`: local, accessible badges. No live badge service or network request is needed. The working badge/table show A116; A87 is a retained historical rollback.
 - `build_branding.py`: regenerates badges; optional `--proposal <path>` refreshes the embedded original artwork from the supplied proposal. That original local proposal is not committed. The existing SVG remains self-contained without it.
 
-The decorative network is schematic, not a real mesh map. PDA/LINK/NODE and TX/RX are actual application diagnostic labels; the banner does not invent live traffic or node counts. The illustration is user-supplied design material, not a device screenshot. The root license badge says pending because the repository has no project-wide LICENSE file; no license was invented for the project or supplied illustration.
+The decorative network is schematic, not a real mesh map. PDA/LINK/NODE and TX/RX are actual application diagnostic labels; the banner does not invent live traffic or node counts. The illustration is user-supplied design material, not a device screenshot. The root license badge identifies original project code as GPL-3.0-only and links to its license section. It does not license supplied artwork or third-party components; see the root LICENSE_STATUS.md and COPYRIGHT.md for scope and remaining review.
 
 ## Maintenance
 
