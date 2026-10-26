@@ -7,9 +7,7 @@ User requests an ordered M5/Windows Mobile/PDA first-install guide and removal o
 Publish only documentation, sanitized guide assets, selected license texts, the publication-audit helper and exact already prepared ZIPs. Native A116 PDA/M5 source is unchanged; QR implementation stays in open PR #68, privacy/source maintenance stays in #66, local A117 is not bundled or overwritten. No hardware operation, RF send, tag or GitHub Release. Historical Honeywell-linked A116 and Meshtastic/LGPL review remain open; official candidate ZXing bytes are distinguished from the historical main DLL.
 
 
-## Current working main promotion — A116
-
-2026-10-14 user confirms A116 is the working A-series and requests replacing A87 as primary. Integrate deployed A116 source with main; resolve only documentation conflicts, retaining meaningful main plan additions and privacy rules. PDA/M5 code remains identical to installed source 307c989; existing hashes/deployment evidence remain valid. Current working table/badge is A116; A87 files/tags remain historical rollback. Pending feature-specific Issues stay open; no new package/tag/release, device write or RF operation in this promotion.
+Publication maintenance 2026-10-25: the current downloadable package now contains the exact accepted A116 pair with license/source materials; older ordinary ZIPs are historical. See [maintenance evidence](docs/development/PRIVACY_RELEASE_20261025.md). Historical build/deployment statements below describe their original dates.
 
 ## Current working main promotion — A116
 
