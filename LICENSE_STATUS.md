@@ -12,10 +12,15 @@ Third-party source, assets and libraries retain their own licenses and attributi
 - **Current portable import candidate:** the PDA source/build no longer references Honeywell DecodeAssembly; ScanWedge is an independent user-installed system utility and is not bundled. The new ZXing CF DLL is byte-matched to its official release with recorded hashes, corresponding sources and Apache-2.0 attribution. These two current-build facts are verified; actual device behavior and other license obligations remain separate.
 - **Historical Honeywell builds:** A116's accepted EXE was built with optional Honeywell DecodeAssembly support. The proprietary DLL is not bundled. Compatibility of this linked combination with GPLv3 has not been established; absence of the DLL from the package does not settle it. No linking exception or vendor redistribution permission is asserted. Do not describe the historical Honeywell binary or new SDK-enabled distributions as GPL-compliance-cleared until this review is resolved. The generic build avoids this optional dependency but requires separate device validation.
 - **M5/Arduino:** preserve exact dependency revisions, modified library sources and the source/object/build materials needed to meet applicable LGPL relinking requirements. The selected project license does not replace these obligations.
-- **Map datasets:** no map tiles are bundled or automatically covered by the project GPL grant. Geofabrik/OSM data, rendering styles and extra sources retain their terms. Dedicated PDA dataset-attribution/licence presentation is not implemented; see [map licensing](docs/user-guides/MAP_DATA_SOURCES.md#license-scope-and-current-attribution-gap) and [#76](https://github.com/Iron-panda666/MeshPDA-CE/issues/76). Do not declare user map packs or public display legally verified from this guide alone.
 - **Historical packages:** runtime bytes and protected rollback archives remain unchanged. A license added today is not evidence that earlier packages or build records were complete.
 
 The current license grant and the remaining provenance/distribution review are separate facts. No physical-device acceptance or new release approval is implied by this documentation change.
+
+## User-provided map data
+
+The repository and application downloads contain no map datasets. The viewer accepts user-supplied image tiles; the map-preparation tutorial and provider links do not themselves require an OSM licence display in the application or apply ODbL to its code. Users may choose other lawful sources.
+
+Actual dataset use/distribution can have separate data/style and attribution requirements; see [map-data scope](docs/user-guides/MAP_DATA_SOURCES.md#license-scope-and-optional-attribution-support). [Issue #76](https://github.com/Iron-panda666/MeshPDA-CE/issues/76) is an optional feature to help show user-provided credits, not an established legal defect or a release prerequisite for the dataset-free viewer. No blanket clearance of a user's chosen maps is asserted.
 
 ## Prepared downloads and future packaging
 

@@ -88,4 +88,4 @@ Windows Mobile 5 compatibility and a complete new-source conversion/SD/device ro
 
 Start with a small Z12-Z14 area; use Z8-Z12 for broad overview and Z16-Z17 only for selected detailed areas. The app reads Z1-Z18 and 256-pixel images. Higher zoom roughly quadruples tile count for the same area; it does not automatically add missing map features. See [zoom/detail/size recommendations](GEOFABRIK_TO_XYZ.md#5-choose-zoom-levels-and-estimate-size).
 
-Map data is not covered by the app's GPL grant. Follow the [data/style attribution requirements and current PDA display gap](MAP_DATA_SOURCES.md#license-scope-and-current-attribution-gap).
+Map data is not covered by the app's GPL grant. For actual map use/sharing, follow the [dataset conditions and optional attribution support](MAP_DATA_SOURCES.md#license-scope-and-optional-attribution-support).

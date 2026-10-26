@@ -2,7 +2,7 @@
 
 ## Unreleased - A118 - connection setup and chat channels
 
-- Add a verified external QGIS Geofabrik-to-XYZ guide (GUI/CMD, PBF vs vector GeoPackage, styling, zoom and size). Distinguish OSM/data/style licences from app GPL; track the missing PDA attribution view in #76. No map data, converter binary or native app/firmware change is bundled.
+- Add a verified external QGIS Geofabrik-to-XYZ guide (GUI/CMD, PBF vs vector GeoPackage, styling, zoom and size). Distinguish OSM/data/style licences from app GPL; scope #76 as optional user-supplied attribution support, not a licence-display obligation caused by the tutorial or dataset-free viewer. No map data, converter binary or native app/firmware change is bundled.
 
 - Document TCP/PC-proxy exposure and require an isolated VLAN with enforced firewall rules for M5 TCP-target use. Clarify both TCP routes, BLE-mode LAN exposure and A118 Wi-Fi setup availability. Documentation only; firmware security behavior and existing ZIPs are unchanged.
 
