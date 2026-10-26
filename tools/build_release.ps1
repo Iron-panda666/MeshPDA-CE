@@ -16,7 +16,7 @@ Push-Location $taskRoot
 try {
     $taskCommit = (& git rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'Cannot identify source commit' }
-    $taskSourceFiles = @(& git ls-files MeshPDA-CE MeshPDA-Bridge-FW tools/build_release.ps1 tools/package_release.py)
+    $taskSourceFiles = @(& git ls-files MeshPDA-CE MeshPDA-Bridge-FW tools/build_release.ps1 tools/package_release.py | Where-Object { -not $_.EndsWith('.res') })
     $taskDirty = @(& git status --porcelain -- MeshPDA-CE MeshPDA-Bridge-FW tools/build_release.ps1 tools/package_release.py)
     if ($taskDirty.Count -gt 0) { throw 'Commit source and packaging tools before building a tagged package' }
     $taskExpected = '0.3.' + $Version.Substring(1) + '.0'
