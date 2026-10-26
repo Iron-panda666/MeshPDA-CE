@@ -6,6 +6,8 @@ Isolated branch codex/portable-contact-import started from PR #66 head d09fee9 a
 
 ## 2026-10-26 - Main first-installation documentation
 
+TCP clarification: RebuildConnectModeOptions exposes M5 TCP targets only in Expert, with BT labelled BT COM->TCP in the app. PrepareMeshtasticTcpBridge configures native Meshtastic targets; MeshCore Connect rejects modes 1/2. PC/USB and NT/BLE proxy are separate PC-helper paths, not mandatory helpers for a native TCP node. README/BRIDGE_SETUP distinguish them and explain reachable addresses versus local 127.0.0.1. Source inspection only; no device/RF operation.
+
 User requests an ordered M5/Windows Mobile/PDA first-install guide and removal of obsolete hx4700 gallery images on main. README now starts from prepared A116 and separate 0.3.116.1 QR downloads, not an A87 build. PlatformIO is the maintained M5 path; the supplied A116 BIN is an application-only compatible-layout update at 0x10000. Blank-device upload and Arduino IDE portability are not asserted as device-tested. Node Android initialization and explicit BLE disconnection remain required. Historical setup images retain their aspect/preview sizes; both PDFs are rebuilt with project metadata. No replacement gallery claims current hardware acceptance.
 
 Publish only documentation, sanitized guide assets, selected license texts, the publication-audit helper and exact already prepared ZIPs. Native A116 PDA/M5 source is unchanged; QR implementation stays in open PR #68, privacy/source maintenance stays in #66, local A117 is not bundled or overwritten. No hardware operation, RF send, tag or GitHub Release. Historical Honeywell-linked A116 and Meshtastic/LGPL review remain open; official candidate ZXing bytes are distinguished from the historical main DLL.
