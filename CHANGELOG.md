@@ -12,6 +12,7 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## 2026-10-26 - First-installation documentation and downloads
 
+- Explain WiFi>Bridge>TCP's main compatibility purpose: an older PDA uses the M5 AP while M5 reaches a Meshtastic TCP node on the WPA2 home WLAN. Keep the legacy AP's security and pending native acceptance explicit.
 - Separate normal M5 BLE routes from Expert TCP forwarding and PC proxy modes. Document TCP target/helper requirements, the A116 MeshCore backend limitation and PDA-versus-PC loopback addressing.
 - Replace obsolete A87-first instructions with the A116 package, M5 firmware, Windows Mobile transport and first-app-connection sequence. Keep Android node initialization/disconnection explicit for both protocols.
 - Remove the main-page Screenshots gallery and six obsolete hx4700 images; no current physical-device capture is substituted. Keep illustrated setup preview dimensions and rebuild both PDFs from privacy-reviewed assets.

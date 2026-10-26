@@ -77,6 +77,12 @@ flowchart LR
 
 **Expert mode only - M5 forwards to a reachable TCP service:**
 
+The main use case for `WiFi>Bridge>TCP` is a **Wi-Fi compatibility gateway for an older
+PDA**: the PDA joins the M5 access point, while M5 joins the home WLAN using WPA2-PSK
+and reaches the Meshtastic node there. The home router can retain WPA2 rather than
+enabling legacy security for the PDA. In A116 the separate PDA-to-M5 access point uses
+WPA-PSK/TKIP; this does not make that older link WPA2 or guarantee network isolation.
+
 | M5 route | PDA side | Target and application scope |
 |---|---|---|
 | `WiFi>Bridge>TCP` | Wi-Fi / TCP to M5 | Meshtastic TCP node/service; enter the target IP/port. |
