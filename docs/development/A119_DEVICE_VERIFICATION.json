@@ -26,5 +26,15 @@
   "provenance_and_legal_reviews": "unchanged open points",
   "camera_acceptance": "not tested",
   "saved_bt_ble_boot_wifi_off": true,
-  "boot_test_is_separate_deliberate_reset": true
+  "boot_test_is_separate_deliberate_reset": true,
+  "sd_deployment": {
+    "version": "0.3.119.0",
+    "root_exe_sha256": "28a771957d094d09e185ebc0645878323dd36f02bedd0f3b762fd9de44bec27f",
+    "nested_exe_sha256": "28a771957d094d09e185ebc0645878323dd36f02bedd0f3b762fd9de44bec27f",
+    "copied_files": 114,
+    "all_payload_hashes_verified": true,
+    "user_state_files_unchanged": 34,
+    "maps_untouched": true,
+    "pda_execution": "not yet tested"
+  }
 }
