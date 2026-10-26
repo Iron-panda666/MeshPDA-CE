@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import zipfile
 
 
@@ -59,6 +60,12 @@ def main():
     payloads[f"MeshPDA-CE/RELEASE_NOTES-{version}.txt"] = match.group().strip().encode("utf-8")
     for guide in ("BRIDGE_SETUP.md", "BRIDGE_TCP_SETUP.md", "INSTALLATION_AND_FIRST_START.md", "M5_FIRMWARE_INSTALL.md", "OFFLINE_MAPS.md", "CONTACT_IMPORT.md", "CHANNELS_AND_CHAT.md", "CLOCK_AND_MESSAGES.md", "ADVERT_AND_CONTACT_ACTIONS.md"):
         payloads[f"MeshPDA-CE/docs/{guide}"] = (repo / "docs" / "user-guides" / guide).read_bytes()
+    # Preserve illustrated-guide paths for offline PNG/PDF navigation. Only
+    # tracked publication assets are eligible; never collect a card/data tree.
+    guides = subprocess.check_output(["git", "ls-files", "-z", "docs/user-guides"], cwd=repo).decode().split("\0")
+    for relative in guides:
+        if relative and Path(relative).suffix.lower() in {".md", ".pdf", ".png", ".svg"}:
+            payloads["MeshPDA-CE/" + relative] = (repo / relative).read_bytes()
     # License materials belong to every new distribution, not only the source
     # repository. Keep an explicit allowlist; never copy a storage-card tree.
     for notice in ("LICENSE", "COPYRIGHT.md", "THIRD_PARTY_NOTICES.md", "LICENSE_STATUS.md"):
