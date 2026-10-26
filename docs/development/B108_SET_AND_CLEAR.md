@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B108 SET transition and local node cleanup
 
 PDA **03-B108 / 0.3.108.0** retains **M5 B100**. Implements [first SET paint #40](https://github.com/Iron-panda666/MeshPDA-CE/issues/40) and [local cleanup #44](https://github.com/Iron-panda666/MeshPDA-CE/issues/44).

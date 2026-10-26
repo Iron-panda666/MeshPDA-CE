@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # A116 working milestone
 
 On 2026-10-14 the user confirmed the deployed A116 pair is the working A-series and requested replacing A87 as the primary reference. A116 is now the working source on main: PDA **03-A116 / 0.3.116.0** and unified M5 **A116**. A87 remains a historical rollback with its existing files/tags unchanged.

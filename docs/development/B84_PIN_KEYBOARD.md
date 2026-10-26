@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B84: per-node BLE PIN and adaptive keyboard
 
 Date: 2026-10-04. Internal paired candidate, PDA `03-B84` / `0.3.84.0`, unified PLUS2 M5 `B84`. A82 remains the published release. B83's three-second physical B lock is included.

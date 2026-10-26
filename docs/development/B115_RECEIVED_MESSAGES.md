@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B115: received-message duplicate guard
 
 The user reports two received copies in MC chat Peer A on deployed B113, and explicitly distinguishes them from a sent message plus its Echo reply. RAPI access is unavailable, so the exact packets/cause have not been captured. Source inspection found no message-level duplicate guard before chat insertion. The fix does not assert that a specific RF retry, bridge replay or inbox response caused this report.

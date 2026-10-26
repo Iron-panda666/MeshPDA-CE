@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B106 Field Amber theme and README integration
 
 PDA **03-B106 / 0.3.106.0** retains **M5 B100**. Implements accepted [theme #41](https://github.com/Iron-panda666/MeshPDA-CE/issues/41) and [README #42](https://github.com/Iron-panda666/MeshPDA-CE/issues/42).

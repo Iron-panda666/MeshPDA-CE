@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B81: chat scrolling and selected contact transfer
 
 Internal candidate, 2026-10-04. EXE and unified M5 build successfully; new PDA behavior has not been checked on hardware. Public A79 and deployed M5 B80 remain separate artifacts.

@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B112 inline emoji message composer
 
 PDA **03-B112 / 0.3.112.0**, unchanged M5 **B100**. Implements

@@ -1,37 +1,25 @@
-# Downloads and version scope
+# Downloads
 
-| Package | Contents and status |
+| Package | Contents / status |
 |---|---|
-| [A116 PDA/M5 reference](MeshPDA-CE-Ver-03-A116-Working.zip) | PDA 0.3.116.0 and exact accepted unified M5 A116 application, decoder, ARM CAB, corresponding source/build materials and notices. Historical Honeywell-linked binary-license review remains open. |
-| [Portable QR candidate 0.3.116.1](MeshPDA-CE-ContactImport-0.3.116.1-Candidate.zip) | PDA-only EXE/official ZXing CF DLL/CAB/sources/licenses. No M5 firmware. Camera, ScanWedge, native memory and installer acceptance remain pending. |
+| [A118 paired candidate](MeshPDA-CE-Ver-03-A118-Candidate.zip) | PDA 0.3.118.0 + matching Unified M5 A118, ARM CAB, official ZXing CF, illustrated PDFs, corresponding application/modified-library sources, licenses and checksums. Includes A117 changes. **PDA/M5/RF/camera/ScanWedge/installer acceptance pending.** |
+| [A116 device-accepted reference](MeshPDA-CE-Ver-03-A116-Working.zip) | Last accepted pair, unchanged runtime bytes. **Historical Honeywell-linked binary/provenance and distribution reviews remain open.** |
+| [0.3.116.1 portable QR candidate](MeshPDA-CE-ContactImport-0.3.116.1-Candidate.zip) | Earlier PDA-only candidate; no M5 firmware. Included for comparison/rollback, acceptance pending. |
 
-These are the same prepared archive bytes already reviewed on the maintenance/QR branches;
-they are not rebuilt or newly promoted by the installation documentation update. Source on
-main remains A116. The QR implementation remains in [PR #68](https://github.com/Iron-panda666/MeshPDA-CE/pull/68).
-Local unpublished A117 is not bundled. No tag/GitHub Release or hardware deployment is created.
+These are the **three ordinary current packages**. Protected BT A74 / Wi-Fi A76/A77 baselines are a separate exception and retain their exact bytes. Sign in with repository access to download.
 
-## Before installing
+## A118 evaluation
 
-Start with [first installation](../docs/user-guides/INSTALLATION_AND_FIRST_START.md).
-The A116 M5 BIN is an application image at `0x10000`, not a full-flash image for a blank M5.
-Preserve existing user data and M5 NVS/bonds. Read [license status](../LICENSE_STATUS.md)
-before treating a historical download as redistribution-compliant. A working-device label
-does not resolve legal or untested-feature questions.
+Extract to a **separate folder** on the card. Run only one EXE; preserve the accepted installation and personal settings/maps/history. Pair A118 PDA with the supplied A118 M5 image for new Wi-Fi/session behavior. Firmware BIN is application-only at `0x10000`; use the [first-flash guide](../docs/user-guides/M5_FIRMWARE_INSTALL.md) for blank hardware. Preserve M5 NVS/bonds.
 
-The A116 ZIP includes its original folder layout, ARM CAB, unified M5 application, user guides,
-privacy-safe historical PDFs, exact runtime/source records, license notices and corresponding
-application/modified-library sources. The QR ZIP has a separate evaluation-folder CAB,
-application/decoder source snapshots, BUILD_RECORD and SHA256SUMS. Every ZIP contains its
-own recorded documentation snapshot; follow the current repository guides for updated setup wording.
+The CAB uses `\Program Files\MeshPDA-CE-A118-Candidate`, with installation acceptance still pending. No Honeywell DLL/reference is present. Offline illustrated PDFs are included; large original photos remain online. No map tiles, settings, device records or logs are bundled.
 
-## Historical rollback archives
+Source input commit: `e082f8a9f17aa6336c1aee1da48b1ce1daa5a763` on `codex/a118-connection-setup`. [A118 PR #75](https://github.com/Iron-panda666/MeshPDA-CE/pull/75) remains open and stacked on #68. Native feature PRs remain unmerged; main's native source stays A116. [A118 implementation and validation](../docs/development/A118_CONNECTION_SETUP.md) records 355 targeted assertions plus SPP/GATT host checks; build results are not device acceptance.
 
-The privacy-maintenance branch retires ordinary older ZIPs after verified private backup.
-A87 and earlier versions remain recoverable through Git history and existing release assets;
-they are not the first-installation recommendation for A116. The protected BT A74 and
-Wi-Fi A76/A77 ZIPs, firmware and source references remain unchanged; see
-[ProtectedBaselines](ProtectedBaselines/README.md). No existing GitHub Release asset or Git history is rewritten.
+## History and protected baselines
 
-[SHA-256 checksums](SHA256SUMS.txt) cover retained archives. [CHANGELOG.md](../CHANGELOG.md)
-records version changes; [historical GitHub Releases](https://github.com/Iron-panda666/MeshPDA-CE/releases)
-retain their original release context.
+Ordinary A52/A54/A79/A82/A87 ZIPs were removed from the current tree after private size/hash-verified backup. Their history and original GitHub Release assets remain unchanged. This reduces current-tree clutter; it does not purge old Git objects or claim those binaries have completed legal review.
+
+[Protected baselines](ProtectedBaselines/README.md) · [SHA-256](SHA256SUMS.txt) · [Recent changes](../CHANGELOG.md) · [Earlier history](../docs/archive/CHANGELOG_HISTORY.md) · [Historical Releases](https://github.com/Iron-panda666/MeshPDA-CE/releases)
+
+Original code is GPL-3.0-only. Read [license status](../LICENSE_STATUS.md) and notices in each ZIP; Meshtastic provenance, historical Honeywell-linked builds and applicable LGPL distribution/relink review remain independent open points. No new tag/GitHub Release or hardware deployment is implied.

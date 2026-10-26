@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B88 deployment checkpoint — 2026-10-05
 
 The user explicitly lifted the local-only restriction before this deployment.

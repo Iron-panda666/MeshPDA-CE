@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B85: channel navigation and per-conversation state
 
 Date: 2026-10-04. Local candidate: PDA `03-B85` / `0.3.85.0`, unified M5 identifier B85. A82 remains the published release. User requested implementation of the agreed CAN/MSG design.

@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B88: contact refresh and receive-silence investigation
 
 ## Observed defect

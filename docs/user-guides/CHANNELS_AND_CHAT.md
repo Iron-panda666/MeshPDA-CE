@@ -1,4 +1,11 @@
-# Channels and conversations
+# Channels and chat
+
+## Meshtastic in A118
+
+Meshtastic has **Channels**, **Contacts** (private recipient) and read-only **Events**. These are not MeshCore Room servers. Tap the MSG channel title to select an enabled channel freshly synchronized from the node. Broadcasts use that channel; selection does not rewrite node configuration. A118 retains channel identity in new history; older unclassified history stays in Events without guessing a channel.
+
+Contacts requires an explicit recipient. Switching to Channels clears a stale private target. Events cannot send. A116 and the QR-only candidate still send on primary channel 0. Actual selected-channel reception must be checked with a second node.
+
 
 A116 is the current device-accepted reference. Its MeshCore channel/Room and Meshtastic channel-management features retain separate device/feature acceptance. Meshtastic chat currently sends on primary index 0; selecting another CAN row manages that channel but does not select it for outgoing chat (#70).
 
