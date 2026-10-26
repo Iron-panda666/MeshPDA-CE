@@ -164,7 +164,7 @@ Rendering/style: [author, origin and applicable terms]
 Additional data/fonts/symbols: [source and applicable terms, if used]
 ```
 
-This file records provenance; it does not alone satisfy every public map-display requirement. Read [map licensing and the remaining attribution gap](MAP_DATA_SOURCES.md#license-scope-and-current-attribution-gap).
+This file records provenance; it does not alone satisfy every public map-display requirement. Read [map-use licensing and optional attribution support](MAP_DATA_SOURCES.md#license-scope-and-optional-attribution-support).
 
 Copy the dataset as `maps/region-z12-14/{z}/{x}/{y}.png`, preserving existing map sets. In **SET > MAPS**, select **OSM tiles - storage**, choose the dataset, then **Test map folder**. Open MAP at a covered location and an exported zoom. A valid directory can still show a blank map outside its area/zoom.
 

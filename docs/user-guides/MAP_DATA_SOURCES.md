@@ -16,7 +16,9 @@ The standard raster tiles at `tile.openstreetmap.org` are for interactive viewin
 
 OpenStreetMap map data is available under the [ODbL](https://www.openstreetmap.org/copyright), but this does not grant permission to bulk-download OSM Foundation's rendered tile service. Data rights and tile-service terms are separate.
 
-## License scope and current attribution gap
+## License scope and optional attribution support
+
+**Repository scope:** MeshPDA-CE is a generic viewer for user-provided tiles. This repository and the application downloads contain no map datasets. A preparation tutorial and provider links do not, by themselves, require an OSM data-licence display inside the viewer or apply ODbL to its source code. Users can choose other lawful map sources. The conditions below concern actual use/distribution of a selected dataset, not the release of this dataset-free application.
 
 The application license **GPL-3.0-only does not relicense map data**. Choosing a different conversion command does not remove source obligations. Identify the exact data, rendering style, fonts/symbols and any additional layers used.
 
@@ -24,7 +26,7 @@ The application license **GPL-3.0-only does not relicense map data**. Choosing a
 - For a publicly used browsable OSM map, display credit and make licence information accessible as described in the [OSMF attribution guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines#Interactive_maps). Internal/private use is treated separately in that guidance. An `ATTRIBUTION.txt` record alone is not a substitute for required public-display credit.
 - QGIS/GDAL are PC preparation software, installed separately rather than bundled into the PDA. Their software licences do not replace the data/style terms. Check the chosen style and extra sources too; do not assume that every provider's offline download is free or redistributable.
 
-**Current gap:** source inspection finds no dedicated dataset-attribution/licence presentation in the PDA map view/INFO. This remains open in [issue #76](https://github.com/Iron-panda666/MeshPDA-CE/issues/76); the guide does not implement that UI. No existing user map pack is declared legally verified, and no map tiles are bundled in the application releases. Keep source records and resolve the applicable display/distribution requirements before public use or redistribution.
+**Optional convenience feature:** [issue #76](https://github.com/Iron-panda666/MeshPDA-CE/issues/76) proposes displaying user-supplied dataset credits/licence links. It is not a mandatory fix or a compliance blocker for releasing the generic viewer without map data. No native UI implementation is started here. Attribution for publicly used OSM maps does not mean displaying the entire ODbL licence text in the map view. Keep appropriate source records and satisfy the chosen dataset's requirements when actually using/sharing it; the guide does not certify a user's map pack.
 
 ## Planned Map Prep behavior
 
