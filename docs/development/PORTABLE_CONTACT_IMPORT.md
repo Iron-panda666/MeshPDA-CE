@@ -65,6 +65,18 @@ source are included in both distributions. Source snapshots and their hashes are
 in BUILD_RECORD.json. The separate future paired-release builders also copy the decoder
 and its notices/source; they are not used to rebuild or publish firmware for this task.
 
+The final candidate SHA-256 is `5de67d75eefe9e5bfdf7e0fa2926bdd709b5c46e17b9ade095f0d733281521f2`,
+with source-input commit `9bc8c0fd74c7f3d526c29603e30cc3a6a3cf0a3b`.
+All recorded source-input hashes match the nested source ZIP. A fresh extraction of that
+ZIP independently rebuilds Release and passes the same 166 checks. Recursive inspection
+covers 1,024 ZIP members; all four accepted/protected package hashes still match their
+previous checksum entries.
+
+The targeted QR delta is also integrated into the user's local A117 tree. Its existing
+dialog-alignment and delivery-test changes, metadata 0.3.117.0, firmware and other unpublished
+work are preserved. Genuine CF Release, the same 166 QR checks and 37 A117 transport checks
+pass there. A117 is not included in the public candidate or this PR. Nothing was deployed.
+
 ## License scope
 
 Original project code remains **GPL-3.0-only**. Current ZXing is **Apache-2.0**, compatible
