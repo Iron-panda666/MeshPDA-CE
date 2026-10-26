@@ -2,6 +2,8 @@
 
 ## Unreleased - A118 - connection setup and chat channels
 
+- Document TCP/PC-proxy exposure and require an isolated VLAN with enforced firewall rules for M5 TCP-target use. Clarify both TCP routes, BLE-mode LAN exposure and A118 Wi-Fi setup availability. Documentation only; firmware security behavior and existing ZIPs are unchanged.
+
 - Include the complete local A117 protocol, storage, delivery and M5 session fixes and the SDK-free contact-import implementation.
 - Open CONNECT for both protocols. Match M5 route names, keep TCP under Expert and hide unsupported MeshCore TCP routes.
 - Add M5 Wi-Fi scan, manual SSID/password configuration and association feedback; fix Set target via Bluetooth SPP.

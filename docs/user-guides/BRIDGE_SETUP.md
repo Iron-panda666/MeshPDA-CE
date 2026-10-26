@@ -65,31 +65,29 @@ separate setting; do not enable Internet sharing merely to power Wi-Fi.
    ([PDF](application-connection/MeshPDA-CE-Application-Connection.pdf)) shows the MeshCore controls.
 
 In A116, MeshCore initially opens CONT while Meshtastic opens CON. Use the CON button
-for either protocol. A unified post-choice start is proposed in #69, not implemented here.
+for either protocol. A118 opens CON after either protocol is selected; this differs from accepted A116 behavior.
 
 ## Expert TCP routes and PC proxies
+
+**Use `WiFi>Bridge>TCP` and `BT>Bridge>TCP` only in a dedicated VLAN/isolated network with firewall rules permitting the intended node service and blocking other trusted devices. Do not use the current bridge on an unsegmented home/office/shared LAN.** A118 does not authenticate its network interfaces or enforce a fixed TCP target. The same exposure applies in BLE modes if M5 is joined to a LAN; BT selection alone does not disable Wi-Fi services. Read the [security scope and restrictions](BRIDGE_TCP_SETUP.md#security-scope-and-isolated-network-requirement).
 
 These are different connection choices. Enable **Expert mode** to expose the two
 M5 TCP-target choices and the PC proxy choices. The M5's A button can still select all
 four firmware modes regardless of that PDA checkbox.
 
-Follow the [step-by-step TCP guide](BRIDGE_TCP_SETUP.md) for both paths. **M5 Wi-Fi
-discovery and a PDA SSID/password form are missing**; setup currently needs the
-maintenance command interface. Expert **Upstream target** fields mean node IP/port,
-not M5's home-network credentials.
+Follow the [step-by-step TCP guide](BRIDGE_TCP_SETUP.md) for both paths. A118 provides M5 Wi-Fi discovery and a PDA SSID/password form; A116 uses the older maintenance interface. Apply the isolated-network and credential-handling restrictions before provisioning. Expert **Upstream target** fields mean node IP/port, not M5 Wi-Fi credentials.
 
 ### Keep the home WLAN on WPA2
 
 The main compatibility use case for `WiFi>Bridge>TCP` is an older PDA that cannot join
 the home router's WPA2 network directly. M5 runs an access point and a Wi-Fi station
-at the same time: the PDA connects to M5, and M5 connects to the home WLAN.
+at the same time: the PDA connects to M5, and M5 connects to the isolated node WLAN. Keep that segment separated from the trusted home LAN as required above.
 
 ```text
-PDA -- legacy WPA-PSK/TKIP --> M5 -- WPA2-PSK --> home WLAN --> Meshtastic TCP node
+PDA -- legacy WPA-PSK/TKIP --> M5 -- WPA2-PSK --> isolated WLAN/VLAN --> Meshtastic TCP node
 ```
 
-The home router keeps its WPA2 security and the node stays on that WLAN. Provision
-the home SSID/password with A118's Set M5 home Wi-Fi form, or A116's older maintenance commands; then set the node's reachable IP/TCP port in Expert mode. See [both procedures](BRIDGE_TCP_SETUP.md).
+The home router keeps its WPA2 security. Use the isolated node WLAN/VLAN described above. Provision its SSID/password with A118's Set M5 home Wi-Fi form, or A116's older maintenance commands; then set the node's reachable IP/TCP port in Expert mode. See [both procedures](BRIDGE_TCP_SETUP.md).
 The PDA needs only the separate M5 access-point credentials. No PC helper is required
 when the node provides its own TCP service.
 
@@ -108,7 +106,7 @@ the target through Wi-Fi. If the PDA can join the home WLAN itself, the app's di
 | Choice | Path | PC helper required? |
 |---|---|---|
 | `WiFi>Bridge>TCP` | PDA Wi-Fi -> M5 -> reachable TCP node/service | No, when the node itself provides the TCP service. Yes, if the target is a PC proxy. |
-| `BT COM->TCP` in app / `BT>Bridge>TCP` on M5 | PDA SPP -> M5 -> reachable TCP node/service | Same target requirement as above. |
+| `BT>Bridge>TCP` (A116 app: `BT COM->TCP`) | PDA SPP -> M5 -> reachable TCP node/service | Same target requirement as above. |
 | `PC/USB proxy` | App TCP -> PC helper -> node USB/serial | Yes; the helper runs on the PC. |
 | `NT/BLE proxy` | App TCP -> notebook helper -> node BLE | Yes; the helper runs on the notebook. |
 
