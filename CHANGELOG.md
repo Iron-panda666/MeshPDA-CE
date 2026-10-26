@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — portable contact import candidate (0.3.116.1)
+
+- Replace Honeywell DecodeAssembly integration with text/ScanWedge, clipboard, file and optional camera sources; preserve the MeshCore contact parser and require current-text preview/confirmation.
+- Preflight JPEG/PNG/BMP dimensions and memory before pixel allocation; serialize bounded QR/extended decoder attempts, reject detected multiple codes, and invalidate stale/cancelled source results.
+- Use the official Apache-2.0 ZXing.Net CF binary with verified upstream/source provenance. Include the grant/attribution and corresponding sources in candidate ZIP/CAB materials; preserve historical A116/rollback archives and independent open license reviews.
+- Local build/synthetic checks are separate from pending native camera, ScanWedge, low-memory and QVGA/VGA acceptance (#67). M5 firmware is unchanged.
+
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
 ## Maintenance — 2026-10-25

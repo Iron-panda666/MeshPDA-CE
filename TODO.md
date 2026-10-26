@@ -12,6 +12,10 @@ Last reviewed: 2026-10-14. A116 is the user-confirmed working milestone on main 
 
 ## Current device acceptance
 
+- [ ] [Validate portable contact import and ScanWedge](https://github.com/Iron-panda666/MeshPDA-CE/issues/67)
+
+  **What:** Remove the direct Honeywell SDK dependency and import from text, clipboard, images and optional camera. **How:** Verified official CF ZXing, bounded image headers/memory and explicit current-text preview/confirmation. **Done when:** CF/synthetic/package checks and physical ScanWedge URI delivery, camera/file/cancellation, memory and QVGA/VGA acceptance pass. Implementation does not close this device item.
+
 - [ ] [Verify separate PDA/node list cleanup](https://github.com/Iron-panda666/MeshPDA-CE/issues/63)
 
   **What:** Select PDA only, connected node only or both in SET DATA. **How:** A116 protects local/node favorites and own identity, privately backs up actual snapshots, removes with full-key/secure commands and verifies readback; fail/session loss stops without replay. **Done when:** Native MC/MT, Room handling, failure/reappearance and reload tests pass. Internal device lists are not automatically cleared during deployment.

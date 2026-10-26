@@ -1,5 +1,8 @@
 # MeshCore contact QR
 
+For the current portable import candidate, use [Contact import](CONTACT_IMPORT.md). The description below records the historical A116 scanner integration; its optional SDK requirement does not apply to the new candidate.
+
+
 The contact QR tools are available from `SET > CONTACTS` when MeshCore is selected.
 
 ## Share your own contact

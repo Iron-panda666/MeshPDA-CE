@@ -1,4 +1,3 @@
-param([string]$HoneywellSdkPath = '')
 $ErrorActionPreference = 'Stop'
 $taskRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $taskCompiler = 'C:\Windows\Microsoft.NET\Framework\v3.5\csc.exe'
@@ -28,12 +27,7 @@ try {
     Invoke-Check 'check-preferences' @('tools/check_app_preferences.cs','MeshPDA-CE/Core/AppPreferenceStore.cs','MeshPDA-CE/Core/DisplayUnits.cs','MeshPDA-CE/Core/UiLanguage.cs','MeshPDA-CE/Core/ImperialJokes.cs')
     Invoke-Check 'check-health' @('tools/check_bridge_health.cs','MeshPDA-CE/Core/BridgeHealth.cs')
     # Validate a generic PDA target without a proprietary Honeywell dependency.
-    & $taskBuild MeshPDA-CE\MeshPDACE.csproj /t:Rebuild /p:Configuration=Release '/p:HoneywellSdkPath=nonexistent-sdk-for-generic-check.dll' '/p:OutputPath=..\tmp\B110-generic\' '/p:IntermediateOutputPath=..\tmp\B110-generic-obj\' /v:minimal > tmp/B110-generic-build.log
+    & $taskBuild MeshPDA-CE\MeshPDACE.csproj /t:Rebuild /p:Configuration=Release '/p:OutputPath=..\tmp\B110-generic\' '/p:IntermediateOutputPath=..\tmp\B110-generic-obj\' /v:minimal > tmp/B110-generic-build.log
     if($LASTEXITCODE -ne 0){Get-Content tmp/B110-generic-build.log;throw 'Generic CF build failed'}
-    if($HoneywellSdkPath.Length -gt 0){
-        if(-not (Test-Path -LiteralPath $HoneywellSdkPath)){throw 'Device-owned Honeywell SDK is missing'}
-        & $taskBuild MeshPDA-CE\MeshPDACE.csproj /t:Rebuild /p:Configuration=Release ('/p:HoneywellSdkPath='+$HoneywellSdkPath) /v:minimal > tmp/B110-build.log
-        if($LASTEXITCODE -ne 0){Get-Content tmp/B110-build.log;throw 'Honeywell CF build failed'}
-    }
-    Write-Output 'B110 focused checks and genuine CF build(s) passed.'
+    Write-Output 'B110 focused checks and genuine CF build passed without a vendor SDK.'
 } finally {Pop-Location}

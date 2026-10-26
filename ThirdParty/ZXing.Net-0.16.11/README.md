@@ -1,23 +1,23 @@
 # ZXing.Net for MeshPDA-CE
 
-MeshPDA-CE uses the `zxing.ce3.5.dll` Windows CE / .NET Compact Framework 3.5 build to decode camera-captured QR images.
+The portable contact-import candidate uses the **unmodified official** `ce3.5/zxing.ce3.5.dll` from [ZXing.Net v0.16.11.0](https://github.com/micjahn/ZXing.Net/releases/tag/v0.16.11.0). This is a Windows CE / .NET Compact Framework 3.5 assembly, not a modern .NET Standard package.
 
-- Upstream project: [ZXing.Net](https://github.com/micjahn/ZXing.Net)
-- Source tag: `v0.16.11.0`
-- Source commit: `fd58f3c4a5d80ccf45ef1237899a65b0ba5b83a0`
-- Upstream license: Apache License 2.0, included as `LICENSE.txt`
-- This directory contains the redistributable decoder assembly. It does not contain upstream source or signing keys.
+| Item | Verified value |
+|---|---|
+| Assembly/version | `zxing.ce3.5`, `0.16.11.0` |
+| DLL bytes | 532,992 |
+| DLL SHA-256 | `7efcfadfb62068257783dc09f4ecbc34cf2e9da682c816bb51819240ad4c866d` |
+| PublicKeyToken | `4e88037ac681fe60` |
+| Official ZIP SHA-256 | `260890da6c39815f41ea9d8ed5053dfb2bf37d0ba5f4cb9f6a013c0ae0056606` |
+| Source revision | `fd58f3c4a5d80ccf45ef1237899a65b0ba5b83a0` |
+| License | Apache-2.0, original upstream `COPYING` retained as [LICENSE.txt](LICENSE.txt) |
 
-The assembly was built from the upstream `Source/lib/zxing.ce3.5.csproj` using .NET Framework 3.5 MSBuild:
+The official ZIP digest was checked against GitHub release-asset metadata and the DLL compared byte for byte. See [provenance.json](provenance.json). Source headers retain **ZXing authors** and **ZXing.Net authors**; assembly metadata names **ZXing.Net Development** and `Copyright © 2012`. The .NET port derives from the [original ZXing project](https://github.com/zxing/zxing); preserve original notices rather than replacing them with the application author's name.
 
-```powershell
-MSBuild.exe Source/lib/zxing.ce3.5.csproj /t:Rebuild /p:Configuration=Release /v:minimal
-```
+No standalone NOTICE was found in the checked official binary ZIP or corresponding source root. Apache's conditional NOTICE requirement still applies if a future input includes one. The checked license text matches the previous included Apache text after newline normalization.
 
-The output is `Build/Release/ce3.5/zxing.ce3.5.dll`. MeshPDA-CE only enables `BarcodeFormat.QR_CODE`; the assembly is not used by the Honeywell scanner path.
+`ZXing.Net-0.16.11-CF-source.zip` contains the unchanged `Source/lib/` files from that exact revision, COPYING, the upstream README and rebuild instructions. Demo images, unrelated build outputs and signing keys are omitted. Build using VS2008/CF 3.5 with `/p:SignAssembly=false`; rebuilding changes signing identity and requires the application's references to be rebuilt. The source ZIP hash is recorded in provenance.json. New candidate distributions carry these corresponding sources, attribution and license in ZIP/CAB materials.
 
-## Deployed dependency
+## Historical A116 boundary
 
-- File: `zxing.ce3.5.dll`
-- Size: 532,480 bytes
-- SHA-256: `6DBFE6E4E385C0448DA5D0481026190CE782E12ACEAAD73F68C9147F6B9EF0FC`
+Earlier A116 packages contain a different, locally built/signed DLL: 532,480 bytes, SHA-256 `6dbfe6e4e385c0448da5d0481026190ce782e12aceaad73f68c9147f6b9ef0fc`, token `830ae994e36ac27d`. Its exact rebuild/signing provenance was not established by comparing version names. Those accepted historical binaries and packages remain unchanged; the verified official-binary statement above applies to the new candidate only.

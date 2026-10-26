@@ -1,5 +1,10 @@
 # Codex handoff for MeshPDA-CE
 
+## Portable contact import candidate — 2026-10-26
+
+Isolated branch codex/portable-contact-import is based on PR #66 head d09fee9, not unpublished local A117. PDA candidate 0.3.116.1 removes the Honeywell reference and uses the verified official ZXing.Net CF binary. See docs/development/PORTABLE_CONTACT_IMPORT.md and issue #67. M5/accepted archives remain unchanged; device acceptance and independent license reviews stay open.
+
+
 Publication maintenance 2026-10-25: the current downloadable package now contains the exact accepted A116 pair with license/source materials; older ordinary ZIPs are historical. See [maintenance evidence](docs/development/PRIVACY_RELEASE_20261025.md). Historical build/deployment statements below describe their original dates.
 
 ## Current working main promotion — A116

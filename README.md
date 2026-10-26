@@ -34,7 +34,7 @@ The PDA still boots, has real buttons and a stylus, and deserves a more interest
 
 | Area | What you can do |
 |---|---|
-| Contacts and nodes | Browse the local contact/node store, details, favorites and notes; MeshCore contact QR sharing/import supports an optional Honeywell scanner or camera. |
+| Contacts and nodes | Browse the local contact/node store, details, favorites and notes; MeshCore contact QR sharing/import; the new candidate adds text/ScanWedge, clipboard, image files and optional camera without Honeywell SDK ([guide](docs/user-guides/CONTACT_IMPORT.md)). |
 | Messages and channels | Channel and direct conversations, unread indicators and sender actions. MeshCore hashtag/private channels and Rooms remain separate from Meshtastic radio slots. |
 | Telemetry and own advert | Full received-readings list, deliberate requests and local private MSG results. CONT My detail exposes MC Zero Hop/Flood advert and saved node-acceptance history. |
 | Emoji and RF feedback | 36 Unicode pictograms in a caption-free stylus/HW picker and PNG rendering; MC overheard flood-path observations in DEV and MSG, separate from delivery ACK. |
@@ -179,6 +179,12 @@ This project uses **AI-assisted development**, also commonly called **vibe codin
 > "I understand the code, but I do not have the time to work through every possible combination and then debug all of them by hand. AI helps me develop and investigate those cases; I make the decisions and test the result on the hardware."
 
 The [GitHub Contributors graph](https://github.com/Iron-panda666/MeshPDA-CE/graphs/contributors) is generated from Git commit attribution. The explicit AI-assistance credit above is separate from that graph; it does not represent a separate Codex GitHub contributor account.
+
+## Contact import candidate
+
+PDA **0.3.116.1** adds source-neutral MeshCore contact import over text/ScanWedge, clipboard, JPEG/PNG/BMP and optional camera. It uses the verified official CF 3.5 ZXing.Net binary. Header/memory checks precede image loading; oversized images are refused when safe reduced decoding is unavailable. Enter/Check prepares a preview; Import requires confirmation. Camera and physical ScanWedge behavior remain unverified on the target devices. See the [guide](docs/user-guides/CONTACT_IMPORT.md), [implementation/validation record](docs/development/PORTABLE_CONTACT_IMPORT.md) and [separate evaluation download](ReleasePackages/MeshPDA-CE-ContactImport-0.3.116.1-Candidate.zip).
+
+The downloadable accepted A116 package remains historical and unchanged. This candidate is a separate PDA-only evaluation package; no M5 firmware or node configuration changes. The project's root license remains GPL-3.0-only; selected-library provenance and removal of an SDK dependency do not close the independent Meshtastic review.
 
 ## License
 

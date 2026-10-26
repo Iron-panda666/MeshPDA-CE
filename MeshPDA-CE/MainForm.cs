@@ -4179,7 +4179,7 @@ namespace MeshPDACE
 
             Label contactQrHint = new Label();
             contactQrHint.Left = 8; contactQrHint.Top = y; contactQrHint.Width = 210; contactQrHint.Height = 54;
-            contactQrHint.Text = "Show your MeshCore contact as a QR, or import a contact QR/text. The Honeywell scan key is active only in the open import dialog.";
+            contactQrHint.Text = "Show your MeshCore contact as a QR, or import text, an image or a camera photo. For ScanWedge, focus the text field in the import dialog.";
             settingsPanel.Controls.Add(contactQrHint);
             y += 64;
 

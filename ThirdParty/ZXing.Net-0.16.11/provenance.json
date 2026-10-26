@@ -1,0 +1,17 @@
+{
+  "name": "ZXing.Net",
+  "assembly": "zxing.ce3.5",
+  "version": "0.16.11.0",
+  "license": "Apache-2.0",
+  "source_commit": "fd58f3c4a5d80ccf45ef1237899a65b0ba5b83a0",
+  "upstream_release": "https://github.com/micjahn/ZXing.Net/releases/tag/v0.16.11.0",
+  "archive_sha256": "260890da6c39815f41ea9d8ed5053dfb2bf37d0ba5f4cb9f6a013c0ae0056606",
+  "dll_sha256": "7efcfadfb62068257783dc09f4ecbc34cf2e9da682c816bb51819240ad4c866d",
+  "dll_bytes": 532992,
+  "public_key_token": "4e88037ac681fe60",
+  "source_zip_sha256": "b422320af2d7fb04ae5f76e65619003a8ea43da34013ed61e6c9979a9433cfbf",
+  "verification": "Exact byte match to ce3.5/zxing.ce3.5.dll in official release archive; archive digest verified against GitHub asset metadata",
+  "notice": "No standalone NOTICE in checked official binary archive or corresponding source root; preserve all source headers",
+  "historical_dll_sha256": "6dbfe6e4e385c0448da5d0481026190ce782e12aceaad73f68c9147f6b9ef0fc",
+  "historical_scope": "Older accepted binaries/archives remain unchanged; local historical DLL rebuild/signing provenance is not established by this record"
+}

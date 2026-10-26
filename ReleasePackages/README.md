@@ -1,5 +1,19 @@
 # Current download — MeshPDA-CE A116
 
+## Separate portable contact-import candidate
+
+[PDA-only candidate 0.3.116.1](MeshPDA-CE-ContactImport-0.3.116.1-Candidate.zip)
+is an evaluation build, not a replacement for the accepted A116 pair below. It provides
+text/ScanWedge, clipboard, image and optional camera import without the Honeywell SDK.
+It includes the portable EXE, official ZXing CF DLL, a separate-folder ARM CAB, corresponding
+application/decoder sources, license texts/notices, a build record and checksums. No M5
+firmware, user records or map tiles are included. CF build, desktop synthetic and extracted
+package checks pass; PDA memory, camera, ScanWedge and installer acceptance remain pending.
+See the [user guide](../docs/user-guides/CONTACT_IMPORT.md) and
+[validation/license boundaries](../docs/development/PORTABLE_CONTACT_IMPORT.md).
+
+## Accepted A116 pair
+
 [Download the A116 ZIP](MeshPDA-CE-Ver-03-A116-Working.zip) · [SHA-256 checksums](SHA256SUMS.txt) · [Version history](../CHANGELOG.md) · [Source history](https://github.com/Iron-panda666/MeshPDA-CE/commits/main/) · [Historical releases](https://github.com/Iron-panda666/MeshPDA-CE/releases)
 
 **A116 is the current user-confirmed working PDA/M5 pair. A117 remains local development.** This 2026-10-25 documentation/licensing repack contains the original A116 EXE and M5 application, read back and matched to the original deployment hashes. It does not install anything or claim new RF/CAB/device acceptance.
