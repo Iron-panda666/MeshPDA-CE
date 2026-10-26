@@ -32,3 +32,5 @@ App-only update and exact readback passed; logical NVS comparison preserved sett
 Idle internal free heap was about 38 KiB with Wi-Fi on and 76 KiB with it off, with a 36 KiB largest block and about 1.86 MiB free PSRAM. These are idle observations, not a BLE+HTTP stress test or a battery measurement. CF 3.5 Release/reference validation and 58 setup/channel checks passed. Actual PDA/SPP/BLE data, Wi-Fi client reconnection, camera/ScanWedge, CAB and RF acceptance remain pending.
 
 A separate deliberate restart verified saved BT_BLE startup: Wi-Fi stayed off and Bluetooth started. This explicit boot test was performed after, and separately from, the 13 no-reboot transitions.
+
+On request, the SD card was subsequently updated to PDA **0.3.119.0** in both active EXE locations. All 114 payload hashes matched; 34 existing user-state files remained byte-identical and map folders were untouched. A118 rollback was retained. This is a card-copy/readback check, not execution on the PDA.
