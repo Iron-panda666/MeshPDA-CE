@@ -67,6 +67,12 @@ Use the [illustrated app guide and PDF](docs/user-guides/application-connection/
 - **Timeout / disconnect:** check PDA-to-M5 first, then node readiness. Read DEV / Status / RAW rather than repeatedly pressing Connect.
 - **Home WLAN / TCP:** these are Expert routes. A118 can scan/configure M5's home Wi-Fi; the node must offer a reachable TCP API. [Both TCP procedures](docs/user-guides/BRIDGE_TCP_SETUP.md).
 
+### Network security for Expert routes
+
+**Do not use `WiFi>Bridge>TCP` or `BT>Bridge>TCP` on an unsegmented home, office or shared LAN. Use a dedicated VLAN/isolated network with enforced firewall rules instead.** Permit only the intended M5-to-node TCP connection (normally the node IP on port 4403); deny access to other trusted devices. A separate SSID or VLAN name alone is not isolation.
+
+A118 has unauthenticated network command/data interfaces, no application TLS and a changeable TCP target. Expert mode is a UI setting, not access control. VLAN isolation limits exposure; it does not fix the firmware or protect traffic inside that segment. [Affected modes and setup requirements](docs/user-guides/BRIDGE_TCP_SETUP.md#security-scope-and-isolated-network-requirement).
+
 ## Preview
 
 <img src="docs/screenshots/a118-preview/m5-wifi.png" alt="A118 M5 Wi-Fi dialog, desktop preview with synthetic data" width="300">
