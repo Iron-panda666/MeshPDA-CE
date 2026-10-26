@@ -10,6 +10,9 @@ See [current status](docs/development/CURRENT_STATUS.md) and [A118 evidence](doc
 - QR/camera/ScanWedge, low-memory, CAB; storage/restart and physical SET/scroll/date/emoji/map UI.
 - License/provenance review remains open as documented in LICENSE_STATUS.md.
 
-Track details in [Issues](https://github.com/Iron-panda666/MeshPDA-CE/issues). PSP/Vita and Palm are explicitly deferred.
+Track details in [Issues](https://github.com/Iron-panda666/MeshPDA-CE/issues). PSP/Vita implementation and Palm are deferred.
 
 - [#76: optional user-supplied map attribution support](https://github.com/Iron-panda666/MeshPDA-CE/issues/76). A convenience proposal, not a required licence view or release blocker for the viewer without map data; no implementation is started.
+
+- [#77: A119 mode-aware Wi-Fi shutdown](https://github.com/Iron-panda666/MeshPDA-CE/issues/77): runtime radio checks plus separate PDA/BLE acceptance.
+- [#78: Vita-first web-client proposal](https://github.com/Iron-panda666/MeshPDA-CE/issues/78): [research and staged plan](docs/development/VITA_PSP_WEB_PROPOSAL.md), no web service enabled.
