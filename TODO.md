@@ -202,6 +202,18 @@ Last reviewed: 2026-10-14. A116 is the user-confirmed working milestone on main 
 
 ## Product work
 
+- [ ] [Configure M5 upstream Wi-Fi from the PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/72)
+
+  **What:** Close the missing scan/SSID/password setup step for both Expert TCP routes. **How:** Bounded discovery, manual entry, masked credentials and association/IP readback. **Done when:** Native Wi-Fi/SPP success/failure/cancellation checks pass; current maintenance-only commands are not a completed UI.
+
+- [ ] [Route Set target through the selected command transport](https://github.com/Iron-panda666/MeshPDA-CE/issues/73)
+
+  **What:** Fix Set target in BT>Bridge>TCP. **How:** Use the route-aware dispatch already used by Connect. **Done when:** BT-only target setup works without PDA Wi-Fi and Wi-Fi routes remain functional; native check pending.
+
+- [ ] [Match PDA route names to M5](https://github.com/Iron-panda666/MeshPDA-CE/issues/74)
+
+  **What:** Use the four full bridge names consistently. **How:** Local A117 strings/help are aligned and CF-built with route IDs/protocol unchanged. **Done when:** QVGA/VGA readability and the candidate are accepted; current A116 packages retain the old label.
+
 - [ ] [Show overheard retransmissions for channel messages](https://github.com/Iron-panda666/MeshPDA-CE/issues/21)
 
   **What:** Show observations separately from delivery ACKs. **How:** B110 matches own encrypted RF payload and deduplicates nonempty flood paths; DEV resolves unique 1/2/3-byte repeater hashes and MSG shows R counts. **Done when:** Same-node Android/known-traffic comparison passes and missing observations are not labeled delivery failure; independent crypto/path fixtures already pass.

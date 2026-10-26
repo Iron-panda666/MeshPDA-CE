@@ -73,6 +73,11 @@ These are different connection choices. Enable **Expert mode** to expose the two
 M5 TCP-target choices and the PC proxy choices. The M5's A button can still select all
 four firmware modes regardless of that PDA checkbox.
 
+Follow the [step-by-step TCP guide](BRIDGE_TCP_SETUP.md) for both paths. **M5 Wi-Fi
+discovery and a PDA SSID/password form are missing**; setup currently needs the
+maintenance command interface. Expert **Upstream target** fields mean node IP/port,
+not M5's home-network credentials.
+
 ### Keep the home WLAN on WPA2
 
 The main compatibility use case for `WiFi>Bridge>TCP` is an older PDA that cannot join
@@ -83,8 +88,9 @@ at the same time: the PDA connects to M5, and M5 connects to the home WLAN.
 PDA -- legacy WPA-PSK/TKIP --> M5 -- WPA2-PSK --> home WLAN --> Meshtastic TCP node
 ```
 
-The home router keeps its WPA2 security and the node stays on that WLAN. Configure
-the home SSID/password on M5 and set the node's reachable IP/TCP port in Expert mode.
+The home router keeps its WPA2 security and the node stays on that WLAN. Provision
+the home SSID/password on M5 through its maintenance command interface first; then
+set the node's reachable IP/TCP port in Expert mode. The app has no SSID/password form.
 The PDA needs only the separate M5 access-point credentials. No PC helper is required
 when the node provides its own TCP service.
 
