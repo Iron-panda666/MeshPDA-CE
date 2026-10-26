@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B103 RAW navigation and buffered contact restore
 
 PDA **03-B103 / 0.3.103.0** retains **M5 B100**. Implements accepted [#37](https://github.com/Iron-panda666/MeshPDA-CE/issues/37) and [#38](https://github.com/Iron-panda666/MeshPDA-CE/issues/38), with residual DEV-bar repaint tracked in #35. No bridge/radio change.

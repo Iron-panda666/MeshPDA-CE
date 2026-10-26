@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B106 Field Amber theme and README integration
 
 PDA **03-B106 / 0.3.106.0** retains **M5 B100**. Implements accepted [theme #41](https://github.com/Iron-panda666/MeshPDA-CE/issues/41) and [README #42](https://github.com/Iron-panda666/MeshPDA-CE/issues/42).
@@ -16,7 +18,7 @@ The first native B106 transfer had dark RAW stripes; the user specifically ident
 
 Approved Field Amber artwork is integrated as a static banner with a faint 19%-opacity schematic network in the wordmark color and Windows Mobile 5/6 · CE. Editable self-contained SVG and its PNG export are committed; local accessible badges and section links work without the prototype's CSS/JavaScript.
 
-README leads with overview, capabilities, devices, architecture, screenshot provenance, installation, downloads and documentation. The A87 working milestone and B106/M5 B100 candidate remain distinct. Earlier candidate evidence moves into a collapsible historical block; Tomket/Iron-Panda666 and Codex/AI-assisted development credit remain. A missing project-wide license is accurately labeled pending. Historical reference screenshots are explicitly identified as generated references, not actual B106 hardware captures.
+README leads with overview, capabilities, devices, architecture, screenshot provenance, installation, downloads and documentation. The A87 working milestone and B106/M5 B100 candidate remain distinct. Earlier candidate evidence moves into a collapsible historical block; Iron-panda666 and Codex/AI-assisted development credit remain. A missing project-wide license is accurately labeled pending. Historical reference screenshots are explicitly identified as generated references, not actual B106 hardware captures.
 
 ## Verification and remaining acceptance
 

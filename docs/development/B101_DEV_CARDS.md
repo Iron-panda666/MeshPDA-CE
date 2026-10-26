@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B101 stable DEV scrolling and diagnostic cards
 
 PDA **03-B101 / 0.3.101.0** retains the **M5 B100** wire contract. This is a PDA-only development candidate, tracked in [#35](https://github.com/Iron-panda666/MeshPDA-CE/issues/35). No bridge flash or radio configuration change is needed.

@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B102 single-line RAW table and stable scrollbars
 
 PDA **03-B102 / 0.3.102.0** retains **M5 B100**. Implements accepted [#36](https://github.com/Iron-panda666/MeshPDA-CE/issues/36) and the scrollbar-flicker follow-up in [#35](https://github.com/Iron-panda666/MeshPDA-CE/issues/35). PDA-only development candidate; no bridge/radio change.

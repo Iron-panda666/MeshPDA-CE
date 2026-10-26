@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B92 — unified bridge BLE actions
 
 Date: 2026-10-07. Local development candidate based on the B91 working tree.

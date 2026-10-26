@@ -1,10 +1,6 @@
-c4b4af4b0f38173aa6016467402940482973ab02a7629f28b8bc5ae1459c87a2  MeshPDA-CE-Ver-03-A52-FullChooserContactDetail-Portable.zip
-7dc49aa2d0ff19d8283a3ad3fca6d23fb5c862ac0f2caaa982177adf96abd23a  MeshPDA-CE-Ver-03-A54-LegacyCfLayoutFix-Portable.zip
+5de67d75eefe9e5bfdf7e0fa2926bdd709b5c46e17b9ade095f0d733281521f2  MeshPDA-CE-ContactImport-0.3.116.1-Candidate.zip
+76a4c6045c0384b76950a155e730b6de78c2308b84814a5998500d5eface1e03  MeshPDA-CE-Ver-03-A116-Working.zip
+de1329dcde0780462f7c933f513c9cb6f8a11589bbe387cdcb44e45eb92497c8  MeshPDA-CE-Ver-03-A118-Candidate.zip
 e481a9041070d8fa1068798685a16eff81635176bcaa2b1d2e1aee01d32d236b  MeshPDA-CE-Ver-03-A74-MeshCoreBluetoothBridge-Milestone.zip
 8fa8c54f55fcb9ab8d10319985b9e455f2433a7c4ae0fc6248ffca6592511628  MeshPDA-CE-Ver-03-A76-DirectIpBridgeConnection.zip
 9f9abf5a475a52aa5776327765523bb711b3ffb93c7f7cbf0d98bf3a04b4dc39  MeshPDA-CE-Ver-03-A77-NodeChannelRouting.zip
-9d269dcd2890fc3ef786a75c0eeeb89c06c277ea20b26e20e5b2820e1b63e816  MeshPDA-CE-Ver-03-A79-UnifiedBridgeMilestone.zip
-6a7c463d37eae45aa37554e8c12f2559156ec492a4d9a0109b130eec7a74c75e  MeshPDA-CE-Ver-03-A82-ClockChatContact.zip
-c407c1055d19ab939d2ba6b57f79706c4340564ad93ec6cd5cb2cfd566306f64  MeshPDA-CE-Ver-03-A87-Working.zip
-76a4c6045c0384b76950a155e730b6de78c2308b84814a5998500d5eface1e03  MeshPDA-CE-Ver-03-A116-Working.zip
-5de67d75eefe9e5bfdf7e0fa2926bdd709b5c46e17b9ade095f0d733281521f2  MeshPDA-CE-ContactImport-0.3.116.1-Candidate.zip

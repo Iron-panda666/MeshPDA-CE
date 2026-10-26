@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B94: MeshCore contact QR and Honeywell scan
 
 Date: 2026-10-08. B94 is an internal PDA development candidate; A87 remains the retained working milestone.

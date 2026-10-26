@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B88 — development candidate
 
 Date: 2026-10-05. Base: A87, commit `63a0a29`.

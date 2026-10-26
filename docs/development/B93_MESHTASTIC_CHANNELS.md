@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B93: Meshtastic channel management
 
 Date: 2026-10-07. B93 is an internal source candidate based on the local B92 work.

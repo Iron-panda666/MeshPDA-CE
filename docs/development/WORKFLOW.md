@@ -44,7 +44,7 @@ Pull requests are for review, not for recording ideas. Reference the Issue a PR 
 Current direction (2026-10-14):
 
 - A116 is the working main reference; A87 remains a protected older rollback.
-- B90-B94 contain Meshtastic UI/receive, BLE flow/map, channel-management and MeshCore QR/scanner work. B94 is staged on SD for evaluation; physical Honeywell scan and Meshtastic channel acceptance remain pending.
+- B90-B94 contain Meshtastic UI/receive, BLE flow/map, channel-management and MeshCore QR/scanner work. A118 is the consolidated evaluation candidate; A116 remains device-accepted. Native camera/ScanWedge, Meshtastic channel reception and PDA/M5 acceptance remain pending.
 - One unified Bluedroid M5 firmware supports four A-button routes. The two normal PDA routes are BT>Bridge>BLE and WiFi>Bridge>BLE; TCP target routes are exposed through the PDA Expert menu.
 - MeshCore and Meshtastic have separate protocol state and channel semantics. Check the other protocol after shared UI or transport changes.
 - The accepted open work is indexed in `../../TODO.md`. Historical A74 BT and A76/A77 Wi-Fi references are protected and must not be overwritten or deleted.

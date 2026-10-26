@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B107 startup protocol choice
 
 PDA **03-B107 / 0.3.107.0** retains **M5 B100** and the approved B106 Field Amber/README work. Tracks [#43](https://github.com/Iron-panda666/MeshPDA-CE/issues/43).

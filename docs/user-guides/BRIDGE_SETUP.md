@@ -89,8 +89,7 @@ PDA -- legacy WPA-PSK/TKIP --> M5 -- WPA2-PSK --> home WLAN --> Meshtastic TCP n
 ```
 
 The home router keeps its WPA2 security and the node stays on that WLAN. Provision
-the home SSID/password on M5 through its maintenance command interface first; then
-set the node's reachable IP/TCP port in Expert mode. The app has no SSID/password form.
+the home SSID/password with A118's Set M5 home Wi-Fi form, or A116's older maintenance commands; then set the node's reachable IP/TCP port in Expert mode. See [both procedures](BRIDGE_TCP_SETUP.md).
 The PDA needs only the separate M5 access-point credentials. No PC helper is required
 when the node provides its own TCP service.
 
