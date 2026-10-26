@@ -17,7 +17,7 @@ A118 builds on the portable-import PR #68 branch plus the full local A117 implem
 
 Genuine CF 3.5 Release build, no Honeywell reference or DLL, official release-matched ZXing CF. Synthetic checks: 58 setup/channel, 166 QR/header/input/parser, 37 transport, 34 codec/state, 14 storage, 30 MeshCore, 16 firmware Wi-Fi codec assertions and SPP generation/GATT host checks. Matching Unified M5 firmware builds with pinned dependencies. Exact binary/source hashes and link sizes are recorded in the package.
 
-These checks do not prove PDA OS/serial/BLE/WLAN behavior, runtime free heap, RF reception, camera/ScanWedge or CAB installation. No hardware was flashed. The desktop preview uses synthetic networks.
+These checks do not prove PDA OS/serial/BLE/WLAN behavior, runtime free heap, RF reception, camera/ScanWedge or CAB installation. No hardware had been flashed at packaging time. [Later A118 installation/boot verification](A118_DEPLOYMENT_20261026.md) is recorded separately; PDA/RF acceptance remains pending. The desktop preview uses synthetic networks.
 
 ## Last discussion topics
 
