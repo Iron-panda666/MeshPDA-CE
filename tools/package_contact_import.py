@@ -23,6 +23,11 @@ def main():
     args = parser.parse_args()
     if args.output.exists():
         raise FileExistsError('Preserve existing candidates; choose a new output path')
+    dirty = subprocess.check_output(['git', '-C', str(ROOT), 'status', '--porcelain', '--',
+        'MeshPDA-CE', 'ThirdParty', 'LICENSES', 'tools', 'LICENSE', 'COPYRIGHT.md',
+        'LICENSE_STATUS.md', 'THIRD_PARTY_NOTICES.md', 'README.md', 'docs/user-guides/CONTACT_IMPORT.md'], text=True)
+    if dirty.strip():
+        raise ValueError('Commit candidate source, dependencies and packaging inputs before packaging')
     app = args.app_dir.resolve()
     exe = (app / 'MeshPDACE.exe').read_bytes()
     dll = (app / 'zxing.ce3.5.dll').read_bytes()
@@ -52,7 +57,7 @@ def main():
     source_files = {}
     for p in (ROOT / 'MeshPDA-CE').rglob('*'):
         relative = p.relative_to(ROOT)
-        if p.is_file() and not {'bin', 'obj', '.vs'}.intersection(relative.parts) and p.suffix.lower() in {'.cs', '.csproj', '.resx', '.rc', '.ico', '.png', '.txt'}:
+        if p.is_file() and not {'bin', 'obj', '.vs'}.intersection(relative.parts) and p.suffix.lower() in {'.cs', '.csproj', '.resx', '.rc', '.ico', '.png', '.svg', '.bmp', '.jpg', '.txt'}:
             source_files[relative.as_posix()] = p.read_bytes()
     for name in notices + ['README.md']:
         source_files[name] = (ROOT / name).read_bytes()
