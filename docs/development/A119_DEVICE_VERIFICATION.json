@@ -21,8 +21,10 @@
   "real_cf_3_5_build": true,
   "setup_channel_assertions": 58,
   "pda_spp_ble_rf_acceptance": "pending",
-  "vpicamera_acceptance": "not tested",
   "battery_runtime_saving": "not measured",
   "web_server": "not implemented",
-  "provenance_and_legal_reviews": "unchanged open points"
+  "provenance_and_legal_reviews": "unchanged open points",
+  "camera_acceptance": "not tested",
+  "saved_bt_ble_boot_wifi_off": true,
+  "boot_test_is_separate_deliberate_reset": true
 }

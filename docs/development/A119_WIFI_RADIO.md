@@ -30,3 +30,5 @@ Use the pinned PlatformIO environment `m5stickc_plus2_bt_bridge`. The paired BIN
 App-only update and exact readback passed; logical NVS comparison preserved settings/bonds (only boot counter advanced during deployment). Three cycles across all four routes plus final BT_BLE selection passed: **13 runtime changes on the same boot**, and Wi-Fi stayed off beyond the 10-second STA retry interval. Scan and both Wi-Fi provisioning commands were rejected while off. USB remained responsive. [Sanitized verification](A119_DEVICE_VERIFICATION.json).
 
 Idle internal free heap was about 38 KiB with Wi-Fi on and 76 KiB with it off, with a 36 KiB largest block and about 1.86 MiB free PSRAM. These are idle observations, not a BLE+HTTP stress test or a battery measurement. CF 3.5 Release/reference validation and 58 setup/channel checks passed. Actual PDA/SPP/BLE data, Wi-Fi client reconnection, camera/ScanWedge, CAB and RF acceptance remain pending.
+
+A separate deliberate restart verified saved BT_BLE startup: Wi-Fi stayed off and Bluetooth started. This explicit boot test was performed after, and separately from, the 13 no-reboot transitions.
