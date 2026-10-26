@@ -63,9 +63,22 @@ def main():
     # Preserve illustrated-guide paths for offline PNG/PDF navigation. Only
     # tracked publication assets are eligible; never collect a card/data tree.
     guides = subprocess.check_output(["git", "ls-files", "-z", "docs/user-guides"], cwd=repo).decode().split("\0")
-    for relative in guides:
-        if relative and Path(relative).suffix.lower() in {".md", ".pdf", ".png", ".svg"}:
-            payloads["MeshPDA-CE/" + relative] = (repo / relative).read_bytes()
+    published_guides = [name for name in guides if name]
+    large_photos = {name for name in published_guides if Path(name).suffix.lower() == ".png" and (repo / name).stat().st_size > 1024 * 1024}
+    for relative in published_guides:
+        if relative in large_photos or Path(relative).suffix.lower() not in {".md", ".pdf", ".png", ".svg"}:
+            continue
+        data = (repo / relative).read_bytes()
+        if relative.endswith(".md"):
+            text = data.decode("utf-8-sig")
+            for photo in large_photos:
+                try:
+                    local = Path(photo).relative_to(Path(relative).parent).as_posix()
+                except ValueError:
+                    continue
+                text = text.replace(local, "https://raw.githubusercontent.com/Iron-panda666/MeshPDA-CE/main/" + photo)
+            data = text.encode("utf-8")
+        payloads["MeshPDA-CE/" + relative] = data
     # License materials belong to every new distribution, not only the source
     # repository. Keep an explicit allowlist; never copy a storage-card tree.
     for notice in ("LICENSE", "COPYRIGHT.md", "THIRD_PARTY_NOTICES.md", "LICENSE_STATUS.md"):
@@ -94,6 +107,8 @@ Validation: {args.validation}
 Portable installation: {install} Start MeshPDACE.exe there;
 keep MeshPDA-CE and maps beside it. Preserve existing maps, logs, data and backup
 when updating. No personal files or map tiles are included.
+Illustrated PDFs are included for offline use. Original high-resolution photos
+remain linked online rather than duplicated in this compact download.
 Alternatively install MeshPDA-CE/CAB/MeshPDA-CE-{version}.ARM.CAB to Program Files.
 CAB installation remains unvalidated. Do not run both copies of the application.
 
