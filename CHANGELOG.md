@@ -12,6 +12,7 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## 2026-10-26 - First-installation documentation and downloads
 
+- Record missing M5 Wi-Fi scan/SSID setup (#72), maintenance provisioning and exact BT/Wi-Fi TCP steps. Document the Set target SPP transport bug (#73). Local A117 aligns route names/help with M5 (#74); native source/binaries remain local and A116 downloads are unchanged.
 - Explain WiFi>Bridge>TCP's main compatibility purpose: an older PDA uses the M5 AP while M5 reaches a Meshtastic TCP node on the WPA2 home WLAN. Keep the legacy AP's security and pending native acceptance explicit.
 - Separate normal M5 BLE routes from Expert TCP forwarding and PC proxy modes. Document TCP target/helper requirements, the A116 MeshCore backend limitation and PDA-versus-PC loopback addressing.
 - Replace obsolete A87-first instructions with the A116 package, M5 firmware, Windows Mobile transport and first-app-connection sequence. Keep Android node initialization/disconnection explicit for both protocols.

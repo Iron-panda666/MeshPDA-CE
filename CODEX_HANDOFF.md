@@ -6,6 +6,7 @@ Isolated branch codex/portable-contact-import started from PR #66 head d09fee9 a
 
 ## 2026-10-26 - Main first-installation documentation
 
+Route audit: main A116 and local A117 lack M5 Wi-Fi discovery/PDA SSID setup; legacy PMB WIFI does not support SSIDs containing spaces (#72). Document TCP steps and Set target's wrong Wi-Fi dispatch in BT mode (#73); Connect already uses SPP correctly. Local A117 names/help match the M5 full names (#74), with unchanged numeric route IDs/PMB strings and a genuine CF Release build. Native changes remain local; downloaded A116 still says BT COM->TCP. See [TCP guide](docs/user-guides/BRIDGE_TCP_SETUP.md).
 WPA2 clarification: WiFi>Bridge>TCP is primarily a legacy-PDA Wi-Fi compatibility gateway. Existing WIFI_AP_STA plus WiFi.begin supports the home-WLAN station side; A116 soft-AP remains WPA-PSK/TKIP. Document preservation of the router's WPA2 setting separately from the first link's weaker security, with no isolation/Internet-router or completed device-test claim. Documentation only.
 
 TCP clarification: RebuildConnectModeOptions exposes M5 TCP targets only in Expert, with BT labelled BT COM->TCP in the app. PrepareMeshtasticTcpBridge configures native Meshtastic targets; MeshCore Connect rejects modes 1/2. PC/USB and NT/BLE proxy are separate PC-helper paths, not mandatory helpers for a native TCP node. README/BRIDGE_SETUP distinguish them and explain reachable addresses versus local 127.0.0.1. Source inspection only; no device/RF operation.

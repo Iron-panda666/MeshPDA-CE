@@ -1,5 +1,7 @@
 # Documentation index
 
+- [Expert TCP bridge setup](user-guides/BRIDGE_TCP_SETUP.md): BT/Wi-Fi steps, missing Wi-Fi provisioning UI and current/downloaded route names.
+
 ## Using MeshPDA-CE
 
 - [First installation and first connection](user-guides/INSTALLATION_AND_FIRST_START.md)
