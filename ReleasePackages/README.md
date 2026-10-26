@@ -14,7 +14,7 @@ Extract to a **separate folder** on the card. Run only one EXE; preserve the acc
 
 The CAB uses `\Program Files\MeshPDA-CE-A119-Candidate`, with installation acceptance still pending. No Honeywell DLL/reference is present. Offline illustrated PDFs are included; large original photos remain online. No map tiles, settings, device records or logs are bundled.
 
-Source input commit: `bbc1cfb0b4dcaae693738a868314cf3d730710c5` on `codex/a119-bt-ble-wifi-off`. Native feature PRs remain unmerged; main native source stays A116. [A119 implementation and device evidence](../docs/development/A119_WIFI_RADIO.md): 13 runtime route changes on one boot, Wi-Fi wake guards, app readback/NVS preservation, real CF 3.5 build and 58 setup/channel checks passed. A deliberate boot into BT_BLE also kept Wi-Fi off. This does not establish physical PDA/SPP/BLE data, RF, camera/ScanWedge or CAB acceptance.
+Source input commit: `bbc1cfb0b4dcaae693738a868314cf3d730710c5` on `codex/a119-bt-ble-wifi-off`. [A119 PR #79](https://github.com/Iron-panda666/MeshPDA-CE/pull/79) is open, stacked on #75. Native feature PRs remain unmerged; main native source stays A116. [A119 implementation and device evidence](../docs/development/A119_WIFI_RADIO.md): 13 runtime route changes on one boot, Wi-Fi wake guards, app readback/NVS preservation, real CF 3.5 build and 58 setup/channel checks passed. A deliberate boot into BT_BLE also kept Wi-Fi off. This does not establish physical PDA/SPP/BLE data, RF, camera/ScanWedge or CAB acceptance.
 
 A119 retains all A118/A117 changes; only M5 radio lifecycle and PDA version metadata change. A118 PDA can use A119 M5 with the same command/data protocols. No web server is enabled. [Vita/PSP proposal](../docs/development/VITA_PSP_WEB_PROPOSAL.md).
 
