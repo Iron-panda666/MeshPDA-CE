@@ -68,14 +68,34 @@ flowchart LR
     M5 -.->|"Expert TCP target route"| TCP["Configured TCP endpoint"]
 ```
 
+**Normal M5 routes - no PC helper required:**
+
 | M5 route | PDA side | Node side |
 |---|---|---|
 | `WiFi>Bridge>BLE` | Wi-Fi / TCP | BLE companion |
 | `BT>Bridge>BLE` | Classic Bluetooth SPP | BLE companion |
-| `WiFi>Bridge>TCP` | Wi-Fi / TCP | Configured TCP endpoint |
-| `BT>Bridge>TCP` | Classic Bluetooth SPP | Configured TCP endpoint |
 
-The BLE routes are the normal PDA choices; TCP target routes appear in Expert mode. M5 button A cycles the four routes; hold B for three seconds to lock/unlock physical mode selection. Match the PDA route to the M5 display. One Bluedroid host serves Classic SPP and BLE; switching routes does not require reflashing. See [bridge setup](docs/user-guides/BRIDGE_SETUP.md).
+**Expert mode only - M5 forwards to a reachable TCP service:**
+
+| M5 route | PDA side | Target and application scope |
+|---|---|---|
+| `WiFi>Bridge>TCP` | Wi-Fi / TCP to M5 | Meshtastic TCP node/service; enter the target IP/port. |
+| `BT>Bridge>TCP` | Classic Bluetooth SPP to M5 | Same TCP target; app choice is **BT COM->TCP**. |
+
+Both TCP-target choices require **Expert mode** in the app and a TCP target reachable
+over the M5's Wi-Fi. Configure upstream Wi-Fi when the target is on another WLAN.
+A TCP-capable Meshtastic node needs no PC helper;
+if a service is supplied by a PC proxy, that helper must be running. These M5 TCP routes
+are **not enabled for MeshCore in A116**, and their native device acceptance remains pending.
+
+The separate Expert choices **PC/USB proxy** and **NT/BLE proxy** require a helper running
+on a PC/notebook; they are not the two M5 TCP routes above. The proxy connects to the node
+over USB or BLE and exposes TCP to the app. See [TCP routes and proxy requirements](docs/user-guides/BRIDGE_SETUP.md#expert-tcp-routes-and-pc-proxies).
+
+M5 button A cycles all four firmware routes independently of the app's Expert checkbox;
+hold B for three seconds to lock/unlock physical mode selection. Match the PDA route to
+the M5 display. One Bluedroid host serves Classic SPP and BLE; switching routes does not
+require reflashing. See [bridge setup](docs/user-guides/BRIDGE_SETUP.md).
 
 **PDA**, **LINK** and **NODE** report separate readiness. A node can remain connected while the PDA app is closed. TX/RX show activity independently of readiness; a quiet healthy link need not turn yellow. Radio send acceptance does not prove delivery to another user.
 
