@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B90: Meshtastic UI event delivery candidate
 
 The PDA log `dev-20261007-114424.log` confirms successful BLE authentication,

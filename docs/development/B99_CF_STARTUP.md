@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B99 Compact Framework startup compatibility
 
 PDA **03-B99 / 0.3.99.0**, Honeywell Dolphin 6110. [Issue #33](https://github.com/Iron-panda666/MeshPDA-CE/issues/33) records the B98 startup regression. Both MC/MT share the affected bootstrap.

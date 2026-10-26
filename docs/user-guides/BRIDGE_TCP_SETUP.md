@@ -1,106 +1,55 @@
 # Expert TCP bridge setup
 
-Existing Meshtastic TCP paths, with their missing setup UI made explicit. A116 is
-the accepted download; native TCP-route acceptance remains pending.
+For Meshtastic TCP endpoints. A118 adds M5 Wi-Fi setup and fixes Bluetooth Set target. A116 keeps its older limitations. Ordinary BLE routes need neither home WLAN nor PC helper.
 
-## Route names
+## Names and topology
 
-| ID | M5 full name | Downloaded A116 app | Local A117 correction |
-|---|---|---|---|
-| 3 | `WiFi>Bridge>BLE` | Same | Same |
-| 6 | `BT>Bridge>BLE` | Same | Same |
-| 1 | `WiFi>Bridge>TCP` | Same | Same |
-| 2 | `BT>Bridge>TCP` | `BT COM->TCP`; heading `BT COM -> Wi-Fi TCP` | `BT>Bridge>TCP` |
+| M5 and A118 app | PDA side | M5 upstream |
+|---|---|---|
+| `WiFi>Bridge>BLE` | M5 AP / TCP | Node BLE |
+| `BT>Bridge>BLE` | Classic Bluetooth SPP | Node BLE |
+| `WiFi>Bridge>TCP` (Expert) | M5 AP / TCP | Home WLAN → TCP endpoint |
+| `BT>Bridge>TCP` (Expert) | Classic Bluetooth SPP | Home WLAN → TCP endpoint |
 
-A117's label/help correction is local, not in current A116 ZIPs or main app source.
-Numeric route IDs, saved profiles and PMB commands are unchanged. M5's short LCD
-labels (`WiFi>TCP`, `BT>TCP`, `WiFi>BLE`, `BT>BLE`) omit Bridge to fit its screen.
-The PDA's direct `WiFi>TCP` choice is a different path without M5.
+The M5 LCD abbreviates names to fit. A116 calls the last route `BT COM->TCP`. Direct `WiFi>TCP` omits M5. MeshCore TCP through M5 is unsupported and hidden in A118.
 
-## Missing Wi-Fi setup UI
+## 1. Prepare the node
 
-**Neither main A116 nor the inspected local A117 has M5 Wi-Fi network discovery or
-a PDA SSID/password form.** Expert **Upstream target** means node IP/port only.
-The app's **Scan** beside Target IP searches TCP endpoints; **BLE Scan** discovers
-BLE nodes. Neither lists home Wi-Fi SSIDs. This gap is tracked in
-[#72](https://github.com/Iron-panda666/MeshPDA-CE/issues/72); naming is separate [#74](https://github.com/Iron-panda666/MeshPDA-CE/issues/74).
+Initialize in Meshtastic Android, configure home WLAN and enable the supported TCP API. Record the node's IP/port (normally 4403). A BLE-only node is not a TCP target. Release competing sessions. A native TCP node needs no PC helper. A deliberately chosen USB/BLE-to-TCP PC proxy needs a separate helper and reachable PC address, not `127.0.0.1` on M5/PDA.
 
-## 1. Prepare the node and M5 upstream network
+## 2. Configure M5 home Wi-Fi in A118
 
-1. Use a Meshtastic node with an enabled TCP API. Configure its home-WLAN connection
-   in the companion app and record its actual IP/port (normally **4403**). Release
-   any client session occupying that API. A BLE-only node is not a TCP target.
-2. M5 needs a working Wi-Fi route to that service. If it already has the correct
-   saved home SSID/password, check status before changing settings.
-3. Otherwise configure M5 through its existing maintenance command interface **before
-   opening a data session**. For USB use its actual PC COM port, **115200 baud**, newline
-   commands and a console that disables **DTR/RTS before opening**. Generic terminals
-   can reset ESP32; the supplied read-only UART capture tool cannot send configuration.
+1. Use paired A118 PDA/M5. Disconnect app data and wait for its lease to end.
+2. In Meshtastic > CON enable Expert and select either bridge TCP route. Select the outgoing PDA COM port for BT, or join M5's AP for Wi-Fi.
+3. Open **Set M5 home Wi-Fi...**. Capability is checked first; old firmware is reported without sending settings.
+4. **Scan Wi-Fi**, select a network and enter its password. Cancel stops scanning. Empty results/timeout allow manual SSID entry, including hidden networks. Spaces/UTF-8 are supported within the 32-byte SSID limit.
+5. **Save / connect** requires confirmation before replacing M5 settings. Password is masked, excluded from PDA settings/RAW, and saved in M5 NVS.
+6. Wait for **M5 Wi-Fi connected: IP**. Save acknowledgment alone is not association. Timeout does not prove a wrong password: check SSID, network availability and authentication. This form targets personal WPA/WPA2; enterprise authentication is not implemented.
 
-```text
-PMB WIFI <SSID_WITHOUT_SPACES> <PASSWORD>
-PMB STATUS
-```
+AP and STA share one M5 radio. Joining home Wi-Fi may change the AP channel and interrupt the PDA's Wi-Fi connection; reconnect and inspect Status. BT can be used for provisioning. Native WLAN acceptance remains pending.
 
-Replace the placeholders privately; do not type the angle brackets or save/share
-credential transcripts. The legacy parser splits at the first space: **SSIDs with
-spaces are unsupported**, and quotes do not fix it. `PMB OK wifi_set` means settings
-were accepted/saved in NVS, not that association succeeded. Wait and read status:
-`sta=0.0.0.0` means no upstream IP; a real `sta` address confirms association/address
-assignment, not TCP or radio delivery. Close the maintenance console afterward.
-No erase, bond removal or factory reset is part of this procedure.
+A116 only: older maintenance `PMB WIFI <SSID_WITHOUT_SPACES> <PASSWORD>` is still a manual path; SSIDs with spaces are unsupported. Never share credential transcripts. Prefer the A118 form when evaluating A118. No erase/bond removal is required.
 
-The home router can remain WPA2. The PDA-facing M5 AP remains separate WPA/TKIP;
-see [the topology](BRIDGE_SETUP.md#keep-the-home-wlan-on-wpa2). This is an expert
-maintenance prerequisite, not a finished PDA setup wizard.
+## 3A. BT>Bridge>TCP
 
-## 2A. BT>Bridge>TCP
+`PDA — Bluetooth SPP → M5 — home Wi-Fi → Meshtastic TCP node`
 
-```text
-PDA -- Bluetooth SPP --> M5 -- home Wi-Fi --> Meshtastic TCP node
-```
+1. Select **BT>Bridge>TCP** on M5. Button-A mode changes need no restart/reflash.
+2. Pair the Serial Port service and assign an outgoing **PDA** COM port using the [Windows Mobile guide](bluetooth-serial-port/README.md). PC USB COM is unrelated. Use M5's SPP PIN, not node BLE PIN.
+3. In Meshtastic > CON > Expert choose the same route and PDA COM. **Upstream target** is the node's home-WLAN IP and port, normally 4403.
+4. **Set target** uses SPP in A118; **Connect** also applies target. In A116 the separate Set target button incorrectly uses Wi-Fi: use Connect directly there.
+5. Connect once and wait for node/channel/config synchronization. TX/RX counters do not prove RF delivery.
 
-1. Complete section 1. The PDA does not need to join the home WLAN or M5 AP.
-2. Use button A on M5 to select **BT>Bridge>TCP**. Hold B for three seconds to unlock
-   mode selection if needed; do not reflash when switching routes.
-3. In Windows Mobile pair with M5, enable its Serial Port service and create an
-   outgoing COM port. Follow the [illustrated pairing guide](bluetooth-serial-port/README.md).
-   Use M5's SPP PIN; a node BLE PIN is not involved in this TCP path.
-4. Open **Meshtastic > CON > Expert mode** in the app. Select **BT COM->TCP** in A116,
-   or **BT>Bridge>TCP** in the renamed local A117. Choose the outgoing **PDA Serial COM**;
-   the PC USB COM assignment is unrelated.
-5. Under **Upstream target**, enter the **node's home-network IP** and TCP port, normally
-   **4403**. These fields are not M5's AP address or Wi-Fi credentials.
-6. Press **Connect once**. It checks `mode=BT_TCP`, applies the Meshtastic profile/target
-   through SPP, starts the data tunnel and opens the PDA session.
-7. Wait for actual node/channel/configuration data. Inspect DEV and **Status**, including
-   the mode and `sta` address. Changing TX/RX counters does not prove remote radio delivery.
+## 3B. WiFi>Bridge>TCP
 
-**Use Connect directly.** A116 and the inspected local A117 incorrectly send the separate
-**Set target** button's command through Wi-Fi even in BT mode. Connect already applies
-the target correctly through SPP; the extra button is not required. The separate defect
-is [#73](https://github.com/Iron-panda666/MeshPDA-CE/issues/73); renaming does not fix it.
-**Status** uses the selected command transport. Do not use BLE Scan/BLE Conn or start
-a PC proxy when connecting to a native TCP node this way.
+`PDA — M5 AP Wi-Fi → M5 — home WPA2 Wi-Fi → Meshtastic TCP node`
 
-## 2B. WiFi>Bridge>TCP
+1. Select this mode on M5 and join its PDA-facing AP.
+2. In Meshtastic > CON > Expert select the same route. Bridge IP is M5 AP IP (factory 192.168.77.1); upstream target is the node WLAN IP/port.
+3. Verify M5 STA association, apply target, Connect and wait for synchronization.
 
-1. Complete section 1, then select **WiFi>Bridge>TCP** on M5.
-2. Join M5's AP from the PDA using its actual AP credentials. The PDA does not need
-   the home-WLAN credentials.
-3. Choose **Meshtastic > CON > Expert mode > WiFi>Bridge>TCP**.
-4. Set **Link IP** to M5's PDA-facing AP IP (factory **192.168.77.1**), data port **4403**.
-   The command service normally uses **4499**.
-5. Set **Upstream target** to the **node's home-network IP/TCP port**.
-6. Press **Connect once**, wait for configuration and use the same readiness checks as 2A.
+The home router stays WPA2; M5's separate legacy-compatible AP uses the security described in [bridge setup](BRIDGE_SETUP.md#keep-the-home-wlan-on-wpa2). M5 forwards supported application TCP traffic; it is not a general Internet gateway or HTML renderer.
 
-## Failure checks
+## Troubleshooting
 
-- No `sta` IP: stop at upstream Wi-Fi setup. Changing node IP/port cannot configure SSID/password.
-- Wrong mode: align the full M5/PDA names; the short M5 LCD line is only an abbreviation.
-- BT pairing works but Connect fails: check outgoing COM, BT_TCP mode, upstream Wi-Fi and node API separately.
-- Upstream IP exists but no node: verify target IP, API/port and network reachability.
-- MeshCore backend message: A116 does not implement these two M5 TCP routes for MeshCore.
-
-These steps are source-verified, not new device acceptance. Current ZIPs/firmware are
-unchanged; local A117 naming work remains separate.
+Check matching modes, PDA association/COM, M5 STA IP, target, endpoint availability and competing clients. Keep PDA/LINK/NODE readiness separate. Status/RAW preserve bounded full M5 replies, with credentials and scan lists redacted. A timeout cannot distinguish every network or service failure.

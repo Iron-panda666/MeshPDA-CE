@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B104 SET keyboard selection
 
 PDA **03-B104 / 0.3.104.0** retains **M5 B100**. Tracks [#39](https://github.com/Iron-panda666/MeshPDA-CE/issues/39).

@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # A116 paired PDA/M5 build
 
 The user requested continuing with A-series labels and matching PDA/M5 versions. PDA is **03-A116 / 0.3.116.0**; unified M5 reports **A116**. A87 remains a protected rollback. Naming is separate from pending native acceptance; no new CAB, ZIP, tag or GitHub Release is created here.

@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B91: Meshtastic UI and RX diagnostics candidate
 
 Date: 2026-10-07. Base: local B90 work on `c7a03df`.

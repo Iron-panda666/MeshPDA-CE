@@ -1,0 +1,14 @@
+{
+  "package": "MeshPDA-CE-Ver-03-A118-Candidate.zip",
+  "bytes": 14118820,
+  "sha256": "de1329dcde0780462f7c933f513c9cb6f8a11589bbe387cdcb44e45eb92497c8",
+  "source_commit": "e082f8a9f17aa6336c1aee1da48b1ce1daa5a763",
+  "zip_count": 6,
+  "recursive_members": 2233,
+  "manifest_hashes": 107,
+  "cab_identical_exe_decoder_license": true,
+  "cab_separate_candidate_folder": true,
+  "no_honeywell_dll": true,
+  "paired_m5_identical": true,
+  "device_acceptance": "pending"
+}

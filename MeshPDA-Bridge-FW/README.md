@@ -2,6 +2,8 @@
 
 Current device-accepted reference: **PDA A116 / M5 A116**, M5StickC PLUS2. Start with the [firmware installation/update guide](../docs/user-guides/M5_FIRMWARE_INSTALL.md) and [first-installation sequence](../docs/user-guides/INSTALLATION_AND_FIRST_START.md). Download/validation/license scope is recorded in [ReleasePackages](../ReleasePackages/README.md).
 
+A118 is a separate paired candidate adding Wi-Fi setup and A117 session fixes; see [current status](../docs/development/CURRENT_STATUS.md).
+
 ## One firmware for all four modes
 
 The default `m5stickc_plus2_bt_bridge` environment uses one Bluedroid host for BLE/GATT and Bluetooth Classic SPP. It supports WiFi>Bridge>TCP, BT>Bridge>TCP, WiFi>Bridge>BLE and BT>Bridge>BLE. Button A selects the mode when unlocked. Match PDA SET to the selected route. No reflash or dual boot is required to switch modes.

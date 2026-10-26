@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B96: MeshCore node recovery through M5
 
 Date: 2026-10-11. Internal development candidate; A87 remains the working milestone. Tracks [issue #26](https://github.com/Iron-panda666/MeshPDA-CE/issues/26).

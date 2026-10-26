@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B109 MSG history navigation
 
 PDA **03-B109 / 0.3.109.0** retains **M5 B100**, B108 SET/local cleanup and B107 startup choice. Implements [MSG scrolling #46](https://github.com/Iron-panda666/MeshPDA-CE/issues/46).

@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B89 — Meshtastic SPP receive reliability candidate
 
 Date: 2026-10-06. Internal B-series candidate; physical acceptance is pending.

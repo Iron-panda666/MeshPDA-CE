@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B82: PDA UTC and M5 backup RTC
 
 Internal candidate, 2026-10-04. Public A79 and protected A74/A76/A77 images remain unchanged. B81 chat/contact features are retained.

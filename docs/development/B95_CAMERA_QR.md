@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B95: Windows Mobile camera QR import
 
 Date: 2026-10-08. B95 is a development candidate. A87 remains the retained working milestone; no public release or GitHub release is created by this change.

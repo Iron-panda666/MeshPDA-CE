@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B111 compact emoji picker
 
 PDA **03-B111 / 0.3.111.0**, paired with unchanged M5 **B100**.

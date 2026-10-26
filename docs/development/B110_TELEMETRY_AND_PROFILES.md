@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B110 telemetry, profiles, emoji and RF feedback
 
 PDA **03-B110 / 0.3.110.0** retains **M5 B100**. Implements source scopes
