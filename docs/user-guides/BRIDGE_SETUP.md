@@ -23,9 +23,11 @@ values and preserve settings/bonds; the factory examples below are not universal
 The Unified PLUS2 image supports four modes. Button A cycles them when unlocked; hold
 B alone for three seconds to lock/unlock. Match the mode in **CON** to the M5 display.
 For normal PDA-to-node use, choose `WiFi>Bridge>BLE` or `BT>Bridge>BLE`.
-The two TCP-target routes are Expert options for configured network endpoints.
+The two TCP-target routes are Expert options for configured network endpoints; see
+[TCP routes and PC proxies](#expert-tcp-routes-and-pc-proxies). In A116 these M5 TCP
+routes are implemented for Meshtastic, not for MeshCore.
 
-Start scanning from PDA BLE Scan. BLE Conn starts the complete node/PDA session;
+For a BLE route, start scanning from PDA BLE Scan. BLE Conn starts the complete node/PDA session;
 there is no required second Connect press. Switching M5 modes needs no firmware reflash.
 
 ## WiFi Bridge BLE
@@ -64,6 +66,41 @@ separate setting; do not enable Internet sharing merely to power Wi-Fi.
 
 In A116, MeshCore initially opens CONT while Meshtastic opens CON. Use the CON button
 for either protocol. A unified post-choice start is proposed in #69, not implemented here.
+
+## Expert TCP routes and PC proxies
+
+These are different connection choices. Enable **Expert mode** to expose the two
+M5 TCP-target choices and the PC proxy choices. The M5's A button can still select all
+four firmware modes regardless of that PDA checkbox.
+
+| Choice | Path | PC helper required? |
+|---|---|---|
+| `WiFi>Bridge>TCP` | PDA Wi-Fi -> M5 -> reachable TCP node/service | No, when the node itself provides the TCP service. Yes, if the target is a PC proxy. |
+| `BT COM->TCP` in app / `BT>Bridge>TCP` on M5 | PDA SPP -> M5 -> reachable TCP node/service | Same target requirement as above. |
+| `PC/USB proxy` | App TCP -> PC helper -> node USB/serial | Yes; the helper runs on the PC. |
+| `NT/BLE proxy` | App TCP -> notebook helper -> node BLE | Yes; the helper runs on the notebook. |
+
+For the M5 TCP routes, set the target IP/port and ensure it is reachable over the M5's
+Wi-Fi. Configure the M5's upstream Wi-Fi when reaching a target on another WLAN; a
+target connected to the M5 access point can instead be reached on that local network.
+PDA association alone does not establish the node's network connection or TCP service.
+The Meshtastic client TCP API normally uses port 4403; see the
+[official TCP definition](https://meshtastic.org/docs/terms/#t).
+The A116 application prepares these M5 TCP routes for Meshtastic. MeshCore Connect
+rejects them as an unimplemented backend even though the choices are visible in Expert.
+Their source implementation is not a claim of completed native device acceptance.
+
+The repository supplies a [USB proxy GUI](../../tools/meshpda_proxy_gui.py),
+[USB/serial proxy](../../tools/meshpda_usb_tcp_proxy.py) and
+[MeshCore BLE proxy](../../tools/meshcore_ble_tcp_proxy.py). These are PC tools;
+Python/PowerShell proxy helpers do not run on Windows Mobile. USB proxy profiles use
+4403 for Meshtastic and 4404 for MeshCore by default. The supplied BLE proxy is MeshCore-specific.
+
+For a PDA connecting to a PC proxy, use the PC's reachable LAN address and configure the
+helper's listening interface accordingly. `127.0.0.1` is only the same machine; on the PDA
+it refers to the PDA, not the PC. Desktop auto-start behavior does not install or launch
+a helper on a remote PC. The ordinary `WiFi>Bridge>BLE` / `BT>Bridge>BLE` routes use the
+M5's own BLE implementation and need neither PC proxy nor notebook.
 
 ## M5 LCD states
 
