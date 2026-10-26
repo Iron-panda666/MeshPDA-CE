@@ -2,6 +2,8 @@
 
 ## 2026-10-26 - Main first-installation documentation
 
+WPA2 clarification: WiFi>Bridge>TCP is primarily a legacy-PDA Wi-Fi compatibility gateway. Existing WIFI_AP_STA plus WiFi.begin supports the home-WLAN station side; A116 soft-AP remains WPA-PSK/TKIP. Document preservation of the router's WPA2 setting separately from the first link's weaker security, with no isolation/Internet-router or completed device-test claim. Documentation only.
+
 TCP clarification: RebuildConnectModeOptions exposes M5 TCP targets only in Expert, with BT labelled BT COM->TCP in the app. PrepareMeshtasticTcpBridge configures native Meshtastic targets; MeshCore Connect rejects modes 1/2. PC/USB and NT/BLE proxy are separate PC-helper paths, not mandatory helpers for a native TCP node. README/BRIDGE_SETUP distinguish them and explain reachable addresses versus local 127.0.0.1. Source inspection only; no device/RF operation.
 
 User requests an ordered M5/Windows Mobile/PDA first-install guide and removal of obsolete hx4700 gallery images on main. README now starts from prepared A116 and separate 0.3.116.1 QR downloads, not an A87 build. PlatformIO is the maintained M5 path; the supplied A116 BIN is an application-only compatible-layout update at 0x10000. Blank-device upload and Arduino IDE portability are not asserted as device-tested. Node Android initialization and explicit BLE disconnection remain required. Historical setup images retain their aspect/preview sizes; both PDFs are rebuilt with project metadata. No replacement gallery claims current hardware acceptance.
