@@ -1,6 +1,6 @@
 # Contact import: text, ScanWedge, images and camera
 
-This guide describes the **portable contact-import candidate**, PDA file version **0.3.116.1**, based on A116. M5 firmware remains A116. The candidate has local build/synthetic checks; it is not a promoted working release and has not been installed on a PDA by this change. Historical A116 uses its earlier scanner integration.
+This guide covers the SDK-free portable import in PDA-only candidate **0.3.116.1** and consolidated **A118 / 0.3.118.0**. The earlier QR candidate uses M5 A116; A118 uses its matching M5 A118. Device-specific camera/ScanWedge and native UI acceptance remain pending. Historical accepted A116 uses its earlier scanner integration.
 
 1. In CONT, open the MeshCore contact import dialog.
 2. Paste/type the contact text, or choose Clipboard, Image file (QR), or Camera.
@@ -27,4 +27,4 @@ File selection/camera cancellation preserves your current draft. Decode errors a
 
 CameraCaptureDialog is optional and absent on some PDAs/CE variants. MeshPDA requests 640 × 480 when the dialog supports it; manufacturers may ignore that preference. The actual image header is checked again. If capture is unavailable or fails, select Image file, Clipboard or text. Cancelling camera capture does not force another dialog. Real camera resolution, low-memory recovery, QVGA/VGA layout and ScanWedge behavior remain device-acceptance items in [issue #67](https://github.com/Iron-panda666/MeshPDA-CE/issues/67).
 
-ZXing.Net is [Apache-2.0](../../ThirdParty/ZXing.Net-0.16.11/LICENSE.txt); see its [verified provenance](../../ThirdParty/ZXing.Net-0.16.11/README.md). This change does not close Meshtastic provenance or certify historical binary-license compliance.
+ZXing.Net is [Apache-2.0](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/a118-connection-setup/ThirdParty/ZXing.Net-0.16.11/LICENSE.txt); see its [verified provenance](https://github.com/Iron-panda666/MeshPDA-CE/blob/codex/a118-connection-setup/ThirdParty/ZXing.Net-0.16.11/README.md). This change does not close Meshtastic provenance or certify historical binary-license compliance.

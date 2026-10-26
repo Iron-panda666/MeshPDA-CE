@@ -46,7 +46,7 @@ Choose the ZIP from [ReleasePackages](ReleasePackages/README.md). Keep EXE, deco
 
 Follow [M5 first flash / update](docs/user-guides/M5_FIRMWARE_INSTALL.md). PlatformIO is the supported build/upload procedure; Arduino IDE is not a validated substitute for the pinned dependencies and patches. The supplied BIN is an **application at 0x10000**, not a complete image for blank hardware. Preserve NVS/bonds. Mode changes need no reflash.
 
-Copy portable files to the PDA's card. The CAB is an optional alternative with separate pending installer acceptance. Run one app copy. Prepare [offline maps](docs/user-guides/OFFLINE_MAPS.md) if wanted.
+Copy portable files to the PDA's card. The CAB is an optional alternative with separate pending installer acceptance. Run one app copy. Prepare [offline maps](docs/user-guides/OFFLINE_MAPS.md) if wanted; follow [Geofabrik → QGIS → PDA tiles](docs/user-guides/GEOFABRIK_TO_XYZ.md) for vector downloads, exact export steps, zoom/detail recommendations and map attribution.
 
 ### 3. Set up the PDA connection
 
