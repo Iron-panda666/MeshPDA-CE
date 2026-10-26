@@ -1,5 +1,7 @@
 # Bluetooth serial port setup on Windows Mobile 6.5
 
+Revised 2026-10-26 for the A116 setup sequence. OS screenshots and M5 photographs are historical privacy-reviewed references, not current-version acceptance captures. [Start with firmware and first installation](../INSTALLATION_AND_FIRST_START.md).
+
 Configure a Bluetooth Serial Port service and an outgoing COM port on your PDA for use with MeshPDA-CE. The PDA connects to an **M5StickC PLUS2 running the MeshPDA bridge firmware**, shown in the Bluetooth device list as **MeshPDA-Bridge**. The illustrated example assigns **COM4**. Before pairing, select **BT → Bridge → BLE** on the M5StickC PLUS2.
 
 [Download the illustrated PDF](MeshPDA-CE-Bluetooth-Setup.pdf) · [General PDA and bridge setup](../BRIDGE_SETUP.md)
@@ -112,8 +114,8 @@ Pairing in Windows Mobile and assigning an outgoing COM port only prepare the PD
 
 Read the status rows separately:
 
-- **LINK READY:** the bridge endpoint is ready to accept the PDA connection. It can already appear while **PDA WAIT** is displayed; it does not prove that CONNECT succeeded.
-- **PDA OK:** a PDA client is connected to the bridge transport. It is not, by itself, proof that data has been exchanged or that the NODE is ready.
+- **Current A116 LINK READY:** the app lease and node handshake are verified. The older photographed LINK READY state had a different meaning and must not be used as proof of current A116 readiness.
+- **Current A116 PDA OK:** app communication is verified; the node handshake and complete LINK state still need separate checks.
 - **NODE BLE OK:** the bridge's BLE connection to the NODE is ready. It is separate from the PDA connection and does not alone prove PDA-to-NODE traffic.
 - **TX/RX activity:** changing counters show transport traffic. Check application responses as well; the counters do not prove that a message was delivered over the mesh radio network.
 
@@ -124,22 +126,22 @@ The supplied photo illustrates a later connected state with **PDA OK**, **LINK R
 ## If setup does not proceed
 
 - **Incorrect bridge mode:** select **BT → Bridge → BLE** on the M5StickC PLUS2 and confirm **MODE BT>Bridge>BLE** on its display before continuing.
-- **Bridge not found:** check that the bridge is powered on, discoverable, and in **BT → Bridge → BLE** mode. If it still cannot be found, perform a **soft reset of the PDA** and **restart the M5StickC PLUS2**. After both devices restart, reselect the required bridge mode and repeat the Bluetooth device search. Use the PDA model's soft-reset procedure; a factory reset is not required.
+- **Bridge not found:** verify power, BT>Bridge>BLE mode and Bluetooth on the PDA, then retry device discovery. Confirm the expected bridge name and port before changing saved settings.
 - **Pairing rejected:** verify the bridge's actual PIN. Do not assume that `1234` applies to your device.
 - **Serial Port missing:** wait for discovery and tap **Refresh**, as the original instructions suggest. Confirm that your bridge provides the Serial Port service if it still does not appear.
 - **COM4 unavailable:** select another available outgoing port and use that same port in the application.
 - **Port listed but application cannot connect:** confirm that the application uses the assigned port and that the bridge's connection requirements, including Secure Connection, are met. A saved port entry alone does not prove a working data connection.
 
-### M5 disappears after repeated connection attempts
+### Connection stalls after pairing
 
-During testing, the author observed that the M5StickC PLUS2 sometimes became warm after repeated connection attempts and stopped appearing online or being discoverable. Restarting the M5 was needed to restore availability. The cause is still under investigation; the observation does not establish that temperature caused the connection problem.
-
-If this occurs, restart the M5StickC PLUS2, confirm **BT → Bridge → BLE** again, and retry discovery. If the PDA still cannot find it, also perform a soft reset of the PDA and repeat the search.
+A saved partnership or outgoing port does not prove a data session. Inspect the actual route, assigned PDA port and DEV stage. Avoid repeated connection taps and preserve bonds/settings. Record the failure before deciding whether an application/device restart is needed.
 
 ## Screenshot provenance and documentation limits
 
-All eight screenshots were extracted from the supplied **Zapnout BT.docx** and preserved as originals alongside display copies with a thin gray border. They are arranged here in setup order rather than their original placement. The English instructions retain the original workflow and distinguish visible controls from completion and verification steps that the source does not explicitly document.
+The eight OS screenshots were extracted from the supplied Windows Mobile setup document and retained as privacy-sanitized copies alongside display copies with a thin gray border. They are arranged here in setup order rather than their original placement. The English instructions retain the original workflow and distinguish visible controls from completion and verification steps that the source does not explicitly document.
 
-The two additional M5StickC PLUS2 photos supplied with this guide are preserved as originals alongside cropped display copies with a thin gray border. They show the required bridge mode and examples of waiting and connected status. The bridge hardware identification and required mode were supplied by the author.
+The two additional M5StickC PLUS2 photos supplied with this guide are retained as privacy-sanitized copies alongside cropped display copies with a thin gray border. They show the required bridge mode and examples of waiting and connected status. The bridge hardware identification and required mode were supplied by the author.
 
 Windows Mobile 5 compatibility and device-specific security requirements remain unverified. The connected-state photo shows bridge status and nonzero counters; it does not independently verify a particular MeshPDA-CE version or its COM-port configuration.
+
+Image metadata was removed for publication on 2026-10-25. PDF author/title metadata identifies MeshPDA-CE.

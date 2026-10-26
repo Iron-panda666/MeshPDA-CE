@@ -1,88 +1,107 @@
 # PDA and M5 bridge setup
 
-Current working pair: **PDA A116 / M5 A116**, source on main. Start the installed root portable EXE; do not run both executable copies. Preserve maps/data/settings/backup when updating. [Older packaged downloads](../../ReleasePackages/README.md) are rollback references; CAB installation remains unvalidated.
+Current device-accepted reference: **PDA A116 / M5 A116**. Prepared downloads and their
+license/validation scope are in [ReleasePackages](../../ReleasePackages/README.md).
+Start with [first installation](INSTALLATION_AND_FIRST_START.md) and
+[M5 firmware installation](M5_FIRMWARE_INSTALL.md) when the hardware is not prepared.
 
 ## First use: initialize the node in Android
 
-Complete this **before the PDA's first connection**, using the Android app for
-the protocol installed on your node:
+Use the Android companion matching the node firmware: MeshCore or Meshtastic.
+Configure its name, radio/region, channels/keys, position policy and BLE PIN, and verify
+operation there. The M5 bridge does not replace this initialization.
 
-1. Connect the node in **MeshCore Android** or **Meshtastic Android**.
-2. Finish the initial setup. Verify the intended radio/network configuration,
-   configured channels and their keys, and the node's BLE PIN/pairing settings.
-   Set its name and, if desired, fixed/GPS position and sharing policy. Check the
-   node works in that app; the M5 bridge does not create this configuration for you.
-3. **Disconnect Android from the node** and release its BLE connection. Merely
-   putting Android in the background may leave it connected.
-4. Only then connect the **PDA → M5 → node**, selecting the same protocol and
-   matching bridge mode. Scan/select the correct node and supply its BLE PIN.
+**Disconnect Android from the node before connecting the PDA.** Backgrounding Android
+may leave BLE occupied. When later changing configuration in Android, disconnect the PDA
+first, then disconnect Android before reconnecting the PDA.
 
-The node BLE PIN differs from the PDA/M5 Classic SPP PIN. Preserve the configured
-keys, settings and bonds; the PDA reads the prepared node's contacts/channels.
-If you later edit the node in Android, disconnect the PDA first, then disconnect
-Android before reconnecting the PDA.
+The node's BLE PIN is separate from the M5's Classic SPP PIN. Use current configured
+values and preserve settings/bonds; the factory examples below are not universal credentials.
 
-## Choose the firmware and mode
+## One firmware, matching routes
 
-The M5 supports four selectable modes: `WiFi>Bridge>TCP`, `BT>Bridge>TCP`, `WiFi>Bridge>BLE`, and `BT>Bridge>BLE`. M5 A cycles modes when unlocked. The app mode in SET must match the M5 mode.
+The Unified PLUS2 image supports four modes. Button A cycles them when unlocked; hold
+B alone for three seconds to lock/unlock. Match the mode in **CON** to the M5 display.
+For normal PDA-to-node use, choose `WiFi>Bridge>BLE` or `BT>Bridge>BLE`.
+The two TCP-target routes are Expert options for configured network endpoints.
 
-Hold B alone for three seconds to lock/unlock, with `B LOCK` in the header when locked and in the footer at all times. Locked controls cannot switch modes with A/joystick. Start scans using PDA **BLE Scan**; app commands and communication remain available while locked. See [implementation notes](../development/B83_BUTTON_LOCK.md).
+Start scanning from PDA BLE Scan. BLE Conn starts the complete node/PDA session;
+there is no required second Connect press. Switching M5 modes needs no firmware reflash.
 
-The **BLE PIN** field is below the scanned node list. Enter the MeshCore node's six-digit PIN (default123456), then BLE Conn. The PDA remembers it locally by BLE address. Editing opens the system keyboard; Hotovo, Enter or Esc closes it. The focused field moves above the keyboard on QVGA/VGA and portrait/landscape. See [implementation notes](../development/B84_PIN_KEYBOARD.md).
+## WiFi Bridge BLE
 
-The A87 ZIP contains one Unified firmware built with `m5stickc_plus2_bt_bridge`. Bluedroid serves Classic SPP and BLE/GATT; the same installed image also supports Wi-Fi PDA transport. Button A switches without reflashing or dual boot. Historical NimBLE images are protected rollback references. Existing B84/B86 unified firmware supports the new PDA features; A87 M5 changes version metadata only.
+1. Select `WiFi>Bridge>BLE` on M5.
+2. On Windows Mobile join the M5 access point. A116 factory defaults are SSID
+   `MeshPDA-Bridge`, WPA-PSK/TKIP and password `meshpda123`; use changed values when configured.
+3. Confirm actual association to the access point. Default M5 IP is `192.168.77.1`,
+   data port 4403 and command/status port 4499. Ordinary mode uses the bridge defaults;
+   inspect address/port details in Expert if required.
+4. Launch the PDA app, choose the same Mesh protocol as the node and open **CON**.
+   Alternatively SET > CONNECTION > Open connection setup leads to the same page.
+5. Choose `WiFi>Bridge>BLE`, press BLE Scan, select your node and enter its current
+   six-digit BLE PIN. Disconnect Android from the node first.
+6. Press BLE Conn once and wait for handshake/synchronization. Confirm loaded contacts
+   or nodes/channels and the separate status rows below.
 
-The TCP modes forward to a configured network TCP target instead of a BLE companion. They are for a TCP endpoint configured under SET, not for a directly selected MeshCore BLE node. For node access, choose one of the BLE modes.
+If USB docking/WMDC disables a needed PDA data connection, check its allow-data-connections
+setting. Wi-Fi power alone does not establish association. USB Internet passthrough is a
+separate setting; do not enable Internet sharing merely to power Wi-Fi.
 
-## Wi-Fi>Bridge>BLE
+## BT Bridge BLE
 
-Development B110 stops at the first missing profile/mode/select/PIN acknowledgement.
-`PMB WARN no_response` means that the command path did not reply; it is not proof
-of an incorrect PIN. Confirm actual association to the M5 AP, not merely Wi-Fi power.
-If docking disables Wi-Fi, reapply WMDC's allow-data-connections setting. Keep USB
-desktop Internet passthrough disabled independently; changing Wi-Fi power does not
-require enabling Internet sharing. See [B110 evidence](../development/B110_TELEMETRY_AND_PROFILES.md).
+1. Select `BT>Bridge>BLE` on M5.
+2. In Windows Mobile Bluetooth, pair with your bridge and enable its Serial Port service.
+   A116 factory name/PIN are `MeshPDA-Bridge` / `1234`; use the values of your device.
+3. Create an outgoing COM port. Follow the
+   [illustrated WM6.5 guide](bluetooth-serial-port/README.md)
+   ([PDF](bluetooth-serial-port/MeshPDA-CE-Bluetooth-Setup.pdf)).
+4. Launch the app, choose MeshCore/Meshtastic and open CON. Select `BT>Bridge>BLE` and
+   the outgoing **PDA** port. COM4 in the illustrations is an example; the PC USB COM
+   port has a different role and can have a different number.
+5. Disconnect Android, then BLE Scan -> select node -> enter the node BLE PIN -> BLE Conn.
+   The [illustrated app guide](application-connection/README.md)
+   ([PDF](application-connection/MeshPDA-CE-Application-Connection.pdf)) shows the MeshCore controls.
 
-1. Turn on M5 with the Unified firmware and select WiFi>Bridge>BLE using A.
-2. Connect Windows Mobile Wi-Fi to `MeshPDA-Bridge`, WPA-PSK/TKIP, factory password `meshpda123`. Bridge IP is `192.168.77.1`; data port 4403, command/status port 4499.
-3. Disconnect any Android companion from the node. Start the PDA app; choose MeshCore and WiFi>Bridge>BLE in SET.
-4. Press BLE Scan, select the intended node, then BLE Conn. Wait for BLE readiness and the separate PDA data connection/initial sync.
-5. Check ON, contacts in CONT and configured channels in CAN. NODE should become BLE OK. Command acceptance alone does not prove that another radio received a message.
-
-## BT>Bridge>BLE
-
-1. Select BT>Bridge>BLE on M5 and PDA. The installed Unified image already supports this and the Wi-Fi modes.
-2. In Windows Mobile Bluetooth, pair with `MeshPDA-Bridge` using the Classic SPP factory PIN `1234`; assign an outgoing serial port.
-3. Select that PDA port under Mode in SET. COM4 was used on the development PDA; the PC USB port (such as COM3) is unrelated. Do not guess another device's assignment.
-4. Disconnect the Android companion. BLE Scan -> select node -> BLE Conn starts node pairing/readiness and the PDA session.
-
-The MeshCore node BLE PIN is separate from the PDA/M5 Classic PIN; this development node uses `123456`. Preserve saved bonds. Restarting does not remove an incompatible bond. Troubleshoot with captured evidence before changing credentials or erasing settings.
+In A116, MeshCore initially opens CONT while Meshtastic opens CON. Use the CON button
+for either protocol. A unified post-choice start is proposed in #69, not implemented here.
 
 ## M5 LCD states
 
-| Row | Meaning |
+| Current A116 state | Meaning |
 |---|---|
-| PDA OFF / WAIT / OK | No associated peer / peer present but waiting for app / verified app communication; Wi-Fi association alone is insufficient |
-| LINK WAIT / READY | Incomplete end-to-end path / app lease and node handshake verified; a quiet healthy connection stays READY |
-| NODE BLE FOUND | A scan found a candidate; selecting/connecting it is still required |
-| NODE BLE OK | BLE companion handshake is ready |
-| TX / RX | Transport traffic counters; not proof of mesh delivery |
+| PDA OFF / WAIT / OK | No associated peer / peer present but waiting for app / verified app communication. Wi-Fi association alone is insufficient. |
+| LINK WAIT / READY | End-to-end readiness: current app lease and node handshake. A quiet healthy connection stays READY. |
+| NODE BLE FOUND | Discovery found a candidate; selection/connection is still needed. |
+| NODE BLE OK | The BLE companion handshake is ready. |
+| TX / RX | Transport activity, not proof of reception by another mesh device. |
 
-These health meanings describe the current A116 PDA/M5 pair (retaining B100 bridge behavior);
-the retained A87 package has older status behavior. BLE Scan may show BLE FOUND
-before selecting a node. Use Disconnect or SET Exit to close the app session.
-Wi-Fi association may remain after Exit; PDA should return to WAIT. BLE/session
-cleanup and prolonged reconnect behavior still need hardware validation; a
-persistent WAIT/OK mismatch should be captured rather than assumed healthy.
+The illustrated M5 photographs are older setup references; their earlier LINK READY
+caption did not have the current A116 meaning. Do not infer current firmware/readiness
+from those historical counters or labels alone. Use DEV for the actual synchronization
+stage and wait for configured data to load before sending.
 
-## Channels and current limits
+## Channels and conversations
 
-CAN reads configured node channels and displays saved local shortcuts. Add creates a real hashtag/private channel in a free node slot with readback; Reload refreshes current slots. If configured in Android, disconnect Android before reconnecting the PDA. Missing/unconfigured/ambiguous selections are blocked before sending. See [channels and Rooms](CHANNELS_AND_CHAT.md). Do not assume typing a hashtag in the message selects a radio channel. [Advert/contact actions](ADVERT_AND_CONTACT_ACTIONS.md) explains the new SET and chat menus.
+MeshCore channels, MeshCore Room servers and Meshtastic channels are different concepts;
+see [channels and chat](CHANNELS_AND_CHAT.md). CAN manages configured channels. In the
+current Meshtastic chat path outgoing texts use primary index 0; CAN selection does not
+yet select a different outgoing conversation channel (#70).
 
-A82 reads/sets/verifies node UTC from PDA and preserves correct remote timestamps; see [clock and messaging](CLOCK_AND_MESSAGES.md). Clock acceptance checks remain [#18](https://github.com/Iron-panda666/MeshPDA-CE/issues/18). Fresh Public/#test parsing was observed; controlled visible ping/pong remains [#22](https://github.com/Iron-panda666/MeshPDA-CE/issues/22); Android-style overheard retransmission feedback is planned ([#21](https://github.com/Iron-panda666/MeshPDA-CE/issues/21)). Long-running stability, reverse switching, TCP-target modes, exit/reconnect and CAB installation remain separate checks. A74/A76/A77 references are permanently protected.
+## Troubleshooting
 
-## Capture a failure
+- **M5 unavailable:** verify the PDA-to-M5 Wi-Fi association or paired SPP/outgoing port
+  first, then the selected route. A powered wireless adapter is not a completed link.
+- **No node found:** wait for scan completion, verify node power/BLE/protocol and release
+  Android's BLE connection. An occupied node is a possible cause, not proven by an empty list.
+- **Timeout / PMB WARN no_response:** the command path did not return a result. This is
+  not proof of a wrong BLE PIN. Check the failed stage and DEV before changing credentials.
+- **Actual authentication failure:** use the node's current BLE PIN, not the M5 SPP PIN.
+  A restart does not remove an incompatible bond. Do not erase bonds/NVS as routine setup.
+- **Selected node but no data:** node readiness, PDA data transport and synchronization
+  are separate. Capture their states before retrying; avoid repeated Connect taps.
+- **Connected but no remote message:** command acceptance/TX counters do not establish
+  RF delivery. Diagnose separately with an explicitly requested two-node test.
 
-Record exact paired versions, selected mode/port, time, LCD rows and PDA log. M5 UART uses 115200 baud; discover its USB COM port and avoid toggling DTR/RTS during monitoring. Close the owned monitor before flashing. Never issue competing inbox commands while the PDA owns the companion session. Keep private logs, contact data, channel/identity keys and map tiles local.
-
-This is the current text guide; the illustrated/photo guide remains [Issue #13](https://github.com/Iron-panda666/MeshPDA-CE/issues/13).
+Record exact PDA/M5 versions, route, PDA port, time, displayed states and private logs.
+Keep credentials, addresses, channel keys and contact/message records local. Read-only M5
+UART is 115200 baud; avoid DTR/RTS resets and competing node inbox commands.

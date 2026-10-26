@@ -9,7 +9,7 @@ The user approved Field Amber and requested a faint mesh network on the right, m
 - `badge-*.svg`: local, accessible badges. No live badge service or network request is needed. The working badge/table show A116; A87 is a retained historical rollback.
 - `build_branding.py`: regenerates badges; optional `--proposal <path>` refreshes the embedded original artwork from the supplied proposal. That original local proposal is not committed. The existing SVG remains self-contained without it.
 
-The decorative network is schematic, not a real mesh map. PDA/LINK/NODE and TX/RX are actual application diagnostic labels; the banner does not invent live traffic or node counts. The illustration is user-supplied design material, not a device screenshot. The root license badge says pending because the repository has no project-wide LICENSE file; no license was invented for the project or supplied illustration.
+The decorative network is schematic, not a real mesh map. PDA/LINK/NODE and TX/RX are actual application diagnostic labels; the banner does not invent live traffic or node counts. The illustration is user-supplied design material, not a device screenshot. The root license badge shows the maintainer-selected GPL-3.0-only grant for original code. Third-party rights and the open review in [license status](../../LICENSE_STATUS.md) remain separate.
 
 ## Maintenance
 
@@ -19,7 +19,7 @@ Edit labels/topology in the SVG, regenerate the PNG at 1440 × 480, then inspect
 python docs/branding/build_branding.py
 ```
 
-Update version facts in the root table and development notes separately. The user-approved A116 promotion updates the working badge; a source promotion does not automatically create a downloadable release. Keep Markdown links relative to the repository root and retain the hidden historical evidence and contributor credit.
+Update version facts in the root table and development notes separately. The user-approved A116 promotion updates the working badge; a source promotion does not automatically create a downloadable release. Keep Markdown links relative to the repository root; preserve historical records and contributor credit.
 
 Verification uses a local headless browser: embedded art loads, all SVG text fits, badges fit their segments, and the README preview is inspected at desktop and narrow widths. Native PDA theme acceptance is recorded separately in [B106 notes](../development/B106_FIELD_AMBER.md).
 
@@ -27,6 +27,6 @@ Verification uses a local headless browser: embedded art loads, all SVG text fit
 
 The header uses one `p align="center"` with ordinary inline image links. Badges are scaled to fit the usual wide README column, wrap into centered rows at intermediate widths, and stack on small widths. Navigation and primary links share that centered block. Three line breaks between groups create approximately 53–56 px of space in the local preview, close to 1.5 CSS cm; physical size still depends on zoom and display density.
 
-No custom CSS or scripts are embedded in README: GitHub removes inline styles. The screenshot gallery uses centered 160 px linked images; clicking opens the original PNG rather than a scripted zoom popup. Original image files and their provenance remain unchanged.
+No custom CSS or scripts are embedded in README: GitHub removes inline styles. The obsolete hx4700 gallery and its six images were removed on 2026-10-26. No replacement image is claimed as a current physical-device capture. Future verified previews should retain a 160 px width and natural aspect ratio, including portrait images.
 
-Local checks cover 1120/736/360/320 px, centered row bounds, no page overflow, thumbnail sizing and click-through to the full image. GitHub's final CSS can produce small spacing differences.
+Earlier header checks covered 1120/736/360/320 px and centered wrapping. The installation rewrite keeps that header geometry; GitHub's final CSS can produce small spacing differences.

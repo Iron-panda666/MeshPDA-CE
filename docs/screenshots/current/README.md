@@ -1,4 +1,4 @@
-# Current application screenshots
+# Historical A87 application screenshots
 
 Screenshots supplied on 2026-10-10. The information screen identifies 03-A87. Some images show DEMO data, some show disconnected setup, and others show a connected application. Each caption distinguishes these states.
 

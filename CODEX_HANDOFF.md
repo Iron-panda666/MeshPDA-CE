@@ -1,5 +1,11 @@
 # Codex handoff for MeshPDA-CE
 
+## 2026-10-26 - Main first-installation documentation
+
+User requests an ordered M5/Windows Mobile/PDA first-install guide and removal of obsolete hx4700 gallery images on main. README now starts from prepared A116 and separate 0.3.116.1 QR downloads, not an A87 build. PlatformIO is the maintained M5 path; the supplied A116 BIN is an application-only compatible-layout update at 0x10000. Blank-device upload and Arduino IDE portability are not asserted as device-tested. Node Android initialization and explicit BLE disconnection remain required. Historical setup images retain their aspect/preview sizes; both PDFs are rebuilt with project metadata. No replacement gallery claims current hardware acceptance.
+
+Publish only documentation, sanitized guide assets, selected license texts, the publication-audit helper and exact already prepared ZIPs. Native A116 PDA/M5 source is unchanged; QR implementation stays in open PR #68, privacy/source maintenance stays in #66, local A117 is not bundled or overwritten. No hardware operation, RF send, tag or GitHub Release. Historical Honeywell-linked A116 and Meshtastic/LGPL review remain open; official candidate ZXing bytes are distinguished from the historical main DLL.
+
 ## Current working main promotion — A116
 
 2026-10-14 user confirms A116 is the working A-series and requests replacing A87 as primary. Integrate deployed A116 source with main; resolve only documentation conflicts, retaining meaningful main plan additions and privacy rules. PDA/M5 code remains identical to installed source 307c989; existing hashes/deployment evidence remain valid. Current working table/badge is A116; A87 files/tags remain historical rollback. Pending feature-specific Issues stay open; no new package/tag/release, device write or RF operation in this promotion.
