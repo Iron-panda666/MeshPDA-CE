@@ -2,6 +2,13 @@
 
 This is the concise, chronological product history. Git owns detailed implementation history; [ReleasePackages](ReleasePackages/README.md) owns downloads and their validation state.
 
+## 2026-10-26 - First-installation documentation and downloads
+
+- Replace obsolete A87-first instructions with the A116 package, M5 firmware, Windows Mobile transport and first-app-connection sequence. Keep Android node initialization/disconnection explicit for both protocols.
+- Remove the main-page Screenshots gallery and six obsolete hx4700 images; no current physical-device capture is substituted. Keep illustrated setup preview dimensions and rebuild both PDFs from privacy-reviewed assets.
+- Publish the already prepared A116 pair and separate PDA-only 0.3.116.1 QR candidate with checksums, GPL-3.0-only project grant and third-party notices. Preserve open provenance/distribution reviews and protected historical archives. QR implementation remains in PR #68; native source, firmware, tags and device state are unchanged.
+
+
 ## Maintenance — 2026-10-25
 
 - Select GPL-3.0-only for original application/bridge code; add copyright/scope and a GPL badge. Carry notices into the current A116 ZIP/source/CAB without changing runtime bytes. Keep Meshtastic provenance and Honeywell SDK compatibility explicitly unresolved.
@@ -35,7 +42,7 @@ This is the concise, chronological product history. Git owns detailed implementa
 ## B115 - Development candidate: received-message duplicate guard
 
 - Suppress repeated MC inbox messages before adding bubbles, unread notifications or Room entries. Message identity includes receiver, sender/channel/author, sender timestamp, type and exact content; path/SNR and v2/v3 envelope differences do not create another message.
-- Bound recent receipt fingerprints to 512 entries/30 minutes and retain recent snapshots for reconnect/restart continuity. Missing sender timestamps are displayed rather than guessed as duplicates. Existing history is retained; actual Peer A duplicate packets still need capture on PDA.
+- Bound recent receipt fingerprints to 512 entries/30 minutes and retain recent snapshots for reconnect/restart continuity. Missing sender timestamps are displayed rather than guessed as duplicates. Existing history is retained; actual Echo_snp_L1 duplicate packets still need capture on PDA.
 - Production replay/identity/expiry/eviction/recovery checks and genuine generic/Honeywell CF builds pass. B115 is not deployed while dock access is unavailable; M5 remains B100.
 
 ## B114 - Development candidate: routing, regions and delivery
@@ -130,7 +137,7 @@ This is the concise, chronological product history. Git owns detailed implementa
 
 ## B100 - Development candidate: paired health and fixed DEV
 
-- Credit Iron-panda666 and Codex explicitly in README; describe the author's AI-assisted/vibe-coding workflow, code understanding, human decisions and hardware testing. Distinguish this credit from GitHub's automatic Contributors graph.
+- Credit Tomket/Iron-Panda666 and Codex explicitly in README; describe the author's AI-assisted/vibe-coding workflow, code understanding, human decisions and hardware testing. Distinguish this credit from GitHub's automatic Contributors graph.
 
 - Pair PDA/M5 B100: verified application lease, full-route LINK readiness, fresh scan/node states, forwarded TX/RX and last data RX. Capability-gated local MC/MT heartbeats never reach RF or inflate counters.
 - Implement fixed DEV v2 with Demo right, original centered clickable joke, real synchronization, M5 states/colors, separate full-wrap Events/RAW and telemetry below. Own advert summary is session-only; automatic recovery does not steal focus.

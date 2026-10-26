@@ -2,7 +2,9 @@
 
 [Download PDF](MeshPDA-CE-Application-Connection.pdf) · [Installation and first start](../INSTALLATION_AND_FIRST_START.md) · [Windows Mobile pairing and COM port](../bluetooth-serial-port/README.md)
 
-## Illustrated application setup for Windows Mobile 6.5 and MeshCore
+## Illustrated Windows Mobile 6.5 / MeshCore setup reference
+
+Text revised for the A116 workflow on 2026-10-26. The illustrations are historical, privacy-safe setup references; they are not new A116/A117 success captures. Meshtastic uses its own protocol profile and the corresponding node BLE PIN.
 
 Connect MeshPDA-CE to a MeshCore NODE through an M5StickC PLUS2 in **BT → Bridge → BLE** mode. This guide continues after Windows Mobile Bluetooth pairing and outgoing COM-port setup.
 
@@ -78,7 +80,7 @@ Tap **BLE Conn**. The application progresses through bridge setup stages **1/5, 
 
 ## 8. Confirm the application connection
 
-After connection completes, check for the green **ON** indicator and **MeshCore connected**. Your local contact name will be device-specific. The illustration shows the disconnected setup entry only; it is not evidence of connection success. Open **INFO** to inspect your actual state.
+After connection completes, check for the green **ON** indicator and **MeshCore connected**. Your local contact name will be device-specific. The illustration shows the disconnected setup entry only; it is not evidence of connection success. Open **DEV / diagnostics** to inspect the current handshake and synchronization state.
 
 <a href="images/step-8.png"><img src="images/step-8.png" alt="Disconnected setup reference; verify actual ON status on your own PDA" width="300"></a>
 
@@ -86,21 +88,21 @@ After connection completes, check for the green **ON** indicator and **MeshCore 
 
 **Allow time for the first data load**
 
-On the first run, the application may briefly respond slowly or appear to pause while loading contacts and other initial data. About **15 seconds** has been observed on a PDA with less RAM; the actual time can vary. Wait for loading to settle before using the menus, and avoid repeatedly starting the connection. Initial loading performance is being improved. This observation does not mean every prolonged freeze is normal.
+Wait for synchronization and initial loading to finish before using the menus or sending. If progress stops, inspect DEV and the failed stage. Avoid repeatedly starting the connection; no fixed 15-second wait is a requirement for every PDA.
 
-On the M5, distinguish **LINK READY** (bridge endpoint available), **PDA OK** (PDA transport client connected), and **NODE BLE OK** (NODE BLE link ready). Confirm actual communication by watching **TX/RX counters change** and checking application responses. The supplied screenshots do not show M5 counters, and connection status alone does not prove radio delivery to another mesh device.
+On current A116 M5 firmware, **PDA OK** confirms app communication, **NODE BLE OK** confirms the companion handshake, and **LINK READY** requires the app lease and node handshake. These are separate from merely pairing or associating Wi-Fi. Older setup photos use earlier status meanings. Confirm actual communication by watching **TX/RX counters change** and checking application responses. The supplied screenshots do not show M5 counters, and connection status alone does not prove radio delivery to another mesh device.
 
 ## If the connection does not complete
 
-**No NODE found:** check NODE power and BLE availability and the M5 mode. **The NODE must be disconnected from its Android companion application**; disconnect it in Android before retrying **BLE Scan**. If discovery remains unavailable, soft-reset the PDA and restart the M5, then confirm the mode again.
+**No NODE found:** check NODE power and BLE availability and the M5 mode. **The NODE must be disconnected from its Android companion application**; disconnect it in Android before retrying **BLE Scan**. If discovery remains unavailable, verify the PDA-to-M5 route and inspect DEV before retrying. An empty list does not prove which other client is connected.
 
-**PIN rejected:** verify the NODE’s six-digit PIN; do not substitute the M5 pairing PIN. A restart does not remove an incompatible saved bond.
+**Authentication failure:** verify the NODE’s current six-digit PIN; do not substitute the M5 pairing PIN. A timeout or unanswered command is not by itself a rejected PIN. A restart does not remove an incompatible saved bond.
 
 **Wrong port:** select the outgoing PDA COM port assigned to the bridge, not the M5’s PC USB port.
 
-**M5 unavailable after repeated attempts:** restart it. Warming and loss of availability have been observed; their cause remains under investigation.
+**M5 unavailable:** verify power, selected mode and Wi-Fi association or the PDA outgoing COM port, then inspect the failed stage. Preserve settings and bonds.
 
-All eight supplied screenshots are reused without changing their contents. Thin gray borders and smaller display sizes are applied. Click an image to view it at full size. The examples do not establish the hidden PIN value or successful mesh radio delivery.
+The eight setup illustrations use the privacy-reviewed assets; private node lists/connected identities are omitted. Their 300 px preview width and natural aspect ratio are retained. Click an image to view it at full size. The examples do not establish the hidden PIN value or successful mesh radio delivery.
 
 ## Publication privacy
 

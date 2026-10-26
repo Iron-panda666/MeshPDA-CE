@@ -2,7 +2,7 @@
 
 This inventory distinguishes project code, protocol references, bundled assets and build dependencies. It does not relicense third-party work. Preserve the original copyright notices.
 
-Original MeshPDA-CE application and M5 bridge code is licensed under [GPL-3.0-only](LICENSE); see [copyright and scope](COPYRIGHT.md) and [remaining provenance/distribution review](LICENSE_STATUS.md). MeshCore protocol references are MIT. Meshtastic firmware/protobuf reference projects are GPLv3; this repository uses a handwritten codec, not an imported generated protobuf assembly. A reference is not by itself proof of copied code, and independent provenance must be established before selecting an overall license.
+Original MeshPDA-CE application and M5 bridge code is licensed under [GPL-3.0-only](LICENSE); see [copyright and scope](COPYRIGHT.md) and [remaining provenance/distribution review](LICENSE_STATUS.md). MeshCore protocol references are MIT. Meshtastic firmware/protobuf reference projects are GPLv3; this repository uses a handwritten codec, not an imported generated protobuf assembly. A reference is not by itself proof of copied code, and adapted material still needs its provenance established and notices preserved.
 
 | Component | Use | License/source |
 |---|---|---|
@@ -41,3 +41,20 @@ Original license sources:
 ## PDF document fonts
 
 The rebuilt guides embed Bitstream Vera fonts from ReportLab. The original font notice is included in [LICENSES/Bitstream-Vera.txt](LICENSES/Bitstream-Vera.txt). This is separate from the application and firmware licenses.
+
+## ZXing decoder identities
+
+Main A116 retains its historical decoder (SHA-256
+`6dbfe6e4e385c0448da5d0481026190ce782e12aceaad73f68c9147f6b9ef0fc`);
+its exact binary build provenance remains unverified. Do not apply the candidate's
+official-binary verification to that different historical DLL.
+
+Only the separate 0.3.116.1 candidate uses `ce3.5/zxing.ce3.5.dll` from
+[ZXing.Net v0.16.11.0](https://github.com/micjahn/ZXing.Net/releases/tag/v0.16.11.0),
+source revision `fd58f3c4a5d80ccf45ef1237899a65b0ba5b83a0`.
+The release archive SHA-256 is
+`260890da6c39815f41ea9d8ed5053dfb2bf37d0ba5f4cb9f6a013c0ae0056606`;
+the DLL SHA-256 is
+`7efcfadfb62068257783dc09f4ecbc34cf2e9da682c816bb51819240ad4c866d`.
+Its package carries the Apache-2.0 text, upstream notices and corresponding sources.
+See the candidate's build record and [PR #68](https://github.com/Iron-panda666/MeshPDA-CE/pull/68).

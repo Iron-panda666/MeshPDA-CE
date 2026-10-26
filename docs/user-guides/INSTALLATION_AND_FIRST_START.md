@@ -1,98 +1,124 @@
 # Installation and first start
 
-Follow this guide to prepare the M5StickC PLUS2, copy MeshPDA-CE to a Windows Mobile PDA, and reach the illustrated connection guides. The current download is A87; always check the [release package catalog](../../ReleasePackages/README.md) when selecting a package.
+Use this order for an M5StickC PLUS2 and a Windows Mobile PDA. The current device-accepted
+reference is **PDA A116 / M5 A116**. Select the prepared ZIP in the
+[package catalog](../../ReleasePackages/README.md), which records its open historical
+binary-license review. The portable QR 0.3.116.1 ZIP is a separate PDA-only candidate,
+with no M5 firmware or unpublished A117 changes.
 
-## 1. Prepare the NODE in Android
+## Before first connection: prepare the node in Android
 
-Configure the NODE with its Android companion application first. MeshPDA-CE does not currently initialize the NODE. Record its current six-digit BLE PIN; if you changed it, use that changed value. Disconnect the NODE from Android before attempting to connect it through the M5.
+1. Use MeshCore Android or Meshtastic Android, matching the firmware on the node.
+2. Finish initial setup: name, radio/region, channel names/keys, position-sharing choices
+   and the current BLE PIN. Verify the node works there.
+3. Disconnect Android from the node before the PDA/M5 connection. Putting Android in
+   the background may leave BLE connected. Configure in Android again when needed,
+   disconnecting the other client first.
 
-## 2. Download and extract the complete package
+This initial configuration is still required. The M5 forwards communication; it does not
+replace Android's node initialization. The node BLE PIN is separate from the M5's SPP PIN.
 
-Download the current complete ZIP from [ReleasePackages](../../ReleasePackages/README.md). In this private repository, sign in and use the file page's download button or the linked GitHub Release.
+## 1. Install or update the M5 firmware
 
-Extract the ZIP on your PC first. The application, firmware, folders and supporting instructions are already organized inside it. You do not need to create the PDA folder structure manually. Map tiles and personal data are not included.
+Follow [M5 firmware first installation and update](M5_FIRMWARE_INSTALL.md). One Unified
+firmware provides both Wi-Fi and Classic Bluetooth routes; do not install separate images
+when changing the connection mode.
 
-## 3. Install or update the M5 firmware
+- Already-compatible M5: the A116 application BIN can be updated at `0x10000`, after
+  checking the existing partition layout and preserving settings/bonds.
+- Blank/unknown M5: use matching source and the documented PlatformIO build/upload path
+  so bootloader and partitions are supplied. The application BIN alone is insufficient.
+- Arduino IDE is not a validated drop-in procedure for this project; the guide explains why.
 
-Use an **M5StickC PLUS2** and the Unified firmware. One firmware supports both Bluetooth and Wi-Fi routes; switching modes does not require reflashing.
+Button A cycles modes when unlocked. Hold B alone for three seconds to lock/unlock.
+For the ordinary PDA workflow choose `BT>Bridge>BLE` or `WiFi>Bridge>BLE`.
 
-### Update an M5 already running a compatible bridge layout
+## 2. Copy the PDA application
 
-1. Connect the M5 to the PC with a USB data cable. Identify its USB COM port; it is separate from the outgoing Bluetooth COM port on the PDA.
-2. Close any serial monitor using that USB port. Preserve a backup of the existing device contents/settings before updating.
-3. Locate the packaged application image:
+Extract the selected ZIP on the PC. Keep **MeshPDACE.exe and zxing.ce3.5.dll together**.
+Copy the supplied layout to the storage card, using a card reader or the PC/PDA file-transfer
+method that already works on your system. No Visual Studio build is needed for a prepared ZIP.
 
-   `MeshPDA-CE/firmware/Unified/MeshPDA-Bridge-FW-A87-M5StickC-PLUS2-Unified.bin`
-
-4. In your ESP32 flashing tool, select the M5's USB port and write this **application image at `0x10000`**. Verify the write and restart the M5. Preserve the bootloader, partition table, NVS, saved bonds and settings; a full-chip erase is not part of this update.
-5. Check the version on the device. Select **BT>Bridge>BLE** for the Bluetooth walkthrough. Button A changes modes when unlocked; hold B alone for three seconds to unlock if needed.
-
-### First installation or an unknown existing firmware layout
-
-The ZIP's BIN is **not a merged full-flash image**. It does not supply a complete bootloader and partition table, so uploading it alone is not a universal first-install procedure.
-
-Use the matching release source and its PlatformIO configuration to build/upload the correct firmware layout:
-
-1. Install Python and PlatformIO on the PC, and obtain the source for the chosen release (A87 uses tag `meshpdace-A87`).
-2. Open a terminal in `MeshPDA-Bridge-FW` within that source checkout.
-3. Identify the M5's USB COM port and run the documented Unified environment:
-
-   ```powershell
-   py -m platformio run -e m5stickc_plus2_bt_bridge
-   py -m platformio run -e m5stickc_plus2_bt_bridge -t upload --upload-port COM3
-   ```
-
-   Replace `COM3` with your actual PC USB port. These are PC commands, not PDA settings.
-
-4. Wait for upload verification and reboot, then check the displayed firmware and select the desired mode. The configuration uses the `huge_app.csv` partition layout.
-
-See the [firmware instructions](../../MeshPDA-Bridge-FW/README.md) for build dependencies and device controls. The recorded device work establishes application updates; a complete first installation on an unprepared M5 remains a separate device check.
-
-## 4. Copy the prepared package to the PDA
-
-For the portable method, copy the **contents of the extracted ZIP to the root of the PDA's SD card**, keeping the existing layout. Do not copy only the EXE, and avoid an extra ZIP-name folder around the contents.
+The A116 pair uses this layout:
 
 ```text
-SD card root/
+storage-card root/
   MeshPDACE.exe
+  zxing.ce3.5.dll
   maps/
   MeshPDA-CE/
-    maps/
-    logs/
-    data/
-    backup/
-    UART/
-    CAB/
-      MeshPDA-CE-A87.ARM.CAB
-    firmware/
-      Unified/
-        MeshPDA-Bridge-FW-A87-M5StickC-PLUS2-Unified.bin
-      logs/
-    docs/
-    README-A87.txt
-    RELEASE_NOTES-A87.txt
-    BUILD_RECORD.json
-    SHA256SUMS.txt
+    maps/  logs/  data/  backup/  UART/
+    CAB/MeshPDA-CE-A116.ARM.CAB
+    firmware/Unified/MeshPDA-Bridge-FW-A116-M5StickC-PLUS2-Unified.bin
+    sources/  docs/  BUILD_RECORD.json
 ```
 
-The root `MeshPDACE.exe`, root `maps/` and `MeshPDA-CE/` directory belong together. The SD card's name/path in Windows Mobile varies by device. Keep the names and relative layout supplied by the ZIP. Maps, logs, data and backup folders may initially be empty.
+Keep the remaining license/notices/source files supplied in the ZIP too. Map tiles and
+personal records are not included. When updating, back up and preserve existing maps,
+settings, contacts, history and backups; do not replace populated directories with empty ones.
 
-When updating, back up and preserve populated maps, logs, data and backup folders. Do not replace your existing personal data with an empty scaffold.
+For the QR candidate, follow its own README-CANDIDATE.txt and use a separate evaluation
+folder. It includes its own EXE/DLL/CAB/license/source layout and **no M5 firmware**.
+Do not copy that entire evaluation package over the accepted portable installation.
 
-The ARM CAB is an alternative to the portable EXE, not an additional required step. CAB compilation is verified; installation on the PDA remains unvalidated. Choose one method and do not run both copies.
+The CAB is an alternative installation method, not another mandatory step. Candidate CAB
+installs to a separate evaluation folder; actual installer acceptance remains pending.
+Run only one application copy. The PDA requires **.NET Compact Framework 3.5**; modern
+desktop .NET is not a replacement. Historical A116 scanner support requires a separately
+licensed vendor runtime; no Honeywell DLL is redistributed.
 
-## 5. Launch and choose a profile
+## 3. Set up Windows Mobile's connection to M5
 
-On the PDA, open File Explorer, navigate to the SD card root and run `MeshPDACE.exe`. On the startup screen, tap **MeshCore** or **Meshtastic** in the figure's open hands. The screen does not close automatically. Choose **MeshCore** for the illustrated guides below.
+Choose one route and use the same mode on M5 and in MeshPDA-CE.
 
-## 6. Pair the PDA with the bridge
+### Bluetooth SPP
 
-Follow the [illustrated Windows Mobile Bluetooth pairing and outgoing COM-port guide](bluetooth-serial-port/README.md) ([PDF](bluetooth-serial-port/MeshPDA-CE-Bluetooth-Setup.pdf)). Record the assigned PDA port; COM4 is an example, not a universal setting.
+1. Select `BT>Bridge>BLE` on M5.
+2. On the PDA, enable Bluetooth and pair with your MeshPDA-Bridge using its actual SPP PIN.
+3. Enable its Serial Port service and create an outgoing COM port. Record the assigned port.
+4. Follow the [illustrated Windows Mobile guide](bluetooth-serial-port/README.md)
+   ([PDF](bluetooth-serial-port/MeshPDA-CE-Bluetooth-Setup.pdf)).
 
-## 7. Connect inside MeshPDA-CE
+The illustrated COM4 is only an example. The M5's USB COM port on the PC is a different
+port and is not the value to copy into the PDA blindly.
 
-Continue with the [illustrated application connection guide](application-connection/README.md) ([PDF](application-connection/MeshPDA-CE-Application-Connection.pdf)). It covers SET → CONNECTION → CONNECT, the bridge mode, serial port, NODE scan, current NODE BLE PIN, BLE Conn and confirmation of communication.
+### Wi-Fi
 
-Pairing alone does not connect the application. BLE Conn also starts the application connection; no separate Connect press is required afterward. Initial contact/data loading may cause a short pause, about 15 seconds observed on a PDA with less RAM.
+1. Select `WiFi>Bridge>BLE` on M5.
+2. On the PDA, join the M5 access point. Factory values and required security mode are in
+   [the Wi-Fi instructions](BRIDGE_SETUP.md#wifi-bridge-ble); use changed values when configured.
+3. Confirm actual Wi-Fi association, not merely Wi-Fi power. USB docking/WMDC can affect
+   whether the PDA keeps a data connection; this is separate from Internet passthrough.
 
-For Wi-Fi routes and broader bridge behavior, use [PDA and M5 bridge setup](BRIDGE_SETUP.md). Windows Mobile 5 compatibility has not been verified.
+## 4. First connection in MeshPDA-CE
+
+1. Run the selected portable EXE and choose MeshCore or Meshtastic on the existing chooser.
+2. Open **CON** from the bottom menu. In accepted A116, MeshCore first opens CONT while
+   Meshtastic opens CON. You can also use SET > CONNECTION > Open connection setup.
+3. Select the route matching M5. For Bluetooth choose the outgoing PDA COM port from step 3.
+4. Verify the BLE profile matches the chosen protocol, press BLE Scan and wait for completion.
+5. Select your node and enter its current six-digit BLE PIN from Android.
+6. Press **BLE Conn once**. It prepares M5-to-node BLE and starts the PDA data session too;
+   do not press a second Connect button afterward.
+7. Wait for initial synchronization. Inspect actual status and loaded contacts/nodes/channels.
+
+The [illustrated application guide](application-connection/README.md)
+([PDF](application-connection/MeshPDA-CE-Application-Connection.pdf)) shows the MeshCore /
+Windows Mobile 6.5 setup controls. It uses historical, privacy-safe setup references, not
+new screenshots of every A116/MT/device combination.
+
+## 5. Verify and continue
+
+Check the [PDA/LINK/NODE meanings](BRIDGE_SETUP.md#m5-lcd-states) and open DEV for details.
+BLE discovery, Bluetooth pairing and a successful node handshake are different stages.
+TX/RX activity is transport evidence; it does not prove another mesh device received a text.
+
+Use CONT/NODE for people/devices, CAN for configured channels, MSG for conversations and
+MAP for separately supplied offline tiles. MeshCore Room servers and Meshtastic channels
+remain distinct. Meshtastic chat currently transmits on primary index 0; editing another
+channel in CAN does not select it for chat. See [channels and chat](CHANNELS_AND_CHAT.md).
+
+If no node appears or connection times out, use the [step-specific troubleshooting](BRIDGE_SETUP.md#troubleshooting).
+Do not guess that an unanswered command means a wrong PIN or erase saved bonds as a routine step.
+Windows Mobile 5, other PDAs, CAB installation and complete MC/MT/RF acceptance remain
+separate device checks; the WM6.5 illustrations do not establish them.

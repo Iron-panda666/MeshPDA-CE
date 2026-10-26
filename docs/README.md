@@ -2,13 +2,18 @@
 
 ## Using MeshPDA-CE
 
+- [First installation and first connection](user-guides/INSTALLATION_AND_FIRST_START.md)
+- [M5 firmware first installation / update](user-guides/M5_FIRMWARE_INSTALL.md)
+- [Illustrated Windows Mobile Bluetooth setup](user-guides/bluetooth-serial-port/README.md)
+- [Illustrated application connection](user-guides/application-connection/README.md)
+
 - [PDA and bridge setup](user-guides/BRIDGE_SETUP.md)
 - [Clock, chat scrolling and selected contacts](user-guides/CLOCK_AND_MESSAGES.md)
-- [Channel configuration, switching and Room conversations (A87)](user-guides/CHANNELS_AND_CHAT.md)
+- [Channels, private conversations and MeshCore Room servers](user-guides/CHANNELS_AND_CHAT.md)
 - [Self-advert, chat sender actions and map clusters](user-guides/ADVERT_AND_CONTACT_ACTIONS.md)
 - [Preparing offline maps](user-guides/OFFLINE_MAPS.md)
 - [Map data sources and licensing](user-guides/MAP_DATA_SOURCES.md)
-- [QVGA/VGA screenshots](screenshots/README.md)
+- [Historical screenshot provenance](screenshots/README.md)
 - [Light, Dark and Field Amber themes](user-guides/THEMES.md)
 - [Clear local contacts/nodes while preserving favorites](user-guides/LOCAL_CLEANUP.md)
 - [Telemetry, independent profiles, emoji and local position privacy (B110/B111)](user-guides/TELEMETRY_PROFILES_AND_EMOJI.md)

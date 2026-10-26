@@ -44,4 +44,4 @@ if __name__ == '__main__':
     badge('badge-platform.svg', 'platform', 'Windows Mobile 5/6 · CE', '#2456c7', 82, 185)
     badge('badge-bridge.svg', 'bridge', 'M5StickC PLUS2', '#00899f', 64, 130)
     badge('badge-mesh.svg', 'mesh', 'MeshCore · Meshtastic', '#167b64', 57, 179)
-    badge('badge-license.svg', 'license', 'GPL-3.0-only', '#176f4b', 66, 130)
+    badge('badge-license.svg', 'license', 'GPL-3.0-only', '#167b64', 66, 130)

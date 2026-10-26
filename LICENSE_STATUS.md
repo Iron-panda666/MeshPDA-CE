@@ -15,6 +15,16 @@ Third-party source, assets and libraries retain their own licenses and attributi
 
 The current license grant and the remaining provenance/distribution review are separate facts. No physical-device acceptance or new release approval is implied by this documentation change.
 
-## Packaging new builds
+## Prepared downloads and future packaging
 
-`tools/package_release.py` requires one or more explicit `--source-archive` ZIP inputs. Supply the corresponding project source plus modified dependency sources and build materials, rather than an arbitrary source folder. `tools/build_release.ps1` forwards its required `-SourceArchive` array to that option. ZIP validity is checked; matching the sources to the binaries and completing the review above remain release responsibilities. The generated CAB also installs LICENSE, COPYRIGHT.md and the status/third-party notices. The already prepared A116 documentation repack includes its exact historical source revision and reconstructed modified Arduino library sources.
+The A116 documentation repack includes its recorded historical source revision,
+reconstructed modified Arduino library sources, build records and notices. Its accepted
+runtime bytes remain unchanged. This does not close the Honeywell-linked binary or LGPL
+distribution review above.
+
+The separate portable contact-import candidate contains an SDK-free PDA build and the
+official ZXing.Net CF DLL. Its implementation and packaging-tool changes remain in
+[PR #68](https://github.com/Iron-panda666/MeshPDA-CE/pull/68), with PDA acceptance pending.
+The main A116 source and historical decoder are not replaced by this documentation update.
+Future binary packages must include the corresponding application/modified-dependency
+sources, build materials, license texts and notices; a documentation badge is insufficient.
