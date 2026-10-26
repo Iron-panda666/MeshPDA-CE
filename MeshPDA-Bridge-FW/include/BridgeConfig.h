@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 #ifndef MESH_PDA_BRIDGE_FW_VERSION
-#define MESH_PDA_BRIDGE_FW_VERSION "A116"
+#define MESH_PDA_BRIDGE_FW_VERSION "A118"
 #endif
 
 static const char *BRIDGE_NAME = "MeshPDA-Bridge";

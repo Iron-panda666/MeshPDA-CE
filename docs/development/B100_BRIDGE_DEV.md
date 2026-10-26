@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B100 paired bridge health and fixed DEV
 
 PDA **03-B100 / 0.3.100.0** pairs with unified M5 **B100**. Development candidate; A87 remains the working reference. Implements accepted #34 and the fixed DEV portion of #28; settings startup follow-up tracked in #33.

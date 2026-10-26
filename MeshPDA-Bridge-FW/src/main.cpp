@@ -9,8 +9,11 @@
 #endif
 
 #include "BridgeConfig.h"
+#include "BridgeWifiCodec.h"
 #include "NodeReconnect.h"
 #include "BridgeHealth.h"
+#include "SppSession.h"
+#include "BridgeGattTiming.h"
 
 #if BRIDGE_ENABLE_BT_SPP
 #include <BluetoothSerial.h>
@@ -67,7 +70,7 @@ static BluetoothSerial SerialBT;
 #endif
 static Preferences prefs;
 
-// BM8563 is a passive UTC backup. It never supplies a SET_TIME to a node.
+// BM8563 keeps a backup of UTC. It does not get to set the node's clock.
 static bool backupRtcPresent = false;
 static bool backupRtcValid = false;
 static uint32_t backupRtcUtc = 0;
@@ -162,17 +165,51 @@ static uint32_t btAuthSuccessCount = 0;
 static uint32_t btAuthFailureCount = 0;
 static bool btAuthResultSeen = false;
 static bool btLastAuthSucceeded = false;
-// Bluetooth callbacks run on the BT task. Defer heap-using diagnostics to loop().
+// BT callbacks have their own task; diagnostics that allocate can wait for loop().
 static volatile bool btAuthDiagPending = false;
 static volatile bool btSppOpenDiagPending = false;
 static volatile bool btSppCloseDiagPending = false;
 static volatile int btSppOpenStatus = 0;
 static volatile int btSppCloseStatus = 0;
+#if BRIDGE_ENABLE_BT_SPP
+static SppSession btCallbackSession;
+static portMUX_TYPE btSessionMux = portMUX_INITIALIZER_UNLOCKED;
+static uint32_t btObservedGeneration = 0;
+
+// The guarded BluetoothSerial worker keeps this same owner on queued TX.
+extern "C" size_t meshPdaSppWrite(uint32_t generation, uint32_t handle,
+                                 const uint8_t *data, size_t length);
+
+static SppSession snapshotBtSession()
+{
+    portENTER_CRITICAL(&btSessionMux);
+    SppSession current = btCallbackSession;
+    portEXIT_CRITICAL(&btSessionMux);
+    return current;
+}
+
+class BtSessionStream : public Stream
+{
+    SppSession owner;
+public:
+    BtSessionStream() : owner() { setTimeout(2); }
+    void bind(const SppSession &session) { owner = session; }
+    bool isCurrent() const { return owner.matches(snapshotBtSession()); }
+    int available() override { return isCurrent() ? SerialBT.available() : 0; }
+    int read() override { return isCurrent() ? SerialBT.read() : -1; }
+    int peek() override { return isCurrent() ? SerialBT.peek() : -1; }
+    void flush() override { if (isCurrent()) SerialBT.flush(); }
+    size_t write(uint8_t value) override { return write(&value, 1); }
+    size_t write(const uint8_t *data, size_t length) override
+    { return meshPdaSppWrite(owner.generation, owner.handle, data, length); }
+};
+static BtSessionStream btSessionStream;
+#endif
 static bool pdaWifiAssociated = false;
 static bool pdaConnected = false;
 static bool meshConnected = false;
-// Session ownership outlives the instantaneous LCD connection flags. A peer
-// can vanish between forwarding and the end-of-loop status refresh.
+// The LCD flags are only a snapshot. A peer can disappear after forwarding
+// but before the next refresh, so track session ownership separately.
 static bool tcpTargetSessionActive = false;
 static bool pdaWifiSessionActive = false;
 static bool bleReady = false;
@@ -198,14 +235,14 @@ static bool lcdStaticFrameDrawn = false;
 static int lcdStaticFrameWidth = 0;
 static int lcdStaticFrameHeight = 0;
 static bool restartChordArmed = false;
-// Local controls only: PDA scan/commands and transport forwarding stay active.
-// Start unlocked after boot; do not persist a transient button lock in NVS.
+// Lock the buttons, not the bridge: PDA commands and forwarding keep working.
+// Boot unlocked; an accidental button press does not need a permanent NVS entry.
 static bool controlsLocked = false;
 static bool lockHoldHandled = false;
 static const uint32_t BUTTON_LOCK_HOLD_MS = 3000;
 
-// Optional M5StickC Joystick HAT (U073) on the Grove I2C port.
-// The bridge remains fully usable when no HAT is attached.
+// Optional M5StickC Joystick HAT (U073), on Grove I2C.
+// No HAT? The bridge still does its day job.
 static const uint8_t JOYSTICK_HAT_I2C_ADDRESS = 0x38;
 static const int JOYSTICK_HAT_SDA_PIN = 0;
 static const int JOYSTICK_HAT_SCL_PIN = 26;
@@ -243,10 +280,9 @@ static bool bleScanAsyncFound = false;
 static uint8_t bleScanAsyncSeconds = 5;
 static unsigned long bleScanAsyncStartedAt = 0;
 static unsigned long bleScanAsyncFinishedAt = 0;
-// BLEScan invokes its completion callback from the ESP32 BLE context.  That
-// callback must not touch the LCD, Wi-Fi sockets or M5 state directly: doing
-// so raced the main loop and could reboot the bridge during a scan. It only
-// raises this flag; the main loop consumes the result.
+// BLEScan calls back from the ESP32 BLE task. Touching the LCD, Wi-Fi sockets
+// or M5 state there raced the main loop and could reboot the bridge mid-scan.
+// Just raise a flag here; the main loop will collect the results.
 static volatile bool bleScanAsyncCallbackPending = false;
 static BLEScan *bleScanAsyncInstance = nullptr;
 
@@ -259,8 +295,8 @@ static const char *NUS_RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 static const char *NUS_TX_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 static volatile uint32_t meshCoreBlePasskey = 123456; // Runtime PIN, never logged or written to NVS.
 static const size_t MESHCORE_MAX_FRAME_SIZE = 176;
-// The standard contact response is 148 bytes. ESP32 MeshCore advertises MTU
-// 176 (173 payload bytes); do not require its entire 176-byte buffer to fit.
+// A standard contact reply needs 148 bytes. ESP32 MeshCore offers MTU 176
+// (173 payload bytes), which is enough; its whole 176-byte buffer need not fit.
 static const uint16_t MESHCORE_MIN_ATT_MTU = 148 + 3;
 static const uint16_t MESHCORE_REQUESTED_ATT_MTU = 517;
 
@@ -301,8 +337,8 @@ static uint32_t meshCoreLocalErrorDrops = 0;
 static volatile bool bleAuthDiagPending = false;
 static volatile bool bleDisconnectDiagPending = false;
 #if !BRIDGE_ENABLE_BT_SPP
-// Preserve raw GAP failures even when failed-connect cleanup resets the link.
-// The BLE host task only enqueues POD values; loop() owns Strings and UART logs.
+// Save the GAP error before connection cleanup can wipe it away.
+// Queue plain POD values on the BLE task; leave Strings and UART logs to loop().
 struct BleGapDiagnostic
 {
     unsigned long at;
@@ -376,8 +412,8 @@ static NimBLERemoteCharacteristic *bleNusTx = nullptr;
 static const uint8_t MESHTASTIC_STREAM_MAGIC_0 = 0x94;
 static const uint8_t MESHTASTIC_STREAM_MAGIC_1 = 0xC3;
 static const size_t MESHTASTIC_PACKET_MAX = 512;
-// Meshtastic reads consume the node's queue. Reserve one of these slots before
-// issuing a read, and stop reading when the PDA cannot accept more frames.
+// Reading Meshtastic removes a frame from the node's queue. Reserve room here
+// first, and stop reading when the PDA cannot take any more. No room, no read.
 struct MeshtasticRxPacket { uint8_t data[MESHTASTIC_PACKET_MAX]; uint16_t length; };
 static MeshtasticRxPacket *meshtasticRxQueue = nullptr;
 static const uint8_t MESHTASTIC_RX_CAPACITY = 8;
@@ -394,7 +430,6 @@ static volatile int meshtasticOperationStatus = -1;
 static unsigned long meshtasticOperationAt = 0;
 static uint16_t meshtasticWriteLength = 0;
 static uint32_t meshtasticReadBytes = 0;
-static const unsigned long MESHTASTIC_GATT_TIMEOUT_MS = 10000;
 static void resetMeshtasticSession();
 static void serviceMeshtasticGatt();
 static bool hasPdaDataOutput();
@@ -402,9 +437,10 @@ static bool hasPdaDataOutput();
 static void onMeshtasticGattEvent(esp_gattc_cb_event_t event, esp_gatt_if_t gattcIf,
                                   esp_ble_gattc_cb_param_t *param);
 #endif
-// The PLUS2's external RAM absorbs complete contact bursts. Keep its large
-// application queue out of the internal heap needed by the Wi-Fi/BT stacks.
-// Older boards without PSRAM retain a bounded 32-frame fallback.
+// Put the large contact queue in the PLUS2's PSRAM. Wi-Fi and BT still need
+// the internal heap, and neither likes being squeezed out by a contact burst.
+// Boards without PSRAM use the smaller 32-frame queue.
+// The anthill is full. Nobody told the queen about RAM limits.
 struct BleRxPacket
 {
     uint8_t data[256];
@@ -435,8 +471,9 @@ struct BleRxQueueStats
     uint16_t peak;
 };
 
-// One frame stays owned by loop() until every transport byte is accepted.
-// Never send the suffix of this frame to a newly opened PDA connection.
+// Keep ownership of a frame until the transport accepts every byte.
+// A new PDA connection must start with a whole frame, not someone else's tail.
+// One packet at a time. The tunnel is narrow.
 static uint8_t blePdaFrame[MESHTASTIC_PACKET_MAX + 4];
 static size_t blePdaFrameLength = 0;
 static bool blePdaIsHealth = false;
@@ -480,6 +517,7 @@ static bool consumeAppHealth(const uint8_t *data, size_t length, bool meshtastic
 static void serviceBridgeHealth();
 static void processBleToPda();
 static void deriveBridgeHealth(uint8_t &pda, uint8_t &link, uint8_t &node);
+static void serviceBtSessionBoundary();
 static String healthPdaText(uint8_t code);
 static String healthLinkText(uint8_t code);
 static String healthNodeText(uint8_t code);
@@ -528,10 +566,22 @@ static void onBtSppEvent(esp_spp_cb_event_t event, esp_spp_cb_param_t *param)
     case ESP_SPP_START_EVT:
         break;
     case ESP_SPP_SRV_OPEN_EVT:
+        if (param->srv_open.status == ESP_SPP_SUCCESS)
+        {
+            portENTER_CRITICAL(&btSessionMux);
+            btCallbackSession.open(param->srv_open.handle);
+            portEXIT_CRITICAL(&btSessionMux);
+        }
         btSppOpenStatus = (int)param->srv_open.status;
         btSppOpenDiagPending = true;
         break;
     case ESP_SPP_CLOSE_EVT:
+        if ((!param->close.async && param->close.status == ESP_SPP_SUCCESS) || param->close.async)
+        {
+            portENTER_CRITICAL(&btSessionMux);
+            btCallbackSession.close(param->close.handle);
+            portEXIT_CRITICAL(&btSessionMux);
+        }
         btSppCloseStatus = (int)param->close.status;
         btSppCloseDiagPending = true;
         break;
@@ -698,7 +748,7 @@ static int onNimbleGapDiagnostic(ble_gap_event *event, void *arg)
     }
     if (xQueueSend(bleGapDiagnosticQueue, &record, 0) != pdTRUE)
         ++bleGapDiagnosticDropped;
-    // This listener observes events; NimBLEClient still handles pairing itself.
+    // We are only listening here. NimBLEClient still takes care of pairing.
     return 0;
 }
 
@@ -897,6 +947,17 @@ static bool modeUsesWifiPda()
 static bool modeUsesBtPda()
 {
     return bridgeMode == BRIDGE_MODE_BT_TCP || bridgeMode == BRIDGE_MODE_BT_BLE;
+}
+
+static void configureWifiCoexistence(bool startingBluetooth = false)
+{
+    if (WiFi.getMode() == WIFI_MODE_NULL) return;
+    // A route change may start Bluetooth long after Wi-Fi was initialized.
+    // Once the shared controller is up, keep the coexistence policy enabled.
+    bool needsModemSleep = startingBluetooth || bleStackStarted || btSppStarted ||
+                           modeUsesBleTarget() || modeUsesBtPda();
+    WiFi.setSleep(needsModemSleep);
+    esp_wifi_set_ps(needsModemSleep ? WIFI_PS_MIN_MODEM : WIFI_PS_NONE);
 }
 
 static String bridgeModeToken()
@@ -1155,8 +1216,8 @@ static void onBridgeGapEvent(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_
     }
     if (!param || !bleClient || event != ESP_GAP_BLE_UPDATE_CONN_PARAMS_EVT) return;
     if (memcmp(param->update_conn_params.bda, *bleClient->getPeerAddress().getNative(), 6) != 0) return;
-    // Only record fields here. Logging, allocation and display work belong
-    // on the main loop, never in the Bluetooth host callback.
+    // Copy the fields and leave. Logging, allocation and drawing belong in
+    // the main loop; the Bluetooth host callback needs to stay quick.
     bleConnParamStatus = (int)param->update_conn_params.status;
     bleConnParamInterval = param->update_conn_params.conn_int;
     bleConnParamLatency = param->update_conn_params.latency;
@@ -1169,8 +1230,8 @@ static void onBridgeGattcEvent(esp_gattc_cb_event_t event, esp_gatt_if_t gattcIf
 {
     if (!param || !bleClient) return;
     onMeshtasticGattEvent(event, gattcIf, param);
-    // BLEClient handles this event first and clears its GATT interface.
-    // Match the connection and peer instead of the already-cleared interface.
+    // BLEClient gets here first and clears its GATT interface. Match by
+    // connection and peer, since the interface has already left the building.
     if (event == ESP_GATTC_DISCONNECT_EVT &&
         param->disconnect.conn_id == bleClient->getConnId() &&
         memcmp(param->disconnect.remote_bda, *bleClient->getPeerAddress().getNative(), 6) == 0)
@@ -1190,8 +1251,8 @@ static void onBridgeGattcEvent(esp_gattc_cb_event_t event, esp_gatt_if_t gattcIf
     }
     if (event != ESP_GATTC_CFG_MTU_EVT) return;
     if (gattcIf != bleClient->getGattcIf() || param->cfg_mtu.conn_id != bleClient->getConnId()) return;
-    // Record the peer's actual result, not BLEClient::setMTU()'s optimistic
-    // local value. Leave LCD, Strings and transport work on the main loop.
+    // BLEClient::setMTU() tells us what we asked for. Record what the peer
+    // actually agreed to. LCD, Strings and transport work still belong in loop().
     bleNegotiatedMtu = param->cfg_mtu.mtu;
     bleMtuStatus = (int)param->cfg_mtu.status;
     bleMtuComplete = true;
@@ -1199,9 +1260,9 @@ static void onBridgeGattcEvent(esp_gattc_cb_event_t event, esp_gatt_if_t gattcIf
 
 static bool negotiateBleMtu(bool meshCore)
 {
-    // connect() has returned from OPEN, so the actual connection ID exists.
-    // A build-guarded framework patch disables its racy CONNECT auto-request.
-    // Own exactly one exchange here, before security/GATT discovery/probing.
+    // OPEN has completed, so we finally have a real connection ID.
+    // Our build-guarded framework patch disables the racy CONNECT auto-request;
+    // do one MTU exchange here, before security, GATT discovery and probing.
     esp_err_t request = esp_ble_gattc_send_mtu_req(bleClient->getGattcIf(), bleClient->getConnId());
     unsigned long started = millis();
     while (request == ESP_OK && !bleMtuComplete && bleClient->isConnected() && millis() - started < 3000) delay(10);
@@ -1266,6 +1327,8 @@ static bool startBleStack()
     if (bleStackStarted) return true;
     if (!allocateBleRxQueue()) return false;
 
+    configureWifiCoexistence(true);
+
     b64Diag("ble_stack", "init begin");
     Serial.println("BLE init");
 #if !BRIDGE_ENABLE_BT_SPP
@@ -1280,9 +1343,10 @@ static bool startBleStack()
     BLEDevice::setPower(ESP_PWR_LVL_P9);
 #if BRIDGE_ENABLE_BT_SPP
     static BLESecurity security;
-    // Arduino 2.0.17 setStaticPIN() also sets display-only IO and SC-only
-    // authentication. Apply it FIRST, then restore the central's input/MITM
-    // bonding policy so MeshCore's authenticated CCCD write can succeed.
+    // setStaticPIN() in Arduino 2.0.17 also changes IO to display-only and
+    // authentication to SC-only. Call it first, then restore input/MITM bonding
+    // for the central. MeshCore needs that policy for its authenticated CCCD write.
+    // The ants have requested a meeting with Bluetooth.
     security.setStaticPIN(meshCoreBlePasskey);
     security.setAuthenticationMode(ESP_LE_AUTH_REQ_SC_MITM_BOND);
     security.setCapability(ESP_IO_CAP_IN);
@@ -1336,8 +1400,8 @@ static void addBleScanItem(const String &name, const String &address, uint8_t ad
     {
         if (bleScanItems[i].address == address)
         {
-            // A name can arrive with a weaker scan response; never replace
-            // a known name with an anonymous advertisement from the same peer.
+            // The name may arrive in a weaker scan response. Once we know it,
+            // keep it even if a stronger advert from the same peer has no name.
             if (name.length() > 0) bleScanItems[i].name = name;
             if (rssi > bleScanItems[i].rssi)
             {
@@ -1657,9 +1721,8 @@ static String bleScanAsyncStatusLine()
 
 static void bleScanAsyncComplete(BLEScanResults results)
 {
-    // This is deliberately minimal: BLE callbacks run outside the normal M5
-    // loop.  Processing result objects and drawing here caused intermittent
-    // resets when a scan was triggered through the old hardware controls.
+    // Keep this callback small. It runs outside the M5 loop; processing results
+    // and drawing here caused occasional resets with the old hardware scan controls.
     (void)results;
     bleScanAsyncCallbackPending = true;
 }
@@ -1738,8 +1801,8 @@ static void serviceBleScanAsync()
 {
     if (!bleScanAsyncRunning) return;
 
-    // The callback normally arrives at the requested timeout.  Do not leave
-    // the UI in a permanent scan state if a BLE stack event is lost.
+    // Normally the callback ends the scan on time. If its BLE event goes missing,
+    // rescue the UI from an eternal "still scanning" shift.
     unsigned long elapsed = millis() - bleScanAsyncStartedAt;
     if (!bleScanAsyncCallbackPending && elapsed > ((unsigned long)bleScanAsyncSeconds * 1000UL + 4000UL))
     {
@@ -1860,8 +1923,8 @@ static void resetBleRxQueue(bool preservePartialFrame = false)
     bleRxQueueTail = 0;
     bleRxQueueCount = 0;
     portEXIT_CRITICAL(&bleRxQueueMux);
-    // An open PDA stream must finish its current frame before WAIT; otherwise
-    // the next header becomes the tail of a truncated Companion packet.
+    // Finish the current PDA frame before sending WAIT. Otherwise its missing
+    // tail gets filled with the next header, and neither packet makes sense.
     if (!preservePartialFrame) resetPendingPdaFrame();
 }
 
@@ -1884,9 +1947,9 @@ static void onBleNotify(NimBLERemoteCharacteristic *characteristic, uint8_t *dat
     }
     else
     {
-        // MeshCore: copy/count only. UART output here blocks the Bluedroid
-        // callback task while incoming notifications consume internal heap.
-        // Metadata tracing is bounded and runs when loop() dequeues the frame.
+        // MeshCore callbacks only copy and count. UART output blocks Bluedroid
+        // while incoming notifications keep using internal heap. Log the bounded
+        // metadata later, when loop() takes the frame off the queue.
         enqueueBleRx(data, length);
     }
 }
@@ -1959,9 +2022,9 @@ static bool subscribeBle(NimBLERemoteCharacteristic *characteristic, const char 
         cccd->setAuth(ESP_GATT_AUTH_REQ_MITM);
         Serial.printf("MeshCore BLE TX CCCD handle=%u auth=MITM\n", cccd->getHandle());
         characteristic->registerForNotify(onBleNotify, true);
-        // The bundled Bluedroid API hides the ATT write status from
-        // registerForNotify(). Read the CCCD back so we don't claim GATT is
-        // ready unless notifications are actually enabled on the peer.
+        // registerForNotify() hides the ATT write result in this Bluedroid API.
+        // Read the CCCD back before declaring success: asking for notifications
+        // and actually getting them are two different milestones.
         std::string cccdValue = cccd->readValue();
         bool notificationsEnabled = cccdValue.size() >= 2 &&
                                     (uint8_t)cccdValue[0] == 0x01 &&
@@ -2001,8 +2064,8 @@ static bool writeMeshCoreGatt(NimBLERemoteCharacteristic *characteristic, const 
     meshCoreWriteStatus = -1;
     meshCoreWriteHandle = characteristic->getHandle();
     meshCoreWritePending = true;
-    // The Arduino wrapper returns void and discards the ATT write status.
-    // Submit one complete frame and observe its matching completion instead.
+    // The Arduino wrapper returns void, so the ATT result gets lost.
+    // Send one complete frame and wait for its matching completion ourselves.
     esp_err_t submitted = esp_ble_gattc_write_char(bleClient->getGattcIf(), bleClient->getConnId(),
         meshCoreWriteHandle, (uint16_t)length, const_cast<uint8_t *>(data),
         ESP_GATT_WRITE_TYPE_RSP, ESP_GATT_AUTH_REQ_NONE);
@@ -2101,8 +2164,8 @@ static bool secureMeshCoreConnection()
     bleSecurityAuthMode = 0;
     bleSecurityFailReason = 0;
     BLEAddress peer = bleClient->getPeerAddress();
-    // Inspect the existing security database without changing any bond or
-    // exposing keys. A link timeout alone cannot identify a stale bond.
+    // Look at the security database without changing bonds or exposing keys.
+    // A timeout alone is not enough evidence to blame an old bond.
     esp_gap_conn_params_t connParams = {};
     esp_err_t connParamsResult = esp_ble_get_current_conn_params(*peer.getNative(), &connParams);
     int bondCount = esp_ble_get_bond_device_num();
@@ -2385,6 +2448,8 @@ static bool selectBleTarget(String requested)
     uint8_t addressType = BLE_ADDR_PUBLIC;
     if (!chooseBleTarget(requested, profile, address, addressType)) return false;
 
+    String retainedName = bleSelectedAddress.equalsIgnoreCase(address) &&
+        bleSelectedAddressType == addressType ? bleSelectedName : String("");
     bleSelectedProfile = profile;
     bleSelectedAddress = address;
     bleSelectedAddressType = addressType;
@@ -2408,9 +2473,9 @@ static bool selectBleTarget(String requested)
 
     if (bleSelectedName.length() == 0)
     {
-        if (profile == "MESHTASTIC") bleSelectedName = bleMeshtasticName;
-        else if (profile == "MESHCORE") bleSelectedName = bleMeshCoreName;
-        else bleSelectedName = address;
+        // LAST may survive a rescan that did not hear this peer. A familiar
+        // protocol is no reason to borrow a different node's name.
+        bleSelectedName = retainedName.length() ? retainedName : address;
     }
     saveConfig();
     drawStatus();
@@ -2445,7 +2510,7 @@ static bool prepareMeshtasticGatt()
         if (!meshtasticRxQueue) { bleLastError = "meshtastic_queue_no_memory"; return false; }
     }
     resetMeshtasticSession();
-    // FromRadio is READ-only. FromNum announces that FromRadio has work.
+    // FromRadio is read-only; FromNum is the doorbell telling us to look for frames.
 #if BRIDGE_ENABLE_BT_SPP
     BLERemoteDescriptor *cccd = bleFromNum->getDescriptor(BLEUUID((uint16_t)0x2902));
     if (!cccd) { bleLastError = "meshtastic_fromnum_cccd_missing"; return false; }
@@ -2530,7 +2595,7 @@ static bool connectBleTarget(String requested)
 
     selectBleTarget(requested);
 
-    // Pin the explicitly selected identity, never AUTO or another scan result.
+    // Stick with the peer the user selected. AUTO or a nearby scan result is no substitute.
     if (profile == "MESHCORE")
     {
         if (reconnectAddress.length() > 0 && reconnectAddress != address) ++nodeLinkEpoch;
@@ -2575,8 +2640,8 @@ static bool connectBleTarget(String requested)
     bleGapDisconnectReason = -1;
     bleSecureCallStatus = -1;
 #endif
-    // This is BLEDevice (Bluedroid) in the unified build. The peer selects
-    // the actual minimum; a 517 request does not force a smaller server up.
+    // The unified build uses BLEDevice (Bluedroid). Asking for MTU 517 still
+    // leaves the peer free to agree on a smaller value; we must use that value.
     NimBLEDevice::setMTU(MESHCORE_REQUESTED_ATT_MTU);
 #if BRIDGE_ENABLE_BT_SPP
     bleMtuComplete = false;
@@ -2621,9 +2686,7 @@ static bool connectBleTarget(String requested)
     }
 
     bleConnected = true;
-    if (profile == "MESHTASTIC") bleConnectedName = bleMeshtasticName;
-    else if (profile == "MESHCORE") bleConnectedName = bleMeshCoreName;
-    else bleConnectedName = bleBestName;
+    bleConnectedName = bleSelectedName.length() ? bleSelectedName : address;
     bleConnectedProfile = profile;
     bleConnectedAddress = address;
     bleGattReady = false;
@@ -2847,8 +2910,8 @@ static void drawStatus()
     }
     drawStatusRow(98, "NODE", meshOk, meshWarn, nodeState, nodeDetail);
 
-    // Share the existing footer with the button legend, using the same font
-    // as the counters so no extra row overlaps NODE on the PLUS2.
+    // Fit the button hints beside the counters in the same font.
+    // The PLUS2 footer has no spare room for another row over NODE.
     BRIDGE_LCD.fillRect(1, h - 15, w - 2, 14, 0x0841);
     BRIDGE_LCD.setTextSize(1);
     BRIDGE_LCD.setTextColor(DARKGREY, 0x0841);
@@ -2865,6 +2928,97 @@ static void drawStatus()
         BRIDGE_LCD.setCursor(hintsX, h - 11);
         BRIDGE_LCD.print(hints);
     }
+}
+
+
+// Wi-Fi provisioning stays on the command channel. Scans never run in callbacks.
+static const int WIFI_SETUP_MAX_RESULTS=12;
+struct WifiSetupNetwork { String ssid; int rssi; int auth; };
+static WifiSetupNetwork wifiSetupNetworks[WIFI_SETUP_MAX_RESULTS];
+static int wifiSetupCount=0;
+static String wifiSetupState="idle";
+static unsigned long wifiSetupStarted=0, wifiSetupApplyAt=0;
+static bool wifiSetupPending=false;
+
+static String wifiSetupHex(const String &value) {
+    static const char digits[]="0123456789abcdef";
+    String out; out.reserve(value.length()*2);
+    for(size_t i=0;i<value.length();++i) { uint8_t b=(uint8_t)value[i]; out+=digits[b>>4];out+=digits[b&15]; }
+    return out;
+}
+static bool wifiSetupBusy() { return hasPdaDataOutput() || appHealth.leased || bleScanAsyncRunning; }
+static String wifiSetupAssociation() {
+    if(wifiSetupPending) return "applying";
+    if(staSsid.length()==0) return "unconfigured";
+    if(WiFi.status()==WL_CONNECTED && WiFi.SSID()==staSsid) return "connected";
+    return WiFi.status()==WL_CONNECT_FAILED?"failed":"waiting";
+}
+static void serviceWifiSetup() {
+    if(wifiSetupPending && (long)(millis()-wifiSetupApplyAt)>=0) {
+        wifiSetupPending=false;
+        WiFi.disconnect();
+        lastStaAttempt=millis()-10000UL;
+    }
+    if(wifiSetupState!="running") return;
+    int count=WiFi.scanComplete();
+    if(count==WIFI_SCAN_RUNNING && millis()-wifiSetupStarted<15000UL) return;
+    if(count==WIFI_SCAN_RUNNING) { esp_wifi_scan_stop();wifiSetupState="timeout"; }
+    else if(count<0) wifiSetupState="failed";
+    else {
+        wifiSetupCount=0;
+        for(int i=0;i<count && wifiSetupCount<WIFI_SETUP_MAX_RESULTS;i++) {
+            String ssid=WiFi.SSID(i);
+            if(!ssid.length()) continue;
+            int existing=-1;
+            for(int j=0;j<wifiSetupCount;j++) if(wifiSetupNetworks[j].ssid==ssid)existing=j;
+            if(existing>=0) continue;
+            WifiSetupNetwork &entry=wifiSetupNetworks[wifiSetupCount++];
+            entry.ssid=ssid;entry.rssi=WiFi.RSSI(i);entry.auth=(int)WiFi.encryptionType(i);
+        }
+        wifiSetupState="done";
+    }
+    WiFi.scanDelete();
+}
+static bool handleWifiSetupCommand(const String &command, Print &client) {
+    if(command.equalsIgnoreCase("PMB WIFISCAN STATUS")) {
+        client.println("PMB OK wifi_scan="+wifiSetupState+" count="+String(wifiSetupCount));return true;
+    }
+    if(command.equalsIgnoreCase("PMB WIFISCAN CANCEL")) {
+        if(wifiSetupState=="running")esp_wifi_scan_stop();
+        WiFi.scanDelete();wifiSetupState="cancelled";wifiSetupCount=0;
+        client.println("PMB OK wifi_scan=cancelled");return true;
+    }
+    if(command.equalsIgnoreCase("PMB WIFISCAN START")) {
+        if(wifiSetupBusy() || wifiSetupPending) {client.println("PMB ERR wifi_setup_busy");return true;}
+        if(wifiSetupState=="running") {client.println("PMB OK wifi_scan=running");return true;}
+        // A cancelled driver's completion event must drain before a fresh scan.
+        // Otherwise scanNetworks() can report the old scan as the new request.
+        if(WiFi.scanComplete()==WIFI_SCAN_RUNNING) {client.println("PMB ERR wifi_scan_busy");return true;}
+        WiFi.scanDelete();wifiSetupCount=0;wifiSetupStarted=millis();
+        int result=WiFi.scanNetworks(true,false,false,120);
+        wifiSetupState=result==WIFI_SCAN_FAILED?"failed":"running";
+        client.println("PMB OK wifi_scan="+wifiSetupState);return true;
+    }
+    if(command.equalsIgnoreCase("PMB WIFISCAN LIST")) {
+        if(wifiSetupState!="done") {client.println("PMB ERR wifi_scan_not_done");return true;}
+        client.println("PMB OK wifi_scan=done count="+String(wifiSetupCount));
+        for(int i=0;i<wifiSetupCount;i++) {
+            WifiSetupNetwork &entry=wifiSetupNetworks[i];
+            client.println("PMB WIFINET rssi="+String(entry.rssi)+" auth="+String(entry.auth)+" ssid_hex="+wifiSetupHex(entry.ssid));
+        }
+        return true;
+    }
+    if(!command.startsWith("PMB WIFISET_HEX ")) return false;
+    if(wifiSetupBusy() || wifiSetupState=="running") {client.println("PMB ERR wifi_setup_busy");return true;}
+    String fields=command.substring(16);int space=fields.indexOf(' ');
+    char ssid[33]={0},password[65]={0};size_t sn=0,pn=0;
+    bool valid=space>0 && BridgeWifiCodec::decode(fields.c_str(),space,ssid,sizeof(ssid),sn) &&
+        BridgeWifiCodec::decode(fields.c_str()+space+1,fields.length()-space-1,password,sizeof(password),pn) &&
+        BridgeWifiCodec::valid(ssid,sn,password,pn);
+    if(!valid) {memset(password,0,sizeof(password));client.println("PMB ERR wifi_format");return true;}
+    staSsid=String(ssid);staPassword=String(password);memset(password,0,sizeof(password));
+    saveConfig();wifiSetupPending=true;wifiSetupApplyAt=millis()+300UL;
+    client.println("PMB OK wifi_saved");return true;
 }
 
 static String statusResponse()
@@ -2896,8 +3050,9 @@ static String statusResponse()
     response += WiFi.softAPIP().toString();
     response += " apsec=";
     response += apSecurityText();
+    response += " wifi_api=1 wifi_state="+wifiSetupAssociation();
     response += " sta=";
-    response += WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : "0.0.0.0";
+    response += wifiSetupAssociation()=="connected" ? WiFi.localIP().toString() : "0.0.0.0";
     response += " target=";
     response += targetIp;
     response += ":";
@@ -3053,10 +3208,12 @@ static void handleCommand(String command, Print &client)
 {
     command.trim();
     if (command.length() == 0) return;
-    bool commandHasCredentials = startsWithIgnoreCase(command, "PMB WIFI ") || startsWithIgnoreCase(command, "PMB BLEPIN");
+    bool commandHasCredentials = startsWithIgnoreCase(command, "PMB WIFI ") || startsWithIgnoreCase(command, "PMB WIFISET_HEX ") || startsWithIgnoreCase(command, "PMB BLEPIN");
     lastCommandText = commandHasCredentials ? (startsWithIgnoreCase(command, "PMB BLEPIN") ? String("PMB BLEPIN [redacted]") : String("PMB WIFI [redacted]")) : compactForStatus(command, 64);
     b64Diag("command", lastCommandText);
     rememberResponse("pending");
+
+    if (handleWifiSetupCommand(command, client)) return;
 
     if (startsWithIgnoreCase(command, "PMB STATUS") || startsWithIgnoreCase(command, "STATUS"))
     {
@@ -3084,7 +3241,7 @@ static void handleCommand(String command, Print &client)
             if (bleStackStarted)
             {
 #if BRIDGE_ENABLE_BT_SPP
-                // Do NOT call setStaticPIN here: it silently resets IO/auth policy.
+                // Leave setStaticPIN out of this path: it quietly resets IO/auth policy too.
                 if (esp_ble_gap_set_security_param(ESP_BLE_SM_SET_STATIC_PASSKEY, &value, sizeof(value)) != ESP_OK)
                 { rememberResponse("PMB ERR ble_pin_apply_failed"); client.println("PMB ERR ble_pin_apply_failed"); return; }
 #else
@@ -3167,7 +3324,8 @@ static void handleCommand(String command, Print &client)
         // Control-plane probe responses do not belong to a new PDA session.
         if (modeUsesBleTarget() && bleConnectedProfile == "MESHCORE") resetBleRxQueue();
         client.println("PMB OK data_started");
-        SerialBT.flush();
+        client.flush();
+        if (&client == &btSessionStream && !btSessionStream.isCurrent()) return;
         btRawTunnelActive = true;
         resetAppHealth();
         btCommandLine = "";
@@ -3210,8 +3368,8 @@ static void handleCommand(String command, Print &client)
         setBridgeModeFromToken(token);
         BridgeMode requestedMode = bridgeMode;
         bridgeMode = previousMode;
-        // Reply before leaving Classic SPP; changing transports can close
-        // the very connection that delivered this command.
+        // Reply while Classic SPP is still here. Switching transports can close
+        // the very connection we need to send the answer on.
         client.print("PMB OK mode=");
         client.println(token);
         client.flush();
@@ -3340,10 +3498,9 @@ static void handleCommand(String command, Print &client)
             int requested = command.substring(spaceIndex + 1).toInt();
             if (requested > 0) seconds = (uint8_t)requested;
         }
-        // Legacy clients used PMB BLESCAN as a blocking request.  Do not do
-        // that on the bridge: a synchronous scan stalls Wi-Fi/LCD work and
-        // previously raced the joystick worker.  Start the same asynchronous
-        // scan used by BLESCAN START and let the client ask STATUS / LIST.
+        // Older clients expect PMB BLESCAN to block. A blocking scan stalls
+        // Wi-Fi/LCD work and used to race the joystick worker. Start the same
+        // asynchronous scan as BLESCAN START; clients can ask STATUS / LIST.
         bool started = startBleScanAsync(seconds);
         if (started)
         {
@@ -3526,17 +3683,7 @@ static void setupWifi()
     // selected route. Calling esp_wifi_set_ps(WIFI_PS_NONE) before the
     // Bluedroid controller starts can abort in coex_core_enable() on ESP-IDF
     // 4.4 (notably BT_TCP, where the BLE target is not active).
-    if (modeUsesBleTarget() || modeUsesBtPda())
-    {
-        WiFi.setSleep(true);
-        esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
-        Serial.println("WiFi modem sleep enabled for WiFi/BLE coexistence");
-    }
-    else
-    {
-        WiFi.setSleep(false);
-        esp_wifi_set_ps(WIFI_PS_NONE);
-    }
+    configureWifiCoexistence();
 
     pdaDataServer.begin();
     commandServer.begin();
@@ -3561,6 +3708,7 @@ static void setupBluetooth()
         b64Diag("bt_spp", "already started");
         return;
     }
+    configureWifiCoexistence(true);
     b64Diag("bt_spp", "BluetoothSerial.begin begin");
     Serial.flush();
     SerialBT.onAuthComplete(onBtAuthComplete);
@@ -3589,8 +3737,8 @@ static void setupBluetooth()
 static void configureClassicAvailability()
 {
 #if BRIDGE_ENABLE_BT_SPP
-    // BluetoothSerial::end() tears down the shared Bluedroid host/controller,
-    // so keep it alive and only gate Classic discovery and the PDA SPP link.
+    // BluetoothSerial::end() takes the shared Bluedroid host/controller down too.
+    // Keep it running; only gate Classic discovery and the PDA's SPP connection.
     if (!btSppStarted) return;
     if (!modeUsesBtPda() && SerialBT.hasClient()) SerialBT.disconnect();
     esp_err_t result = esp_bt_gap_set_scan_mode(
@@ -3626,8 +3774,37 @@ static void acceptPdaWifiClient()
     }
 }
 
+static void serviceBtSessionBoundary()
+{
+#if BRIDGE_ENABLE_BT_SPP
+    SppSession current = snapshotBtSession();
+    if (current.generation == btObservedGeneration) return;
+    bool hadClient = lastBtClientConnected;
+    btObservedGeneration = current.generation;
+    lastBtClientConnected = current.handle != 0;
+    btRawTunnelActive = false;
+    btCommandLine = "";
+    if (modeUsesBtPda())
+    {
+        resetPendingPdaFrame();
+        resetTcpTunnelPending();
+        resetAppHealth();
+        // CLOSE and OPEN can both happen during one GATT wait. Retire the old
+        // session even when hasClient() is already true again. The ants remember.
+        if (hadClient)
+        {
+            if (bleConnectedProfile == "MESHTASTIC") disconnectBle();
+            if (modeUsesTcpTarget()) disconnectTarget();
+        }
+    }
+    btSessionStream.bind(current);
+    b64Diag("bt_spp_session", current.handle ? "new command session" : "closed");
+#endif
+}
+
 static void updateConnectionFlags()
 {
+    serviceBtSessionBoundary();
     drainNimbleGapDiagnostics();
     uint8_t oldStationCount = apStationCount;
     bool oldWifiAssociated = pdaWifiAssociated;
@@ -3693,23 +3870,6 @@ static void updateConnectionFlags()
         btSppCloseDiagPending = false;
         b64Diag("bt_spp_close", String("status=") + String((int)btSppCloseStatus));
     }
-    bool btClientConnected = btSppStarted && SerialBT.hasClient();
-    if (btClientConnected != lastBtClientConnected)
-    {
-        lastBtClientConnected = btClientConnected;
-        b64Diag("bt_spp", btClientConnected ? "client connected" : "client disconnected");
-        if (!btClientConnected)
-        {
-            if (bleConnectedProfile == "MESHTASTIC") disconnectBle();
-            if (modeUsesTcpTarget()) disconnectTarget();
-            btRawTunnelActive = false;
-            btCommandLine = "";
-            resetPendingPdaFrame();
-            tcpFrameState = 0;
-            tcpFrameLength = 0;
-            tcpFrameIndex = 0;
-        }
-    }
     if (bleAuthDiagPending)
     {
         bleAuthDiagPending = false;
@@ -3767,10 +3927,13 @@ static void updateConnectionFlags()
 static void pollBtCommands()
 {
 #if BRIDGE_ENABLE_BT_SPP
-    if (!modeUsesBtPda() || !btSppStarted || !SerialBT.hasClient() || btRawTunnelActive) return;
-    while (SerialBT.available() > 0)
+    serviceBtSessionBoundary();
+    if (!modeUsesBtPda() || !btSppStarted || !btSessionStream.isCurrent() || btRawTunnelActive) return;
+    while (btSessionStream.available() > 0)
     {
-        char c = (char)SerialBT.read();
+        int value = btSessionStream.read();
+        if (value < 0) return;
+        char c = (char)value;
         bytesBtControlRx++;
         if (c == '\r') continue;
         if (c == '\n')
@@ -3780,19 +3943,20 @@ static void pollBtCommands()
             {
                 String command = btCommandLine;
                 btCommandLine = "";
-                bool secretCommand = startsWithIgnoreCase(command, "PMB WIFI ") || startsWithIgnoreCase(command, "PMB BLEPIN");
+                bool secretCommand = startsWithIgnoreCase(command, "PMB WIFI ") || startsWithIgnoreCase(command, "PMB WIFISET_HEX ") || startsWithIgnoreCase(command, "PMB BLEPIN");
                 b64Diag("bt_command", secretCommand ? "PMB credentials [redacted]" : compactForStatus(command, 56));
-                handleCommand(command, SerialBT);
-                SerialBT.flush();
+                handleCommand(command, btSessionStream);
+                btSessionStream.flush();
+                if (!btSessionStream.isCurrent()) return;
                 if (btRawTunnelActive) return;
             }
             continue;
         }
-        if (btCommandLine.length() < 120) btCommandLine += c;
+        if (btCommandLine.length() < 256) btCommandLine += c;
         else
         {
             btCommandLine = "";
-            SerialBT.println("PMB ERR serial_line_too_long");
+            btSessionStream.println("PMB ERR serial_line_too_long");
             b64Diag("bt_command", "line too long; discarded");
         }
     }
@@ -3816,7 +3980,7 @@ static void pollSerialCommands()
             continue;
         }
 
-        if (serialCommandLine.length() < 120)
+        if (serialCommandLine.length() < 256)
         {
             serialCommandLine += c;
         }
@@ -3940,11 +4104,11 @@ static void tunnelWifiToTcp()
 static void tunnelBtToTcp()
 {
 #if BRIDGE_ENABLE_BT_SPP
-    if (!btSppStarted || !SerialBT.hasClient() || !btRawTunnelActive) return;
+    if (!btSppStarted || !btSessionStream.isCurrent() || !btRawTunnelActive) return;
     if (!(meshTcpClient && meshTcpClient.connected())) return;
 
-    size_t a = copyStream(SerialBT, meshTcpClient, tcpToNodePending, meshTcpClient.fd());
-    size_t b = copyStream(meshTcpClient, SerialBT, tcpToPdaPending);
+    size_t a = copyStream(btSessionStream, meshTcpClient, tcpToNodePending, meshTcpClient.fd());
+    size_t b = copyStream(meshTcpClient, btSessionStream, tcpToPdaPending);
     if (a > 0 || b > 0)
     {
         bytesPdaToMesh += (uint32_t)a;
@@ -3960,7 +4124,7 @@ static bool hasPdaDataOutput()
 {
     if (modeUsesWifiPda() && pdaWifiClient && pdaWifiClient.connected()) return true;
 #if BRIDGE_ENABLE_BT_SPP
-    if (modeUsesBtPda() && btSppStarted && SerialBT.hasClient() && btRawTunnelActive) return true;
+    if (modeUsesBtPda() && btSppStarted && btSessionStream.isCurrent() && btRawTunnelActive) return true;
 #endif
     return false;
 }
@@ -4105,8 +4269,8 @@ static void failMeshtasticSession(const char *reason)
     forwardErrorAt = millis();
     Serial.printf("[MESHTASTIC] session failed op=%d status=%d reason=%s; no automatic write retry\n",
                   (int)meshtasticOperation, meshtasticOperationStatus, reason);
-    // A timeout has an unknown outcome. Retire the stream instead of silently
-    // dropping the command or sending it twice; the PDA sees EOF/disconnect.
+    // A timeout leaves us unsure whether the command arrived. Close the stream
+    // so the PDA sees EOF/disconnect; quietly retrying could send it twice.
     closePdaClients();
 #if BRIDGE_ENABLE_BT_SPP
     btRawTunnelActive = false;
@@ -4123,7 +4287,7 @@ static void serviceMeshtasticGatt()
     {
         if (!meshtasticOperationComplete)
         {
-            if (millis() - meshtasticOperationAt >= MESHTASTIC_GATT_TIMEOUT_MS)
+            if (meshtasticGattExpired(meshtasticOperation == MT_READ, meshtasticOperationAt, millis()))
                 failMeshtasticSession("gatt_timeout");
             return;
         }
@@ -4158,8 +4322,8 @@ static void serviceMeshtasticGatt()
         }
         meshtasticOperation = MT_IDLE;
         meshtasticOperationComplete = false;
-        // Return to loop() after every completion to give transports/buttons
-        // time. The next pass can prioritize an incoming command over a read.
+        // Give transports and buttons a turn after each completion.
+        // On the next pass, an incoming command can go ahead of another read.
         return;
     }
     if (!hasPdaDataOutput() || !meshtasticRxQueue || meshtasticRxCount >= MESHTASTIC_RX_CAPACITY) return;
@@ -4214,9 +4378,9 @@ static size_t writePdaFrameChunk(const uint8_t *data, size_t length, bool &fatal
             writeError = EBADF;
             return 0;
         }
-        // WiFiClient::write retries select/send internally and can block loop()
-        // for seconds. One nonblocking send lets BLE reception and control
-        // commands continue while a congested PDA catches up.
+        // WiFiClient::write can spend seconds retrying select/send internally.
+        // Try one nonblocking send so BLE and control commands keep moving
+        // while the PDA catches its breath.
         int written = send(socketFd, data, length, MSG_DONTWAIT);
         if (written > 0) return (size_t)written;
         if (written == 0)
@@ -4230,8 +4394,8 @@ static size_t writePdaFrameChunk(const uint8_t *data, size_t length, bool &fatal
         return 0;
     }
 #if BRIDGE_ENABLE_BT_SPP
-    if (modeUsesBtPda() && btSppStarted && SerialBT.hasClient() && btRawTunnelActive)
-        return SerialBT.write(data, length);
+    if (modeUsesBtPda() && btSppStarted && btSessionStream.isCurrent() && btRawTunnelActive)
+        return btSessionStream.write(data, length);
 #endif
     fatal = true;
     return 0;
@@ -4281,8 +4445,8 @@ static void failPdaFrameWrite(const char *reason, int writeError)
     Serial.printf("PDA frame write failed reason=%s errno=%d accepted=%u total=%u\n",
                   reason, writeError, (unsigned int)blePdaFrameOffset,
                   (unsigned int)blePdaFrameLength);
-    // A damaged framed stream must end, otherwise the PDA could interpret the
-    // next packet as the missing suffix. Do not replay it on a new connection.
+    // End a damaged stream before the PDA mistakes the next packet for the
+    // missing tail of this one. Do not replay it on a fresh connection.
     if (modeUsesWifiPda()) closePdaClients();
 #if BRIDGE_ENABLE_BT_SPP
     if (modeUsesBtPda())
@@ -4442,8 +4606,8 @@ static void sendMeshtasticPayloadToBle(const uint8_t *data, size_t length)
 static void processPdaMeshtasticToBle(Stream &input)
 {
     if (meshtasticOperation != MT_IDLE) return;
-    // One stable TX buffer belongs to the ATT operation until completion.
-    // Leaving later bytes in SPP/TCP supplies bounded backpressure.
+    // Let ATT keep this TX buffer until it finishes. Leave later bytes in
+    // SPP/TCP so the sender slows down without us growing another queue.
     unsigned int budget = MESHTASTIC_PACKET_MAX + 4;
     while (budget-- && input.available() > 0)
     {
@@ -4588,9 +4752,9 @@ static void tunnelWifiToBle()
 static void tunnelBtToBle()
 {
 #if BRIDGE_ENABLE_BT_SPP
-    if (!btSppStarted || !SerialBT.hasClient() || !btRawTunnelActive) return;
-    if (pdaDataProfile == "MESHTASTIC") processPdaMeshtasticToBle(SerialBT);
-    else if (pdaDataProfile == "MESHCORE") processPdaMeshCoreToBle(SerialBT);
+    if (!btSppStarted || !btSessionStream.isCurrent() || !btRawTunnelActive) return;
+    if (pdaDataProfile == "MESHTASTIC") processPdaMeshtasticToBle(btSessionStream);
+    else if (pdaDataProfile == "MESHCORE") processPdaMeshCoreToBle(btSessionStream);
     processBleToPda();
 #endif
 }
@@ -4611,6 +4775,7 @@ static void changeMode(BridgeMode nextMode, const char *source)
     // No peer subscription or buffered frame may cross a route change.
     if (bleStackStarted) disconnectBle();
     bridgeMode = nextMode;
+    configureWifiCoexistence();
     lastTargetAttempt = 0;
     saveConfig();
     b64Diag("mode", String("changed source=") + (source ? source : "unknown"));
@@ -4687,8 +4852,8 @@ static void handleButtons()
     {
         // Cover input changes between the HAT's 45 ms polls as well.
         joystickHatAxisLatched = true;
-        // Poll the elapsed hold instead of delaying. Forwarding continues in
-        // loop(), and one long press toggles only once until B is released.
+        // Watch the hold time without sleeping. Packets still need forwarding,
+        // and one long press should toggle the lock once, until B is released.
         if (!lockHoldHandled && M5.BtnB.pressedFor(BUTTON_LOCK_HOLD_MS))
         {
             lockHoldHandled = true;
@@ -4747,7 +4912,7 @@ static void handleJoystickHat()
     {
         cycleMode();
     }
-    // Up/down/push no longer starts a scan or reconnect. Scan belongs to PDA.
+    // Up/down/push leave scanning and reconnect alone. The PDA handles scanning now.
 }
 
 static void printSerialStatus()
@@ -4884,20 +5049,24 @@ static void serviceNodeReconnect()
 void loop()
 {
     M5.update();
+    serviceBtSessionBoundary();
     refreshBackupRtc();
     // Completion is intentionally handled in the main loop.  The BLE callback
     // only sets a flag, so it never draws to the LCD or touches Wi-Fi state.
     serviceBleScanAsync();
-    // Button holds and ignored locked inputs must not skip SPP/TCP/BLE work.
+    // Held or locked buttons still have to let SPP/TCP/BLE do their work.
     handleButtons();
     handleJoystickHat();
 
     pollSerialCommands();
     pollBtCommands();
-    pollStaWifi();
+    serviceWifiSetup();
+    if(wifiSetupState!="running" && !wifiSetupPending) pollStaWifi();
     pollCommandServer();
+    serviceBtSessionBoundary();
     acceptPdaWifiClient();
     ensureTargetTcp();
+    serviceBtSessionBoundary();
 
     if (bridgeMode == BRIDGE_MODE_WIFI_TCP) tunnelWifiToTcp();
     else if (bridgeMode == BRIDGE_MODE_BT_TCP) tunnelBtToTcp();

@@ -91,6 +91,132 @@ if MARKER not in source:
 print("[BT-BRIDGE] BluetoothSerial GAP pairing diagnostics enabled in " + str(source_path))
 
 
+def patch_spp_session(source):
+    """Keep queued bytes attached to the SPP connection that accepted them."""
+    marker = "[BRIDGE-SPP-SESSION]"
+    receive_anchor = "    case ESP_SPP_DATA_IND_EVT://connection received data"
+    receive_guard = receive_anchor + """
+#if defined(MESH_PDA_SPP_SESSION_GUARD)
+        if (param->data_ind.handle != _spp_session_snapshot().handle) break;
+#endif"""
+    if marker in source:
+        if receive_guard not in source:
+            if source.count(receive_anchor) != 1:
+                raise RuntimeError("SPP session patch could not find unique receive block")
+            source = source.replace(receive_anchor, receive_guard, 1)
+        return source
+
+    def replace(old, new, label):
+        nonlocal source
+        if source.count(old) != 1:
+            raise RuntimeError("SPP session patch could not find unique block: " + label)
+        source = source.replace(old, new, 1)
+
+    replace("static uint32_t _spp_client = 0;", """static uint32_t _spp_client = 0;
+#if defined(MESH_PDA_SPP_SESSION_GUARD)
+// [BRIDGE-SPP-SESSION] No queued bytes may cross a CLOSE/OPEN boundary.
+#include "SppSession.h"
+static SppSession _spp_session;
+static portMUX_TYPE _spp_session_mux = portMUX_INITIALIZER_UNLOCKED;
+static SppSession _spp_session_snapshot() {
+    portENTER_CRITICAL(&_spp_session_mux);
+    SppSession current = _spp_session;
+    portEXIT_CRITICAL(&_spp_session_mux);
+    return current;
+}
+#endif""", "session identity")
+    replace("typedef struct {\n        size_t len;\n        uint8_t data[];", """typedef struct {
+        size_t len;
+#if defined(MESH_PDA_SPP_SESSION_GUARD)
+        SppSession session;
+#endif
+        uint8_t data[];""", "queued packet owner")
+    replace("static esp_err_t _spp_queue_packet(uint8_t *data, size_t len){", """static esp_err_t _spp_queue_packet(uint8_t *data, size_t len
+#if defined(MESH_PDA_SPP_SESSION_GUARD)
+    , const SppSession *owner = nullptr
+#endif
+){
+#if defined(MESH_PDA_SPP_SESSION_GUARD)
+    SppSession current = _spp_session_snapshot();
+    if (!current.handle || (owner && !owner->matches(current))) return ESP_FAIL;
+#endif""", "enqueue owner argument")
+    replace("    packet->len = len;\n    memcpy(packet->data, data, len);", """    packet->len = len;
+#if defined(MESH_PDA_SPP_SESSION_GUARD)
+    packet->session = current;
+#endif
+    memcpy(packet->data, data, len);""", "capture enqueue generation")
+    replace("const uint16_t SPP_TX_MAX = 330;", """#if defined(MESH_PDA_SPP_SESSION_GUARD)
+extern "C" size_t meshPdaSppWrite(uint32_t generation, uint32_t handle,
+                                 const uint8_t *data, size_t length) {
+    SppSession owner;
+    owner.generation = generation; owner.handle = handle;
+    return _spp_queue_packet(const_cast<uint8_t *>(data), length, &owner) == ESP_OK ? length : 0;
+}
+static SppSession _spp_tx_buffer_session;
+#endif
+const uint16_t SPP_TX_MAX = 330;""", "explicit-owner write entry")
+    replace("        esp_err_t err = esp_spp_write(_spp_client, _spp_tx_buffer_len, _spp_tx_buffer);", """#if defined(MESH_PDA_SPP_SESSION_GUARD)
+        SppSession current = _spp_session_snapshot();
+        if (!_spp_tx_buffer_session.matches(current)) {
+            _spp_tx_buffer_len = 0;
+            return false;
+        }
+        // Use the captured handle, never whichever client arrived most recently.
+        esp_err_t err = esp_spp_write(current.handle, _spp_tx_buffer_len, _spp_tx_buffer);
+#else
+        esp_err_t err = esp_spp_write(_spp_client, _spp_tx_buffer_len, _spp_tx_buffer);
+#endif""", "worker send owner")
+    replace("        if(_spp_tx_queue && xQueueReceive(_spp_tx_queue, &packet, portMAX_DELAY) == pdTRUE && packet){", """        if(_spp_tx_queue && xQueueReceive(_spp_tx_queue, &packet, portMAX_DELAY) == pdTRUE && packet){
+#if defined(MESH_PDA_SPP_SESSION_GUARD)
+            if (!packet->session.matches(_spp_session_snapshot())) {
+                free(packet); packet = NULL;
+                _spp_tx_buffer_len = 0;
+                continue;
+            }
+            if (!_spp_tx_buffer_session.matches(packet->session)) _spp_tx_buffer_len = 0;
+            _spp_tx_buffer_session = packet->session;
+#endif""", "worker dequeue owner")
+    for event in ("srv_open", "open"):
+        old = "                _spp_client = param->" + event + ".handle;"
+        new = old + """
+#if defined(MESH_PDA_SPP_SESSION_GUARD)
+                portENTER_CRITICAL(&_spp_session_mux);
+                _spp_session.open(_spp_client);
+                portEXIT_CRITICAL(&_spp_session_mux);
+                if (_spp_rx_queue) xQueueReset(_spp_rx_queue);
+#endif"""
+        replace(old, new, event + " boundary")
+    old = """            if(secondConnectionAttempt) {
+                secondConnectionAttempt = false;
+            } else {
+                _spp_client = 0;
+                xEventGroupSetBits(_spp_event_group, SPP_DISCONNECTED);
+                xEventGroupSetBits(_spp_event_group, SPP_CONGESTED);
+                xEventGroupSetBits(_spp_event_group, SPP_CLOSED);
+                xEventGroupClearBits(_spp_event_group, SPP_CONNECTED);
+            }"""
+    replace(old, """#if defined(MESH_PDA_SPP_SESSION_GUARD)
+            if (param->close.handle == _spp_client) {
+                portENTER_CRITICAL(&_spp_session_mux);
+                _spp_session.close(param->close.handle);
+                portEXIT_CRITICAL(&_spp_session_mux);
+                _spp_client = 0;
+                xEventGroupSetBits(_spp_event_group, SPP_DISCONNECTED);
+                xEventGroupSetBits(_spp_event_group, SPP_CONGESTED);
+                xEventGroupSetBits(_spp_event_group, SPP_CLOSED);
+                xEventGroupClearBits(_spp_event_group, SPP_CONNECTED);
+            }
+#else
+""" + old + "\n#endif", "close matching handle")
+    replace(receive_anchor, receive_guard, "receive matching handle")
+    return source
+
+
+source = patch_spp_session(source_path.read_text(encoding="utf-8"))
+source_path.write_text(source, encoding="utf-8")
+print("[BT-BRIDGE] SPP queue session guard enabled in " + str(source_path))
+
+
 # The Arduino Bluedroid wrapper's BLERemoteDescriptor::writeValue() waits for
 # ESP_GATTC_WRITE_DESCR_EVT but discards its ATT status. Expose the status for
 # the CCCD subscription probe so a failed notification enable is actionable.

@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # A87 working milestone
 
 Date: 2026-10-05. The user requested promoting the current line to **A87 / working**, with no distributed B87 package. PDA assembly/native version: `0.3.87.0`, display `03-A87`; unified M5 identifier: `A87`.

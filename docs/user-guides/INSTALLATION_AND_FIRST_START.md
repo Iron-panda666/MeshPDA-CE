@@ -4,7 +4,7 @@ Use this order for an M5StickC PLUS2 and a Windows Mobile PDA. The current devic
 reference is **PDA A116 / M5 A116**. Select the prepared ZIP in the
 [package catalog](../../ReleasePackages/README.md), which records its open historical
 binary-license review. The portable QR 0.3.116.1 ZIP is a separate PDA-only candidate,
-with no M5 firmware or unpublished A117 changes.
+with no M5 firmware. The **A118 candidate** includes A117 fixes and a matching M5; evaluate it in a separate folder.
 
 ## Before first connection: prepare the node in Android
 
@@ -39,7 +39,7 @@ Extract the selected ZIP on the PC. Keep **MeshPDACE.exe and zxing.ce3.5.dll tog
 Copy the supplied layout to the storage card, using a card reader or the PC/PDA file-transfer
 method that already works on your system. No Visual Studio build is needed for a prepared ZIP.
 
-The A116 pair uses this layout:
+Paired builds use this layout (A116 names shown; the A118 candidate uses A118):
 
 ```text
 storage-card root/
@@ -93,8 +93,7 @@ port and is not the value to copy into the PDA blindly.
 ## 4. First connection in MeshPDA-CE
 
 1. Run the selected portable EXE and choose MeshCore or Meshtastic on the existing chooser.
-2. Open **CON** from the bottom menu. In accepted A116, MeshCore first opens CONT while
-   Meshtastic opens CON. You can also use SET > CONNECTION > Open connection setup.
+2. A118 opens **CON** for either protocol. In A116, MeshCore first opens CONT while Meshtastic opens CON; open CON manually there. SET > CONNECTION > Open connection setup is also available.
 3. Select the route matching M5. For Bluetooth choose the outgoing PDA COM port from step 3.
 4. Verify the BLE profile matches the chosen protocol, press BLE Scan and wait for completion.
 5. Select your node and enter its current six-digit BLE PIN from Android.

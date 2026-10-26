@@ -25,8 +25,8 @@ namespace MeshPDACE
         {
             if (protocolChosen) return;
             protocolChosen = true;
-            // Startup diagnostics have their own file. Only the selected
-            // protocol gets subsequent transport and application records.
+            // Startup has its own log. From here on, write transport and app
+            // records to the selected protocol's log so MC and MT stay separate.
             string bootstrap = devSessionLogFile;
             InitializeDevSessionLog();
             AppendRawLog("PROTOCOL selected " + ActiveProtocolName() + " bootstrap=" + bootstrap);
@@ -62,22 +62,11 @@ namespace MeshPDACE
         private static bool IsReadableStore(string file)
         { return File.Exists(file) && new FileInfo(file).Length <= SavedFileLimit; }
 
-        // Base64 fields preserve tabs/newlines in messages. A complete .new
-        // file is written first; .previous keeps the last complete snapshot.
+        // Base64 keeps tabs and newlines inside their fields. Write a full .new
+        // file first, and keep the last complete snapshot as .previous.
         private void WriteStore(string file, string header, ArrayList rows)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(file));
-            using (StreamWriter writer = new StreamWriter(file + ".new", false, Encoding.UTF8))
-            {
-                writer.WriteLine(header);
-                foreach (string row in rows) writer.WriteLine(row);
-            }
-            if (File.Exists(file))
-            {
-                if (File.Exists(file + ".previous")) File.Delete(file + ".previous");
-                File.Move(file, file + ".previous");
-            }
-            File.Move(file + ".new", file);
+            SafeTextSnapshot.Write(file, header, rows);
         }
 
         private ArrayList ReadStore(string file, string header, int limit)
@@ -95,9 +84,9 @@ namespace MeshPDACE
 
         private static StreamReader OpenStoreReader(string file, string header)
         {
-            for (int attempt = 0; attempt < 2; attempt++)
+            for (int attempt = 0; attempt < 3; attempt++)
             {
-                string candidate = attempt == 0 ? file : file + ".previous";
+                string candidate = attempt == 0 ? file : file + (attempt == 1 ? ".previous" : ".previous2");
                 StreamReader reader = null;
                 try
                 {
@@ -128,9 +117,9 @@ namespace MeshPDACE
 
         private void LoadConnectionProfile()
         {
-            // New preferences and legacy app-settings.ini are the user's most
-            // recent editable settings. Do not overwrite them with the older
-            // connection.tsv cache during protocol restore.
+            // Preferences and the legacy app-settings.ini hold the user's latest
+            // choices. Restoring a protocol must not replace them with an older
+            // connection.tsv cache.
             if (AppPreferenceStore.HasValidSnapshot(AppPreferenceProfiles.ProfilePath(GetAppFolder(), activeProtocol == ProtocolMeshCore ? "meshcore" : "meshtastic")) || appLegacyPreferences["Host"] != null) return;
             try
             {
@@ -181,7 +170,8 @@ namespace MeshPDACE
                 SaveMessageRouteHistory();
                 SaveReceptionHistory();
                 SaveReceivedMessageReceipts();
-                if (activeProtocol == ProtocolMeshtastic && meshtasticStoreReader == null)
+                // An incomplete load is not permission to replace the unread records.
+                if (activeProtocol == ProtocolMeshtastic && meshtasticStoreReader == null && !meshtasticStoreLoadIncomplete)
                 {
                     rows.Clear();
                     foreach (ListViewItem item in nodes.Items)
@@ -198,8 +188,8 @@ namespace MeshPDACE
                         foreach (ChannelInfo channel in channelInfosByIndex.Values)
                             rows.Add(Fields(channel.Index.ToString(), channel.Role.ToString(), channel.Name,
                                 Flag(channel.HasPskLength), channel.PskLength.ToString()));
-                        // Cache only metadata. Never persist channel keys,
-                        // session keys or configuration protobufs here.
+                        // Only metadata belongs in this cache. Keep channel keys,
+                        // session keys and configuration protobufs out of it.
                         WriteStore(ProtocolStorePath("channels.tsv"), "MeshPDA channels 1", rows);
                     }
                 }
@@ -222,6 +212,8 @@ namespace MeshPDACE
                         m.From = f[0]; m.Text = f[1]; m.Time = ParseDateOrMin(f[2]); m.SenderTime = ParseDateOrMin(f[3]);
                         m.Outgoing = f[4] == "1"; m.Direct = f[5] == "1"; m.HasPeerNode = f[6] == "1";
                         m.PeerNode = StoreUInt(f[7]); m.Status = f[8]; m.ChannelTag = f[9];
+                        if (activeProtocol == ProtocolMeshtastic && m.Outgoing && m.Direct)
+                            m.Status = MeshtasticDelivery.RestoreStatus(m.Status);
                         m.MeshCoreChannelIndex = StoreInt(f[10]); m.MeshCoreAckHash = StoreUInt(f[11]);
                         m.RoomId = f[12]; m.SenderContactId = f[13]; m.SenderKeyPrefix = f[14]; m.SenderName = f[15];
                         if(m.MeshCoreAckHash!=0 && m.Status=="SENT")m.Status="NO ACK";
@@ -230,8 +222,8 @@ namespace MeshPDACE
                     }
                     catch { }
                 }
-                // Restoring messages never queues TX, ACK waiting, unread
-                // notifications or radio configuration changes.
+                // Restore the history quietly: no sends, ACK waits, unread
+                // notifications or radio changes just because we opened a file.
                 TrimChatHistory();
                 RestoreMessageRouteHistory();
                 RestoreReceptionHistory();
@@ -317,8 +309,8 @@ namespace MeshPDACE
             meshtasticConfigurationLoaded = false;
             channelInfosByIndex.Clear();
             channelList.Items.Clear();
-            chatMainTab.Text = "Main";
-            chatAdminTab.Text = "Ch2";
+            chatMainTab.Text = "Channels";
+            chatAdminTab.Text = "Events";
             EnsureChannelRows();
             protocolStoreDirty = true;
         }

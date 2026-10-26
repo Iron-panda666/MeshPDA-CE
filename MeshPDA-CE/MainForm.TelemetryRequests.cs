@@ -184,7 +184,7 @@ namespace MeshPDACE
                     if(content!=last || lastWidth!=list.Width){last=content;lastWidth=list.Width;int selected=list.SelectedIndex;list.Items.Clear();foreach(string line in content.Split(new char[]{'\n'})){foreach(string part in ChatTextLayout.WrapPixels(line.TrimEnd('\r'),Math.Max(1,list.Width-26),new ChatTextLayout.MeasureToken(MeasureChatToken)))list.Items.Add(part);}if(selected>=0 && selected<list.Items.Count)list.SelectedIndex=selected;}
                     request.Enabled=telemetryRequestWait==null && !demoMode;
                 };
-                using(Timer timer=new Timer()){timer.Interval=1000;timer.Tick+=refresh;refresh(this,EventArgs.Empty);timer.Enabled=true;form.ShowDialog();timer.Enabled=false;}
+                using(Timer timer=new Timer()){timer.Interval=1000;timer.Tick+=refresh;refresh(this,EventArgs.Empty);timer.Enabled=true;ShowAlignedDialog(form);timer.Enabled=false;}
                 if(traceChosen){selectedNodeRecord=record;NodeDetailTracerouteClick(this,EventArgs.Empty);}
             }
         }

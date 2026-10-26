@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B105 SET header identity and navigation
 
 PDA **03-B105 / 0.3.105.0** retains **M5 B100**. Follow-up to [#39](https://github.com/Iron-panda666/MeshPDA-CE/issues/39).

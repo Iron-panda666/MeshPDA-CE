@@ -14,10 +14,17 @@ namespace MeshPDACE
                 AppendRawLog("MESHCORE invalid advert key length " + payload.Length.ToString());
                 return;
             }
+            QueueMeshCoreAdvertRefresh("mc:" + MeshCoreProtocol.Hex(payload, 1, 32));
+        }
+
+        private void QueueMeshCoreAdvertRefresh(string key)
+        {
             if (!IsMeshCoreRawReady()) return;
-            string key = "mc:" + MeshCoreProtocol.Hex(payload, 1, 32);
             if (!meshCoreAdvertRefresh.Add(key))
+            {
+                meshCoreNodeContactSnapshotComplete = false;
                 AppendRawLog("MESHCORE advert refresh backlog full; skipped " + meshCoreAdvertRefresh.Dropped.ToString());
+            }
             else
                 AppendRawLogFileOnly("MESHCORE advert refresh pending " + key);
             // Schedule on the next timer tick, after the current RX batch.
@@ -49,12 +56,23 @@ namespace MeshPDACE
         {
             if (code == MeshCoreProtocol.ResponseError)
             {
+                if (payload.Length > 1 && payload[1] == 2)
+                {
+                    bool wasStored = MeshCoreHasNodeContact(command.AdvertRefreshKey);
+                    meshCoreNodeContactIds.Remove(command.AdvertRefreshKey);
+                    if (wasStored) meshCoreNodeContactSnapshotComplete = false;
+                    UpdateContactAddVisibility();
+                }
                 meshCoreAdvertRefresh.BackOff(Environment.TickCount);
                 AppendRawLog("MESHCORE advert refresh rejected; cached contact retained");
                 return;
             }
             MeshCoreContactInfo contact = ParseMeshCoreContactPayload(payload);
             if (contact == null || contact.ContactId != command.AdvertRefreshKey) return;
+            // A discovery push can describe a contact the node chose not to save.
+            // Only this successful key lookup proves membership.
+            if (!MeshCoreHasNodeContact(contact.ContactId)) meshCoreNodeContactIds.Add(contact.ContactId);
+            UpdateContactAddVisibility();
             UpsertMeshCoreContact(contact, false);
             FlushMeshCoreContactStoreIfDue(false);
             AppendRawLog("MESHCORE advert refreshed " + Shorten(contact.DisplayName, 20));

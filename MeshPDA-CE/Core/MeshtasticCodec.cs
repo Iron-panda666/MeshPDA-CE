@@ -5,7 +5,7 @@ using System.Text;
 
 namespace MeshPDACE.Core
 {
-    internal enum FromRadioKind { Unknown, MyInfo, Node, UserInfo, Position, Channel, Config, ConfigComplete, Telemetry, TextMessage, AdminChannel, TelemetryRequest }
+    internal enum FromRadioKind { Unknown, MyInfo, Node, UserInfo, Position, Channel, Config, ConfigComplete, Telemetry, TextMessage, AdminChannel, TelemetryRequest, Routing, QueueStatus, UnsupportedText }
 
     internal sealed class FromRadioItem
     {
@@ -16,6 +16,9 @@ namespace MeshPDACE.Core
         public uint RequestId;
         public uint ReplyId;
         public bool WantResponse;
+        public bool HasRoutingError;
+        public int RoutingError;
+        public int QueueResult;
         public uint Number;
         public uint ExpectedNodeCount;
         public uint ToNode;
@@ -35,6 +38,7 @@ namespace MeshPDACE.Core
 
     internal static class MeshtasticCodec
     {
+        public const int MaxTextPayloadBytes = 233;
         public static byte[] EncodeWantConfig(uint nonce)
         {
             MemoryStream stream = new MemoryStream(8);
@@ -57,70 +61,51 @@ namespace MeshPDACE.Core
             return EncodeAdminPacket(toNode, packetId, admin.ToArray());
         }
 
-        public static byte[] EncodeSetOwner(uint toNode, uint packetId, string longName, string shortName)
+        public static byte[] EncodeMergedOwner(uint toNode, uint packetId, byte[] original, string longName, string shortName)
         {
-            MemoryStream user = new MemoryStream(64);
-            WriteString(user, 1, "!" + toNode.ToString("x8"));
-            WriteString(user, 2, longName == null ? "" : longName);
-            WriteString(user, 3, shortName == null ? "" : shortName);
-
-            MemoryStream admin = new MemoryStream(80);
-            WriteBytes(admin, 32, user.ToArray());
+            if (original == null) throw new ArgumentException("Reload the node owner before editing settings.");
+            ValidateOwnerNames(longName, shortName);
+            MemoryStream name = new MemoryStream(); WriteString(name, 2, longName);
+            byte[] user = ReplaceRawField(original, 2, name.ToArray());
+            name = new MemoryStream(); WriteString(name, 3, shortName);
+            user = ReplaceRawField(user, 3, name.ToArray());
+            MemoryStream admin = new MemoryStream(); WriteBytes(admin, 32, user);
             return EncodeAdminPacket(toNode, packetId, admin.ToArray());
         }
 
-        public static byte[] EncodeSetDeviceRole(uint toNode, uint packetId, int role)
+        public static void ValidateOwnerNames(string longName, string shortName)
         {
-            MemoryStream device = new MemoryStream(8);
-            WriteVarintField(device, 1, (uint)role);
+            // These are UTF-8 byte limits, not the number of letters on screen.
+            // A short accented name can still overflow the node's C string.
+            if (String.IsNullOrEmpty(longName) || longName.Trim().Length == 0 || longName.IndexOf('\0') >= 0 ||
+                Encoding.UTF8.GetByteCount(longName) > 24)
+                throw new ArgumentException("Node long name must contain 1-24 UTF-8 bytes and no NUL characters.");
+            if (String.IsNullOrEmpty(shortName) || shortName.Trim().Length == 0 || shortName.IndexOf('\0') >= 0 ||
+                Encoding.UTF8.GetByteCount(shortName) > 4)
+                throw new ArgumentException("Node short name must contain 1-4 UTF-8 bytes and no NUL characters.");
+        }
 
-            MemoryStream config = new MemoryStream(16);
-            WriteBytes(config, 1, device.ToArray());
-
-            MemoryStream admin = new MemoryStream(24);
-            WriteBytes(admin, 34, config.ToArray());
+        public static byte[] EncodeMergedDeviceConfig(uint toNode, uint packetId, byte[] original, int role)
+        {
+            if (original == null) throw new ArgumentException("Reload the node device configuration first.");
+            byte[] device = ReplaceRawField(original, 1, EncodeRawVarintField(1, (uint)role));
+            MemoryStream config = new MemoryStream(); WriteBytes(config, 1, device);
+            MemoryStream admin = new MemoryStream(); WriteBytes(admin, 34, config.ToArray());
             return EncodeAdminPacket(toNode, packetId, admin.ToArray());
         }
 
-        public static byte[] EncodeSetLoraRegion(uint toNode, uint packetId, int region)
+        public static byte[] EncodeMergedLoraConfig(uint toNode, uint packetId, byte[] original, int region, int preset, int hops)
         {
-            MemoryStream lora = new MemoryStream(8);
-            WriteVarintField(lora, 7, (uint)region);
-
-            MemoryStream config = new MemoryStream(16);
-            WriteBytes(config, 6, lora.ToArray());
-
-            MemoryStream admin = new MemoryStream(24);
-            WriteBytes(admin, 34, config.ToArray());
-            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
-        }
-
-        public static byte[] EncodeSetLoraModemPreset(uint toNode, uint packetId, int modemPreset)
-        {
-            MemoryStream lora = new MemoryStream(12);
-            WriteBool(lora, 1, true); // LoraConfig.use_preset
-            WriteVarintField(lora, 2, (uint)modemPreset); // LoraConfig.modem_preset
-
-            MemoryStream config = new MemoryStream(20);
-            WriteBytes(config, 6, lora.ToArray());
-
-            MemoryStream admin = new MemoryStream(28);
-            WriteBytes(admin, 34, config.ToArray());
-            return EncodeAdminPacket(toNode, packetId, admin.ToArray());
-        }
-
-        public static byte[] EncodeSetLoraHopLimit(uint toNode, uint packetId, int hopLimit)
-        {
-            if (hopLimit < 1) hopLimit = 1;
-            if (hopLimit > 7) hopLimit = 7;
-            MemoryStream lora = new MemoryStream(8);
-            WriteVarintField(lora, 8, (uint)hopLimit); // LoraConfig.hop_limit
-
-            MemoryStream config = new MemoryStream(16);
-            WriteBytes(config, 6, lora.ToArray());
-
-            MemoryStream admin = new MemoryStream(24);
-            WriteBytes(admin, 34, config.ToArray());
+            if (original == null) throw new ArgumentException("Reload the node LoRa configuration first.");
+            if (hops < 1 || hops > 7) throw new ArgumentOutOfRangeException("hops");
+            // Meshtastic replaces this whole message. Carry the untouched settings
+            // along too; setting the hop count must not quietly unset the region.
+            byte[] lora = ReplaceRawField(original, 1, EncodeRawVarintField(1, 1));
+            lora = ReplaceRawField(lora, 2, EncodeRawVarintField(2, (uint)preset));
+            lora = ReplaceRawField(lora, 7, EncodeRawVarintField(7, (uint)region));
+            lora = ReplaceRawField(lora, 8, EncodeRawVarintField(8, (uint)hops));
+            MemoryStream config = new MemoryStream(); WriteBytes(config, 6, lora);
+            MemoryStream admin = new MemoryStream(); WriteBytes(admin, 34, config.ToArray());
             return EncodeAdminPacket(toNode, packetId, admin.ToArray());
         }
 
@@ -185,10 +170,17 @@ namespace MeshPDACE.Core
         }
 
         public static byte[] EncodeTextMessage(uint toNode, uint packetId, string text)
+        { return EncodeTextMessage(toNode, packetId, text, 0); }
+
+        public static byte[] EncodeTextMessage(uint toNode, uint packetId, string text, int channelIndex)
         {
+            if (channelIndex < 0 || channelIndex > 7) throw new ArgumentOutOfRangeException("channelIndex");
             byte[] payload = Encoding.UTF8.GetBytes(text == null ? "" : text);
+            if (payload.Length > MaxTextPayloadBytes)
+                throw new ArgumentException("Meshtastic text is too long (maximum 233 UTF-8 bytes, including emoji).");
             bool direct = toNode != 0 && toNode != 0xffffffff;
-            return EncodeDataPacket(toNode, packetId, 1, payload, direct); // PortNum.TEXT_MESSAGE_APP
+            // Text needs a routing ACK, not an application response.
+            return EncodeDataPacket(toNode, packetId, 1, payload, false, direct, channelIndex); // TEXT_MESSAGE_APP
         }
 
         public static byte[] EncodeRemoveNode(uint localNode, uint packetId, uint removeNode, byte[] key)
@@ -482,6 +474,17 @@ namespace MeshPDACE.Core
                     result.Channel.RawChannelBytes = channelBytes;
                     return result;
                 }
+                if (field == 11 && wire == 2)
+                {
+                    result.Kind = FromRadioKind.QueueStatus; result.FromRadioVariant = "queueStatus";
+                    ProtoReader queue = reader.ReadMessage(); int qfield, qwire;
+                    while (queue.ReadTag(out qfield, out qwire)) {
+                        if (qfield == 1 && qwire == 0) result.QueueResult = unchecked((int)queue.ReadVarint());
+                        else if (qfield == 4 && qwire == 0) result.PacketId = (uint)queue.ReadVarint();
+                        else queue.Skip(qwire);
+                    }
+                    return result;
+                }
                 result.FromRadioVariant = FromRadioVariantName(field);
                 reader.Skip(wire);
             }
@@ -514,13 +517,22 @@ namespace MeshPDACE.Core
             int field, wire;
             while (reader.ReadTag(out field, out wire))
             {
-                if (field == 1 && wire == 2) ParseDeviceConfig(reader.ReadMessage(), config);
+                if (field == 1 && wire == 2) {
+                    config.RawDeviceConfig = reader.ReadBytes();
+                    config.Role = 0; config.HasRole = true;
+                    ParseDeviceConfig(new ProtoReader(config.RawDeviceConfig), config);
+                }
                 else if (field == 2 && wire == 2) {
                     config.RawPositionConfig=reader.ReadBytes();
                     config.HasPositionBroadcastSecs=config.HasSmartPosition=config.HasFixedPosition=config.HasGpsUpdateInterval=config.HasGpsMode=true;
                     ParsePositionConfig(new ProtoReader(config.RawPositionConfig),config);
                 }
-                else if (field == 6 && wire == 2) ParseLoraConfig(reader.ReadMessage(), config);
+                else if (field == 6 && wire == 2) {
+                    config.RawLoraConfig = reader.ReadBytes();
+                    config.Region = config.ModemPreset = config.HopLimit = 0;
+                    config.HasRegion = config.HasModemPreset = config.HasHopLimit = true;
+                    ParseLoraConfig(new ProtoReader(config.RawLoraConfig), config);
+                }
                 else reader.Skip(wire);
             }
             return config;
@@ -620,7 +632,12 @@ namespace MeshPDACE.Core
             result.ToNode = to;
             if (packetData != null) result.PortNum = packetData.PortNum;
             if(packetData!=null){result.RequestId=packetData.RequestId;result.ReplyId=packetData.ReplyId;result.WantResponse=packetData.WantResponse;}
-            if (packetData != null && packetData.Channel != null)
+            if (packetData != null && packetData.PortNum == 5)
+            {
+                result.Kind = FromRadioKind.Routing; result.HasRoutingError = packetData.HasRoutingError;
+                result.RoutingError = packetData.RoutingError;
+            }
+            else if (packetData != null && packetData.Channel != null)
             {
                 result.Kind = FromRadioKind.AdminChannel;
                 result.Channel = packetData.Channel;
@@ -633,6 +650,13 @@ namespace MeshPDACE.Core
                 result.Kind = FromRadioKind.Telemetry;
                 if (!result.HasChannelIndex) result.ChannelIndex = 0;
                 result.Telemetry = packetData.Telemetry;
+            }
+            else if (packetData != null && packetData.PortNum == 7)
+            {
+                // This payload is compressed data, not UTF-8. Keep it out of chat
+                // and auto-reply matching until a real decoder is available.
+                result.Kind = FromRadioKind.UnsupportedText;
+                result.Text = "Compressed Meshtastic text received; decoding is not supported by this client.";
             }
             else if (packetData != null && packetData.Text != null)
             {
@@ -657,6 +681,8 @@ namespace MeshPDACE.Core
 
         private sealed class PacketData
         {
+            public bool HasRoutingError;
+            public int RoutingError;
             public int PortNum = -1;
             public uint RequestId;
             public uint ReplyId;
@@ -688,7 +714,14 @@ namespace MeshPDACE.Core
             result.PortNum = portnum;
             result.WantResponse=resultWantResponse;result.RequestId=resultRequestId;result.ReplyId=resultReplyId;
             if (payload == null) return result;
-            if (portnum == 6) ParseAdminChannelResponse(payload, result); // ADMIN_APP
+            if (portnum == 5) {
+                ProtoReader routing = new ProtoReader(payload); int rfield, rwire;
+                while (routing.ReadTag(out rfield, out rwire)) {
+                    if (rfield == 3 && rwire == 0) { result.HasRoutingError = true; result.RoutingError = (int)routing.ReadVarint(); }
+                    else routing.Skip(rwire);
+                }
+            }
+            else if (portnum == 6) ParseAdminChannelResponse(payload, result); // ADMIN_APP
             else if (portnum == 67) result.Telemetry = ParseTelemetry(new ProtoReader(payload)); // TELEMETRY_APP
             else if (portnum == 3)
             {
@@ -703,7 +736,7 @@ namespace MeshPDACE.Core
                 if (result.UserInfo.Id.Length == 0 && result.UserInfo.LongName.Length == 0 && result.UserInfo.ShortName.Length == 0)
                     result.UserInfo = null;
             }
-            else if (portnum == 1 || portnum == 7 || portnum == 10 || portnum == 11 || portnum == 32)
+            else if (portnum == 1 || portnum == 10 || portnum == 11 || portnum == 32)
                 result.Text = Encoding.UTF8.GetString(payload, 0, payload.Length);
             return result;
         }
@@ -946,7 +979,7 @@ namespace MeshPDACE.Core
             while (reader.ReadTag(out field, out wire))
             {
                 if (field == 1 && wire == 0) node.Number = (uint)reader.ReadVarint();
-                else if (field == 2 && wire == 2) ParseUser(reader.ReadMessage(), node);
+                else if (field == 2 && wire == 2) { node.RawUser = reader.ReadBytes(); ParseUser(new ProtoReader(node.RawUser), node); }
                 else if (field == 3 && wire == 2) ParsePosition(reader.ReadMessage(), node);
                 else if (field == 4 && wire == 5) { node.Snr = reader.ReadFloat(); node.HasSnr = true; }
                 else if (field == 5 && wire == 5) node.LastHeard = reader.ReadFixed32();
@@ -1091,6 +1124,12 @@ namespace MeshPDACE.Core
         }
 
         private static byte[] EncodeDataPacket(uint toNode, uint packetId, uint portNum, byte[] payload, bool wantResponse)
+        { return EncodeDataPacket(toNode, packetId, portNum, payload, wantResponse, wantResponse); }
+
+        private static byte[] EncodeDataPacket(uint toNode, uint packetId, uint portNum, byte[] payload, bool wantResponse, bool wantAck)
+        { return EncodeDataPacket(toNode,packetId,portNum,payload,wantResponse,wantAck,0); }
+
+        private static byte[] EncodeDataPacket(uint toNode, uint packetId, uint portNum, byte[] payload, bool wantResponse, bool wantAck, int channelIndex)
         {
             MemoryStream data = new MemoryStream(160);
             WriteVarintField(data, 1, portNum);
@@ -1099,9 +1138,10 @@ namespace MeshPDACE.Core
 
             MemoryStream packet = new MemoryStream(192);
             if (toNode != 0) WriteFixed32(packet, 2, toNode);
+            if (channelIndex != 0) WriteVarintField(packet, 3, (uint)channelIndex);
             WriteBytes(packet, 4, data.ToArray());
             WriteFixed32(packet, 6, packetId);
-            if (wantResponse) WriteBool(packet, 10, true);
+            if (wantAck) WriteBool(packet, 10, true);
 
             MemoryStream toRadio = new MemoryStream(220);
             WriteBytes(toRadio, 1, packet.ToArray());

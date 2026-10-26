@@ -48,11 +48,27 @@ namespace MeshPDACE.Core
         private uint packetCounter;
         private readonly object sendLock = new object();
         private bool configRequestPending;
+        private int configRequestTick;
         private int pendingPositionPrecision = -1;
         private readonly ArrayList pendingPrecisionChannels = new ArrayList();
         private bool pendingPrecisionVerify;
         private int positionOperationTick;
         private byte[] latestPositionConfig;
+        private byte[] latestDeviceConfig, latestLoraConfig, latestOwner;
+        private string latestOwnerLongName, latestOwnerShortName;
+        private int latestDeviceRole, latestRegion, latestPreset, latestHops;
+        private NodeSettingsPlan pendingNodeSettings;
+        private sealed class NodeSettingsPlan
+        {
+            public uint Node, ReadId;
+            public int Session, Stage, Tick, Role, Region, Preset, Hops;
+            public string LongName, ShortName;
+            public readonly ArrayList Requests = new ArrayList();
+        }
+        private Timer adminOperationDeadline;
+        private int channelOperationTick;
+        private uint channelReadRequestId;
+        private readonly ArrayList channelOperationRequests = new ArrayList();
         private PositionWritePlan pendingPositionPlan,expectedPositionReadback;
         private RadioConfigInfo positionReadbackConfig;
         private sealed class PositionWritePlan
@@ -80,7 +96,7 @@ namespace MeshPDACE.Core
         public int SessionId { get { return generation; } }
         public uint ConfigurationNonce { get { return nonce; } }
         public bool IsConnected { get { return session!=null && !session.Stopped && localNodeNumber!=0; } }
-        public bool CanReadLocalConfig { get { return session!=null && !session.Stopped && localNodeNumber!=0 && !configRequestPending && nodeCleanupPhase==0 && pendingPositionPrecision<0 && pendingChannelWriteIndex<0 && pendingChannelVerifyIndex<0 && expectedPositionReadback==null; } }
+        public bool CanReadLocalConfig { get { return session!=null && !session.Stopped && localNodeNumber!=0 && !configRequestPending && nodeCleanupPhase==0 && pendingPositionPrecision<0 && pendingChannelWriteIndex<0 && pendingChannelVerifyIndex<0 && expectedPositionReadback==null && pendingNodeSettings==null; } }
         public string Diagnostics
         {
             get
@@ -122,13 +138,14 @@ namespace MeshPDACE.Core
                 configRequestPending = false;
                 pendingPositionPrecision = -1;
                 ClearPositionOperation();latestPositionConfig=null;
+                ClearNodeSettingsOperation(null); ClearSettingsSnapshot();
                 pendingPrecisionChannels.Clear();
                 ClearPendingChannelOperations();
             }
             worker = new Thread(new ThreadStart(delegate { Run(next); }));
-            // Do not set Thread.IsBackground here.  Some WM 5/6 .NET CF 3.5
-            // runtimes (notably Dolphin-class devices) do not expose it and
-            // throw MissingMethodException before the transport can start.
+            // Leave Thread.IsBackground alone. Some WM 5/6 .NET CF 3.5 runtimes,
+            // including Dolphin devices, lack it and throw MissingMethodException
+            // before the transport even gets started.
             worker.Start();
         }
 
@@ -140,6 +157,7 @@ namespace MeshPDACE.Core
                 if (session != null) session.Stopped = true;
                 localNodeNumber = 0;
                 ClearPositionOperation();latestPositionConfig=null;configRequestPending=false;
+                ClearNodeSettingsOperation("Settings verification stopped with the session; reload before retrying."); ClearSettingsSnapshot();
                 ClearPendingChannelOperations();
             }
             transport.Close();
@@ -163,8 +181,8 @@ namespace MeshPDACE.Core
                     lock (sendLock)
                     {
                         if (current.Stopped || current.Id != generation) break;
-                        // An automatic TCP reconnect is a new radio session
-                        // too. Already queued UI events keep the preceding ID.
+                        // A TCP reconnect starts a new radio session too.
+                        // Events already waiting for the UI keep their old ID.
                         if (!firstAttempt) current.Id = ++generation;
                         firstAttempt = false;
                         localNodeNumber = 0;
@@ -179,7 +197,8 @@ namespace MeshPDACE.Core
                         if (nonce == 0) nonce = 1;
                         current.Stage = "sending_config_request";
                         current.Transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));
-                        configRequestPending = true;
+                        configRequestPending = true; configRequestTick = Environment.TickCount;
+                        StartAdminOperationDeadline();
                         SetSessionStatus(current, "Connected, loading configuration");
                     }
                     while (!current.Stopped)
@@ -203,9 +222,10 @@ namespace MeshPDACE.Core
                         {
                             if (current.Stopped || current.Id != generation) break;
                             if (item.Kind == FromRadioKind.MyInfo) localNodeNumber = item.Number;
+                            CacheNodeSettingsSnapshot(item);
                             if(item.Kind==FromRadioKind.Config && item.Config!=null && item.Config.RawPositionConfig!=null){latestPositionConfig=CopyBytes(item.Config.RawPositionConfig);if(expectedPositionReadback!=null)positionReadbackConfig=item.Config;}
                             bool configComplete = item.Kind == FromRadioKind.ConfigComplete && item.Number == nonce;
-                            if (configComplete) configRequestPending = false;
+                            if (configComplete) { configRequestPending = false; StopAdminOperationDeadlineIfIdle(); }
                             bool positionComplete=configComplete && expectedPositionReadback!=null;
                             if (item.Kind == FromRadioKind.AdminChannel)
                             {
@@ -213,12 +233,14 @@ namespace MeshPDACE.Core
                                 bool writeHandled = ApplyPendingMeshtasticChannelWrite(item);
                                 if (!writeHandled) VerifyPendingMeshtasticChannelWrite(item);
                             }
+                            ObserveChannelOperationFailure(item);
                             OnItemReceived(item, current.Id, payload.Length);
                             ObserveNodeCleanup(item, payload, configComplete);
                             if (configComplete && nodeCleanupPhase == 0 && !Status.StartsWith("Node clear")) SetSessionStatus(current, "Connected");
                             // Keep the verified result visible after the transport's
                             // generic synchronization status has been delivered.
                             if(positionComplete)VerifyPositionReadback();
+                            ObserveNodeSettingsOperation(item, configComplete);
                         }
                     }
                 }
@@ -237,12 +259,13 @@ namespace MeshPDACE.Core
                             localNodeNumber = 0;
                             configRequestPending = false;
                             ClearPositionOperation();latestPositionConfig=null;
+                            ClearNodeSettingsOperation("Settings readback interrupted; result unverified. Reconnect and reload."); ClearSettingsSnapshot();
                             ClearPendingChannelOperations();
                         }
                     }
                 }
-                // SPP needs a fresh PMB command handshake. Leave reconnect to
-                // CONNECT, instead of reopening a COM port as a binary stream.
+                // Reopening SPP needs another PMB handshake first. Let CONNECT
+                // do that before handing the COM port back to the binary reader.
                 if (current.Serial != null || !current.AutoReconnect) break;
                 for (int wait = 0; wait < 12 && !current.Stopped; wait++) Thread.Sleep(250);
             }
@@ -269,19 +292,166 @@ namespace MeshPDACE.Core
 
         public void ApplyNodeSettings(string longName, string shortName, int role, int region, int modemPreset, int hopLimit)
         {
-            if (localNodeNumber == 0) throw new InvalidOperationException("Connect first and wait for local node info.");
             lock (sendLock)
             {
                 EnsureNoPendingChannelOperation();
-                transport.WriteFrame(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber, NextPacketId()));
-                transport.WriteFrame(MeshtasticCodec.EncodeSetOwner(localNodeNumber, NextPacketId(), longName, shortName));
-                transport.WriteFrame(MeshtasticCodec.EncodeSetDeviceRole(localNodeNumber, NextPacketId(), role));
-                transport.WriteFrame(MeshtasticCodec.EncodeSetLoraRegion(localNodeNumber, NextPacketId(), region));
-                transport.WriteFrame(MeshtasticCodec.EncodeSetLoraModemPreset(localNodeNumber, NextPacketId(), modemPreset));
-                transport.WriteFrame(MeshtasticCodec.EncodeSetLoraHopLimit(localNodeNumber, NextPacketId(), hopLimit));
-                transport.WriteFrame(MeshtasticCodec.EncodeCommitEditSettings(localNodeNumber, NextPacketId()));
+                if (!CanReadLocalConfig) throw new InvalidOperationException("Finish node synchronization before editing settings.");
+                MeshtasticCodec.ValidateOwnerNames(longName, shortName);
+                if (hopLimit < 1 || hopLimit > 7) throw new ArgumentOutOfRangeException("hopLimit");
+                NodeSettingsPlan plan = new NodeSettingsPlan();
+                plan.Node = localNodeNumber; plan.Session = session.Id;
+                plan.LongName = longName; plan.ShortName = shortName; plan.Role = role;
+                plan.Region = region; plan.Preset = modemPreset; plan.Hops = hopLimit;
+                plan.Stage = 1; plan.Tick = Environment.TickCount; pendingNodeSettings = plan;
+                ClearSettingsSnapshot();
+                try {
+                    nonce = NextPacketId(); configRequestPending = true; configRequestTick = Environment.TickCount;
+                    transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));
+                    StartAdminOperationDeadline();
+                } catch { ClearNodeSettingsOperation(null); configRequestPending = false; throw; }
             }
-            SetStatus("Settings sent to node");
+            SetStatus("Config requested");
+            SetStatus("Settings update: reading a fresh owner/device/LoRa snapshot");
+        }
+
+        private void ClearSettingsSnapshot()
+        {
+            latestDeviceConfig = latestLoraConfig = latestOwner = null;
+            latestOwnerLongName = latestOwnerShortName = null;
+            latestDeviceRole = latestRegion = latestPreset = latestHops = -1;
+        }
+
+        private void CacheNodeSettingsSnapshot(FromRadioItem item)
+        {
+            if (item.Kind == FromRadioKind.Config && item.Config != null) {
+                if (item.Config.RawDeviceConfig != null) {
+                    latestDeviceConfig = CopyBytes(item.Config.RawDeviceConfig); latestDeviceRole = item.Config.Role;
+                }
+                if (item.Config.RawLoraConfig != null) {
+                    latestLoraConfig = CopyBytes(item.Config.RawLoraConfig);
+                    latestRegion = item.Config.Region; latestPreset = item.Config.ModemPreset; latestHops = item.Config.HopLimit;
+                }
+            }
+            if ((item.Kind == FromRadioKind.Node || item.Kind == FromRadioKind.UserInfo) && item.Node != null &&
+                item.Node.Number == localNodeNumber && item.Node.RawUser != null) {
+                latestOwner = CopyBytes(item.Node.RawUser);
+                latestOwnerLongName = item.Node.LongName; latestOwnerShortName = item.Node.ShortName;
+            }
+        }
+
+        private void ObserveNodeSettingsOperation(FromRadioItem item, bool configComplete)
+        {
+            NodeSettingsPlan plan = pendingNodeSettings;
+            if (plan == null) return;
+            if (plan.Session != generation || (localNodeNumber != 0 && plan.Node != localNodeNumber)) {
+                ClearNodeSettingsOperation("Settings update stopped: node/session changed; result unverified."); return;
+            }
+            if (IsFailedAdminReply(item, plan.Requests)) {
+                ClearNodeSettingsOperation("Settings update rejected by node; partial changes may have applied. Reload before retrying."); return;
+            }
+            if (plan.Stage == 1 && configComplete) {
+                if (latestOwner == null || latestDeviceConfig == null || latestLoraConfig == null) {
+                    ClearNodeSettingsOperation("Settings update stopped: incomplete owner/device/LoRa snapshot; nothing written."); return;
+                }
+                plan.ReadId = NextPacketId(); plan.Requests.Add(plan.ReadId); plan.Stage = 2; plan.Tick = Environment.TickCount;
+                transport.WriteFrame(MeshtasticCodec.EncodeGetChannel(plan.Node, plan.ReadId, 0));
+                SetStatus("Settings update: requesting local authorization");
+            }
+            else if (plan.Stage == 2 && item.Kind == FromRadioKind.AdminChannel && item.Channel != null &&
+                item.Number == plan.Node && item.ToNode == plan.Node && item.RequestId == plan.ReadId && item.Channel.Index == 0) {
+                byte[] key = item.SessionPasskey;
+                if (key == null || key.Length == 0) {
+                    ClearNodeSettingsOperation("Settings update stopped: missing secure session key; nothing written."); return;
+                }
+                try {
+                    uint begin = NextPacketId(), owner = NextPacketId(), device = NextPacketId(), lora = NextPacketId(), commit = NextPacketId();
+                    byte[][] frames = new byte[][] {
+                        MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeBeginEditSettings(plan.Node, begin), key),
+                        MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeMergedOwner(plan.Node, owner, latestOwner, plan.LongName, plan.ShortName), key),
+                        MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeMergedDeviceConfig(plan.Node, device, latestDeviceConfig, plan.Role), key),
+                        MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeMergedLoraConfig(plan.Node, lora, latestLoraConfig, plan.Region, plan.Preset, plan.Hops), key),
+                        MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeCommitEditSettings(plan.Node, commit), key)
+                    };
+                    foreach (uint id in new uint[] { begin, owner, device, lora, commit }) plan.Requests.Add(id);
+                    plan.Stage = 3;
+                    foreach (byte[] frame in frames) transport.WriteFrame(frame);
+                    // Commit may restart the node. Until a fresh readback arrives,
+                    // this is a submitted update, never a verified success.
+                    ClearSettingsSnapshot(); plan.Stage = 4; plan.Tick = Environment.TickCount;
+                    nonce = NextPacketId(); configRequestPending = true; configRequestTick = Environment.TickCount;
+                    transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));
+                    SetStatus("Settings submitted; awaiting readback (a node restart may require reconnecting)");
+                } catch (Exception ex) {
+                    ClearNodeSettingsOperation("Settings write/readback interrupted; result unverified: " + ex.Message);
+                } finally { Array.Clear(key, 0, key.Length); }
+            }
+            else if (plan.Stage == 4 && configComplete) {
+                bool matches = latestOwner != null && latestDeviceConfig != null && latestLoraConfig != null &&
+                    latestOwnerLongName == plan.LongName && latestOwnerShortName == plan.ShortName && latestDeviceRole == plan.Role &&
+                    latestRegion == plan.Region && latestPreset == plan.Preset && latestHops == plan.Hops;
+                ClearNodeSettingsOperation(matches ? "Node settings verified by fresh readback" :
+                    "Node settings readback mismatch; result unverified. Reload before retrying.");
+            }
+        }
+
+        private void ClearNodeSettingsOperation(string result)
+        {
+            bool active = pendingNodeSettings != null;
+            pendingNodeSettings = null;
+            if (active) configRequestPending = false;
+            StopAdminOperationDeadlineIfIdle();
+            if (active && result != null) SetStatus(result);
+        }
+
+        private bool IsFailedAdminReply(FromRadioItem item, ArrayList requests)
+        {
+            if (item.Kind == FromRadioKind.QueueStatus)
+                return item.PacketId != 0 && requests.Contains(item.PacketId) && item.QueueResult != 0;
+            return item.Kind == FromRadioKind.Routing && item.Number == localNodeNumber && item.ToNode == localNodeNumber &&
+                item.RequestId != 0 && requests.Contains(item.RequestId) &&
+                item.HasRoutingError && item.RoutingError != 0;
+        }
+
+        private void StartAdminOperationDeadline()
+        {
+            if (adminOperationDeadline != null) return;
+            adminOperationDeadline = new Timer(delegate(object state) {
+                try { PollAdminOperationTimeout(); } catch { /* The UI may already be closing. */ }
+            }, null, 1000, 1000);
+        }
+
+        private void StopAdminOperationDeadlineIfIdle()
+        {
+            if (configRequestPending || pendingNodeSettings != null || pendingChannelWriteIndex >= 0 || pendingChannelVerifyIndex >= 0) return;
+            if (adminOperationDeadline != null) { adminOperationDeadline.Dispose(); adminOperationDeadline = null; }
+        }
+
+        public void PollAdminOperationTimeout()
+        {
+            lock (sendLock) {
+                int now = Environment.TickCount;
+                if (pendingNodeSettings != null && unchecked((uint)(now - pendingNodeSettings.Tick)) >= 60000)
+                    ClearNodeSettingsOperation("Settings update timed out; result unverified. Reload before retrying.");
+                if ((pendingChannelWriteIndex >= 0 || pendingChannelVerifyIndex >= 0) && unchecked((uint)(now - channelOperationTick)) >= 60000) {
+                    ClearPendingChannelOperations();
+                    SetStatus("Channel update timed out; partial changes may have applied. Reload before retrying.");
+                }
+                if (configRequestPending && unchecked((uint)(now - configRequestTick)) >= 60000) {
+                    // A partial snapshot is not a ready session. Retire this stream
+                    // instead of clearing the guard and allowing sends through it.
+                    configRequestPending = false; localNodeNumber = 0;
+                    ClearPositionOperation(); ClearNodeSettingsOperation(null); ClearPendingChannelOperations();
+                    transport.Close(); StopAdminOperationDeadlineIfIdle();
+                    SetStatus("Connection failed: node configuration timed out; reconnect and reload. Some settings may be unverified.");
+                }
+            }
+        }
+
+        private void ObserveChannelOperationFailure(FromRadioItem item)
+        {
+            if ((pendingChannelWriteIndex < 0 && pendingChannelVerifyIndex < 0) || !IsFailedAdminReply(item, channelOperationRequests)) return;
+            ClearPendingChannelOperations();
+            SetStatus("Channel update rejected by node; partial changes may have applied. Reload before retrying.");
         }
 
         public void RequestConfig()
@@ -290,10 +460,12 @@ namespace MeshPDACE.Core
             {
                 EnsureNoPendingChannelOperation();
                 if (configRequestPending) return;
+                if (session == null || session.Stopped || localNodeNumber == 0) throw new InvalidOperationException("Connect to a node before requesting configuration.");
                 nonce = unchecked((uint)Environment.TickCount);
                 if (nonce == 0) nonce = 1;
                 transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));
-                configRequestPending = true;
+                configRequestPending = true; configRequestTick = Environment.TickCount;
+                StartAdminOperationDeadline();
             }
             SetStatus("Config requested");
         }
@@ -305,8 +477,8 @@ namespace MeshPDACE.Core
             if (precisionBits < 0 || precisionBits > 32) throw new ArgumentOutOfRangeException("precisionBits");
             lock (sendLock)
             {
-                // Both operations use the node's shared admin transaction; do
-                // not interleave channel writes with privacy-setting updates.
+                // Channels and privacy settings share the node's admin transaction.
+                // Finish one before starting the other.
                 EnsureNoPendingChannelOperation();
                 pendingPrecisionChannels.Clear();
                 int i;
@@ -392,19 +564,25 @@ namespace MeshPDACE.Core
                 pendingChannelWriteCreate = create;
                 pendingChannelWriteName = name == null ? "" : name;
                 pendingChannelWritePsk = CopyBytes(psk);
-                try { transport.WriteFrame(MeshtasticCodec.EncodeGetChannel(localNodeNumber, NextPacketId(), index)); }
+                channelOperationTick = Environment.TickCount;
+                channelOperationRequests.Clear(); channelReadRequestId = NextPacketId(); channelOperationRequests.Add(channelReadRequestId);
+                try {
+                    transport.WriteFrame(MeshtasticCodec.EncodeGetChannel(localNodeNumber, channelReadRequestId, index));
+                    StartAdminOperationDeadline();
+                }
                 catch { ClearPendingChannelOperations(); throw; }
             }
             SetStatus(delete ? "Reading channel before removal" : create ? "Reading free slot before channel creation" : "Reading channel before update");
         }
 
-        // The channel response carries the radio's session passkey. Reuse the
-        // original settings protobuf when editing so unrelated options survive.
+        // The channel reply includes the radio's session passkey. Edit the
+        // original settings protobuf so unrelated options survive the round trip.
         private bool ApplyPendingMeshtasticChannelWrite(FromRadioItem item)
         {
             lock (sendLock)
             {
                 if (pendingChannelWriteIndex < 0 || item == null || item.Channel == null ||
+                    item.Number != localNodeNumber || item.ToNode != localNodeNumber || item.RequestId != channelReadRequestId ||
                     item.Channel.Index != pendingChannelWriteIndex) return false;
                 if (item.SessionPasskey == null || item.SessionPasskey.Length == 0 || item.Channel.RawChannelBytes == null)
                 {
@@ -431,18 +609,22 @@ namespace MeshPDACE.Core
                     else if (create) updated = MeshtasticCodec.CreateSecondaryChannel(index, name, psk);
                     else updated = MeshtasticCodec.UpdateChannelIdentity(item.Channel.RawChannelBytes, name, psk, index == 0);
 
-                    transport.WriteFrame(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber, NextPacketId()));
-                    transport.WriteFrame(MeshtasticCodec.EncodeSetChannel(localNodeNumber, NextPacketId(), updated, item.SessionPasskey));
-                    transport.WriteFrame(MeshtasticCodec.EncodeCommitEditSettings(localNodeNumber, NextPacketId()));
+                    uint begin = NextPacketId(), set = NextPacketId(), commit = NextPacketId();
+                    channelOperationRequests.Add(begin); channelOperationRequests.Add(set); channelOperationRequests.Add(commit);
+                    transport.WriteFrame(MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeBeginEditSettings(localNodeNumber, begin), item.SessionPasskey));
+                    transport.WriteFrame(MeshtasticCodec.EncodeSetChannel(localNodeNumber, set, updated, item.SessionPasskey));
+                    transport.WriteFrame(MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeCommitEditSettings(localNodeNumber, commit), item.SessionPasskey));
 
                     pendingChannelVerifyIndex = index;
                     pendingChannelVerifyDelete = delete;
                     pendingChannelVerifyName = name;
                     pendingChannelVerifyPsk = CopyBytes(psk);
                     ClearPendingChannelWriteOnly();
-                    // A fresh admin readback gives the UI a concrete confirmation
-                    // and avoids treating command transmission as success.
-                    transport.WriteFrame(MeshtasticCodec.EncodeGetChannel(localNodeNumber, NextPacketId(), index));
+                    // Read the settings back before telling the UI we succeeded.
+                    // Sending a command is only half the conversation.
+                    channelOperationTick = Environment.TickCount;
+                    channelReadRequestId = NextPacketId(); channelOperationRequests.Add(channelReadRequestId);
+                    transport.WriteFrame(MeshtasticCodec.EncodeGetChannel(localNodeNumber, channelReadRequestId, index));
                 }
                 catch (Exception ex)
                 {
@@ -461,6 +643,7 @@ namespace MeshPDACE.Core
             lock (sendLock)
             {
                 if (pendingChannelVerifyIndex < 0 || item == null || item.Channel == null ||
+                    item.Number != localNodeNumber || item.ToNode != localNodeNumber || item.RequestId != channelReadRequestId ||
                     item.Channel.Index != pendingChannelVerifyIndex) return;
                 bool matches;
                 if (pendingChannelVerifyDelete) matches = item.Channel.Role == 0;
@@ -468,6 +651,7 @@ namespace MeshPDACE.Core
                     ChannelKey.Same(item.Channel.Psk, pendingChannelVerifyPsk);
                 int index = pendingChannelVerifyIndex;
                 ClearPendingChannelVerifyOnly();
+                channelReadRequestId = 0; channelOperationRequests.Clear(); StopAdminOperationDeadlineIfIdle();
                 SetStatus(matches ? "Channel " + index.ToString() + " verified on node" :
                     "Channel " + index.ToString() + " readback did not match the requested settings");
             }
@@ -500,11 +684,12 @@ namespace MeshPDACE.Core
             ClearNodeCleanup();
             ClearPendingChannelWriteOnly();
             ClearPendingChannelVerifyOnly();
+            channelReadRequestId = 0; channelOperationRequests.Clear(); StopAdminOperationDeadlineIfIdle();
         }
 
         private void EnsureNoPendingChannelOperation()
         {
-            if (nodeCleanupPhase > 0 || pendingChannelWriteIndex >= 0 || pendingChannelVerifyIndex >= 0 || pendingPositionPrecision >= 0 || expectedPositionReadback!=null)
+            if (nodeCleanupPhase > 0 || pendingChannelWriteIndex >= 0 || pendingChannelVerifyIndex >= 0 || pendingPositionPrecision >= 0 || expectedPositionReadback!=null || pendingNodeSettings!=null)
                 throw new InvalidOperationException("Wait for the current secure channel/privacy update to finish before starting another node configuration operation.");
         }
 
@@ -529,7 +714,7 @@ namespace MeshPDACE.Core
                 transport.WriteFrame(MeshtasticCodec.WithSessionPasskey(MeshtasticCodec.EncodeCommitEditSettings(localNodeNumber,NextPacketId()),plan.Passkey));
                 Array.Clear(plan.Passkey,0,plan.Passkey.Length);plan.Passkey=null;
                 expectedPositionReadback=plan;positionReadbackConfig=null;positionOperationTick=Environment.TickCount;
-                nonce=NextPacketId();transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));configRequestPending=true;
+                nonce=NextPacketId();transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));configRequestPending=true;configRequestTick=Environment.TickCount;StartAdminOperationDeadline();
                 SetStatus("Channel privacy verified; awaiting position configuration readback");
             }catch(Exception ex){if(plan.Passkey!=null)Array.Clear(plan.Passkey,0,plan.Passkey.Length);ClearPositionOperation();SetStatus("Position write incomplete: "+ex.Message+". Reload before retrying.");}
         }
@@ -585,16 +770,21 @@ namespace MeshPDACE.Core
             SetStatus("Factory reset command sent");
         }
 
-        public void SendText(uint toNode, string text)
+        public MeshtasticSendReceipt SendText(uint toNode, string text)
+        { return SendText(toNode,text,0); }
+
+        public MeshtasticSendReceipt SendText(uint toNode, string text, int channelIndex)
         {
             if (text == null || text.Trim().Length == 0) throw new ArgumentException("Message is empty.");
             lock (sendLock)
             {
-                if (localNodeNumber == 0 || configRequestPending)
+                if (session == null || session.Stopped || localNodeNumber == 0 || configRequestPending)
                     throw new InvalidOperationException("Wait for the node configuration to finish loading.");
-                transport.WriteFrame(MeshtasticCodec.EncodeTextMessage(toNode, NextPacketId(), text));
+                MeshtasticSendReceipt receipt = new MeshtasticSendReceipt();
+                receipt.PacketId = NextPacketId(); receipt.LocalNode = localNodeNumber; receipt.Session = session.Id;
+                transport.WriteFrame(MeshtasticCodec.EncodeTextMessage(toNode, receipt.PacketId, text, channelIndex));
+                return receipt;
             }
-            SetStatus(toNode == 0xffffffff ? "Channel message sent" : "Direct message sent");
         }
 
         public void SendPing(uint toNode)
@@ -619,7 +809,13 @@ namespace MeshPDACE.Core
 
         private uint NextPacketId()
         {
-            if (packetCounter == 0) packetCounter = unchecked((uint)Environment.TickCount);
+            // Old ACKs may still be wandering around the mesh after an app restart.
+            // Do not reuse the previous process's TickCount-based packet IDs.
+            if (packetCounter == 0) {
+                byte[] seed = ChannelKey.GenerateBytes(4);
+                packetCounter = (uint)(seed[0] | seed[1] << 8 | seed[2] << 16 | seed[3] << 24);
+                Array.Clear(seed, 0, seed.Length);
+            }
             packetCounter++;
             if (packetCounter == 0) packetCounter = 1;
             return packetCounter;

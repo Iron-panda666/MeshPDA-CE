@@ -127,6 +127,7 @@ namespace MeshPDACE.Core
                     if (Bounds != target) Bounds = target;
                 }
             };
+            Load += delegate { NativeButtonAlignment.CenterAll(this); };
             Arrange(); sipTimer.Enabled = true;
         }
 

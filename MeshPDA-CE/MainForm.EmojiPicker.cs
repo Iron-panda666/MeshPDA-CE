@@ -76,7 +76,7 @@ namespace MeshPDACE
                 // The shell keyboard button is redundant inside this modal picker.
                 // Restore the main window's fullscreen policy even on an exception.
                 form.Activated+=delegate{try{SHFullScreen(form.Handle,SHFS_HIDESIPBUTTON);}catch{}};
-                try{form.ShowDialog();}
+                try{ShowAlignedDialog(form);}
                 finally{try{SHFullScreen(Handle,screenFullScreenApplied?SHFS_HIDESIPBUTTON:SHFS_SHOWSIPBUTTON);}catch{}}
             }
             if(chosen<0)return;

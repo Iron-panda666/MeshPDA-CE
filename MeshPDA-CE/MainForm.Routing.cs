@@ -49,7 +49,7 @@ namespace MeshPDACE
             chatRouteButton.Text="Route / Region";chatRouteButton.Height=24;chatRouteButton.Dock=DockStyle.Top;
             chatRouteButton.Click+=delegate{ShowRouteSettings();};chatRouteButton.Visible=false;chatPanel.Controls.Add(chatRouteButton);
             deliveryTimer.Interval=1000;deliveryTimer.Tick+=delegate{
-                bool waiting=false;
+                bool waiting=PollMeshtasticDelivery();
                 foreach(ChatMessage message in chatHistory)if(message.MeshCoreAckHash!=0 && message.Status=="SENT"){
                     if(MeshCoreRouting.DeliveryExpired(Environment.TickCount,message.DeliveryStartedTick,message.DeliveryWaitMs))SetChatMessageStatus(message,"NO ACK");else waiting=true;
                 }
@@ -71,7 +71,7 @@ namespace MeshPDACE
             return (message.RadioRoute.Length>0?message.RadioRoute+" · ":"")+(status==null?"":status);
         }
         private bool HasDeliveryRow(ChatMessage message)
-        {return message.Outgoing && message.Direct && activeProtocol==ProtocolMeshCore;}
+        {return message.Outgoing && message.Direct && (activeProtocol==ProtocolMeshCore || activeProtocol==ProtocolMeshtastic);}
         private string RouteStoreKey(string target)
         {
             if(localNodeInfo==null || localNodeInfo.Id.Length==0)throw new InvalidOperationException("Connect to a node before editing its route preferences.");
@@ -232,7 +232,7 @@ namespace MeshPDACE
                             UpdateRouteButton();form.Close();
                         }catch(Exception ex){MessageBox.Show(ex.Message,"Route / Region");}
                     };
-                    form.ShowDialog();
+                    ShowAlignedDialog(form);
                 }
             }catch(Exception ex){MessageBox.Show(ex.Message,"Route / Region");}
         }
@@ -252,7 +252,7 @@ namespace MeshPDACE
                     Point previous=new Point();bool havePrevious=false;foreach(string key in chosen)foreach(NodeRecord r in positioned)if(r.MeshCoreContact.ContactId==key && hits.Contains(r)){Rectangle hit=(Rectangle)hits[r];Point p=new Point(hit.X+10,hit.Y+10);if(havePrevious)using(Pen pen=new Pen(uiBlue))e.Graphics.DrawLine(pen,previous.X,previous.Y,p.X,p.Y);previous=p;havePrevious=true;}
                 };
                 map.MouseDown+=delegate(object sender,MouseEventArgs e){NodeRecord nearest=null;int best=401;foreach(DictionaryEntry item in hits){Rectangle r=(Rectangle)item.Value;int dx=e.X-r.X-10,dy=e.Y-r.Y-10,d=dx*dx+dy*dy;if(d<best){best=d;nearest=(NodeRecord)item.Key;}}if(nearest!=null){string key=nearest.MeshCoreContact.ContactId;if(chosen.Contains(key))chosen.Remove(key);else chosen.Add(key);map.Invalidate();}};
-                form.ShowDialog();
+                ShowAlignedDialog(form);
             }
         }
         private void ShowMeshCoreNetwork()
@@ -299,7 +299,7 @@ namespace MeshPDACE
                         });
                     }catch(Exception ex){MessageBox.Show(ex.Message,"Flood region");}};
                     Button done=new Button();done.Text="Done";done.Dock=DockStyle.Fill;done.Click+=delegate{if(routeOperationBusy){MessageBox.Show("Wait for the pending node operation.","Radio");return;}form.Close();};footer.Controls.Add(done);
-                    form.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e){if(routeOperationBusy)e.Cancel=true;};form.ShowDialog();
+                    form.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e){if(routeOperationBusy)e.Cancel=true;};ShowAlignedDialog(form);
                 }
             }catch(Exception ex){MessageBox.Show(ex.Message,"Radio / Regions");}
         }

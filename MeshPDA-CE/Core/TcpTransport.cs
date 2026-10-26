@@ -21,17 +21,16 @@ namespace MeshPDACE.Core
             stream = client.GetStream();
         }
 
-        // The bridge command handshake must finish on this same open SPP
-        // handle before ownership is transferred to the binary transport.
+        // Finish the bridge handshake on this same open SPP handle, then hand
+        // it to the binary transport. Reopening it would lose that handshake.
         public void Connect(SerialPort port)
         {
             Close();
             if (port == null || !port.IsOpen) throw new IOException("SPP port is not open.");
             serialPort = port;
-            // Windows Mobile's Bluetooth SPP driver is more reliable when
-            // reads are periodically released. Idle periods are normal for
-            // Meshtastic, so the framing reader below treats these bounded
-            // timeouts as an idle poll instead of closing the session.
+            // WM's SPP driver behaves better when reads get a breather.
+            // Use short read timeouts, but treat them as idle polls below.
+            // Meshtastic can be quiet for a while without being disconnected.
             serialPort.ReadTimeout = 500;
             serialPort.WriteTimeout = 5000;
             stream = serialPort.BaseStream;
@@ -52,8 +51,8 @@ namespace MeshPDACE.Core
                 }
                 catch
                 {
-                    // A failed write may have sent a prefix. Never append a
-                    // later frame to that uncertain packet or retry it here.
+                    // A failed write may already have sent part of the frame.
+                    // Do not retry it here or attach another frame to its tail.
                     Close();
                     throw;
                 }
@@ -113,8 +112,7 @@ namespace MeshPDACE.Core
                 catch (TimeoutException)
                 {
                     if (serialPort == null) throw;
-                    // Keep waiting for the next byte without losing the
-                    // partially parsed 94 C3 frame header.
+                    // Wait for more bytes and keep the 94 C3 header parsed so far.
                 }
             }
         }

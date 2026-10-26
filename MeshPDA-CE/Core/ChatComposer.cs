@@ -2,8 +2,8 @@ using System;
 using System.Collections;
 namespace MeshPDACE.Core
 {
-    // Indices remain UTF-16 offsets into the real draft. Visual tokens never
-    // replace Unicode with aliases, and editing must not split an emoji.
+    // Keep offsets in the real UTF-16 draft, even when drawing visual tokens.
+    // Store the actual Unicode and keep each emoji in one piece when editing.
     public static class ChatComposer
     {
         public static int TokenLength(string text,int index)

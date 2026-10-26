@@ -1,0 +1,346 @@
+[
+  {
+    "path": "MeshPDA-CE/MainForm.AdvertChatActions.cs",
+    "sha256": "e7089030a7f0fe8c2f4b53d86b9bb2cdf6d883d62adbe7880b35de268a3db3e7"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.AppPreferences.cs",
+    "sha256": "17f36b9574a5f38331c61065707ee4787825657ce19ca0f162cf416b914b8c64"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.BridgeHealth.cs",
+    "sha256": "cb861c28b5da97d04d1cc4c419011a10401ed77ba96d76d580ff6719826b56db"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.ChatComposer.cs",
+    "sha256": "0292bf63c09ec0e6d7bc9d53f91054bc4134298dc9ebdb734e36ff95c23f8d42"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.ChatNavigation.cs",
+    "sha256": "cf4bddf50849e36e2d10294a8cc6df9129df2622fa0e1c21aba544e460e54e69"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.ContactQrImportDialog.cs",
+    "sha256": "395fc9b9e71b20176d0349eb97ee023473bf89c20fc0ca4a375e314adb0e6038"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.ContactRefresh.cs",
+    "sha256": "ba4b1a06c905cf18bb8968a43c372ca94633bff89638a37374a27718b5635492"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.cs",
+    "sha256": "1c4a6ffdab09cbb5eec59b3c127032e344c5ebda17141a4cd39a951cb21df98f"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.DevDiagnostics.cs",
+    "sha256": "6f2f0b16012b077861ff43ad30515a16418dee4d71113fa89f6c5f71d12a3cda"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.DialogAlignment.cs",
+    "sha256": "94df20f0f73e4f316b4f13a94a636d8574c53416cd1a6bdfd6984cb886ed9d06"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.EmojiPicker.cs",
+    "sha256": "5fa22ff399860dc682b57c3325826597eb5b4aa88c0bbbd5460dbcd397bf36c8"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.LocalCleanup.cs",
+    "sha256": "6939a54a778bd55e013200236692caad912688d7317ea5ea41a582094a00681e"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.MeshCoreChannelsRooms.cs",
+    "sha256": "422f2fe95180c829f924f90cc8f03e23b2e585e649271dce368869aa95bdea45"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.MeshCoreContactQr.cs",
+    "sha256": "750fcec4941c56974c686aec27096ce0373f68bc4d9a274bc540fd067af986fa"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.MeshtasticDelivery.cs",
+    "sha256": "f434e16f31e43c9ffb3a94d76393784067d9c7fff7c1d40c52615b997b12303c"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.MessageDetails.cs",
+    "sha256": "e1f173d099d2d678d208ea1c14dbad1fcb3488c0701454833fcf7633b71ee688"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.NodeCleanup.cs",
+    "sha256": "bfe2447cd4c9bbd2e81678eb2b0628351d244b606d916f9eaa675b76ad9cd4d6"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.OwnDetail.cs",
+    "sha256": "d2a074996edd66cbb3c31b61637505fb52c3d08c6da4d6f55bf0537536ac371f"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.ProtocolState.cs",
+    "sha256": "3e03bd476e80dcb5d35a08a45390d67202328657deb74cc7f97e0f60e9031ec5"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.ReceivedMessages.cs",
+    "sha256": "85f7e59a3dfa80d91694f213071bab7fe75d7a3345082cfd653ce747c4865844"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.Repeats.cs",
+    "sha256": "3aa8ad720cf868cffa340ad15e1eb718371de4e8e8d387914c1b9cb7b28ab8f8"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.Routing.cs",
+    "sha256": "3885c32368a5c0bda031bd999ad85f52b7f43faa86308afad2ab9ed4ca98beb4"
+  },
+  {
+    "path": "MeshPDA-CE/MainForm.TelemetryRequests.cs",
+    "sha256": "9c39b1098803045285fe43ffb203215d6a6e620876a3e0450863ca42889de95e"
+  },
+  {
+    "path": "MeshPDA-CE/MeshPDACE.csproj",
+    "sha256": "37e0376f22cb855381af7f3963219c57d7c2ee4bf0f924f28bf30a2832a4bf8c"
+  },
+  {
+    "path": "MeshPDA-CE/Models.cs",
+    "sha256": "c603e5cf5054964abfc3ce9fb7f497104db02f0f03f56739a8345ba2ee9b36be"
+  },
+  {
+    "path": "MeshPDA-CE/Program.cs",
+    "sha256": "4f80a8ab9aabc28861f028de2709315a86233b06c92bee7cd1f369f37cb78a87"
+  },
+  {
+    "path": "MeshPDA-CE/Core/AdvertRefreshQueue.cs",
+    "sha256": "865f77eee78d5808eb7af436812a60515aab953beac780d93bfdcc228e99af13"
+  },
+  {
+    "path": "MeshPDA-CE/Core/AppPreferenceProfiles.cs",
+    "sha256": "9fefaaa41bf5986570d0903eecbb2974a62ad97a79a745a38c5519f975e76220"
+  },
+  {
+    "path": "MeshPDA-CE/Core/AppPreferenceStore.cs",
+    "sha256": "3cc15b29ac9183dc80274174f653d6979ce23352c4396ab955d42952a10f6da8"
+  },
+  {
+    "path": "MeshPDA-CE/Core/AutoAdvertGate.cs",
+    "sha256": "b07ba4770f198338b3169b114523bae6c19d131190249fe8451dc96460f5730f"
+  },
+  {
+    "path": "MeshPDA-CE/Core/BarcodeDecoder.cs",
+    "sha256": "30b6e5c1b0cb242d4161330536144af82a5c3fbfce72c865201cc834517d7711"
+  },
+  {
+    "path": "MeshPDA-CE/Core/BarcodeImageHeader.cs",
+    "sha256": "7ba94b230df010828a95c283b2339b72692306e847be5e0a14fb747edca8d12c"
+  },
+  {
+    "path": "MeshPDA-CE/Core/BridgeCommandReply.cs",
+    "sha256": "4611000bb8d4aac128f94df046048178eae2f130ff081b2dd669cd784fea9576"
+  },
+  {
+    "path": "MeshPDA-CE/Core/BridgeHealth.cs",
+    "sha256": "49013267a3c58f619a114257b0f43177a155abfb120373298015bf6cc3fc2587"
+  },
+  {
+    "path": "MeshPDA-CE/Core/BridgeNodeState.cs",
+    "sha256": "39e9c0071220188de804428464192bd2f17c2e44f5167283a7614b239cd34290"
+  },
+  {
+    "path": "MeshPDA-CE/Core/ChannelKey.cs",
+    "sha256": "fd3da01b4116c22e19f4b7d76a8f5793cfc59e6c831b2bfad563e2eebe997f99"
+  },
+  {
+    "path": "MeshPDA-CE/Core/ChatComposer.cs",
+    "sha256": "ca32dfef96d909a3c52e7eb0a1f8aa9866e0ba9fc8994f46c36d0197239a9ee9"
+  },
+  {
+    "path": "MeshPDA-CE/Core/ChatScrollPosition.cs",
+    "sha256": "fe806aaa4a582d37529be6026b0b561210f9b1c87cd21c3970294430f3276743"
+  },
+  {
+    "path": "MeshPDA-CE/Core/CompanionEditorDialog.cs",
+    "sha256": "12b59310ecb80b52de1a0a7f17999285506d5382e22b7d75a746e172fc444fff"
+  },
+  {
+    "path": "MeshPDA-CE/Core/DeviceClock.cs",
+    "sha256": "6c905874b59deecec8be1ef6dc31a27f5a9d34d1434b953fc4e7499a5b5b007e"
+  },
+  {
+    "path": "MeshPDA-CE/Core/DevScrollMath.cs",
+    "sha256": "0468a530a2b1fa616360576cfb9949205158f31f4be3075ea7d11aea6a390b46"
+  },
+  {
+    "path": "MeshPDA-CE/Core/DisplayUnits.cs",
+    "sha256": "3425e1144e3f4a5644c94faaed6ee9687ba4dea0a61af2b07a0639ba0b103790"
+  },
+  {
+    "path": "MeshPDA-CE/Core/EmojiCatalog.cs",
+    "sha256": "ec2fece87232dac41941c0afb1164ef49d4d503e20d878dc747443d77e007a1b"
+  },
+  {
+    "path": "MeshPDA-CE/Core/ImperialJokes.cs",
+    "sha256": "b48777a3c2cd71e9334a7e016d96fd5813c2377ee72527317e7ef9126278144f"
+  },
+  {
+    "path": "MeshPDA-CE/Core/LocalNodeCleanup.cs",
+    "sha256": "37317f2a64c202c9e6937c3feb4bc022e9510abb852499a26012d18d2e9f6a12"
+  },
+  {
+    "path": "MeshPDA-CE/Core/MapClusterLayout.cs",
+    "sha256": "99f6438cce98416a61c83700ef20824e508170c6f45d54853b24c687c2d72993"
+  },
+  {
+    "path": "MeshPDA-CE/Core/MeshCoreProtocol.cs",
+    "sha256": "bd0e9b11403ccea807aec1cad40a9f65cda465b3c4be2be8e1bfc2d7622f3789"
+  },
+  {
+    "path": "MeshPDA-CE/Core/MeshCoreRadioPresets.cs",
+    "sha256": "f79d294f27eac1ce57512427a929eb110c74b7be5cebb0ba0e84f8b487297256"
+  },
+  {
+    "path": "MeshPDA-CE/Core/MeshCoreReceivedMessages.cs",
+    "sha256": "645d8450f9f348bfbccf0bf25fac69cf7f8d605cc3ba2bd955ba597de3eb3fc0"
+  },
+  {
+    "path": "MeshPDA-CE/Core/MeshCoreRepeats.cs",
+    "sha256": "f0a043e9f9837d5c4ec839a7fb0e743870706ce691cb5df92bdc1579de8cd708"
+  },
+  {
+    "path": "MeshPDA-CE/Core/MeshCoreRouting.cs",
+    "sha256": "727a860b038469bf8b9861e0a96b02ad798e61790832514ee648e8fdead53e6f"
+  },
+  {
+    "path": "MeshPDA-CE/Core/MeshCoreTelemetry.cs",
+    "sha256": "b4cd10b7b00efb4d0a6907743e96396970697f1fb33647e4043df6fffb51a9ab"
+  },
+  {
+    "path": "MeshPDA-CE/Core/MeshtasticChannelEditorDialog.cs",
+    "sha256": "c113b4f887f35c55d6c156ba81dfa4149da75d76977a8409cc4d98d0fe595895"
+  },
+  {
+    "path": "MeshPDA-CE/Core/MeshtasticCodec.cs",
+    "sha256": "744cc15c4bb9d7cceef9cc58b9ee5f4ac21873b50e493d4a3de1789eb9087935"
+  },
+  {
+    "path": "MeshPDA-CE/Core/MeshtasticDelivery.cs",
+    "sha256": "0a5d74cf25bd99723b157278a46bebbf49732d8e8cdcc68fe26e9efc53a90a2f"
+  },
+  {
+    "path": "MeshPDA-CE/Core/MessageReceptionInfo.cs",
+    "sha256": "e5f93e4832df54abba0a4742ed2839cc047b8419e19c1edc3c5ac87afea6f35e"
+  },
+  {
+    "path": "MeshPDA-CE/Core/NativeButtonAlignment.cs",
+    "sha256": "9fee100131f7c046d8a53c67dd9f59cd8e9c382d5db6026546c42dbf0179af76"
+  },
+  {
+    "path": "MeshPDA-CE/Core/NativeInputPanel.cs",
+    "sha256": "38c8b32372e0892bed824069431af0e410d3336e2eafc7ff45b22da82736264d"
+  },
+  {
+    "path": "MeshPDA-CE/Core/PositionSharingPolicy.cs",
+    "sha256": "c56127ab73f5b704784eee23047d1a37aa19b218cb4ba0dc9fb20e66c5f37e82"
+  },
+  {
+    "path": "MeshPDA-CE/Core/ProtoReader.cs",
+    "sha256": "cd17450dad7b61e01ce1a82413348eb6cb176d53e55be9e449703abf3dbbef1e"
+  },
+  {
+    "path": "MeshPDA-CE/Core/QrCodeV10L.cs",
+    "sha256": "e28f1d9485b7ad7622bcdaa52556917d186565442e4f05ab87d16685d3083877"
+  },
+  {
+    "path": "MeshPDA-CE/Core/RadioClient.cs",
+    "sha256": "0cf902edb2934146adee3c5eb7ed924c569f55cf6ee784c39ee238cd9e269b4a"
+  },
+  {
+    "path": "MeshPDA-CE/Core/RadioClient.NodeCleanup.cs",
+    "sha256": "dffb1130d344fe2e5269c609cc11db5993b528d56996a0855ff13ccbe54a7fce"
+  },
+  {
+    "path": "MeshPDA-CE/Core/SafeTextSnapshot.cs",
+    "sha256": "8cb48a42a23f2f2b08b19999a24393b2c78b3adf7e7749f9c6f7e23301a2a4d8"
+  },
+  {
+    "path": "MeshPDA-CE/Core/ScanSources.cs",
+    "sha256": "0357f639b9d0c5a55bc7871561906e557d57cec145f52b0dbda789e8b137a585"
+  },
+  {
+    "path": "MeshPDA-CE/Core/ScanTextSession.cs",
+    "sha256": "dc40c1f912f0107883d33cae534cd7b046c882740749358ea75c6580ae87c3e9"
+  },
+  {
+    "path": "MeshPDA-CE/Core/TcpConnection.cs",
+    "sha256": "f868a53b74647f3df37e9a76da404b1b3a985f41465ad642c7f48ed8cd6dc8fb"
+  },
+  {
+    "path": "MeshPDA-CE/Core/TcpTransport.cs",
+    "sha256": "01947e2dacd621c228562e471ce4f098f21fefb67c60ebef495f82bd11b4b9d7"
+  },
+  {
+    "path": "MeshPDA-CE/Core/UiLanguage.cs",
+    "sha256": "7f3f41ba173bd5a1a66035a0adbfe6ab9cf4c6fa8bde19302f5ae7a282865cce"
+  },
+  {
+    "path": "MeshPDA-CE/Properties/AssemblyInfo.cs",
+    "sha256": "d3a2918d8a23ebf6b21e12a9e9ef934dd594334e55af4c05df73fe42a5e7e5cd"
+  },
+  {
+    "path": "MeshPDA-Bridge-FW/src/main.cpp",
+    "sha256": "9b1921c91197a0f9ff4d7ded3dd758bed883b52eeabf89e2a375eacdc9f07bbf"
+  },
+  {
+    "path": "MeshPDA-Bridge-FW/include/BridgeConfig.h",
+    "sha256": "cf37620905c53421ecb988d5434e57645fcf736f090fbc1dc19bfb7f2130ef2d"
+  },
+  {
+    "path": "MeshPDA-Bridge-FW/include/BridgeGattTiming.h",
+    "sha256": "43348aa1769a2ca52a92dbf5e69c53495a71920d459fe4d876e49930b83170a2"
+  },
+  {
+    "path": "MeshPDA-Bridge-FW/include/BridgeHealth.h",
+    "sha256": "b1b8d05bcdf1fb71eccca798951e94988e9a477dd304af59d07bd43766c0d38e"
+  },
+  {
+    "path": "MeshPDA-Bridge-FW/include/NodeReconnect.h",
+    "sha256": "0853055fbc5d3b1f04a941715964f540cdcefcca784c7256049ad2b1f449319f"
+  },
+  {
+    "path": "MeshPDA-Bridge-FW/include/SppSession.h",
+    "sha256": "94c2210e3e0003c7a7178485dc11f91e2bae4afa1002e5f23718a4ae5673bbe0"
+  },
+  {
+    "path": "MeshPDA-Bridge-FW/scripts/instrument_bt_gap.py",
+    "sha256": "c908ad6c100e95da61636bbb24a28817a72c3c276f965a7e11d1e3b569fb9a7e"
+  },
+  {
+    "path": "MeshPDA-Bridge-FW/platformio.ini",
+    "sha256": "94a5775dc262be9d978e8a4b22bfdcd8517bb2583f8872cc20255ed0b60ddfb4"
+  },
+  {
+    "path": "MeshPDA-CE/Assets/MeshPDACE_version.rc",
+    "sha256": "fdaad7e6e95606b6f8baf32f2358aa5ea6eda9e619430f74abd92e045d615983"
+  },
+  {
+    "path": "tools/check_a117_bridge.cpp",
+    "sha256": "167c95aaf422192290d8d984be271a7bab8a5c3e2c51288bfccad4115a8ea091"
+  },
+  {
+    "path": "tools/check_a117_meshcore.cs",
+    "sha256": "76b55f5700e6cbc1c3f01132a86c14b9468d7e9106059e20d169b59e119acad2"
+  },
+  {
+    "path": "tools/check_a117_storage.cs",
+    "sha256": "6a30fa7017f0c2f8bd5a8c5da00b939b4ac92bb8231fafe42dd7cb3c19c57b85"
+  },
+  {
+    "path": "tools/check_a117_transport.cs",
+    "sha256": "5c9de69a94d9ee56ed0dda7721e1f62b1d9fc1bb34f7af9135f46178901b33ac"
+  },
+  {
+    "path": "tools/check_a117_transport.ps1",
+    "sha256": "5ac4a903bd7627fde151edfa01f93aa63ffce73de3284cbb67dd56190b2702fe"
+  },
+  {
+    "path": "tools/check_b117.cs",
+    "sha256": "9c1844a38dbb9e61f12df1112655fc3ac1758715b2127162d1c820aa6a66d9ba"
+  },
+  {
+    "path": "tools/check_b117.ps1",
+    "sha256": "60370343e1e9e5f373ce1fcf7f10b02d50d9667e2525ec23bd53bb34bdca3f80"
+  }
+]

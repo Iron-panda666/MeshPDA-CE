@@ -69,6 +69,7 @@ namespace MeshPDACE
             BindAppPreference("PrivateView", privateMessageModeBox); BindAppPreference("Unread", privateUnreadEnabled);
             BindAppPreference("DevTelemetry", telemetryDevEnabled); BindAppPreference("LowBattery", lowBatteryVoltage);
             BindAppPreference("SNTPServer", sntpServer);
+            BindAppPreference("AutoAdvertMode", autoAdvertModeBox);
             BindAppPreference("ShowPosition", showPositionOnMap); BindAppPreference("SharePosition", sharePositionToMesh);
             BindAppPreference("MapRefresh", localMapRefreshBox); BindAppPreference("GPSInterval", gpsUpdateIntervalBox);
             BindAppPreference("PositionPrecision", positionPrecisionBox); BindAppPreference("BroadcastInterval", positionIntervalBox);

@@ -11,6 +11,10 @@ namespace MeshPDACE
         private readonly Button selfAdvertButton = new Button();
         private readonly Label selfAdvertStatus = new Label();
         private bool selfAdvertBusy;
+        private readonly ComboBox autoAdvertModeBox = new ComboBox();
+        private readonly AutoAdvertGate autoAdvertGate = new AutoAdvertGate();
+        private int autoAdvertSessionId;
+        private bool autoAdvertSyncFailed;
         private int selfAdvertInfoSession = -1;
         private int selfAdvertLocationPolicy = -1;
         private string devAdvertNode="",devAdvertMode="",devAdvertResult="";
@@ -35,6 +39,12 @@ namespace MeshPDACE
             selfAdvertStatus.Text = "Advert uses the connected node's name, public key and location-sharing setting.";
             settingsPanel.Controls.Add(selfAdvertStatus);
             y += 76;
+            Label autoLabel = new Label(); autoLabel.Text = "After sync:";
+            autoLabel.Bounds = new Rectangle(8, y, 86, 22); settingsPanel.Controls.Add(autoLabel);
+            autoAdvertModeBox.Bounds = new Rectangle(96, y, 122, 22);
+            autoAdvertModeBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddOption(autoAdvertModeBox, "Off (default)", 0); AddOption(autoAdvertModeBox, "Zero Hop", 1); AddOption(autoAdvertModeBox, "Flood", 2);
+            SelectOption(autoAdvertModeBox, 0); settingsPanel.Controls.Add(autoAdvertModeBox); y += 30;
         }
 
         private void ResetSelfAdvertSession()
@@ -96,7 +106,7 @@ namespace MeshPDACE
                     routed.Bounds = new Rectangle(w + 2, 2, Math.Max(30, w - 4), 30);
                     cancel.Bounds = new Rectangle(w * 2 + 2, 2, Math.Max(30, w - 4), 30);
                 };
-                form.Resize += layout; layout(form, EventArgs.Empty); form.ShowDialog();
+                form.Resize += layout; layout(form, EventArgs.Empty); ShowAlignedDialog(form);
             }
             // Incoming frames continue while the dialog is open. Never send using
             // a preview from an earlier session or a different connected node.
@@ -105,11 +115,48 @@ namespace MeshPDACE
             {
                 MessageBox.Show("Connection changed. Open My advert again.", "My advert"); return;
             }
+            QueueSelfAdvert(flood, false);
+        }
+
+        private bool TryAutomaticSelfAdvert()
+        {
+            if (activeProtocol != ProtocolMeshCore || demoMode || selfAdvertBusy || !CanSendSelfAdvert()) return false;
+            int slots = Math.Min(MeshCoreChannelReadLimit, meshCoreMaxChannels > 0 ? meshCoreMaxChannels : 8);
+            bool complete = meshCoreNodeContactSnapshotComplete && meshCoreRequestedChannels &&
+                meshCoreLoadedChannels.Count == slots && !meshCoreClockSyncBusy;
+            RestoreAdvertHistory();
+            string reason;
+            if (!autoAdvertGate.Take(autoAdvertSessionId, localNodeInfo.Id, GetOptionValue(autoAdvertModeBox),
+                complete, autoAdvertSyncFailed, Environment.TickCount, DateTime.Now,
+                devAdvertNode == localNodeInfo.Id ? devAdvertRequested : DateTime.MinValue, out reason)) {
+                if (reason.Length > 0) { selfAdvertStatus.Text = reason; AddDevEvent(reason); }
+                return false;
+            }
+            QueueSelfAdvert(GetOptionValue(autoAdvertModeBox) == 2, true);
+            return true;
+        }
+
+        private void MarkAutoAdvertSyncFailure(MeshCoreQueuedCommand command)
+        {
+            if (command == null) return;
+            // Optional battery/statistics on older companions are not part of
+            // the identity/contact/channel/time synchronization acceptance.
+            byte code = command.CommandCode;
+            if (code == MeshCoreProtocol.CommandAppStart || code == MeshCoreProtocol.CommandDeviceQuery ||
+                code == MeshCoreProtocol.CommandGetContacts || code == MeshCoreProtocol.CommandGetChannel || command.TimeSyncStage != 0)
+                autoAdvertSyncFailed = true;
+        }
+
+        private void QueueSelfAdvert(bool flood, bool automatic)
+        {
+            RestoreAdvertHistory();
             selfAdvertBusy = true; selfAdvertButton.Enabled = false;
             if(devAdvertNode!=localNodeInfo.Id)devAdvertAccepted=DateTime.MinValue;
             devAdvertNode=localNodeInfo.Id;devAdvertMode=flood?"Flood":"Zero Hop";devAdvertRequested=DateTime.Now;devAdvertResult="Queued; remote reception unconfirmed.";devLayoutDirty=true;
-            SaveAdvertHistory();
-            selfAdvertStatus.Text = "Advert queued: " + (flood ? "Flood" : "Zero Hop");
+            if (!SaveAdvertHistory() && automatic) {
+                FinishSelfAdvert("Automatic advert not sent: cooldown history could not be saved."); return;
+            }
+            selfAdvertStatus.Text = (automatic ? "Automatic advert queued: " : "Advert queued: ") + (flood ? "Flood" : "Zero Hop");
             EnqueueMeshCoreCommand(MeshCoreProtocol.CreateSendSelfAdvert(flood), "self advert " + (flood ? "flood" : "zero hop"), 5000, null);
         }
 
@@ -265,7 +312,7 @@ namespace MeshPDACE
                     open.Bounds = new Rectangle(4, 2, Math.Max(30, w / 2 - 8), 28);
                     cancel.Bounds = new Rectangle(w / 2 + 2, 2, Math.Max(30, w / 2 - 8), 28);
                 };
-                form.Resize += layout; layout(form, EventArgs.Empty); form.ShowDialog();
+                form.Resize += layout; layout(form, EventArgs.Empty); ShowAlignedDialog(form);
             }
             return selected;
         }

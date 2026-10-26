@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # Unified bridge repair: internal B79 to A79
 
 Internal B79 is a diagnostic candidate, not a released version line. Its successful source is promoted to the A79 milestone on 2026-10-04. This note retains engineering evidence; concise release history belongs in CHANGELOG.

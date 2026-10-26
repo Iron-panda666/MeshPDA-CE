@@ -17,6 +17,7 @@ def main():
     parser.add_argument("--source-archive", type=Path, action="append", required=True,
                         help="Corresponding source ZIP; repeat for modified dependency sources")
     parser.add_argument("--validation", required=True)
+    parser.add_argument("--candidate", action="store_true", help="Do not label an unaccepted A-series build as working")
     args = parser.parse_args()
     if not re.fullmatch(r"[AB]\d+", args.version):
         parser.error("An A-series milestone or B-series development identifier is required")
@@ -56,7 +57,7 @@ def main():
     if not match:
         raise ValueError(f"Missing changelog section for {version}")
     payloads[f"MeshPDA-CE/RELEASE_NOTES-{version}.txt"] = match.group().strip().encode("utf-8")
-    for guide in ("BRIDGE_SETUP.md", "CHANNELS_AND_CHAT.md", "CLOCK_AND_MESSAGES.md", "ADVERT_AND_CONTACT_ACTIONS.md"):
+    for guide in ("BRIDGE_SETUP.md", "BRIDGE_TCP_SETUP.md", "INSTALLATION_AND_FIRST_START.md", "M5_FIRMWARE_INSTALL.md", "OFFLINE_MAPS.md", "CONTACT_IMPORT.md", "CHANNELS_AND_CHAT.md", "CLOCK_AND_MESSAGES.md", "ADVERT_AND_CONTACT_ACTIONS.md"):
         payloads[f"MeshPDA-CE/docs/{guide}"] = (repo / "docs" / "user-guides" / guide).read_bytes()
     # License materials belong to every new distribution, not only the source
     # repository. Keep an explicit allowlist; never copy a storage-card tree.
@@ -76,20 +77,21 @@ def main():
             relative = "ThirdParty/" + component + "/" + notice
             payloads[relative] = (repo / relative).read_bytes()
             payloads["MeshPDA-CE/" + relative] = payloads[relative]
-    status = "Development candidate: hardware acceptance pending." if version.startswith("B") else "Working milestone; see validation details."
+    status = "Evaluation candidate: hardware acceptance pending." if args.candidate or version.startswith("B") else "Working milestone; see validation details."
+    install = ("Extract into a separate A118 evaluation folder on the card; preserve the accepted copy and run only one EXE." if args.candidate else "Extract to the SD root, preserving existing data and settings.")
     readme = f"""MeshPDA-CE {version} - paired build
 PDA: 03-{version} / 0.3.{number}.0. The unified M5StickC PLUS2 image reports {version}.
 Status: {status}
 Validation: {args.validation}
 
-Portable installation: extract the ZIP to the SD root. Start MeshPDACE.exe there;
+Portable installation: {install} Start MeshPDACE.exe there;
 keep MeshPDA-CE and maps beside it. Preserve existing maps, logs, data and backup
 when updating. No personal files or map tiles are included.
 Alternatively install MeshPDA-CE/CAB/MeshPDA-CE-{version}.ARM.CAB to Program Files.
 CAB installation remains unvalidated. Do not run both copies of the application.
 
 Use the paired PDA/M5 build for this version's transport capabilities.
-Keep the previous working A87 package for rollback.
+Keep the previous device-accepted A116 package for rollback.
 For a new M5, install firmware/Unified's single application. Use button A to choose
 WiFi>Bridge>BLE, BT>Bridge>BLE, WiFi>Bridge>TCP or BT>Bridge>TCP; choose the same
 mode in PDA SET. Mode switching requires no restart or firmware replacement.

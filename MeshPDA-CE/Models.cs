@@ -68,6 +68,8 @@ namespace MeshPDACE
 
     public sealed class NodeInfo
     {
+        // Keep the original User message in RAM for safe local edits, never in exports.
+        public byte[] RawUser;
         public bool IsNodeFavorite, HasNodeFavorite;
         public uint Number;
         public string Id = "";
@@ -358,6 +360,8 @@ namespace MeshPDACE
 
     public sealed class RadioConfigInfo
     {
+        // Whole protobuf snapshots preserve options that this UI does not edit.
+        public byte[] RawDeviceConfig, RawLoraConfig;
         public byte[] RawPositionConfig;
         public bool HasRole;
         public int Role;

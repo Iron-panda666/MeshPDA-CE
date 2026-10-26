@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B83: M5 physical control lock
 
 Date: 2026-10-04. [Issue #23](https://github.com/Iron-panda666/MeshPDA-CE/issues/23).

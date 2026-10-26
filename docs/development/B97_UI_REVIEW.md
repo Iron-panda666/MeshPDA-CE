@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B97 shared map/UI fixes and DEV/SET proposal
 
 Date: 2026-10-11. PDA internal candidate `03-B97` / `0.3.97.0`, paired with unchanged B96 bridge source. A87 remains the retained working milestone. No product release, SD staging or M5 flash.

@@ -1,3 +1,5 @@
+> Historical version note. For current installation/status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 # B86: node channel configuration and Room conversations
 
 Date: 2026-10-04. Internal candidate: PDA `03-B86` / `0.3.86.0`, unified PLUS2 M5 identifier B86. A82 remains the published paired download. B86 source/docs are uploaded under the user's request; B-series binaries stay internal under the existing release policy.
