@@ -73,6 +73,33 @@ These are different connection choices. Enable **Expert mode** to expose the two
 M5 TCP-target choices and the PC proxy choices. The M5's A button can still select all
 four firmware modes regardless of that PDA checkbox.
 
+### Keep the home WLAN on WPA2
+
+The main compatibility use case for `WiFi>Bridge>TCP` is an older PDA that cannot join
+the home router's WPA2 network directly. M5 runs an access point and a Wi-Fi station
+at the same time: the PDA connects to M5, and M5 connects to the home WLAN.
+
+```text
+PDA -- legacy WPA-PSK/TKIP --> M5 -- WPA2-PSK --> home WLAN --> Meshtastic TCP node
+```
+
+The home router keeps its WPA2 security and the node stays on that WLAN. Configure
+the home SSID/password on M5 and set the node's reachable IP/TCP port in Expert mode.
+The PDA needs only the separate M5 access-point credentials. No PC helper is required
+when the node provides its own TCP service.
+
+A116's PDA-facing AP is still WPA-PSK/TKIP. Keeping the home router on WPA2 does not
+upgrade that first link or establish security isolation: M5 forwards application data
+from the PDA side to the configured TCP service. This firmware is an application TCP
+relay, not a general Internet router. The WPA2/AP+STA topology is supported by its
+source configuration; native TCP-route acceptance remains pending.
+
+With `BT>Bridge>TCP`, Bluetooth SPP replaces only the PDA-to-M5 link; M5 still reaches
+the target through Wi-Fi. If the PDA can join the home WLAN itself, the app's direct
+`WiFi>TCP` option can reach a compatible Meshtastic TCP node without M5.
+
+### Targets and PC helpers
+
 | Choice | Path | PC helper required? |
 |---|---|---|
 | `WiFi>Bridge>TCP` | PDA Wi-Fi -> M5 -> reachable TCP node/service | No, when the node itself provides the TCP service. Yes, if the target is a PC proxy. |
