@@ -86,11 +86,21 @@ release; SHA-256 and source revision are in [provenance.json](../../ThirdParty/Z
 No standalone upstream NOTICE was found in the checked binary archive or source root;
 source copyright headers and an attribution summary are retained. The historical DLL had
 a different hash/signing identity; this verification does not relabel historical binaries.
+The 2026-10-26 independent upstream recheck records the exact release asset URL, GitHub's
+published archive digest, tag commit and extracted-member comparison in
+[upstream-release-evidence.json](../../ThirdParty/ZXing.Net-0.16.11/upstream-release-evidence.json).
+The DLL checksum is derived from the matched archive member; no reproducible-build claim is made.
 
 Honeywell linking is removed from this candidate. Separately installed ScanWedge is not
 redistributed. The independent **Meshtastic provenance**, historical Honeywell-linked A116
 and applicable M5/LGPL distribution reviews remain in [LICENSE_STATUS.md](../../LICENSE_STATUS.md).
 This record is not a statement that the entire project has received legal clearance.
+
+Historical A116 download links now explicitly state that binary-license review remains open.
+The prior candidate ZIP/CAB, A116 and protected baseline bytes are unchanged by this
+documentation/packaging-metadata clarification. Future packagers include the additional
+upstream evidence file; the existing archives are not rebuilt. Their embedded notices reflect their recorded source
+snapshot, which already contains the release/tag, archive/DLL hashes and open review items.
 
 ## Device acceptance still required
 

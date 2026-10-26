@@ -47,7 +47,7 @@ def main():
         for name in ['README.md', 'LICENSE.txt']:
             rel = 'ThirdParty/' + component + '/' + name
             installed[rel] = (ROOT / rel).read_bytes()
-    for name in ['ATTRIBUTION.md', 'provenance.json', 'ZXing.Net-0.16.11-CF-source.zip']:
+    for name in ['ATTRIBUTION.md', 'provenance.json', 'upstream-release-evidence.json', 'ZXing.Net-0.16.11-CF-source.zip']:
         rel = 'ThirdParty/ZXing.Net-0.16.11/' + name
         installed[rel] = (ROOT / rel).read_bytes()
     provenance = json.loads(installed['ThirdParty/ZXing.Net-0.16.11/provenance.json'])

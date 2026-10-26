@@ -1,4 +1,11 @@
-# Current download — MeshPDA-CE A116
+# Downloads — portable import candidate and historical A116
+
+**Historical binary distribution review remains open.** A116 is the last device-accepted
+reference, but its Honeywell-linked EXE is not declared redistribution-compliant. It remains
+available here for historical rollback; no old release or protected archive is withdrawn by
+this change. The SDK-free QR candidate below has separate, pending device acceptance.
+See [license status](../LICENSE_STATUS.md). Retention of an archive does not resolve its
+licensing obligations.
 
 ## Separate portable contact-import candidate
 
@@ -12,9 +19,9 @@ package checks pass; PDA memory, camera, ScanWedge and installer acceptance rema
 See the [user guide](../docs/user-guides/CONTACT_IMPORT.md) and
 [validation/license boundaries](../docs/development/PORTABLE_CONTACT_IMPORT.md).
 
-## Accepted A116 pair
+## Historical A116 pair — device accepted, license review open
 
-[Download the A116 ZIP](MeshPDA-CE-Ver-03-A116-Working.zip) · [SHA-256 checksums](SHA256SUMS.txt) · [Version history](../CHANGELOG.md) · [Source history](https://github.com/Iron-panda666/MeshPDA-CE/commits/main/) · [Historical releases](https://github.com/Iron-panda666/MeshPDA-CE/releases)
+[Historical A116 ZIP](MeshPDA-CE-Ver-03-A116-Working.zip) · [SHA-256 checksums](SHA256SUMS.txt) · [Version history](../CHANGELOG.md) · [Source history](https://github.com/Iron-panda666/MeshPDA-CE/commits/main/) · [Historical releases](https://github.com/Iron-panda666/MeshPDA-CE/releases)
 
 **A116 is the current user-confirmed working PDA/M5 pair. A117 remains local development.** This 2026-10-25 documentation/licensing repack contains the original A116 EXE and M5 application, read back and matched to the original deployment hashes. It does not install anything or claim new RF/CAB/device acceptance.
 

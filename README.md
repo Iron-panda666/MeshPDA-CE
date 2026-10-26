@@ -11,7 +11,7 @@
   <br><br><br>
   <a href="#overview">Overview</a> · <a href="#features">Features</a> · <a href="#devices">Devices</a> · <a href="#architecture">Architecture</a> · <a href="#screenshots">Screenshots</a> · <a href="#installation">Installation</a> · <a href="#downloads">Downloads</a> · <a href="#documentation">Documentation</a>
   <br><br><br>
-  <strong><a href="ReleasePackages/MeshPDA-CE-Ver-03-A116-Working.zip">Archived A87 package</a> · <a href="docs/user-guides/BRIDGE_SETUP.md">Read the setup guide</a> · <a href="https://github.com/Iron-panda666/MeshPDA-CE/pull/30">Review current development</a></strong>
+  <strong><a href="ReleasePackages/README.md">Downloads and license-review status</a> · <a href="docs/user-guides/BRIDGE_SETUP.md">Read the setup guide</a> · <a href="https://github.com/Iron-panda666/MeshPDA-CE/pull/68">Review portable contact import</a></strong>
 </p>
 
 | Build | PDA | M5 |
@@ -117,7 +117,7 @@ The ARM CAB is included in the A116 package; CAB installation remains a separate
 
 ## Downloads
 
-**[Download the current working A116 package](ReleasePackages/MeshPDA-CE-Ver-03-A116-Working.zip).** The 2026-10-25 repack contains the exact original verified PDA/M5 binaries, an ARM CAB, QR decoder, user guides, privacy-safe PDFs, checksums, source materials and third-party license notices. CAB installation and broader device/RF acceptance remain separate.
+**[Historical A116 binary package — license review open](ReleasePackages/MeshPDA-CE-Ver-03-A116-Working.zip).** A116 remains the last device-accepted PDA/M5 reference. Its Honeywell-linked executable is retained as a historical rollback; that operational acceptance does not establish redistribution compliance. This is not the SDK-free portable import candidate. The 2026-10-25 repack contains the original binaries, an ARM CAB, QR decoder, user guides, privacy-safe PDFs, checksums, source materials and third-party notices. CAB installation and broader device/RF acceptance remain separate. See [license status](LICENSE_STATUS.md) before treating the archive as a cleared distribution.
 
 [Package contents and installation limits](ReleasePackages/README.md) · [Version history](CHANGELOG.md) · [Historical releases](https://github.com/Iron-panda666/MeshPDA-CE/releases)
 

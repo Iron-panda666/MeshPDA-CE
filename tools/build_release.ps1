@@ -62,6 +62,7 @@ zxing.ce3.5.dll=1
 ZXing-Apache-2.0.txt=1
 ZXing-ATTRIBUTION.md=1
 ZXing-provenance.json=1
+ZXing-upstream-evidence.json=1
 ZXing-CF-source.zip=1
 LICENSE=1
 COPYRIGHT.md=1
@@ -73,6 +74,7 @@ zxing.ce3.5.dll,,,0x00000000
 ZXing-Apache-2.0.txt,,,0x00000000
 ZXing-ATTRIBUTION.md,,,0x00000000
 ZXing-provenance.json,,,0x00000000
+ZXing-upstream-evidence.json,,,0x00000000
 ZXing-CF-source.zip,,,0x00000000
 LICENSE,,,0x00000000
 COPYRIGHT.md,,,0x00000000
@@ -85,7 +87,7 @@ THIRD_PARTY_NOTICES.md,,,0x00000000
     Set-Content -LiteralPath $taskInfPath -Value $taskInf.Replace('@VERSION@',$Version) -Encoding ASCII
     Copy-Item -LiteralPath $taskExe -Destination (Join-Path $taskCabFolder 'MeshPDACE.exe')
     Copy-Item 'ThirdParty\ZXing.Net-0.16.11\zxing.ce3.5.dll' (Join-Path $taskCabFolder 'zxing.ce3.5.dll')
-    $taskDecoderNotices = @{'LICENSE.txt'='ZXing-Apache-2.0.txt'; 'ATTRIBUTION.md'='ZXing-ATTRIBUTION.md'; 'provenance.json'='ZXing-provenance.json'; 'ZXing.Net-0.16.11-CF-source.zip'='ZXing-CF-source.zip'}
+    $taskDecoderNotices = @{'LICENSE.txt'='ZXing-Apache-2.0.txt'; 'ATTRIBUTION.md'='ZXing-ATTRIBUTION.md'; 'provenance.json'='ZXing-provenance.json'; 'upstream-release-evidence.json'='ZXing-upstream-evidence.json'; 'ZXing.Net-0.16.11-CF-source.zip'='ZXing-CF-source.zip'}
     foreach ($taskPair in $taskDecoderNotices.GetEnumerator()) {
         Copy-Item (Join-Path 'ThirdParty\ZXing.Net-0.16.11' $taskPair.Key) (Join-Path $taskCabFolder $taskPair.Value)
     }

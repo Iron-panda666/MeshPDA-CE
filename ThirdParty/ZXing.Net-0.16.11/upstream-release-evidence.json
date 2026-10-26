@@ -1,0 +1,19 @@
+{
+  "checked_at_utc": "2026-10-26T00:54:53.157051+00:00",
+  "release_url": "https://github.com/micjahn/ZXing.Net/releases/tag/v0.16.11.0",
+  "release_api_url": "https://api.github.com/repos/micjahn/ZXing.Net/releases/tags/v0.16.11.0",
+  "tag_api_url": "https://api.github.com/repos/micjahn/ZXing.Net/git/ref/tags/v0.16.11.0",
+  "tag_commit": "fd58f3c4a5d80ccf45ef1237899a65b0ba5b83a0",
+  "asset_name": "ZXing.Net.0.16.11.0.zip",
+  "asset_id": 308945978,
+  "asset_api_url": "https://api.github.com/repos/micjahn/ZXing.Net/releases/assets/308945978",
+  "asset_download_url": "https://github.com/micjahn/ZXing.Net/releases/download/v0.16.11.0/ZXing.Net.0.16.11.0.zip",
+  "asset_bytes": 21563686,
+  "github_published_asset_digest": "sha256:260890da6c39815f41ea9d8ed5053dfb2bf37d0ba5f4cb9f6a013c0ae0056606",
+  "downloaded_archive_sha256": "260890da6c39815f41ea9d8ed5053dfb2bf37d0ba5f4cb9f6a013c0ae0056606",
+  "archive_member": "ce3.5/zxing.ce3.5.dll",
+  "member_bytes": 532992,
+  "member_sha256": "7efcfadfb62068257783dc09f4ecbc34cf2e9da682c816bb51819240ad4c866d",
+  "repository_dll_byte_match": true,
+  "scope": "Exact match to the official release asset and tag; not a reproducible-build proof or legal clearance for the whole project"
+}
