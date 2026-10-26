@@ -1,37 +1,11 @@
-# hx4700 VGA screenshots
+# hx4700 VGA captures
 
-Target device:
+The old generated interface images were removed on 2026-10-26 at the maintainer's request.
+No current-version, privacy-reviewed physical hx4700 capture has been selected to replace them.
+This folder is not a gallery of the current working build.
 
-- HP iPAQ hx4700
-- VGA display: 640 x 480 pixels
-- Windows Mobile / Pocket PC UI usually reduces the application client area because of the OS title/status bars.
+Future approved previews should keep the previous 160 px display width, preserve the image's
+aspect ratio and allow portrait captures. Link each preview to its full-size image and record
+the exact app version/device/state. Do not publish precise coordinates or personal records.
 
-Preferred screenshot size:
-
-- Full device/emulator reference: `640x480`
-- Application client-area screenshot: note the exact client size in the filename or this README.
-
-Suggested filenames:
-
-- `01-map.png`
-- `02-chat.png`
-- `03-node-list.png`
-- `04-node-detail.svg`
-- `05-dev.svg`
-- `06-settings.png`
-- `07-connect.png`
-
-Current reference mock screenshots:
-
-- `01-map.png`
-- `02-chat.png`
-- `03-node-list.png`
-- `04-node-detail.svg`
-- `05-dev.svg`
-- `06-settings.png`
-
-Notes:
-
-- Use these images as UI references only.
-- These are generated mock/reference screenshots, not direct captures from a physical hx4700.
-- The live application should still use low-RAM controls and avoid bitmap-heavy UI.
+For setup, use [installation and first start](../../user-guides/INSTALLATION_AND_FIRST_START.md).

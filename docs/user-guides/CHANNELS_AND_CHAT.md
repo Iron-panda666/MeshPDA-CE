@@ -1,6 +1,6 @@
 # Channels and conversations
 
-A87 is the retained working milestone for MeshCore channel and Room features. Meshtastic channel editing is implemented in source candidate B93; PDA/node acceptance remains open.
+A116 is the current device-accepted reference. Its MeshCore channel/Room and Meshtastic channel-management features retain separate device/feature acceptance. Meshtastic chat currently sends on primary index 0; selecting another CAN row manages that channel but does not select it for outgoing chat (#70).
 
 ## Meshtastic channel slots
 
@@ -15,7 +15,7 @@ Meshtastic channels are radio slots, not MeshCore hashtag channels or Room serve
 
 Channel names can contain 1-11 UTF-8 bytes; the existing blank PRIMARY name can be preserved when editing that slot. No encryption, the public default key and simple-key variants are compatibility choices. The short built-in keys are minimally secure; use a generated AES key for a private channel. Every participating node must use the same PSK.
 
-B93 channel editing has compiled but still needs physical acceptance on a PDA and target radio. It does not change the M5 firmware. See [B93 implementation notes](../development/B93_MESHTASTIC_CHANNELS.md) and the [Meshtastic channel protobuf](https://github.com/meshtastic/protobufs/blob/master/meshtastic/channel.proto).
+Meshtastic channel editing is included in A116; the full add/edit/delete/readback matrix still needs physical acceptance on the target PDA/radio. It does not change the M5 firmware. See [B93 implementation notes](../development/B93_MESHTASTIC_CHANNELS.md) and the [Meshtastic channel protobuf](https://github.com/meshtastic/protobufs/blob/master/meshtastic/channel.proto).
 
 ## MeshCore channels
 
@@ -73,4 +73,4 @@ Up/Down and PageUp/PageDown scroll history; Home/End jump within it. Keys retain
 
 Only the viewed channel is marked read; other channel counts remain. Switching a view does not disconnect, reconnect, rescan or send a command to the node, and reception continues for its configured channels.
 
-The package uses matching PDA/M5 A87 identifiers. Existing B84/B86 M5 firmware supports these app changes; the A87 M5 image changes only version metadata. Standard MeshCore nodes need no custom firmware. Physical QVGA/VGA and landscape UI acceptance is recorded separately.
+Use the current A116 PDA/M5 reference pair; consult the package catalog for candidate differences. Standard supported MeshCore nodes do not require custom Dual firmware. Physical QVGA/VGA and landscape UI acceptance is recorded separately.
