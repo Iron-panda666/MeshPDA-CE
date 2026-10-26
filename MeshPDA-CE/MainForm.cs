@@ -24,7 +24,7 @@ namespace MeshPDACE
 {
     public sealed partial class MainForm : Form
     {
-        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A118";
+        private const string AppDisplayName = "MeshPDA-CE - Ver. 03-A119";
         private const string AppChangeTitle = "Connection setup, M5 Wi-Fi and chat channel selection";
         private const string AppBuildDate = "2026-10-18";
         private const string AppLicense = "Open source";

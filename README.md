@@ -19,13 +19,15 @@ The normal BLE connection needs a PDA, M5 and a configured node. A PC is used fo
 
 ## Current version
 
-**A118 is the new evaluation candidate.** It combines the A117 fixes with clearer connection setup, M5 home-Wi-Fi configuration and a Meshtastic chat-channel picker. Both protocols start on the connection page. It also includes SDK-free contact import and safer local storage.
+**A119 is the latest evaluation candidate.** It includes A118 and turns Wi-Fi fully off in **BT>Bridge>BLE**, restoring it when another route is selected, without reboot. [Radio behavior and checks](docs/development/A119_WIFI_RADIO.md).
+
+**A118 features retained:** It combines the A117 fixes with clearer connection setup, M5 home-Wi-Fi configuration and a Meshtastic chat-channel picker. Both protocols start on the connection page. It also includes SDK-free contact import and safer local storage.
 
 **A116 remains the last device-accepted pair.** A118 builds for the real Compact Framework and passes synthetic checks; PDA/M5/RF, camera/ScanWedge and CAB acceptance remain pending. [Exact scope and verification](docs/development/A118_CONNECTION_SETUP.md).
 
 ## Downloads
 
-The [download catalog](ReleasePackages/README.md) contains the paired **A118 candidate**, **A116 reference** and earlier **0.3.116.1 PDA-only QR candidate**, with checksums and license-status notes. Sign in with access to this private repository. Protected BT A74 and Wi-Fi A76/A77 rollback baselines are listed separately. Ordinary older packages are retired from the current tree after verified backup; Git history remains available.
+The [download catalog](ReleasePackages/README.md) contains paired **A119** and **A118 candidates** plus the **A116 reference**, with checksums and license-status notes. Sign in with access to this private repository. Protected BT A74 and Wi-Fi A76/A77 rollback baselines are listed separately. Ordinary older packages are retired from the current tree after verified backup; Git history remains available.
 
 ## Requirements
 
@@ -42,7 +44,7 @@ Use the matching MeshCore/Meshtastic Android app. Set name, radio/region, channe
 
 ### 2. Download the app and install M5 firmware
 
-Choose the ZIP from [ReleasePackages](ReleasePackages/README.md). Keep EXE, decoder DLL, notices and supplied folders together. Preserve maps, settings, contacts, history and backups when updating; evaluate A118 in a separate folder.
+Choose the ZIP from [ReleasePackages](ReleasePackages/README.md). Keep EXE, decoder DLL, notices and supplied folders together. Preserve maps, settings, contacts, history and backups when updating; evaluate A119 in a separate folder.
 
 Follow [M5 first flash / update](docs/user-guides/M5_FIRMWARE_INSTALL.md). PlatformIO is the supported build/upload procedure; Arduino IDE is not a validated substitute for the pinned dependencies and patches. The supplied BIN is an **application at 0x10000**, not a complete image for blank hardware. Preserve NVS/bonds. Mode changes need no reflash.
 

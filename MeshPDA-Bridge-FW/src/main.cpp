@@ -790,6 +790,8 @@ static const char *apSecurityText()
     return "WPA-PSK/TKIP";
 }
 
+static uint32_t currentBootCount = 0;
+
 static uint32_t nextBootSplashCounter()
 {
     Preferences bootPrefs;
@@ -833,6 +835,7 @@ static const char *bootQuote(uint32_t count)
 static void drawBootSplash()
 {
     uint32_t count = nextBootSplashCounter();
+    currentBootCount = count;
     const char *quote = bootQuote(count);
     int w = BRIDGE_LCD.width();
     int h = BRIDGE_LCD.height();
@@ -2948,12 +2951,14 @@ static String wifiSetupHex(const String &value) {
 }
 static bool wifiSetupBusy() { return hasPdaDataOutput() || appHealth.leased || bleScanAsyncRunning; }
 static String wifiSetupAssociation() {
+    if(WiFi.getMode()==WIFI_MODE_NULL) return "disabled";
     if(wifiSetupPending) return "applying";
     if(staSsid.length()==0) return "unconfigured";
     if(WiFi.status()==WL_CONNECTED && WiFi.SSID()==staSsid) return "connected";
     return WiFi.status()==WL_CONNECT_FAILED?"failed":"waiting";
 }
 static void serviceWifiSetup() {
+    if(bridgeMode==BRIDGE_MODE_BT_BLE || WiFi.getMode()==WIFI_MODE_NULL) return;
     if(wifiSetupPending && (long)(millis()-wifiSetupApplyAt)>=0) {
         wifiSetupPending=false;
         WiFi.disconnect();
@@ -2989,6 +2994,7 @@ static bool handleWifiSetupCommand(const String &command, Print &client) {
         client.println("PMB OK wifi_scan=cancelled");return true;
     }
     if(command.equalsIgnoreCase("PMB WIFISCAN START")) {
+        if(bridgeMode==BRIDGE_MODE_BT_BLE || WiFi.getMode()==WIFI_MODE_NULL) {client.println("PMB ERR wifi_disabled_in_bt_ble");return true;}
         if(wifiSetupBusy() || wifiSetupPending) {client.println("PMB ERR wifi_setup_busy");return true;}
         if(wifiSetupState=="running") {client.println("PMB OK wifi_scan=running");return true;}
         // A cancelled driver's completion event must drain before a fresh scan.
@@ -3009,6 +3015,7 @@ static bool handleWifiSetupCommand(const String &command, Print &client) {
         return true;
     }
     if(!command.startsWith("PMB WIFISET_HEX ")) return false;
+    if(bridgeMode==BRIDGE_MODE_BT_BLE || WiFi.getMode()==WIFI_MODE_NULL) {client.println("PMB ERR wifi_disabled_in_bt_ble");return true;}
     if(wifiSetupBusy() || wifiSetupState=="running") {client.println("PMB ERR wifi_setup_busy");return true;}
     String fields=command.substring(16);int space=fields.indexOf(' ');
     char ssid[33]={0},password[65]={0};size_t sn=0,pn=0;
@@ -3047,10 +3054,15 @@ static String statusResponse()
     response += " ble=";
     response += bleReady ? "1" : "0";
     response += " ap=";
-    response += WiFi.softAPIP().toString();
+    response += WiFi.getMode()==WIFI_MODE_NULL ? "0.0.0.0" : WiFi.softAPIP().toString();
     response += " apsec=";
-    response += apSecurityText();
+    response += WiFi.getMode()==WIFI_MODE_NULL ? "off" : apSecurityText();
     response += " wifi_api=1 wifi_state="+wifiSetupAssociation();
+    response += String(" wifi_radio=") + (WiFi.getMode()==WIFI_MODE_NULL ? "off" : "on");
+    response += " boot_count=" + String(currentBootCount) + " uptime_ms=" + String(millis());
+    response += " heap_internal=" + String(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    response += " heap_largest=" + String(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    response += " psram_free=" + String(heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
     response += " sta=";
     response += wifiSetupAssociation()=="connected" ? WiFi.localIP().toString() : "0.0.0.0";
     response += " target=";
@@ -3379,6 +3391,7 @@ static void handleCommand(String command, Print &client)
 
     if (startsWithIgnoreCase(command, "PMB WIFI "))
     {
+        if(bridgeMode==BRIDGE_MODE_BT_BLE || WiFi.getMode()==WIFI_MODE_NULL) {client.println("PMB ERR wifi_disabled_in_bt_ble");return;}
         String raw = command.substring(9);
         raw.trim();
         int spaceIndex = raw.indexOf(' ');
@@ -3659,7 +3672,8 @@ static void setupWifi()
     IPAddress gateway(BRIDGE_AP_IP_1, BRIDGE_AP_IP_2, BRIDGE_AP_IP_3, BRIDGE_AP_IP_4);
     IPAddress subnet(255, 255, 255, 0);
 
-    WiFi.mode(WIFI_AP_STA);
+    if (!WiFi.mode(WIFI_AP_STA)) { b64Diag("wifi", "radio_start_failed"); return; }
+    configureWifiCoexistence();
     WiFi.softAPConfig(apIp, gateway, subnet);
     WiFi.softAP(BRIDGE_AP_SSID, nullptr, 1, 0, 2);
     wifi_config_t apConfig;
@@ -3691,8 +3705,37 @@ static void setupWifi()
     commandServer.setNoDelay(true);
 }
 
+// Only BT>Bridge>BLE needs neither side of the Wi-Fi radio. Keep the
+// shared Bluetooth controller alive; SerialBT.end() would also tear down BLE.
+static void applyWifiForMode()
+{
+    if (bridgeMode != BRIDGE_MODE_BT_BLE)
+    {
+        if (WiFi.getMode() == WIFI_MODE_NULL) setupWifi();
+        configureWifiCoexistence();
+        lastStaAttempt = millis() - 10000UL;
+        return;
+    }
+    if (wifiSetupState == "running") esp_wifi_scan_stop();
+    WiFi.scanDelete();
+    wifiSetupState = "cancelled";
+    wifiSetupCount = 0;
+    wifiSetupPending = false;
+    commandClient.stop();
+    commandClientOpenedAt = 0;
+
+    commandServer.end();
+    pdaDataServer.end();
+    apStationCount = 0;
+    pdaWifiAssociated = false;
+    // mode(OFF) stops/deinitializes Wi-Fi without erasing saved credentials.
+    // Background STA retries and scan commands must not re-enable it.
+    if (!WiFi.mode(WIFI_OFF)) b64Diag("wifi", "radio_stop_failed");
+}
+
 static void pollStaWifi()
 {
+    if (bridgeMode == BRIDGE_MODE_BT_BLE || WiFi.getMode() == WIFI_MODE_NULL) return;
     if (staSsid.length() == 0) return;
     if (WiFi.status() == WL_CONNECTED) return;
     if (millis() - lastStaAttempt < 10000) return;
@@ -4775,7 +4818,7 @@ static void changeMode(BridgeMode nextMode, const char *source)
     // No peer subscription or buffered frame may cross a route change.
     if (bleStackStarted) disconnectBle();
     bridgeMode = nextMode;
-    configureWifiCoexistence();
+    applyWifiForMode();
     lastTargetAttempt = 0;
     saveConfig();
     b64Diag("mode", String("changed source=") + (source ? source : "unknown"));
@@ -4985,8 +5028,8 @@ void setup()
         startBleStack();
     }
     b64Diag("wifi", "setup begin");
-    setupWifi();
-    b64Diag("wifi", "setup complete");
+    applyWifiForMode();
+    b64Diag("wifi", WiFi.getMode()==WIFI_MODE_NULL ? "disabled for BT_BLE" : "setup complete");
     if (modeUsesBtPda()) setupBluetooth();
     else b64Diag("bt_spp", "not started; WiFi is current PDA transport");
     configureClassicAvailability();
@@ -5062,7 +5105,7 @@ void loop()
     pollBtCommands();
     serviceWifiSetup();
     if(wifiSetupState!="running" && !wifiSetupPending) pollStaWifi();
-    pollCommandServer();
+    if (WiFi.getMode()!=WIFI_MODE_NULL) pollCommandServer();
     serviceBtSessionBoundary();
     acceptPdaWifiClient();
     ensureTargetTcp();

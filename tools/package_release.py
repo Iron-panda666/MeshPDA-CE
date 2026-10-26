@@ -98,7 +98,7 @@ def main():
             payloads[relative] = (repo / relative).read_bytes()
             payloads["MeshPDA-CE/" + relative] = payloads[relative]
     status = "Evaluation candidate: hardware acceptance pending." if args.candidate or version.startswith("B") else "Working milestone; see validation details."
-    install = ("Extract into a separate A118 evaluation folder on the card; preserve the accepted copy and run only one EXE." if args.candidate else "Extract to the SD root, preserving existing data and settings.")
+    install = (f"Extract into a separate {args.version} evaluation folder on the card; preserve the accepted copy and run only one EXE." if args.candidate else "Extract to the SD root, preserving existing data and settings.")
     readme = f"""MeshPDA-CE {version} - paired build
 PDA: 03-{version} / 0.3.{number}.0. The unified M5StickC PLUS2 image reports {version}.
 Status: {status}

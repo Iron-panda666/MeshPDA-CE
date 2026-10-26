@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - A119 - mode-aware Wi-Fi radio
+
+- Stop AP/STA and Wi-Fi services in BT>Bridge>BLE; block background retries/scans/provisioning from waking the radio. Restore Wi-Fi when selecting another route without restarting the shared Bluetooth controller.
+- Add radio, boot/uptime and bounded memory diagnostics; keep PDA/protocol behavior unchanged apart from version metadata.
+- Document a Vita-first/PSP-second web-client proposal; no web service is enabled. Preserve A118/A116 and protected milestones during verified local cleanup.
+
 ## Unreleased - A118 - connection setup and chat channels
 
 - Add a verified external QGIS Geofabrik-to-XYZ guide (GUI/CMD, PBF vs vector GeoPackage, styling, zoom and size). Distinguish OSM/data/style licences from app GPL; scope #76 as optional user-supplied attribution support, not a licence-display obligation caused by the tutorial or dataset-free viewer. No map data, converter binary or native app/firmware change is bundled.

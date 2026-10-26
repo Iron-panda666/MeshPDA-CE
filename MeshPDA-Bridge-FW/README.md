@@ -1,5 +1,7 @@
 # MeshPDA-Bridge firmware
 
+A119: **BT>Bridge>BLE switches Wi-Fi off** (AP and STA). Other modes restore Wi-Fi at runtime; no reboot or reflash is required. USB/SPP control remains available. See [details and acceptance checks](../docs/development/A119_WIFI_RADIO.md). The other modes retain their documented security limits.
+
 Current device-accepted reference: **PDA A116 / M5 A116**, M5StickC PLUS2. Start with the [firmware installation/update guide](../docs/user-guides/M5_FIRMWARE_INSTALL.md) and [first-installation sequence](../docs/user-guides/INSTALLATION_AND_FIRST_START.md). Download/validation/license scope is recorded in [ReleasePackages](../ReleasePackages/README.md).
 
 A118 is a separate paired candidate adding Wi-Fi setup and A117 session fixes; see [current status](../docs/development/CURRENT_STATUS.md).

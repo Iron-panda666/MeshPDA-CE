@@ -4,7 +4,7 @@ Use this order for an M5StickC PLUS2 and a Windows Mobile PDA. The current devic
 reference is **PDA A116 / M5 A116**. Select the prepared ZIP in the
 [package catalog](../../ReleasePackages/README.md), which records its open historical
 binary-license review. The portable QR 0.3.116.1 ZIP is a separate PDA-only candidate,
-with no M5 firmware. The **A118 candidate** includes A117 fixes and a matching M5; evaluate it in a separate folder.
+with no M5 firmware. The **A119 candidate** includes A118/A117 fixes and a matching M5; evaluate it in a separate folder. A119 switches Wi-Fi off in BT>Bridge>BLE and restores it in the other routes without reboot.
 
 ## Before first connection: prepare the node in Android
 
@@ -39,7 +39,7 @@ Extract the selected ZIP on the PC. Keep **MeshPDACE.exe and zxing.ce3.5.dll tog
 Copy the supplied layout to the storage card, using a card reader or the PC/PDA file-transfer
 method that already works on your system. No Visual Studio build is needed for a prepared ZIP.
 
-Paired builds use this layout (A116 names shown; the A118 candidate uses A118):
+Paired builds use this layout (A116 names shown; the A119 candidate uses A119):
 
 ```text
 storage-card root/
@@ -93,7 +93,7 @@ port and is not the value to copy into the PDA blindly.
 ## 4. First connection in MeshPDA-CE
 
 1. Run the selected portable EXE and choose MeshCore or Meshtastic on the existing chooser.
-2. A118 opens **CON** for either protocol. In A116, MeshCore first opens CONT while Meshtastic opens CON; open CON manually there. SET > CONNECTION > Open connection setup is also available.
+2. A118/A119 open **CON** for either protocol. In A116, MeshCore first opens CONT while Meshtastic opens CON; open CON manually there. SET > CONNECTION > Open connection setup is also available.
 3. Select the route matching M5. For Bluetooth choose the outgoing PDA COM port from step 3.
 4. Verify the BLE profile matches the chosen protocol, press BLE Scan and wait for completion.
 5. Select your node and enter its current six-digit BLE PIN from Android.

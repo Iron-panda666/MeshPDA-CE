@@ -2,6 +2,7 @@
 
 | Version | Meaning |
 |---|---|
+| A119 / 0.3.119.0 | A118 plus Wi-Fi off in BT>Bridge>BLE; [radio lifecycle](A119_WIFI_RADIO.md). |
 | A118 / 0.3.118.0 | Paired evaluation candidate: A117 fixes, portable import, Wi-Fi setup and chat-channel selection. |
 | 0.3.116.1 | Earlier PDA-only QR candidate; no new M5 firmware. |
 | A116 | Last device-accepted pair; historical binary-license reviews remain open. |
@@ -15,4 +16,4 @@ Use [downloads](../../ReleasePackages/README.md) and [first installation](../use
 - Actual selected-channel reception and one private message with ACK/duplicate observation using two nodes.
 - Storage/restart, physical UI (SET, scroll, date, emoji, map), camera/ScanWedge, low-memory and CAB.
 
-PSP/Vita web UI and Palm are deferred. [Meshtastic provenance, historical Honeywell and LGPL distribution review](../../LICENSE_STATUS.md) remain open. No legal-clearance claim is made.
+PSP/Vita web implementation and Palm are deferred. A [Vita/PSP proposal](VITA_PSP_WEB_PROPOSAL.md) is available. [Meshtastic provenance, historical Honeywell and LGPL distribution review](../../LICENSE_STATUS.md) remain open. No legal-clearance claim is made.
