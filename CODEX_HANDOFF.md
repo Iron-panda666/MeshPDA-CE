@@ -9,3 +9,5 @@ Scope: PDA/M5 and documentation. PSP/Vita and Palm integration are deferred. Nex
 [Previous handoff history](docs/archive/HANDOFF_HISTORY.md) is retained as evidence.
 
 Security: current A118 TCP routes require an isolated VLAN/network with verified firewall restrictions. See [security scope](docs/user-guides/BRIDGE_TCP_SETUP.md#security-scope-and-isolated-network-requirement). Network authentication/TLS, fixed-target enforcement and disabling unneeded services are not implemented by this documentation change. Do not treat Expert mode or a separate SSID as isolation.
+
+Maps: [Geofabrik/QGIS steps](docs/user-guides/GEOFABRIK_TO_XYZ.md) document 256 px XYZ export, no separate system Python requirement, practical zoom/storage choices and the private synthetic QGIS verification boundary. No tiles/native code were changed. The PDA attribution view remains open in #76; historical #2 is closed and does not prove a shipped Map Prep GUI.

@@ -11,3 +11,5 @@ See [current status](docs/development/CURRENT_STATUS.md) and [A118 evidence](doc
 - License/provenance review remains open as documented in LICENSE_STATUS.md.
 
 Track details in [Issues](https://github.com/Iron-panda666/MeshPDA-CE/issues). PSP/Vita and Palm are explicitly deferred.
+
+- [#76: show selected map-dataset attribution/licence on PDA](https://github.com/Iron-panda666/MeshPDA-CE/issues/76). The external QGIS conversion guide is available; native attribution UI is still pending.
