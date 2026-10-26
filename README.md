@@ -83,6 +83,11 @@ and reaches the Meshtastic node there. The home router can retain WPA2 rather th
 enabling legacy security for the PDA. In A116 the separate PDA-to-M5 access point uses
 WPA-PSK/TKIP; this does not make that older link WPA2 or guarantee network isolation.
 
+**Setup gap:** M5 Wi-Fi discovery and a PDA SSID/password form are not implemented.
+Upstream target fields accept the node IP/port only. First provision M5 through its
+maintenance command interface; then follow the [BT/Wi-Fi TCP steps](docs/user-guides/BRIDGE_TCP_SETUP.md).
+The local A117 naming correction uses `BT>Bridge>TCP`; downloaded A116 still says `BT COM->TCP`.
+
 | M5 route | PDA side | Target and application scope |
 |---|---|---|
 | `WiFi>Bridge>TCP` | Wi-Fi / TCP to M5 | Meshtastic TCP node/service; enter the target IP/port. |
