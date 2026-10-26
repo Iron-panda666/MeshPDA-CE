@@ -14,7 +14,7 @@ Extract to a **separate folder** on the card. Run only one EXE; preserve the acc
 
 The CAB uses `\Program Files\MeshPDA-CE-A118-Candidate`, with installation acceptance still pending. No Honeywell DLL/reference is present. Offline illustrated PDFs are included; large original photos remain online. No map tiles, settings, device records or logs are bundled.
 
-Source input commit: `e082f8a9f17aa6336c1aee1da48b1ce1daa5a763` on `codex/a118-connection-setup`. Native feature PRs remain unmerged; main's native source stays A116. [A118 implementation and validation](../docs/development/A118_CONNECTION_SETUP.md) records 355 targeted assertions plus SPP/GATT host checks; build results are not device acceptance.
+Source input commit: `e082f8a9f17aa6336c1aee1da48b1ce1daa5a763` on `codex/a118-connection-setup`. [A118 PR #75](https://github.com/Iron-panda666/MeshPDA-CE/pull/75) remains open and stacked on #68. Native feature PRs remain unmerged; main's native source stays A116. [A118 implementation and validation](../docs/development/A118_CONNECTION_SETUP.md) records 355 targeted assertions plus SPP/GATT host checks; build results are not device acceptance.
 
 ## History and protected baselines
 
