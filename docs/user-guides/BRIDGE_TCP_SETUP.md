@@ -45,9 +45,11 @@ Initialize in Meshtastic Android, configure the isolated WLAN described above an
 
 ## 2. Configure M5 home Wi-Fi in A118
 
-1. Use paired A118 PDA/M5. Disconnect app data and wait for its lease to end.
-2. In Meshtastic > CON enable Expert and select either bridge TCP route. Select the outgoing PDA COM port for BT, or join M5's AP for Wi-Fi.
-3. Open **Set M5 home Wi-Fi...**. Capability is checked first; old firmware is reported without sending settings.
+This dialog is part of MeshPDA-CE on the PDA, not a separate PC program. The [README picture](../screenshots/a118-preview/README.md) is a desktop preview of the same form. It sets the M5's upstream Wi-Fi, not the PDA's own network connection.
+
+1. Use paired A118 or A119 PDA/M5. Disconnect app data and wait for its lease to end.
+2. Open **Meshtastic -> CON -> Expert mode** and select **WiFi>Bridge>TCP** or **BT>Bridge>TCP**. If needed, reach CON through **SET -> CONNECTION -> Open connection setup**. Select the outgoing PDA COM port for BT, or join M5's AP for Wi-Fi.
+3. Open **Set M5 home Wi-Fi...**. This button is hidden in BLE routes and the MeshCore profile. Capability is checked first; old firmware is reported without sending settings.
 4. **Scan Wi-Fi**, select a network and enter its password. Cancel stops scanning. Empty results/timeout allow manual SSID entry, including hidden networks. Spaces/UTF-8 are supported within the 32-byte SSID limit.
 5. **Save / connect** requires confirmation before replacing M5 settings. Password is masked, excluded from PDA settings/RAW, and saved in M5 NVS.
 6. Wait for **M5 Wi-Fi connected: IP**. Save acknowledgment alone isn't association. Timeout doesn't prove a wrong password: check SSID, network availability and authentication. This form targets personal WPA/WPA2; enterprise authentication isn't implemented.
