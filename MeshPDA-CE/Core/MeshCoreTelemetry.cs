@@ -13,8 +13,8 @@ namespace MeshPDACE.Core
         }
         private static string Value(double value,string unit)
         { return value.ToString("0.###",CultureInfo.InvariantCulture)+(unit.Length==0?"":" "+unit); }
-        // CayenneLPP sensor values are big-endian. Reject incomplete layouts
-        // before publishing readings, rather than presenting partial success.
+        // CayenneLPP values are big-endian. Reject incomplete payloads
+        // so the UI never displays a partially decoded reading.
         public static TelemetryInfo Parse(byte[] data,int offset,out string error)
         {
             error=""; TelemetryInfo result=new TelemetryInfo();

@@ -16,6 +16,12 @@ Third-party source, assets and libraries retain their own licenses and attributi
 
 The current license grant and the remaining provenance/distribution review are separate facts. No physical-device acceptance or new release approval is implied by this documentation change.
 
+## User-provided map data
+
+The repository and application downloads contain no map datasets. The viewer accepts user-supplied image tiles; the map-preparation tutorial and provider links do not themselves require an OSM licence display in the application or apply ODbL to its code. Users may choose other lawful sources.
+
+Actual dataset use/distribution can have separate data/style and attribution requirements; see [map-data scope](docs/user-guides/MAP_DATA_SOURCES.md#license-scope-and-optional-attribution-support). [Issue #76](https://github.com/Iron-panda666/MeshPDA-CE/issues/76) is an optional feature to help show user-provided credits, not an established legal defect or a release prerequisite for the dataset-free viewer. No blanket clearance of a user's chosen maps is asserted.
+
 ## Prepared downloads and future packaging
 
 The A116 documentation repack includes its recorded historical source revision,
