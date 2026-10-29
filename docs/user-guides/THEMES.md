@@ -1,6 +1,8 @@
 # Screen themes
 
-Open **SET → SCREEN → Theme** and choose:
+Pick a theme under SET -> SCREEN -> Theme. It changes the shared interface colors for MeshCore and Meshtastic. Field Amber is for your eyes; it doesn't improve radio range, however convincing it looks.
+
+Open **SET -> SCREEN -> Theme** and choose:
 
 | Theme | Appearance |
 |---|---|
@@ -14,4 +16,4 @@ Field Amber keeps green/yellow/red health meanings. DEV header bands are warm br
 
 App brightness adjusts the palette; the PDA's physical backlight remains controlled by the device. Light remains the default. The version joke, Demo and hardware navigation are unchanged.
 
-The README banner is separate from the PDA interface: its faint network is decorative. It is not a live topology or an application background bitmap.
+The README banner is separate from the PDA interface: its faint network is decorative. It isn't a live topology or an application background bitmap.

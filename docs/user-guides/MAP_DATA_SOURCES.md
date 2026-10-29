@@ -1,5 +1,7 @@
 # Map data sources and licensing
 
+Choose the map source before choosing a conversion command. A download may contain vectors, rendered images or both, and its own terms still apply. The table below tells you what needs rendering and where to check the conditions.
+
 Geofabrik regional formats, OSM licensing/tile policy and the external QGIS workflow were rechecked on 2026-10-26. Other provider entries remain alternatives whose current package-specific terms must be checked. They are starting points, not a legal guarantee. Before downloading or distributing a map, check the current license for the exact dataset, file format, geographic extract, attribution and intended use.
 
 ## Candidate sources
@@ -14,23 +16,23 @@ Geofabrik regional formats, OSM licensing/tile policy and the external QGIS work
 
 The standard raster tiles at `tile.openstreetmap.org` are for interactive viewing under the [OSMF Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/). Its policy prohibits prefetching/bulk downloading and offline archives. The application must not fetch a region or zoom range from that server to create an offline pack.
 
-OpenStreetMap map data is available under the [ODbL](https://www.openstreetmap.org/copyright), but this does not grant permission to bulk-download OSM Foundation's rendered tile service. Data rights and tile-service terms are separate.
+OpenStreetMap map data is available under the [ODbL](https://www.openstreetmap.org/copyright), but this doesn't grant permission to bulk-download OSM Foundation's rendered tile service. Data rights and tile-service terms are separate.
 
 ## License scope and optional attribution support
 
 **Repository scope:** MeshPDA-CE is a generic viewer for user-provided tiles. This repository and the application downloads contain no map datasets. A preparation tutorial and provider links do not, by themselves, require an OSM data-licence display inside the viewer or apply ODbL to its source code. Users can choose other lawful map sources. The conditions below concern actual use/distribution of a selected dataset, not the release of this dataset-free application.
 
-The application license **GPL-3.0-only does not relicense map data**. Choosing a different conversion command does not remove source obligations. Identify the exact data, rendering style, fonts/symbols and any additional layers used.
+The application license **GPL-3.0-only doesn't relicense map data**. Choosing a different conversion command doesn't remove source obligations. Identify the exact data, rendering style, fonts/symbols and any additional layers used.
 
 - Geofabrik OSM extracts use **ODbL 1.0**. Keep OpenStreetMap contributor credit, the source and the licence link. Public use of a derivative database, including a map produced from it, can require share-alike and corresponding database/alteration access; rendered images are a different category of output, not automatically application GPL code. See the [ODbL text, especially 4.2-4.6](https://opendatacommons.org/licenses/odbl/1-0/).
-- For a publicly used browsable OSM map, display credit and make licence information accessible as described in the [OSMF attribution guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines#Interactive_maps). Internal/private use is treated separately in that guidance. An `ATTRIBUTION.txt` record alone is not a substitute for required public-display credit.
+- For a publicly used browsable OSM map, display credit and make licence information accessible as described in the [OSMF attribution guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines#Interactive_maps). Internal/private use is treated separately in that guidance. An `ATTRIBUTION.txt` record alone isn't a substitute for required public-display credit.
 - QGIS/GDAL are PC preparation software, installed separately rather than bundled into the PDA. Their software licences do not replace the data/style terms. Check the chosen style and extra sources too; do not assume that every provider's offline download is free or redistributable.
 
-**Optional convenience feature:** [issue #76](https://github.com/Iron-panda666/MeshPDA-CE/issues/76) proposes displaying user-supplied dataset credits/licence links. It is not a mandatory fix or a compliance blocker for releasing the generic viewer without map data. No native UI implementation is started here. Attribution for publicly used OSM maps does not mean displaying the entire ODbL licence text in the map view. Keep appropriate source records and satisfy the chosen dataset's requirements when actually using/sharing it; the guide does not certify a user's map pack.
+**Optional convenience feature:** [issue #76](https://github.com/Iron-panda666/MeshPDA-CE/issues/76) proposes displaying user-supplied dataset credits/licence links. It isn't a mandatory fix or a compliance blocker for releasing the generic viewer without map data. No native UI implementation is started here. Attribution for publicly used OSM maps doesn't mean displaying the entire ODbL licence text in the map view. Keep appropriate source records and satisfy the chosen dataset's requirements when actually using/sharing it; the guide doesn't certify a user's map pack.
 
 ## Planned Map Prep behavior
 
-The following retains the proposed PC tool scope, not implemented controls. Historical issue #2 is closed; the current repository does not ship that bilingual GUI. The new guide uses external QGIS rather than claiming a built-in converter. For the current PDA folder picker and SD workflow, see [Preparing offline maps](OFFLINE_MAPS.md).
+The following retains the proposed PC tool scope, not implemented controls. Historical issue #2 is closed; the current repository doesn't ship that bilingual GUI. The new guide uses external QGIS rather than claiming a built-in converter. For the current PDA folder picker and SD workflow, see [Preparing offline maps](OFFLINE_MAPS.md).
 
 - Provide a **Map data sources & licenses** help panel with links to provider pages and their current terms.
 - Show input-format compatibility before opening a download link: `raster MBTiles / XYZ / TMS` is the initial supported path; `.osm.pbf` and vector MBTiles are marked **not supported yet** unless a future renderer is added.

@@ -1,4 +1,6 @@
-# Telemetry, protocol profiles and emoji (B110–B112)
+# Telemetry, protocol profiles and emoji (B110-B112)
+
+Open Tele in a contact or node detail to inspect readings and make a request. A sensor has to exist and the other node has to allow the reply. The app won't invent a temperature just to fill an empty row. Profiles and emoji controls are covered further down.
 
 B110 is a development candidate paired with the existing M5 B100, not a new
 packaged release. These controls require their own physical acceptance on each
@@ -7,7 +9,7 @@ supported PDA/node combination.
 ## Telemetry requests and received readings
 
 Open a contact/node detail in **CONT/NODE**, then **Tele**. The scrollable list
-contains all received readings, units and Last RX. It does not invent missing
+contains all received readings, units and Last RX. It doesn't invent missing
 sensor values. **Request** makes one deliberate request to that contact; a
 timeout, refusal or disconnect is shown separately from success.
 Meshtastic's existing traceroute remains accessible through **Trace** in this dialog.
@@ -20,19 +22,19 @@ Meshtastic's existing traceroute remains accessible through **Trace** in this di
   allow the reply. Received device, environmental, power, air-quality, health,
   local/host/traffic readings remain available in the same list.
 - Requests and matched replies appear as **local telemetry entries in the
-  contact's private MSG conversation**. This presentation does not forward the
+  contact's private MSG conversation**. This presentation doesn't forward the
   sensor data as a new text message to the mesh.
 - Only one request is outstanding. A reply must match its request identity and
   current connection. A disconnect makes the result unknown; reconnect does
-  not replay a request. Passive broadcasts update readings but cannot falsely
+  not replay a request. Passive broadcasts update readings but can't falsely
   complete a different request.
 
 After a MeshCore command-acknowledgement or untagged self-reading timeout, reconnect
-before retrying so a late old reply cannot be misattributed to the next request.
+before retrying so a late old reply can't be misattributed to the next request.
 
 When somebody requests telemetry from your node, the **node firmware** controls
-its reply and permissions. MeshCore Companion does not notify the PDA about that
-incoming request, so the app cannot display it as if observed. Meshtastic requests
+its reply and permissions. MeshCore Companion doesn't notify the PDA about that
+incoming request, so the app can't display it as if observed. Meshtastic requests
 addressed to the connected node are shown in MSG/DEV when exposed in FromRadio.
 Neither protocol enables a new PDA auto-responder. Sensor readings are live
 session data; the local request/result message is retained with normal chat history.
@@ -49,14 +51,14 @@ Each executable keeps these checked snapshots beside itself:
 
 At every launch the protocol chooser remains visible. The selected profile loads
 after your choice. Exit normally before choosing the other protocol. Theme and
-language remain shared; editing an MC endpoint cannot overwrite the MT endpoint.
+language remain shared; editing an MC endpoint can't overwrite the MT endpoint.
 COM ports use their names, with compatibility for older saved numeric indices.
 
 The first profile load migrates legacy preferences, keeping their source for
 rollback. Valid `.bak` and completed `.new` snapshots recover interrupted saves;
 invalid partial files are ignored. A save failure is reported. Preferences are
 stored beside the portable EXE: normally the storage card, or the installed app
-folder if run internally. The app does not reset files or silently move settings
+folder if run internally. The app doesn't reset files or silently move settings
 between two executable copies. Run the same copy consistently.
 
 Choice/check changes save immediately; typing is coalesced for 500 ms. Backgrounding
@@ -87,7 +89,7 @@ In B110/B111 the native input font could show **two squares for one emoji**:
 supplementary Unicode uses two UTF-16 units, which the old font drew separately.
 B112 replaces that visible presentation with an inline pictogram, preserving
 the underlying Unicode. An emoji can occupy several transport bytes, so native
-character count is not RF length. Unknown emoji/complex joined sequences remain
+character count isn't RF length. Unknown emoji/complex joined sequences remain
 outside the supported catalog.
 
 Supported variation selectors/skin modifiers stay intact in transmitted text;
@@ -101,8 +103,8 @@ mode/time, last node acceptance and latest result. **Advert** opens the existing
 Zero Hop/Flood explanation and deliberate choice. DEV has the same history.
 
 History is keyed by the connected node's full identity in `my-adverts.ini`.
-It survives normal restart, never triggers a send by itself and does not claim
-to know adverts sent by another app. Node acceptance is not proof that a peer
+It survives normal restart, never triggers a send by itself and doesn't claim
+to know adverts sent by another app. Node acceptance isn't proof that a peer
 received an advert. Name/key/location policy still come from the connected node.
 
 ## Heard repeats
@@ -124,7 +126,7 @@ On Meshtastic, these are separate choices in SET Position:
 
 1. **GPS sampling/source** determines local node acquisition or fixed position.
 2. **Show on map / Local map GPS** reads the local node database over the existing
-   link. It does not request an RF position packet or change mesh sharing.
+   link. It doesn't request an RF position packet or change mesh sharing.
 3. **Share position / Broadcast interval / Precision** control radio sharing only
    after the explicit Apply action and confirmation.
 
@@ -136,7 +138,7 @@ mismatch/timeout remains unverified, with no automatic retry. Unrelated config a
 channel PSK fields are preserved. A partial failure may leave some changes applied;
 reload before retrying.
 
-Changing a map center, zoom or visibility does not send an advert/position on either
+Changing a map center, zoom or visibility doesn't send an advert/position on either
 protocol. MeshCore advert location follows the node's existing sharing policy.
 Real T1000-E GPS movement with no RF position transmission still requires a device
-test; configuration verification alone is not an RF capture.
+test; configuration verification alone isn't an RF capture.

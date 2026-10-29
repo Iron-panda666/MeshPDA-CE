@@ -1,6 +1,8 @@
 # Geofabrik to PDA maps: Windows step by step
 
-MeshPDA-CE uses standard **raster XYZ tiles**, not a proprietary map format: Web Mercator (EPSG:3857), **256 x 256 pixels**, `zoom/x/y.png` or `.jpg`. Its current zoom range is **1-18**. PBF, vector GeoPackage, vector MBTiles and ZIP archives cannot be opened directly by the PDA.
+Do the heavy lifting on the PC and give the PDA finished images. Start with a small area - rendering half a continent is a fairly expensive way to find a missing road label. The steps below cover download, styling, export and copying to the card.
+
+MeshPDA-CE uses standard **raster XYZ tiles**, not a proprietary map format: Web Mercator (EPSG:3857), **256 x 256 pixels**, `zoom/x/y.png` or `.jpg`. Its current zoom range is **1-18**. PBF, vector GeoPackage, vector MBTiles and ZIP archives can't be opened directly by the PDA.
 
 This workflow uses **QGIS on the PC** to turn vectors into styled images. QGIS 3.44.11 and its command-line exporter were exercised for this guide. No QGIS/GDAL/Python dependency is added to Windows Mobile.
 
@@ -25,7 +27,7 @@ Start at [Geofabrik](https://download.geofabrik.de/) and select a region, not th
 | `.osm.pbf` | Raw OSM objects/tags; not image tiles | Convert/import to GeoPackage first, then style in QGIS. |
 | Existing raster MBTiles | Already rendered tile images, if the package is actually raster | A different extraction workflow; see [offline map formats](OFFLINE_MAPS.md#2-prepare-the-files-on-a-pc). |
 
-GeoPackage is a container which can hold vectors or raster tiles. **Geofabrik's `.gpkg.zip` export is vector data**; unzipping it does not produce images. Renaming a PBF/GPKG to PNG cannot convert it.
+GeoPackage is a container which can hold vectors or raster tiles. **Geofabrik's `.gpkg.zip` export is vector data**; unzipping it doesn't produce images. Renaming a PBF/GPKG to PNG can't convert it.
 
 Record the exact download URL, filename/date, attribution and data license. Use a working folder such as `C:\MeshMaps`; keep input data, QGIS project and exported map in separate directories. Preserve the original input. Do not commit map data to the project repository.
 
@@ -64,12 +66,12 @@ Open `region.gpkg` in QGIS. The GDAL OSM driver exposes geometry-based layers su
 
 1. Arrange layers: land fills at the bottom, then water, buildings, roads/paths and points/labels. QGIS draws higher layers over lower ones.
 2. In **Layer Properties > Symbology**, use contrasting fills/lines and distinguish major roads from minor roads/paths using the available attributes. Keep paths visible against land fills.
-3. In **Labels**, select the appropriate name field. Try roughly 9-11 pt labels at 96 DPI as a starting point, then inspect the actual 256-pixel result. Desktop readability is not PDA acceptance.
+3. In **Labels**, select the appropriate name field. Try roughly 9-11 pt labels at 96 DPI as a starting point, then inspect the actual 256-pixel result. Desktop readability isn't PDA acceptance.
 4. Set scale-dependent layer/label visibility: overview levels should show settlements and major roads; local levels can add smaller roads, paths, buildings and points of interest. See [QGIS visibility scale controls](https://docs.qgis.org/3.44/en/docs/user_manual/introduction/general_tools.html#visibility-scale-selector).
 5. Remove online XYZ/WMS/vector-tile basemaps before offline export. Render from local data. Do not export an area by scraping the public OSM standard tile service.
 6. Save the styled project as `C:\MeshMaps\region.qgz`. Preserve its local data files and styles too; `.qgz` is a project, not automatically a self-contained copy of every data source.
 
-Styling is a real step. A default polygon colour and one road layer are only a technical preview, not a finished navigation map. Higher zoom does not invent missing roads, contours or elevation data. Geofabrik OSM extracts are not an aerial-imagery or elevation package.
+Styling is a real step. A default polygon colour and one road layer are only a technical preview, not a finished navigation map. Higher zoom doesn't invent missing roads, contours or elevation data. Geofabrik OSM extracts are not an aerial-imagery or elevation package.
 
 ## 5. Choose zoom levels and estimate size
 
@@ -148,7 +150,7 @@ processing.run("native:tilesxyzdirectory", {
 })
 ```
 
-The CMD route was exercised. GUI controls were checked against installed algorithm help and documentation; a manual GUI walkthrough was not performed. This equivalent console example uses the same parameters but was not separately executed and is not a reconstruction of the user's historical script.
+The CMD route was exercised. GUI controls were checked against installed algorithm help and documentation; a manual GUI walkthrough was not performed. This equivalent console example uses the same parameters but was not separately executed and isn't a reconstruction of the user's historical script.
 
 ## 7. Record attribution and copy to the PDA
 
@@ -164,10 +166,10 @@ Rendering/style: [author, origin and applicable terms]
 Additional data/fonts/symbols: [source and applicable terms, if used]
 ```
 
-This file records provenance; it does not alone satisfy every public map-display requirement. Read [map-use licensing and optional attribution support](MAP_DATA_SOURCES.md#license-scope-and-optional-attribution-support).
+This file records provenance; it doesn't alone satisfy every public map-display requirement. Read [map-use licensing and optional attribution support](MAP_DATA_SOURCES.md#license-scope-and-optional-attribution-support).
 
-Copy the dataset as `maps/region-z12-14/{z}/{x}/{y}.png`, preserving existing map sets. In **SET > MAPS**, select **OSM tiles - storage**, choose the dataset, then **Test map folder**. Open MAP at a covered location and an exported zoom. A valid directory can still show a blank map outside its area/zoom.
+Copy the dataset as `maps/region-z12-14/{z}/{x}/{y}.png`, preserving existing map sets. In **SET -> MAPS**, select **OSM tiles - storage**, choose the dataset, then **Test map folder**. Open MAP at a covered location and an exported zoom. A valid directory can still show a blank map outside its area/zoom.
 
 ## Verification boundary
 
-On 2026-10-26, QGIS 3.44.11/GDAL converted a tiny **synthetic OSM XML** fixture to GeoPackage, loaded three styled local layers from a saved project, and exported Z12/Z13 through the actual CMD command. Both output files were 256 x 256 PNGs with non-uniform rendered content and XYZ numbering. A second actual CMD export at JPG quality 85 produced two valid non-uniform 256 x 256 JPEG tiles too. No real map tiles are committed. A full Geofabrik-region render, cartographic completeness, font readability and a new PDA/SD runtime round trip remain unverified. This does not identify how an older map pack was originally built.
+On 2026-10-26, QGIS 3.44.11/GDAL converted a tiny **synthetic OSM XML** fixture to GeoPackage, loaded three styled local layers from a saved project, and exported Z12/Z13 through the actual CMD command. Both output files were 256 x 256 PNGs with non-uniform rendered content and XYZ numbering. A second actual CMD export at JPG quality 85 produced two valid non-uniform 256 x 256 JPEG tiles too. No real map tiles are committed. A full Geofabrik-region render, cartographic completeness, font readability and a new PDA/SD runtime round trip remain unverified. This doesn't identify how an older map pack was originally built.
