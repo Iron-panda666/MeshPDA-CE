@@ -1,15 +1,17 @@
 # PDA and M5 bridge setup
 
+Start with one link at a time: PDA -> M5, then M5 -> node. A paired PDA and an authenticated node are different milestones. If something stalls, the troubleshooting section helps you find which link needs attention.
+
 Current device-accepted reference: **PDA A116 / M5 A116**. Prepared downloads and their
 license/validation scope are in [ReleasePackages](../../ReleasePackages/README.md).
 Start with [first installation](INSTALLATION_AND_FIRST_START.md) and
-[M5 firmware installation](M5_FIRMWARE_INSTALL.md) when the hardware is not prepared.
+[M5 firmware installation](M5_FIRMWARE_INSTALL.md) when the hardware isn't prepared.
 
 ## First use: initialize the node in Android
 
 Use the Android companion matching the node firmware: MeshCore or Meshtastic.
 Configure its name, radio/region, channels/keys, position policy and BLE PIN, and verify
-operation there. The M5 bridge does not replace this initialization.
+operation there. The M5 bridge doesn't replace this initialization.
 
 **Disconnect Android from the node before connecting the PDA.** Backgrounding Android
 may leave BLE occupied. When later changing configuration in Android, disconnect the PDA
@@ -39,14 +41,14 @@ there is no required second Connect press. Switching M5 modes needs no firmware 
    data port 4403 and command/status port 4499. Ordinary mode uses the bridge defaults;
    inspect address/port details in Expert if required.
 4. Launch the PDA app, choose the same Mesh protocol as the node and open **CON**.
-   Alternatively SET > CONNECTION > Open connection setup leads to the same page.
+   Alternatively SET -> CONNECTION -> Open connection setup leads to the same page.
 5. Choose `WiFi>Bridge>BLE`, press BLE Scan, select your node and enter its current
    six-digit BLE PIN. Disconnect Android from the node first.
 6. Press BLE Conn once and wait for handshake/synchronization. Confirm loaded contacts
    or nodes/channels and the separate status rows below.
 
 If USB docking/WMDC disables a needed PDA data connection, check its allow-data-connections
-setting. Wi-Fi power alone does not establish association. USB Internet passthrough is a
+setting. Wi-Fi power alone doesn't establish association. USB Internet passthrough is a
 separate setting; do not enable Internet sharing merely to power Wi-Fi.
 
 ## BT Bridge BLE
@@ -69,7 +71,7 @@ for either protocol. A118 opens CON after either protocol is selected; this diff
 
 ## Expert TCP routes and PC proxies
 
-**Use `WiFi>Bridge>TCP` and `BT>Bridge>TCP` only in a dedicated VLAN/isolated network with firewall rules permitting the intended node service and blocking other trusted devices. Do not use the current bridge on an unsegmented home/office/shared LAN.** A118 does not authenticate its network interfaces or enforce a fixed TCP target. The same exposure applies in BLE modes if M5 is joined to a LAN; BT selection alone does not disable Wi-Fi services. Read the [security scope and restrictions](BRIDGE_TCP_SETUP.md#security-scope-and-isolated-network-requirement).
+**Use `WiFi>Bridge>TCP` and `BT>Bridge>TCP` only in a dedicated VLAN/isolated network with firewall rules permitting the intended node service and blocking other trusted devices. Do not use the current bridge on an unsegmented home/office/shared LAN.** A118 doesn't authenticate its network interfaces or enforce a fixed TCP target. The same exposure applies in BLE modes if M5 is joined to a LAN. In A116/A118, selecting Bluetooth alone doesn't disable Wi-Fi services. A119 turns Wi-Fi off in `BT>Bridge>BLE`; the other modes retain the documented network limits. Read the [security scope and restrictions](BRIDGE_TCP_SETUP.md#security-scope-and-isolated-network-requirement).
 
 These are different connection choices. Enable **Expert mode** to expose the two
 M5 TCP-target choices and the PC proxy choices. The M5's A button can still select all
@@ -79,7 +81,7 @@ Follow the [step-by-step TCP guide](BRIDGE_TCP_SETUP.md) for both paths. A118 pr
 
 ### Keep the home WLAN on WPA2
 
-The main compatibility use case for `WiFi>Bridge>TCP` is an older PDA that cannot join
+The main compatibility use case for `WiFi>Bridge>TCP` is an older PDA that can't join
 the home router's WPA2 network directly. M5 runs an access point and a Wi-Fi station
 at the same time: the PDA connects to M5, and M5 connects to the isolated node WLAN. Keep that segment separated from the trusted home LAN as required above.
 
@@ -91,7 +93,7 @@ The home router keeps its WPA2 security. Use the isolated node WLAN/VLAN describ
 The PDA needs only the separate M5 access-point credentials. No PC helper is required
 when the node provides its own TCP service.
 
-A116's PDA-facing AP is still WPA-PSK/TKIP. Keeping the home router on WPA2 does not
+A116's PDA-facing AP is still WPA-PSK/TKIP. Keeping the home router on WPA2 doesn't
 upgrade that first link or establish security isolation: M5 forwards application data
 from the PDA side to the configured TCP service. This firmware is an application TCP
 relay, not a general Internet router. The WPA2/AP+STA topology is supported by its
@@ -113,12 +115,12 @@ the target through Wi-Fi. If the PDA can join the home WLAN itself, the app's di
 For the M5 TCP routes, set the target IP/port and ensure it is reachable over the M5's
 Wi-Fi. Configure the M5's upstream Wi-Fi when reaching a target on another WLAN; a
 target connected to the M5 access point can instead be reached on that local network.
-PDA association alone does not establish the node's network connection or TCP service.
+PDA association alone doesn't establish the node's network connection or TCP service.
 The Meshtastic client TCP API normally uses port 4403; see the
 [official TCP definition](https://meshtastic.org/docs/terms/#t).
 The A116 application prepares these M5 TCP routes for Meshtastic. MeshCore Connect
 rejects them as an unimplemented backend even though the choices are visible in Expert.
-Their source implementation is not a claim of completed native device acceptance.
+Their source implementation isn't a claim of completed native device acceptance.
 
 The repository supplies a [USB proxy GUI](../../tools/meshpda_proxy_gui.py),
 [USB/serial proxy](../../tools/meshpda_usb_tcp_proxy.py) and
@@ -128,7 +130,7 @@ Python/PowerShell proxy helpers do not run on Windows Mobile. USB proxy profiles
 
 For a PDA connecting to a PC proxy, use the PC's reachable LAN address and configure the
 helper's listening interface accordingly. `127.0.0.1` is only the same machine; on the PDA
-it refers to the PDA, not the PC. Desktop auto-start behavior does not install or launch
+it refers to the PDA, not the PC. Desktop auto-start behavior doesn't install or launch
 a helper on a remote PC. The ordinary `WiFi>Bridge>BLE` / `BT>Bridge>BLE` routes use the
 M5's own BLE implementation and need neither PC proxy nor notebook.
 
@@ -151,19 +153,20 @@ stage and wait for configured data to load before sending.
 
 MeshCore channels, MeshCore Room servers and Meshtastic channels are different concepts;
 see [channels and chat](CHANNELS_AND_CHAT.md). CAN manages configured channels. In the
-current Meshtastic chat path outgoing texts use primary index 0; CAN selection does not
-yet select a different outgoing conversation channel (#70).
+A116 Meshtastic chat path outgoing texts use primary index 0; CAN selection doesn't
+select a different outgoing conversation channel. In A118/A119, tap the MSG channel title
+to choose a synchronized enabled channel; verify reception with another node (#70).
 
 ## Troubleshooting
 
 - **M5 unavailable:** verify the PDA-to-M5 Wi-Fi association or paired SPP/outgoing port
-  first, then the selected route. A powered wireless adapter is not a completed link.
+  first, then the selected route. A powered wireless adapter isn't a completed link.
 - **No node found:** wait for scan completion, verify node power/BLE/protocol and release
   Android's BLE connection. An occupied node is a possible cause, not proven by an empty list.
 - **Timeout / PMB WARN no_response:** the command path did not return a result. This is
   not proof of a wrong BLE PIN. Check the failed stage and DEV before changing credentials.
 - **Actual authentication failure:** use the node's current BLE PIN, not the M5 SPP PIN.
-  A restart does not remove an incompatible bond. Do not erase bonds/NVS as routine setup.
+  A restart doesn't remove an incompatible bond. Do not erase bonds/NVS as routine setup.
 - **Selected node but no data:** node readiness, PDA data transport and synchronization
   are separate. Capture their states before retrying; avoid repeated Connect taps.
 - **Connected but no remote message:** command acceptance/TX counters do not establish

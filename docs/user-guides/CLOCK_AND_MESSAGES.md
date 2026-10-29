@@ -1,14 +1,16 @@
 # Clock and messaging in A82
 
+Set the PDA clock first, then check what the node reports. Two confidently wrong clocks don't make a correct one. The rest of this page explains time synchronization and how the chat keeps your reading position.
+
 ## Clock
 
-Set the PDA's date, time and timezone correctly before connecting. After a verified MeshCore connection the app reads node UTC, sends native PDA UTC, then reads it back. SET > CLOCK / UTC shows success, mismatch, timeout or refusal. `Sync node` repeats this sequence.
+Set the PDA's date, time and timezone correctly before connecting. After a verified MeshCore connection the app reads node UTC, sends native PDA UTC, then reads it back. SET -> CLOCK / UTC shows success, mismatch, timeout or refusal. `Sync node` repeats this sequence.
 
 `SNTP PDA` makes one explicit Internet time query and corrects PDA UTC. The default server is editable. The M5 access point normally has no Internet connection. No automatic Internet polling is performed.
 
 Incoming bubbles retain the sender's timestamp; if absent, they use PDA receipt time. Our outgoing and local error bubbles use PDA local time, and outgoing protocol timestamps use PDA UTC without a stale node offset. Chats retain arrival order. Other people's correct timestamps are not rewritten, and old incorrect timestamps are not retroactively repaired.
 
-M5 BM8563 stores a checked copy of PDA UTC as a backup; it never independently sets node time. A readable RTC does not prove its accuracy. A standard MeshCore node needs no custom firmware for the time commands and may refuse backwards time. Its firmware controls GPS priority; the optional private node modification prioritizes fresh GPS and otherwise accepts PDA UTC with the upstream backwards-time guard.
+M5 BM8563 stores a checked copy of PDA UTC as a backup; it never independently sets node time. A readable RTC doesn't prove its accuracy. A standard MeshCore node needs no custom firmware for the time commands and may refuse backwards time. Its firmware controls GPS priority; the optional private node modification prioritizes fresh GPS and otherwise accepts PDA UTC with the upstream backwards-time guard.
 
 ## Chat scrolling
 

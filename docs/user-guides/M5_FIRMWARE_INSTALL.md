@@ -1,15 +1,19 @@
 # M5StickC PLUS2 firmware: first installation and update
 
+First flashing and updating an existing bridge are different procedures. Pick the matching section below and identify the board before writing anything. The offset is one number worth getting right, even when the rest of the setup looks familiar.
+
 Use an **M5StickC PLUS2**, a USB data cable and the **Unified A116** firmware/source
 identified in the [package catalog](../../ReleasePackages/README.md). The separate QR
-candidate contains no firmware. This guide does not instruct a full-chip erase.
+candidate contains no firmware. This guide doesn't instruct a full-chip erase.
 
 ## 1. Identify the device and the installation case
 
 Find the M5's actual USB serial port in Windows Device Manager. Close any serial monitor
-that owns it. `COM3` below is only an example; it is not the PDA's Bluetooth COM assignment.
+that owns it. `COM3` below is only an example; it isn't the PDA's Bluetooth COM assignment.
 Back up existing firmware/settings before changing a working device. Do not flash a
 MeshCore/Meshtastic node with M5 bridge firmware.
+
+The commands below use A116 filenames. For A118/A119, use the matching BIN and recorded source from that paired package, after checking the same layout requirements.
 
 ## 2A. Update an already compatible MeshPDA bridge
 
@@ -65,10 +69,10 @@ and `huge_app.csv`. Environment: `m5stickc_plus2_bt_bridge`.
 
 ## Can Arduino IDE be used?
 
-ESP32 generally supports Arduino IDE, but **this repository does not provide a validated
+ESP32 generally supports Arduino IDE, but **this repository doesn't provide a validated
 Arduino IDE sketch/install procedure**. Its firmware is a PlatformIO C++ project with
 `src/main.cpp`, pinned dependencies, compile definitions and
-`scripts/instrument_bt_gap.py`. Installing ESP32 in Arduino IDE alone does not reproduce
+`scripts/instrument_bt_gap.py`. Installing ESP32 in Arduino IDE alone doesn't reproduce
 that environment or run the pre-build patch. Use PlatformIO for the documented procedure;
 an Arduino IDE port would need separate preparation and verification.
 
@@ -81,7 +85,7 @@ References: [Espressif Arduino installation](https://docs.espressif.com/projects
 After the tool reports successful verification/reboot, check the M5 display identifies
 A116. The same image provides `WiFi>Bridge>BLE`, `BT>Bridge>BLE`, `WiFi>Bridge>TCP`
 and `BT>Bridge>TCP`. Button A cycles modes; hold B alone for three seconds to lock/unlock.
-Switching Wi-Fi/Bluetooth routes does not require reflashing.
+Switching Wi-Fi/Bluetooth routes doesn't require reflashing.
 
 Choose one BLE route for the ordinary PDA workflow, then continue with
 [Windows Mobile/PDA setup](INSTALLATION_AND_FIRST_START.md#3-set-up-windows-mobiles-connection-to-m5).
