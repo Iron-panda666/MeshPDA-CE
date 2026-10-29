@@ -89,7 +89,9 @@ Wi-Fi-enabled routes still have unauthenticated command/data interfaces, no appl
 
 <img src="docs/screenshots/a118-preview/m5-wifi.png" alt="A118 M5 Wi-Fi dialog rendered on desktop with sample networks" width="300">
 
-This is the actual A118 dialog running on desktop Windows with sample networks, not a PDA screenshot or a real Wi-Fi scan. The old generated hx4700 gallery has been removed. [How the preview was made](docs/screenshots/a118-preview/README.md).
+This window is part of the PDA app in A118/A119, not a separate PC utility. To open it: **Meshtastic -> CON -> Expert mode -> WiFi>Bridge>TCP or BT>Bridge>TCP -> Set M5 home Wi-Fi...**. Disconnect the app data session first. The button is hidden for BLE routes and in the MeshCore profile. It configures the M5's upstream Wi-Fi, not the PDA's Wi-Fi. See the [step-by-step setup](docs/user-guides/BRIDGE_TCP_SETUP.md#2-configure-m5-home-wi-fi-in-a118).
+
+The image is a desktop preview with sample networks, not a PDA capture or a real scan. [Preview details and menu path](docs/screenshots/a118-preview/README.md).
 
 ## Help and documentation
 
