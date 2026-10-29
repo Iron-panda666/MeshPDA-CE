@@ -1,6 +1,6 @@
 # MeshPDA-CE
 
-![MeshPDA-CE — Classic handhelds. Modern mesh.](docs/branding/field-amber-banner.png)
+![MeshPDA-CE - Classic handhelds. Modern mesh.](docs/branding/field-amber-banner.png)
 
 <p align="center">
   <a href="#current-version"><img src="docs/branding/badge-working.svg" alt="Device-accepted reference A116" width="108"></a>
@@ -9,79 +9,98 @@
   <a href="#license"><img src="docs/branding/badge-license.svg" alt="Original code GPL-3.0-only" width="168"></a>
 </p>
 
-**[Project](#project) · [Current version](#current-version) · [Downloads](#downloads) · [Installation](#installation) · [Preview](#preview) · [Help](#help-and-documentation) · [License](#license)**
+[Project](#project) · [Current version](#current-version) · [Downloads](#downloads) · [Installation](#installation) · [Preview](#preview) · [Help](#help-and-documentation) · [License](#license)
 
 ## Project
 
-Use a Windows Mobile / CE handheld for MeshCore or Meshtastic messages, contacts and offline maps. An M5StickC PLUS2 links the PDA's Wi-Fi or Classic Bluetooth to the mesh node. Each protocol keeps its own data and connection profile.
+MeshPDA-CE brings MeshCore and Meshtastic to older Windows Mobile handhelds. It supports messaging, contacts and offline maps, with an M5StickC PLUS2 handling the connection between the PDA and the node. Each protocol keeps its own data and connection profile.
 
-The normal BLE connection needs a PDA, M5 and a configured node. A PC is used for downloads/first flashing, not as a permanent helper.
+For the usual BLE setup, you don't need a PC running alongside it. Configure the node first, then connect the PDA to the M5 over Wi-Fi or Bluetooth SPP.
 
 ## Current version
 
-**A118 is the new evaluation candidate.** It combines the A117 fixes with clearer connection setup, M5 home-Wi-Fi configuration and a Meshtastic chat-channel picker. Both protocols start on the connection page. It also includes SDK-free contact import and safer local storage.
+A119 is available for testing. It keeps the A117 and A118 changes, including contact import without the Honeywell SDK, M5 Wi-Fi setup and channel selection for Meshtastic chat. Both protocols open the connection page after startup.
 
-**A116 remains the last device-accepted pair.** A118 builds for the real Compact Framework and passes synthetic checks; PDA/M5/RF, camera/ScanWedge and CAB acceptance remain pending. [Exact scope and verification](docs/development/A118_CONNECTION_SETUP.md).
+The main change in A119 is on the M5: Wi-Fi switches off in `BT>Bridge>BLE` because neither connection needs it. Selecting another route turns it back on without restarting the M5.
+
+The M5 passed 13 route changes in one session without a reboot. The PDA app builds against Compact Framework 3.5 and A119 has been copied to the storage card. The complete PDA-to-node connection and message delivery still need testing. See the [test record](docs/development/A119_WIFI_RADIO.md) for the checks that have been done.
+
+A116 remains the last confirmed working pair. A118 is also kept for rollback.
 
 ## Downloads
 
-The [download catalog](ReleasePackages/README.md) contains the paired **A118 candidate**, **A116 reference** and earlier **0.3.116.1 PDA-only QR candidate**, with checksums and license-status notes. Sign in with access to this private repository. Protected BT A74 and Wi-Fi A76/A77 rollback baselines are listed separately. Ordinary older packages are retired from the current tree after verified backup; Git history remains available.
+The [download folder](ReleasePackages/README.md) has A119, A118 and A116, with checksums and license notes. A119 includes the PDA app, matching M5 firmware, an ARM CAB and the source files used for the build. Sign in with repository access to download it.
+
+If you're building from source, use the branch linked in [PR #79](https://github.com/Iron-panda666/MeshPDA-CE/pull/79). The changes haven't been merged yet, so the native app and firmware sources on `main` are still A116.
+
+Protected BT A74 and Wi-Fi A76/A77 milestones are kept separately. Older ordinary ZIPs were backed up before removal from the current folder; their Git history is still available.
 
 ## Requirements
 
-- Windows Mobile 5/6 or compatible CE handheld with **.NET Compact Framework 3.5**. Each model/OS needs verification. Targets include HP iPAQ hx4700 and Honeywell Dolphin 6110.
-- **M5StickC PLUS2** with matching Unified firmware.
-- MeshCore or Meshtastic node, initialized in its Android companion. Custom Dual node firmware is optional.
-- Optional offline map tiles, prepared separately. No maps or personal records are included.
+You'll need a Windows Mobile 5/6 or compatible CE handheld with .NET Compact Framework 3.5, an M5StickC PLUS2 with matching firmware and a configured MeshCore or Meshtastic node. The target PDAs include the HP iPAQ hx4700 and Honeywell Dolphin 6110; each model and OS still needs its own checks. Custom Dual node firmware is optional.
+
+Offline maps are supplied by the user. The app download contains no map tiles or personal records.
 
 ## Installation
 
 ### 1. Prepare the node in Android
 
-Use the matching MeshCore/Meshtastic Android app. Set name, radio/region, channels/keys, privacy choices and BLE PIN; verify it works. **Disconnect Android before connecting the PDA.** Backgrounding Android may leave BLE occupied. Configure there again when needed, with the other client disconnected.
+Connect the node in its MeshCore or Meshtastic Android app. Set its name, radio/region, channels/keys, privacy choices and BLE PIN, then check that it works.
+
+Disconnect Android before connecting the PDA. Leaving the app in the background can keep BLE occupied. Use Android again when you need to change the node configuration, with the PDA disconnected.
 
 ### 2. Download the app and install M5 firmware
 
-Choose the ZIP from [ReleasePackages](ReleasePackages/README.md). Keep EXE, decoder DLL, notices and supplied folders together. Preserve maps, settings, contacts, history and backups when updating; evaluate A118 in a separate folder.
+Choose a ZIP from [ReleasePackages](ReleasePackages/README.md). Keep the EXE, decoder DLL, notices and supplied folders together. Try A119 in a separate folder and keep the existing installation, including settings, maps, contacts and history. Run only one copy of the app.
 
-Follow [M5 first flash / update](docs/user-guides/M5_FIRMWARE_INSTALL.md). PlatformIO is the supported build/upload procedure; Arduino IDE is not a validated substitute for the pinned dependencies and patches. The supplied BIN is an **application at 0x10000**, not a complete image for blank hardware. Preserve NVS/bonds. Mode changes need no reflash.
+Follow the [M5 first-flash and update guide](docs/user-guides/M5_FIRMWARE_INSTALL.md). PlatformIO is the supported build/upload method; Arduino IDE hasn't been checked with these pinned dependencies and patches. The supplied BIN is an application image for `0x10000`, not a complete image for blank hardware. Preserve NVS and bonds when updating. Changing bridge modes needs no reflash.
 
-Copy portable files to the PDA's card. The CAB is an optional alternative with separate pending installer acceptance. Run one app copy. Prepare [offline maps](docs/user-guides/OFFLINE_MAPS.md) if wanted.
+Copy the portable files to the PDA's card. The CAB is another option, but installation on a PDA still needs testing.
+
+For maps, see [offline tiles](docs/user-guides/OFFLINE_MAPS.md) or the [Geofabrik -> QGIS -> PDA guide](docs/user-guides/GEOFABRIK_TO_XYZ.md), which covers vector data, rendering and practical zoom/storage choices.
 
 ### 3. Set up the PDA connection
 
-For **BT>Bridge>BLE**, pair M5's Serial Port service in Windows Mobile and assign an outgoing PDA COM port. Follow the [illustrated guide and PDF](docs/user-guides/bluetooth-serial-port/README.md). The PC USB COM number is unrelated.
+For `BT>Bridge>BLE`, pair the M5's Serial Port service in Windows Mobile and assign an outgoing COM port. The [illustrated Bluetooth guide and PDF](docs/user-guides/bluetooth-serial-port/README.md) show the steps. This PDA COM number is separate from the USB COM number on the PC.
 
-For **WiFi>Bridge>BLE**, join M5's AP using [bridge setup](docs/user-guides/BRIDGE_SETUP.md). Choose the same route on M5 and PDA.
+For `WiFi>Bridge>BLE`, join the M5's access point as described in [bridge setup](docs/user-guides/BRIDGE_SETUP.md). Select the same route on the M5 and PDA.
 
 ### 4. First connection
 
-Start the app and select the protocol. A118 opens **CON** for both; in A116 open CON manually if needed. Select the matching route/COM or bridge IP, scan BLE nodes, select the node and enter its current BLE PIN. Press **BLE Conn once**, then wait for synchronization and PDA/LINK/NODE readiness.
+Start the app and choose the protocol. A118/A119 open CON for both; in A116 you may need to open it manually. Select the route and COM port or bridge IP, scan for BLE nodes, choose the node and enter its BLE PIN. Press BLE Conn once and wait for synchronization and PDA/LINK/NODE readiness.
 
-Use the [illustrated app guide and PDF](docs/user-guides/application-connection/README.md) and [complete installation steps](docs/user-guides/INSTALLATION_AND_FIRST_START.md).
+The [illustrated app guide and PDF](docs/user-guides/application-connection/README.md) show the screens. The full procedure is in [installation and first start](docs/user-guides/INSTALLATION_AND_FIRST_START.md).
 
 ### Common problems
 
-- **No nodes:** check power, range, protocol and Android disconnection. Empty results cannot prove another client is connected; an occupied node may stop advertising.
-- **Authentication:** use the node BLE PIN; M5's SPP PIN is separate.
-- **Timeout / disconnect:** check PDA-to-M5 first, then node readiness. Read DEV / Status / RAW rather than repeatedly pressing Connect.
-- **Home WLAN / TCP:** these are Expert routes. A118 can scan/configure M5's home Wi-Fi; the node must offer a reachable TCP API. [Both TCP procedures](docs/user-guides/BRIDGE_TCP_SETUP.md).
+If no nodes appear, check power, range, protocol and whether Android is still connected. An empty scan can't tell you why a node is missing. A node already in use may stop advertising.
+
+The node's BLE PIN and the M5's SPP PIN are different. For a timeout or disconnect, check the PDA-to-M5 link first, then node readiness. DEV / Status / RAW can show where it stopped; repeatedly pressing Connect makes that harder to follow.
+
+Home-Wi-Fi and TCP settings are under Expert. A118/A119 can configure the M5's upstream Wi-Fi, but the node must also provide a reachable TCP API. Follow the [TCP setup guide](docs/user-guides/BRIDGE_TCP_SETUP.md).
+
+### Network security for Expert routes
+
+Use `WiFi>Bridge>TCP` and `BT>Bridge>TCP` only on an isolated network with enforced firewall rules. Allow the intended M5-to-node TCP connection, normally the node IP on port 4403, and block access to other trusted devices. A separate SSID or a VLAN name alone doesn't provide that isolation.
+
+Wi-Fi-enabled routes still have unauthenticated command/data interfaces, no application TLS and a changeable TCP target. Expert mode only reveals settings in the UI. A119 switches Wi-Fi off in `BT>Bridge>BLE`; it doesn't fix these limits in the other modes. See [affected routes and network requirements](docs/user-guides/BRIDGE_TCP_SETUP.md#security-scope-and-isolated-network-requirement).
 
 ## Preview
 
-<img src="docs/screenshots/a118-preview/m5-wifi.png" alt="A118 M5 Wi-Fi dialog, desktop preview with synthetic data" width="300">
+<img src="docs/screenshots/a118-preview/m5-wifi.png" alt="A118 M5 Wi-Fi dialog rendered on desktop with sample networks" width="300">
 
-Actual A118 dialog rendered on desktop with synthetic networks. This is not a current PDA screenshot or device acceptance. The obsolete generated hx4700 gallery is removed. [Preview provenance](docs/screenshots/a118-preview/README.md).
+This is the actual A118 dialog running on desktop Windows with sample networks, not a PDA screenshot or a real Wi-Fi scan. The old generated hx4700 gallery has been removed. [How the preview was made](docs/screenshots/a118-preview/README.md).
 
 ## Help and documentation
 
-- [Channels and private messages](docs/user-guides/CHANNELS_AND_CHAT.md): Meshtastic channels and MeshCore Room servers are different concepts.
-- [Contact import](docs/user-guides/CONTACT_IMPORT.md): text/clipboard, ScanWedge, file and optional camera; no Honeywell SDK in A118.
-- [All current guides](docs/README.md), [history](CHANGELOG.md) and [open work](TODO.md).
-- Report version, device, protocol and route in [Issues](https://github.com/Iron-panda666/MeshPDA-CE/issues). Remove credentials, identities, locations and messages from shared logs.
+For chat behavior, read [channels and private messages](docs/user-guides/CHANNELS_AND_CHAT.md). Meshtastic channels and MeshCore Room servers work differently. The [contact-import guide](docs/user-guides/CONTACT_IMPORT.md) covers pasted text, ScanWedge, image files and the optional camera path; A118/A119 don't need the Honeywell SDK.
+
+The [documentation index](docs/README.md) links the other guides. [Changes](CHANGELOG.md) and [open work](TODO.md) track development.
+
+When reporting an [issue](https://github.com/Iron-panda666/MeshPDA-CE/issues), include the version, PDA model, protocol and route. Remove credentials, identities, locations and message contents from shared logs.
 
 ## License
 
-Original project code: **GPL-3.0-only**. Dependencies retain their licenses, including Apache-2.0 ZXing.Net and LGPL Arduino-ESP32. See [LICENSE](LICENSE), [notices](THIRD_PARTY_NOTICES.md) and [license/provenance status](LICENSE_STATUS.md).
+Original project code uses GPL-3.0-only. Dependencies keep their own licenses, including Apache-2.0 for ZXing.Net and LGPL for Arduino-ESP32. Read [LICENSE](LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md) and the [remaining review items](LICENSE_STATUS.md).
 
-No legal-clearance claim is made. Meshtastic source provenance, historical Honeywell-linked A116 binaries and applicable distribution/relink obligations remain open. A118 contains no Honeywell DLL/reference; its ZXing CF bytes match the recorded official upstream release.
+The license review isn't finished. Meshtastic source provenance, historical Honeywell-linked A116 binaries and applicable distribution/relink obligations remain open. The current SDK-free build contains no Honeywell DLL/reference; its ZXing CF DLL matches the recorded official release.

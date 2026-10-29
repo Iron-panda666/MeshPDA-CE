@@ -5,8 +5,8 @@ using System.Text;
 
 namespace MeshPDACE.Core
 {
-    // Closed candidate + previous snapshot survive interruption of rename.
-    // All three slots are validated; a partial file never overrides a snapshot.
+    // Keep the completed replacement and previous snapshot across renames.
+    // Check all three slots so an interrupted write cannot replace a valid file.
     public static class AppPreferenceStore
     {
         // CF on the deployed PDA lacks Int64.Parse(string, IFormatProvider).

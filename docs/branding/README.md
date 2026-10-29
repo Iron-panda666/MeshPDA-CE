@@ -1,6 +1,6 @@
 # Field Amber branding
 
-The user approved Field Amber and requested a faint mesh network on the right, matching the wordmark color, plus **Windows Mobile 5/6 · CE**. The root README integrates that banner, local badges and ordinary GitHub section links. No web application or hosted site is required.
+The approved Field Amber banner has the original illustration on the left and a faint mesh on the right in the wordmark color, with Windows Mobile 5/6 · CE below. The README uses this banner with local badges and ordinary section links. It needs no separate website.
 
 ## Assets
 
