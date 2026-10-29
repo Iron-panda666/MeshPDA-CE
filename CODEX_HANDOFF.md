@@ -1,13 +1,13 @@
 # Current handoff
 
-Start with [current status](docs/development/CURRENT_STATUS.md), [A118 evidence](docs/development/A118_CONNECTION_SETUP.md) and [downloads](ReleasePackages/README.md).
+Start with [current status](docs/development/CURRENT_STATUS.md) and [downloads](ReleasePackages/README.md). A119 contains A118 and the full local A117 changes. Its new M5 behavior is Wi-Fi shutdown in BT>Bridge>BLE, with runtime restoration in the other modes. [The A119 test record](docs/development/A119_WIFI_RADIO.md) includes the M5 and SD checks; a complete current PDA-to-node run is still needed. A116 remains the last confirmed working pair.
 
-A118 includes the complete local A117 source snapshot and portable import. A116 remains the last device-accepted pair. Preserve dirty local work and protected BT A74 / Wi-Fi A76/A77 baselines. Never package card settings, credentials, maps or logs. Keep native PRs unmerged pending review and acceptance.
+Next, check both protocol connection paths and reconnect, then one private text with peer reception, ACK and duplicate observation. Local storage/restart and the shared UI checks can follow. Wi-Fi setup needs both command transports tested; camera/ScanWedge and CAB installation also remain open. See [TODO](TODO.md) for the issues.
 
-Scope: PDA/M5 and documentation. PSP/Vita and Palm integration are deferred. Next: both protocol startup/connection paths, Wi-Fi setup on both transports, reconnect/storage, private message/ACK/duplicates, channel reception, QVGA/VGA, camera/ScanWedge and CAB.
+Keep local work, card data and protected BT A74 / Wi-Fi A76/A77 milestones safe. Never package user settings, credentials, maps or logs. The native feature PRs remain open for review and device testing.
 
-[Previous handoff history](docs/archive/HANDOFF_HISTORY.md) is retained as evidence.
+For TCP routes, use an isolated network with enforced firewall restrictions. The remaining unauthenticated control and configurable-target limits are described in [TCP setup](docs/user-guides/BRIDGE_TCP_SETUP.md#security-scope-and-isolated-network-requirement). Expert mode and a separate SSID don't provide access control. A119's BT_BLE radio shutdown doesn't harden the other modes.
 
-Security: current A118 TCP routes require an isolated VLAN/network with verified firewall restrictions. See [security scope](docs/user-guides/BRIDGE_TCP_SETUP.md#security-scope-and-isolated-network-requirement). Network authentication/TLS, fixed-target enforcement and disabling unneeded services are not implemented by this documentation change. Do not treat Expert mode or a separate SSID as isolation.
+The [Geofabrik/QGIS guide](docs/user-guides/GEOFABRIK_TO_XYZ.md) covers 256 px XYZ tiles, zoom/storage choices and the external rendering workflow. No tiles are bundled. Optional map-credit UI is #76; the dataset-free viewer doesn't acquire a mandatory OSM licence panel simply from the tutorial. Closed #2 is a historical record, not proof of a shipped Map Prep GUI.
 
-Maps: [Geofabrik/QGIS steps](docs/user-guides/GEOFABRIK_TO_XYZ.md) document 256 px XYZ export, no separate system Python requirement, practical zoom/storage choices and the private synthetic QGIS verification boundary. No tiles/native code were changed. Optional user-supplied attribution support is proposed in #76, not a legal-release blocker for the dataset-free viewer; historical #2 is closed and does not prove a shipped Map Prep GUI.
+[Vita/PSP](docs/development/VITA_PSP_WEB_PROPOSAL.md) is a design proposal. Its implementation and Palm integration are deferred. [Older handoff notes](docs/archive/HANDOFF_HISTORY.md) retain the evidence from earlier builds.

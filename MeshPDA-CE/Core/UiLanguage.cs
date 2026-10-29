@@ -26,8 +26,8 @@ namespace MeshPDACE.Core
             try { return CultureInfo.CurrentCulture.Name; }
             catch { return "unknown"; }
         }
-        // Preview catalog: core navigation/settings only. Untranslated dynamic
-        // diagnostics/dialogs remain English, rather than claiming full coverage.
+        // Only core navigation/settings are translated. Dynamic diagnostics
+        // and dialogs still use English.
         private static readonly string[][] Catalog = new string[][] {
             // Column order: en, de, pl, sk, cs. Keep all rows in this order;
             // missing keys deliberately display their original English text.
