@@ -1,10 +1,12 @@
 # Preparing offline maps for MeshPDA-CE
 
+The PDA reads ready-made image tiles from the card. Downloading a file with 'map' in its name is only the start; its format and directory layout still have to match. If you already have suitable raster XYZ tiles, skip straight to copying them.
+
 ## What is available now
 
-MeshPDA-CE reads prepared raster tiles from storage. **SET → MAPS** already provides a folder picker, **EXE**, **Test map folder** and a **Map dataset** selector. It does not download maps, render vectors or open MBTiles directly. Use the new [step-by-step Geofabrik/QGIS guide](GEOFABRIK_TO_XYZ.md) for vector preparation, styling, GUI/CMD export and zoom/storage recommendations. No custom Python map converter or bilingual Map Prep GUI is shipped in this tree. Historical [issue #2](https://github.com/Iron-panda666/MeshPDA-CE/issues/2) is closed; its status is not evidence of a delivered converter.
+MeshPDA-CE reads prepared raster tiles from storage. **SET -> MAPS** already provides a folder picker, **EXE**, **Test map folder** and a **Map dataset** selector. It doesn't download maps, render vectors or open MBTiles directly. Use the new [step-by-step Geofabrik/QGIS guide](GEOFABRIK_TO_XYZ.md) for vector preparation, styling, GUI/CMD export and zoom/storage recommendations. No custom Python map converter or bilingual Map Prep GUI is shipped in this tree. Historical [issue #2](https://github.com/Iron-panda666/MeshPDA-CE/issues/2) is closed; its status isn't evidence of a delivered converter.
 
-The source choices are **OSM tiles - storage**, **Disabled**, **MBTiles - later** and **Online HTTP - later**. The last two are future options, not working import/download features. “OSM tiles” is the current UI label for image tiles; it is not a built-in dataset or permission to download a particular service.
+The source choices are **OSM tiles - storage**, **Disabled**, **MBTiles - later** and **Online HTTP - later**. The last two are future options, not working import/download features. “OSM tiles” is the current UI label for image tiles; it isn't a built-in dataset or permission to download a particular service.
 
 ## 1. Obtain a suitable source
 
@@ -35,8 +37,8 @@ The numbers are zoom, tile column and tile row. They are not arbitrary folder na
 | Raster XYZ folder | Check image size/projection and copy the existing z/x/y structure. |
 | Raster TMS folder | Convert the row numbering to XYZ; verify size/projection. |
 | Raster MBTiles | Extract image blobs to z/x/y files and convert MBTiles/TMS rows to XYZ. |
-| Geofabrik vector `.gpkg.zip` | Unzip, load/style local layers in QGIS and render XYZ; it is not a ready raster pack. |
-| Vector MBTiles or `.osm.pbf` | Render using a map style and compatible renderer, then export raster XYZ tiles. Renaming/extraction alone cannot turn vectors into images. |
+| Geofabrik vector `.gpkg.zip` | Unzip, load/style local layers in QGIS and render XYZ; it isn't a ready raster pack. |
+| Vector MBTiles or `.osm.pbf` | Render using a map style and compatible renderer, then export raster XYZ tiles. Renaming/extraction alone can't turn vectors into images. |
 
 A Python script can extract **raster MBTiles** using SQLite and write the image files. Standard MBTiles rows use TMS numbering, so use `y_xyz = (2 ** z - 1) - y_tms`; see the [MBTiles specification](https://github.com/mapbox/mbtiles-spec/blob/master/1.3/spec.md). Preserve JPEG/PNG data and check sample images, zoom coverage and attribution. WebP tiles need image conversion; vector PBF needs rendering. This describes raster MBTiles extraction, **not a bundled or device-validated converter command**. The [tested external QGIS workflow](GEOFABRIK_TO_XYZ.md#verification-boundary) instead renders vector data to XYZ directly; no separate system Python installation is required for its GUI/native CMD path.
 
@@ -69,14 +71,14 @@ Multiple sets can be stored in named subdirectories such as `maps/region-a/{z}/{
 
 These control names and behavior were checked against current source; a screenshot walkthrough can be added separately.
 
-1. Open **SET → MAPS**.
+1. Open **SET -> MAPS**.
 2. Keep **Map source: OSM tiles - storage** for local image tiles.
 3. Tap **EXE** to use `maps` beside the running EXE, or tap **…** beside **Insert / choose from storage** to select your folder.
 4. Choose the required detected **Map dataset**, if several sets are present. **Auto / first valid** selects the first detected valid set; inspect it before relying on it.
 5. Tap **Test map folder** and read the result.
 6. Open **MAP** and navigate to the covered area and a zoom level included in the dataset. A valid folder can still lack the tiles for the currently displayed location/zoom.
 
-The app first searches beside the EXE for valid tiles, then the Storage Card fallback. Explicit selection is useful when more than one dataset or location exists. The selector does not download or convert anything.
+The app first searches beside the EXE for valid tiles, then the Storage Card fallback. Explicit selection is useful when more than one dataset or location exists. The selector doesn't download or convert anything.
 
 ## If the map is blank
 
@@ -86,6 +88,6 @@ Windows Mobile 5 compatibility and a complete new-source conversion/SD/device ro
 
 ## Zoom, storage and map licensing
 
-Start with a small Z12-Z14 area; use Z8-Z12 for broad overview and Z16-Z17 only for selected detailed areas. The app reads Z1-Z18 and 256-pixel images. Higher zoom roughly quadruples tile count for the same area; it does not automatically add missing map features. See [zoom/detail/size recommendations](GEOFABRIK_TO_XYZ.md#5-choose-zoom-levels-and-estimate-size).
+Start with a small Z12-Z14 area; use Z8-Z12 for broad overview and Z16-Z17 only for selected detailed areas. The app reads Z1-Z18 and 256-pixel images. Higher zoom roughly quadruples tile count for the same area; it doesn't automatically add missing map features. See [zoom/detail/size recommendations](GEOFABRIK_TO_XYZ.md#5-choose-zoom-levels-and-estimate-size).
 
-Map data is not covered by the app's GPL grant. For actual map use/sharing, follow the [dataset conditions and optional attribution support](MAP_DATA_SOURCES.md#license-scope-and-optional-attribution-support).
+Map data isn't covered by the app's GPL grant. For actual map use/sharing, follow the [dataset conditions and optional attribution support](MAP_DATA_SOURCES.md#license-scope-and-optional-attribution-support).

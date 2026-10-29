@@ -1,5 +1,7 @@
 # Documentation
 
+I write and update these guides when I have time and feel like it, often in shorter sessions than the job deserves. Screenshots and small UI details may lag behind a build. Start with the version notes and use the text steps when a picture differs. If something doesn't match, include the page and build number when reporting it. That saves a lot of guessing.
+
 ## Start here
 
 1. [Downloads and test status](../ReleasePackages/README.md)

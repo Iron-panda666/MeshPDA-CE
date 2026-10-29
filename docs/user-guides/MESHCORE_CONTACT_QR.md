@@ -1,9 +1,8 @@
 # MeshCore contact QR
 
-For the current portable import candidate, use [Contact import](CONTACT_IMPORT.md). The description below records the historical A116 scanner integration; its optional SDK requirement does not apply to the new candidate.
+For the current SDK-free import, select MeshCore -> SET -> CONTACTS -> Import contact. Use My contact in the same section to share your node's public contact. The older A116 scanner controls are described separately below.
 
-
-The contact QR tools are available from `SET > CONTACTS` when MeshCore is selected.
+The contact QR tools are available from `SET -> CONTACTS` when MeshCore is selected.
 
 ## Share your own contact
 
@@ -11,17 +10,22 @@ The contact QR tools are available from `SET > CONTACTS` when MeshCore is select
 2. Open the MeshCore contact tools and choose **My Contact**.
 3. Show the QR to another MeshCore client and let that client add the contact.
 
-The code contains the public name, public key and contact type. It does not expose the private identity key. Treat the QR as a public identifier: anyone who scans it can save the contact and attempt to message it.
+The code contains the public name, public key and contact type. It doesn't expose the private identity key. Treat the QR as a public identifier: anyone who scans it can save the contact and attempt to message it.
 
 ## Import a contact
 
-1. Choose **Import Contact**.
-2. Leave the source on **Auto** to try the Honeywell scan engine first and fall back to the Windows Mobile camera if the scanner is unavailable. Choose **Honeywell scanner** or **Camera** to force one source. For a Honeywell scan, tap **Scan QR**, then hold its hardware scan key over the other device's QR. The scan key is handled only while this import dialog is open. You can also paste a MeshCore QR URI or full 64-character public key into the text field.
-3. Tap **Import**. A valid public contact is saved in the PDA. With a MeshCore node connected, the PDA checks whether the node already has the contact, adds it if needed and verifies the public key by reading the contact back. Without a node connection, it remains local; after connecting, open that contact's direct chat and tap **Add to node**.
+1. Select MeshCore, then **SET -> CONTACTS -> Import contact**.
+2. In A118/A119 choose **Text / ScanWedge**, **Clipboard**, **Image file (QR)** or **Camera (if available)**. For a Honeywell reader, enable ScanWedge outside MeshPDA and focus the dialog's text field. MeshPDA doesn't start the scan engine itself.
+3. Finish text input with Enter or **Check text**. For an image or camera source, choose **Read source**. Inspect the returned text and contact preview, then tap **Import** and confirm. Later edits invalidate the preview; a pause in typing never imports anything.
+4. A confirmed public contact is saved locally. With a node connected, the app checks its contact list, adds the contact if needed and verifies the public key by reading it back. Otherwise, connect later, open the contact's direct chat and choose **Add to node**.
 
-Camera capture uses the Windows Mobile still-camera dialog. The captured JPEG is decoded on the PDA and removed after the scan. No photo is kept. Camera availability and memory use depend on the device; if the camera API is missing or capture fails, paste the QR text manually.
+For file-size limits, cancellation and camera availability, see [contact import](CONTACT_IMPORT.md). Oversized images are refused before loading a full bitmap. The camera path removes its requested temporary image; imported image files remain yours. Camera and ScanWedge operation on each PDA still need device checks.
 
-Current `meshcore://contact/add` contact QRs and older `meshcore://` hexadecimal advert-packet QRs are recognized. Legacy packet QRs require a connected MeshCore node because the node imports the advert packet.
+Current `meshcore://contact/add` QRs, full 64-character public keys and older `meshcore://` hexadecimal advert-packet QRs use the existing parser. Legacy packet QRs need a connected MeshCore node to verify/import the advert.
+
+### Historical A116 scanner controls
+
+The original A116 dialog has **Auto**, **Honeywell scanner**, **Camera** and **Scan QR**. Auto tries the vendor scanner before falling back to camera; the hardware scan key is handled while that dialog is open. These are the old SDK-based controls, not the A118/A119 ScanWedge workflow. Pasting contact text remains an option. Historical Honeywell-linked binaries retain their separate license-review notes.
 
 ## Full node contact list
 
@@ -29,4 +33,4 @@ When a connected node reports a full contact list, the PDA may offer one stale r
 
 ## Honeywell setup note
 
-The Honeywell scanning path requires a build made with the locally installed Honeywell DecodeAssembly SDK and a compatible decoder runtime on the device. The vendor SDK DLL is not included in the Git repository. Camera decoding uses the included ZXing.Net CE 3.5 assembly. Physical scan behavior and camera availability remain device-specific.
+The Honeywell scanning path requires a build made with the locally installed Honeywell DecodeAssembly SDK and a compatible decoder runtime on the device. The vendor SDK DLL isn't included in the Git repository. Camera decoding uses the included ZXing.Net CE 3.5 assembly. Physical scan behavior and camera availability remain device-specific.
