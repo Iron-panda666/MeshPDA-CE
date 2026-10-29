@@ -139,8 +139,8 @@ namespace MeshPDACE
         private void MarkAutoAdvertSyncFailure(MeshCoreQueuedCommand command)
         {
             if (command == null) return;
-            // Optional battery/statistics on older companions are not part of
-            // the identity/contact/channel/time synchronization acceptance.
+            // Older companions may omit battery/statistics. Their absence must
+            // not block identity, contact, channel or clock synchronization.
             byte code = command.CommandCode;
             if (code == MeshCoreProtocol.CommandAppStart || code == MeshCoreProtocol.CommandDeviceQuery ||
                 code == MeshCoreProtocol.CommandGetContacts || code == MeshCoreProtocol.CommandGetChannel || command.TimeSyncStage != 0)
