@@ -2,15 +2,15 @@
 
 This inventory distinguishes project code, protocol references, bundled assets and build dependencies. It does not relicense third-party work. Preserve the original copyright notices.
 
-Original MeshPDA-CE application and M5 bridge code is licensed under [GPL-3.0-only](LICENSE); see [copyright and scope](COPYRIGHT.md) and [remaining provenance/distribution review](LICENSE_STATUS.md). MeshCore protocol references are MIT. Meshtastic firmware/protobuf reference projects are GPLv3; this repository uses a handwritten codec, not an imported generated protobuf assembly. A reference is not by itself proof of copied code, and adapted material still needs its provenance established and notices preserved.
+Original MeshPDA-CE application and M5 bridge code is licensed under [GPL-3.0-only](LICENSE); see [copyright and scope](COPYRIGHT.md) and [remaining provenance/distribution review](LICENSE_STATUS.md). MeshCore protocol references are MIT. Meshtastic firmware/protobuf reference projects are GPLv3; this repository uses a handwritten codec, not an imported generated protobuf assembly. A reference is not by itself proof of copied code; the selected original-code GPL grant does not establish the exact provenance or remove upstream attribution obligations.
 
 | Component | Use | License/source |
 |---|---|---|
 | Noto Emoji, pinned Unicode 13 PNG revision | Embedded pictograms | [Apache-2.0 and provenance](ThirdParty/NotoEmoji/README.md) |
-| ZXing.Net 0.16.11 | Optional camera QR decoder DLL | [Apache-2.0 and provenance](ThirdParty/ZXing.Net-0.16.11/README.md) |
+| ZXing.Net 0.16.11 | Official CF 3.5 image decoder in the portable import candidate; historical A116 uses a different DLL | [Apache-2.0 and provenance](ThirdParty/ZXing.Net-0.16.11/README.md) |
 | MeshCore | Companion protocol reference; node firmware is a separate project | [MIT](LICENSES/MeshCore-MIT.txt) |
 | Meshtastic firmware/protobufs | Protocol/schema reference; review provenance before licensing copied/generated material | [GPLv3 reference text](LICENSES/Meshtastic-protobufs-GPL-3.0.txt) |
-| Honeywell DecodeAssembly | Optional vendor scanner integration; SDK DLL is not redistributed here | Vendor terms, not covered by a project license |
+| Honeywell DecodeAssembly | Removed from the portable import candidate; historical A116 references the vendor assembly. ScanWedge runs separately and is not redistributed | Vendor terms, not covered by a project license |
 | Microsoft .NET CF / Windows Mobile | Required platform/runtime | Vendor terms; do not copy SDK/runtime files without redistribution rights |
 
 ## Firmware dependencies

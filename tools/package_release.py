@@ -72,7 +72,7 @@ def main():
     if decoder.is_file():
         payloads["zxing.ce3.5.dll"] = decoder.read_bytes()
     for component in ("NotoEmoji", "ZXing.Net-0.16.11"):
-        for notice in ("README.md", "LICENSE.txt"):
+        for notice in (("README.md", "LICENSE.txt", "ATTRIBUTION.md", "provenance.json", "upstream-release-evidence.json", "ZXing.Net-0.16.11-CF-source.zip") if component.startswith("ZXing") else ("README.md", "LICENSE.txt")):
             relative = "ThirdParty/" + component + "/" + notice
             payloads[relative] = (repo / relative).read_bytes()
             payloads["MeshPDA-CE/" + relative] = payloads[relative]

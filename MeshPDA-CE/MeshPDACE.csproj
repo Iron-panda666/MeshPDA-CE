@@ -17,8 +17,6 @@
     <CompactFrameworkReferenceDirectory Condition=" '$(CompactFrameworkReferenceDirectory)' == '' ">C:\Program Files (x86)\Microsoft.NET\SDK\CompactFramework\v3.5\WindowsCE</CompactFrameworkReferenceDirectory>
     <FileAlignment>512</FileAlignment>
     <Win32Resource>Assets\MeshPDACE_version.res</Win32Resource>
-    <!-- Allow a local/device-owned SDK assembly without committing vendor binaries. -->
-    <HoneywellSdkPath Condition=" '$(HoneywellSdkPath)' == '' ">C:\Program Files (x86)\Honeywell\SDK for Windows Embedded Handheld\Assemblies_CF3\HSM.Embedded.Decoding.DecodeAssembly.dll</HoneywellSdkPath>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
     <DebugSymbols>true</DebugSymbols>
@@ -32,9 +30,6 @@
     <Optimize>true</Optimize>
     <OutputPath>bin\Release\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
-  </PropertyGroup>
-  <PropertyGroup Condition="Exists('$(HoneywellSdkPath)')">
-    <DefineConstants>$(DefineConstants);HONEYWELL_SCANNER_SDK</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="mscorlib">
@@ -50,14 +45,12 @@
       <Private>True</Private>
     </Reference>
   </ItemGroup>
-  <ItemGroup Condition="Exists('$(HoneywellSdkPath)')">
-    <Reference Include="HSM.Embedded.Decoding.DecodeAssembly">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>$(HoneywellSdkPath)</HintPath>
-      <Private>True</Private>
-    </Reference>
-  </ItemGroup>
   <ItemGroup>
+    <Compile Include="Core\BarcodeImageHeader.cs" />
+    <Compile Include="Core\BarcodeDecoder.cs" />
+    <Compile Include="Core\ScanTextSession.cs" />
+    <Compile Include="Core\ScanSources.cs" />
+    <Compile Include="MainForm.ContactQrImportDialog.cs" />
     <Compile Include="Core\MeshtasticCodec.cs" />
     <Compile Include="Core\MeshCoreProtocol.cs" />
     <Compile Include="Core\BridgeNodeState.cs" />
