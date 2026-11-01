@@ -41,7 +41,7 @@ namespace MeshPDACE.Core
             hint.Left=8;hint.Top=room?114:180;hint.Height=room?96:80;fields.Controls.Add(hint);
             hint.Text=room?"Join adds this selected server to the node only if missing. Blank password uses the server's ACL/guest policy. Password is not saved.":"Hashtag key is derived from the exact name including #. Private: paste the shared key, or generate and copy it to other clients.";
             generate.Text="Generate key";generate.Left=8;generate.Top=148;generate.Height=28;generate.Visible=!room;fields.Controls.Add(generate);
-            accept.Text=room?"Join":"Add";cancel.Text="Cancel";done.Text="Hotovo";
+            accept.Text=room?"Join":"Add";cancel.Text="Cancel";done.Text="Done";
             footer.Controls.Add(accept);footer.Controls.Add(cancel);footer.Controls.Add(done);
             cancel.Click+=delegate{DialogResult=DialogResult.Cancel;Close();};
             done.Click+=delegate{NativeInputPanel.TryShow(false);accept.Focus();};
@@ -67,6 +67,7 @@ namespace MeshPDACE.Core
             name.KeyDown+=editKeys;secret.KeyDown+=editKeys;
             Resize+=delegate{Arrange();};sipTimer.Interval=200;
             sipTimer.Tick+=delegate{bool visible;Rectangle desktop;if(NativeInputPanel.TryGetVisibleDesktop(out visible,out desktop)){Rectangle target=new Rectangle(desktop.Left,desktop.Top,Math.Min(360,desktop.Width),Math.Min(310,desktop.Height));if(Bounds!=target)Bounds=target;}};
+            Load+=delegate{NativeButtonAlignment.CenterAll(this);};
             kind.SelectedIndex=0;Arrange();sipTimer.Enabled=true;
         }
         private void UpdateHash(){if(room||kind.SelectedIndex!=0)return;try{byte[] key=ChannelKey.Hashtag(name.Text);secret.Text=MeshCoreProtocol.Hex(key,0,16);}catch{secret.Text="";}}

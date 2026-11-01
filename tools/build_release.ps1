@@ -3,6 +3,8 @@ param(
     [Parameter(Mandatory=$true)][string]$PackageName,
     [Parameter(Mandatory=$true)][string[]]$SourceArchive,
     [string]$Validation = 'Builds compiled; physical validation pending.',
+    [switch]$Candidate,
+    [string]$FirmwareBuildDirectory,
     [string]$ResourceCompiler = 'C:\Program Files\Microsoft SDKs\Windows\v6.0A\Bin\RC.Exe',
     [string]$MSBuild = 'C:\Windows\Microsoft.NET\Framework\v3.5\MSBuild.exe',
     [string]$CabWiz = 'C:\Program Files (x86)\Windows Mobile 6 SDK\Tools\CabWiz\Cabwiz.exe'
@@ -14,7 +16,7 @@ Push-Location $taskRoot
 try {
     $taskCommit = (& git rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'Cannot identify source commit' }
-    $taskSourceFiles = @(& git ls-files MeshPDA-CE MeshPDA-Bridge-FW tools/build_release.ps1 tools/package_release.py)
+    $taskSourceFiles = @(& git ls-files MeshPDA-CE MeshPDA-Bridge-FW tools/build_release.ps1 tools/package_release.py | Where-Object { -not $_.EndsWith('.res') })
     $taskDirty = @(& git status --porcelain -- MeshPDA-CE MeshPDA-Bridge-FW tools/build_release.ps1 tools/package_release.py)
     if ($taskDirty.Count -gt 0) { throw 'Commit source and packaging tools before building a tagged package' }
     $taskExpected = '0.3.' + $Version.Substring(1) + '.0'
@@ -31,11 +33,23 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'PDA build failed' }
     $taskExe = Join-Path $taskRoot 'MeshPDA-CE\bin\Release\MeshPDACE.exe'
     if ((Get-Item -LiteralPath $taskExe).VersionInfo.FileVersion -ne $taskExpected) { throw 'PDA version mismatch' }
-    Push-Location 'MeshPDA-Bridge-FW'
-    try {
-        & py -m platformio run -e m5stickc_plus2_bt_bridge
-        if ($LASTEXITCODE -ne 0) { throw 'M5 build failed' }
-    } finally { Pop-Location }
+    $taskFirmwareRoot = Join-Path $taskRoot 'MeshPDA-Bridge-FW'
+    if ($FirmwareBuildDirectory) {
+        # Legacy GCC can exceed MAX_PATH in a deep worktree. Reuse only a
+        # short-path build whose complete firmware source inputs match.
+        $taskFirmwareRoot = (Resolve-Path -LiteralPath $FirmwareBuildDirectory).Path
+        foreach ($taskPath in @(& git ls-files MeshPDA-Bridge-FW/src MeshPDA-Bridge-FW/include MeshPDA-Bridge-FW/scripts MeshPDA-Bridge-FW/platformio.ini)) {
+            $taskRelative = $taskPath.Substring('MeshPDA-Bridge-FW/'.Length)
+            $taskStaged = Join-Path $taskFirmwareRoot $taskRelative
+            if (-not (Test-Path -LiteralPath $taskStaged) -or (Get-FileHash -LiteralPath $taskPath).Hash -ne (Get-FileHash -LiteralPath $taskStaged).Hash) { throw ('Firmware build input differs: ' + $taskPath) }
+        }
+    } else {
+        Push-Location 'MeshPDA-Bridge-FW'
+        try {
+            & py -m platformio run -e m5stickc_plus2_bt_bridge
+            if ($LASTEXITCODE -ne 0) { throw 'M5 build failed' }
+        } finally { Pop-Location }
+    }
     $taskInf = @'
 [Version]
 Signature="$Windows NT$"
@@ -84,6 +98,7 @@ THIRD_PARTY_NOTICES.md,,,0x00000000
 %AppName%,0,MeshPDACE.exe,%InstallDir%
 '@
     $taskInfPath = Join-Path $taskCabFolder 'MeshPDACE.inf'
+    if ($Candidate) { $taskInf=$taskInf.Replace('InstallDir="\Program Files\MeshPDA-CE"',('InstallDir="\Program Files\MeshPDA-CE-'+$Version+'-Candidate"')) }
     Set-Content -LiteralPath $taskInfPath -Value $taskInf.Replace('@VERSION@',$Version) -Encoding ASCII
     Copy-Item -LiteralPath $taskExe -Destination (Join-Path $taskCabFolder 'MeshPDACE.exe')
     Copy-Item 'ThirdParty\ZXing.Net-0.16.11\zxing.ce3.5.dll' (Join-Path $taskCabFolder 'zxing.ce3.5.dll')
@@ -117,7 +132,7 @@ THIRD_PARTY_NOTICES.md,,,0x00000000
     foreach ($taskVariant in $taskVariants.GetEnumerator()) {
         $taskDestination = Join-Path $taskStage ('MeshPDA-CE\firmware\' + $taskVariant.Key + '\MeshPDA-Bridge-FW-' + $Version + '-M5StickC-PLUS2-' + $taskVariant.Key + '.bin')
         New-Item -ItemType Directory -Path (Split-Path -Parent $taskDestination) -Force | Out-Null
-        Copy-Item -LiteralPath ('MeshPDA-Bridge-FW\.pio\build\' + $taskVariant.Value + '\firmware.bin') -Destination $taskDestination
+        Copy-Item -LiteralPath (Join-Path $taskFirmwareRoot ('.pio\build\' + $taskVariant.Value + '\firmware.bin')) -Destination $taskDestination
     }
     foreach ($taskPath in $taskSourceFiles) {
         if ((Get-FileHash -LiteralPath $taskPath -Algorithm SHA256).Hash -ne $taskInputs[$taskPath]) { throw ('Build modified source input: ' + $taskPath) }
@@ -128,6 +143,7 @@ THIRD_PARTY_NOTICES.md,,,0x00000000
        built_at_utc=(Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $taskRecord -Encoding UTF8
     $taskSourceArguments = @()
     foreach ($taskSourceZip in $SourceArchive) { $taskSourceArguments += @('--source-archive', $taskSourceZip) }
+    if ($Candidate) { $taskSourceArguments += '--candidate' }
     & py 'tools\package_release.py' --version $Version --artifact-root $taskStage --output (Join-Path $taskRoot ('ReleasePackages\' + $PackageName)) --source-commit $taskCommit --build-record $taskRecord --validation $Validation @taskSourceArguments
     if ($LASTEXITCODE -ne 0) { throw 'Release packaging failed' }
     Write-Output ('Source commit: ' + $taskCommit)

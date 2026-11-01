@@ -47,7 +47,7 @@ namespace MeshPDACE
                     close.Left = 8; close.Top = 252; close.Width = 210; close.Height = 30;
                     close.Text = "Close"; close.DialogResult = DialogResult.Cancel;
                     dialog.Controls.Add(close);
-                    dialog.ShowDialog();
+                    ShowAlignedDialog(dialog);
                     picture.Image.Dispose();
                 }
                 AppendRawLog("MESHCORE own public contact QR displayed");
@@ -60,7 +60,7 @@ namespace MeshPDACE
             MeshCoreContactQrImportDialog dialog = new MeshCoreContactQrImportDialog(new MeshCoreQrParser(ParseMeshCoreContactQr));
             try
             {
-                if (dialog.ShowDialog() != DialogResult.OK) return;
+                if (ShowAlignedDialog(dialog) != DialogResult.OK) return;
                 MeshCoreQrImportData parsed = ParseMeshCoreContactQr(dialog.QrText);
                 if (parsed.LegacyPacket != null)
                 {
@@ -289,7 +289,7 @@ namespace MeshPDACE
             no.Left = 118; no.Top = 162; no.Width = 100; no.Height = 30;
             no.Text = "Keep"; no.DialogResult = DialogResult.No;
             dialog.Controls.Add(no);
-            DialogResult result = dialog.ShowDialog();
+            DialogResult result = ShowAlignedDialog(dialog);
             dialog.Dispose();
             return result == DialogResult.Yes;
         }

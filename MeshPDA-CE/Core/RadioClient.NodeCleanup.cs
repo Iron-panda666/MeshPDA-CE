@@ -30,8 +30,9 @@ namespace MeshPDACE.Core
         private void RequestCleanupSnapshot()
         {
             nodeCleanupSnapshot.Clear(); nodeCleanupFrames.Clear(); nodeCleanupOverflow = false;
-            nonce = NextPacketId(); configRequestPending = true;
+            nonce = NextPacketId(); configRequestPending = true; configRequestTick = Environment.TickCount;
             transport.WriteFrame(MeshtasticCodec.EncodeWantConfig(nonce));
+            StartAdminOperationDeadline();
         }
         private void ClearNodeCleanup()
         { if (nodeCleanupDeadline != null) { nodeCleanupDeadline.Dispose(); nodeCleanupDeadline = null; } nodeCleanupPhase = 0; nodeCleanupProtected = null; nodeCleanupTargets = null; nodeCleanupSnapshot.Clear(); nodeCleanupFrames.Clear(); }

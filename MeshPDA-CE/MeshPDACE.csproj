@@ -46,12 +46,19 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Core\BarcodeImageHeader.cs" />
+    <Compile Include="Core\MeshtasticChatRoute.cs" />
+    <Compile Include="MainForm.MeshtasticChatChannels.cs" />
+    <Compile Include="Core\BridgeWifiProtocol.cs" />
+    <Compile Include="MainForm.BridgeWifiSetup.cs" />
     <Compile Include="Core\BarcodeDecoder.cs" />
+    <Compile Include="Core\BarcodeImageHeader.cs" />
     <Compile Include="Core\ScanTextSession.cs" />
     <Compile Include="Core\ScanSources.cs" />
     <Compile Include="MainForm.ContactQrImportDialog.cs" />
     <Compile Include="Core\MeshtasticCodec.cs" />
+    <Compile Include="Core\AutoAdvertGate.cs" />
+    <Compile Include="Core\MeshtasticDelivery.cs" />
+    <Compile Include="MainForm.MeshtasticDelivery.cs" />
     <Compile Include="Core\MeshCoreProtocol.cs" />
     <Compile Include="Core\BridgeNodeState.cs" />
     <Compile Include="Core\BridgeHealth.cs" />
@@ -60,6 +67,7 @@
     <Compile Include="Core\ChatScrollPosition.cs" />
     <Compile Include="MainForm.ChatNavigation.cs" />
     <Compile Include="Core\LocalNodeCleanup.cs" />
+    <Compile Include="Core\SafeTextSnapshot.cs" />
     <Compile Include="MainForm.LocalCleanup.cs" />
     <Compile Include="MainForm.NodeCleanup.cs" />
     <Compile Include="Core\RadioClient.NodeCleanup.cs" />
@@ -76,6 +84,7 @@
     <Compile Include="MainForm.EmojiPicker.cs" />
     <Compile Include="MainForm.Routing.cs" />
     <Compile Include="MainForm.MessageDetails.cs" />
+    <Compile Include="MainForm.DialogAlignment.cs" />
     <Compile Include="Core\MessageReceptionInfo.cs" />
     <Compile Include="MainForm.ReceivedMessages.cs" />
     <Compile Include="Core\MeshCoreReceivedMessages.cs" />

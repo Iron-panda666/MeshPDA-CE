@@ -112,6 +112,13 @@ namespace MeshPDACE.Core
             return new byte[] { CommandGetContacts };
         }
 
+        public static bool IsContactStreamProgress(byte command, byte response)
+        {
+            return command == CommandGetContacts &&
+                (response == ResponseContactsStart || response == ResponseContact ||
+                 response == ResponseEndOfContacts);
+        }
+
         public static byte[] CreateSyncNextMessage()
         {
             return new byte[] { CommandSyncNextMessage };
@@ -222,8 +229,9 @@ namespace MeshPDACE.Core
             }
             Array.Copy(encoded, 0, payload, 100, encoded.Length);
             WriteUInt32(payload, 132, contact.LastAdvert);
-            WriteUInt32(payload, 136, contact.HasPosition ? unchecked((uint)contact.LatitudeI) : 0);
-            WriteUInt32(payload, 140, contact.HasPosition ? unchecked((uint)contact.LongitudeI) : 0);
+            // The shared map model uses 1e-7 degrees; MeshCore stores 1e-6.
+            WriteUInt32(payload, 136, contact.HasPosition ? unchecked((uint)(contact.LatitudeI / 10)) : 0);
+            WriteUInt32(payload, 140, contact.HasPosition ? unchecked((uint)(contact.LongitudeI / 10)) : 0);
             return payload;
         }
 
@@ -438,14 +446,23 @@ namespace MeshPDACE.Core
             path.PublicKeyPrefix = Hex(data, 2, 6);
             int offset = 8;
             path.OutPathLength = data[offset++];
-            if (offset + path.OutPathLength >= data.Length) return null;
-            path.OutPathHex = Hex(data, offset, path.OutPathLength);
-            offset += path.OutPathLength;
+            int outBytes = PackedPathByteLength(path.OutPathLength);
+            if (outBytes < 0 || offset + outBytes >= data.Length) return null;
+            path.OutPathHex = Hex(data, offset, outBytes);
+            offset += outBytes;
             if (offset >= data.Length) return null;
             path.InPathLength = data[offset++];
-            if (offset + path.InPathLength > data.Length) return null;
-            path.InPathHex = Hex(data, offset, path.InPathLength);
+            int inBytes = PackedPathByteLength(path.InPathLength);
+            if (inBytes < 0 || offset + inBytes != data.Length) return null;
+            path.InPathHex = Hex(data, offset, inBytes);
             return path;
+        }
+
+        private static int PackedPathByteLength(int packed)
+        {
+            int hashBytes = (packed >> 6) + 1;
+            int byteCount = (packed & 63) * hashBytes;
+            return hashBytes <= 3 && byteCount <= 64 ? byteCount : -1;
         }
 
         public static MeshCoreTraceInfo ParseTraceData(byte[] data)
@@ -531,9 +548,21 @@ namespace MeshPDACE.Core
         public static string PackedPathText(int pathLen, string pathHex)
         {
             if (pathLen < 0) return "unknown";
-            if (pathLen == 0) return "direct";
-            if (pathHex == null || pathHex.Length == 0) return pathLen.ToString() + " bytes";
-            return pathLen.ToString() + " bytes " + Shorten(pathHex, 18);
+            int byteCount = PackedPathByteLength(pathLen);
+            if (byteCount < 0) return "unknown path encoding";
+            int hashes = pathLen & 63;
+            if (hashes == 0) return "direct";
+            string label = hashes.ToString() + " hops / " + ((pathLen >> 6) + 1).ToString() + "B";
+            if (pathHex == null || pathHex.Length == 0) return label;
+            return label + " " + Shorten(pathHex, 18);
+        }
+
+        public static string BytePathText(int byteCount, string pathHex)
+        {
+            if (byteCount < 0) return "unknown";
+            if (byteCount == 0) return "direct";
+            string label = byteCount.ToString() + " bytes";
+            return String.IsNullOrEmpty(pathHex) ? label : label + " " + Shorten(pathHex, 18);
         }
 
         public static string AdvertTypeName(int type)
@@ -729,7 +758,7 @@ namespace MeshPDACE.Core
             get
             {
                 return "trace tag " + Tag.ToString("x8") +
-                    " path " + MeshCoreProtocol.PackedPathText(PathLength, PathHashesHex) +
+                    " path " + MeshCoreProtocol.BytePathText(PathLength, PathHashesHex) +
                     " snr " + SnrsText + " final " + FinalSnrText;
             }
         }

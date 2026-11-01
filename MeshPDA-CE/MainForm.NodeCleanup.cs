@@ -30,7 +30,7 @@ namespace MeshPDACE
                     button.Dock = DockStyle.Top; button.Height = smallDisplayProfile ? 42 : 58;
                     button.Click += delegate { choice = selected; form.Close(); }; form.Controls.Add(button);
                 }
-                form.ShowDialog();
+                ShowAlignedDialog(form);
             }
             if (choice == 1) { ClearLocalNodesPreservingFavorites(); return; }
             if (choice == 0) return;

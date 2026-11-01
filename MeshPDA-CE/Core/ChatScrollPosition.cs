@@ -10,9 +10,9 @@ namespace MeshPDACE.Core
         public ChatScrollRow(object identity, int height) { Identity = identity; Height = height; }
     }
 
-    // Rows are newest first, matching MSG's bottom-relative paint order.
-    // A message identity plus its pixel offset survives new matching RX and
-    // conversation switches without copying the shared history.
+    // Rows run newest first, just like MSG paints them from the bottom.
+    // Remember the message and its pixel offset so new arrivals and chat
+    // switches leave the reader in place, without copying the whole history.
     public sealed class ChatScrollPosition
     {
         public readonly object Identity;
@@ -41,8 +41,8 @@ namespace MeshPDACE.Core
                     return DevScrollMath.Clamp(newerHeight + relativeOffset, maximum);
                 newerHeight += row.Height;
             }
-            // A RAM-limit trim can remove the anchor. Retained history still
-            // clamps normally instead of resurrecting an evicted message.
+            // The RAM limit may have trimmed our anchor message. Clamp to the
+            // history we still have; scrolling is not a resurrection service.
             return DevScrollMath.Clamp(fallback, maximum);
         }
 
@@ -51,7 +51,7 @@ namespace MeshPDACE.Core
 
         public static int DragThumb(int start, int delta, int maximum, int travel)
         {
-            // Thumb motion is top-relative, while MSG's offset is from bottom.
+            // The scrollbar counts from the top; MSG counts from the bottom.
             return travel <= 0 ? DevScrollMath.Clamp(start, maximum) : DevScrollMath.Clamp((long)start - (long)delta * maximum / travel, maximum);
         }
     }
@@ -98,7 +98,7 @@ namespace MeshPDACE.Core
                     int cut = maxChars;
                     int space = remaining.LastIndexOf(' ', maxChars);
                     if (space > 6) cut = space;
-                    // Do not separate the two UTF-16 units of a pictogram.
+                    // Keep both halves of the UTF-16 pair together.
                     if (cut > 1 && remaining[cut - 1] >= '\uD800' && remaining[cut - 1] <= '\uDBFF' &&
                         remaining[cut] >= '\uDC00' && remaining[cut] <= '\uDFFF') cut--;
                     lines.Add(remaining.Substring(0, cut));

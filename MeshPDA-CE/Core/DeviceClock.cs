@@ -6,7 +6,7 @@ using System.Threading;
 
 namespace MeshPDACE.Core
 {
-    // All values in this class are UTC. Display conversion belongs to the UI.
+    // UTC throughout. The UI can deal with time zones when it draws the clock.
     internal static class DeviceClock
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -87,8 +87,8 @@ namespace MeshPDACE.Core
         // Called on a worker. No background polling and no automatic network writes.
         public static DateTime QuerySntp(string server, out string detail)
         {
-            // Windows CE DNS has no socket timeout. Bound the caller's wait;
-            // a late resolver completion only fills this private result.
+            // CE's DNS lookup has no socket timeout, so limit how long we wait.
+            // If DNS finishes late, it only updates this private result.
             IPHostEntry host = null;
             Exception dnsError = null;
             Thread resolver = new Thread(delegate()
@@ -96,7 +96,8 @@ namespace MeshPDACE.Core
                 try { host = Dns.GetHostEntry(server); }
                 catch (Exception ex) { dnsError = ex; }
             });
-            resolver.IsBackground = true;
+            // Some deployed CF runtimes lack IsBackground. Use the plain thread,
+            // just like RadioClient; the bounded Join still protects the caller.
             resolver.Start();
             if (!resolver.Join(5000)) throw new TimeoutException("SNTP DNS lookup timed out (5 seconds).");
             if (dnsError != null) throw dnsError;

@@ -81,7 +81,7 @@ namespace MeshPDACE
                 TextBox body = new TextBox(); body.Multiline = true; body.ReadOnly = true; body.ScrollBars = ScrollBars.Vertical;
                 body.Dock = DockStyle.Fill; body.Font = uiFont; body.BackColor = uiInputBg; body.ForeColor = uiText; body.Text = text.ToString(); form.Controls.Add(body);
                 form.KeyDown += delegate(object sender, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) { e.Handled = true; form.Close(); } };
-                form.ShowDialog();
+                ShowAlignedDialog(form);
             }
         }
     }

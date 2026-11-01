@@ -6,7 +6,7 @@ namespace MeshPDACE.Core
 {
     public static class AppPreferenceProfiles
     {
-        private const string ProtocolKeys = "|Host|Port|BridgeIP|BridgePort|Route|BLEProfile|COM|Baud|TargetIP|TargetPort|Expert|DefaultChat|PrivateView|Unread|ShowPosition|SharePosition|MapRefresh|GPSInterval|PositionPrecision|BroadcastInterval|Latitude|Longitude|AltitudeMeters|PositionEnabled|PositionSource|SmartPosition|";
+        private const string ProtocolKeys = "|Host|Port|BridgeIP|BridgePort|Route|BLEProfile|COM|Baud|TargetIP|TargetPort|Expert|AutoAdvertMode|DefaultChat|PrivateView|Unread|ShowPosition|SharePosition|MapRefresh|GPSInterval|PositionPrecision|BroadcastInterval|Latitude|Longitude|AltitudeMeters|PositionEnabled|PositionSource|SmartPosition|";
         public static bool IsProtocolKey(string key) { return ProtocolKeys.IndexOf("|" + key + "|") >= 0; }
         public static string ProfilePath(string folder, string protocol)
         {

@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import zipfile
 
 
@@ -17,6 +18,7 @@ def main():
     parser.add_argument("--source-archive", type=Path, action="append", required=True,
                         help="Corresponding source ZIP; repeat for modified dependency sources")
     parser.add_argument("--validation", required=True)
+    parser.add_argument("--candidate", action="store_true", help="Do not label an unaccepted A-series build as working")
     args = parser.parse_args()
     if not re.fullmatch(r"[AB]\d+", args.version):
         parser.error("An A-series milestone or B-series development identifier is required")
@@ -56,8 +58,27 @@ def main():
     if not match:
         raise ValueError(f"Missing changelog section for {version}")
     payloads[f"MeshPDA-CE/RELEASE_NOTES-{version}.txt"] = match.group().strip().encode("utf-8")
-    for guide in ("BRIDGE_SETUP.md", "CHANNELS_AND_CHAT.md", "CLOCK_AND_MESSAGES.md", "ADVERT_AND_CONTACT_ACTIONS.md"):
+    for guide in ("BRIDGE_SETUP.md", "BRIDGE_TCP_SETUP.md", "INSTALLATION_AND_FIRST_START.md", "M5_FIRMWARE_INSTALL.md", "OFFLINE_MAPS.md", "CONTACT_IMPORT.md", "CHANNELS_AND_CHAT.md", "CLOCK_AND_MESSAGES.md", "ADVERT_AND_CONTACT_ACTIONS.md"):
         payloads[f"MeshPDA-CE/docs/{guide}"] = (repo / "docs" / "user-guides" / guide).read_bytes()
+    # Preserve illustrated-guide paths for offline PNG/PDF navigation. Only
+    # tracked publication assets are eligible; never collect a card/data tree.
+    guides = subprocess.check_output(["git", "ls-files", "-z", "docs/user-guides"], cwd=repo).decode().split("\0")
+    published_guides = [name for name in guides if name]
+    large_photos = {name for name in published_guides if Path(name).suffix.lower() == ".png" and (repo / name).stat().st_size > 1024 * 1024}
+    for relative in published_guides:
+        if relative in large_photos or Path(relative).suffix.lower() not in {".md", ".pdf", ".png", ".svg"}:
+            continue
+        data = (repo / relative).read_bytes()
+        if relative.endswith(".md"):
+            text = data.decode("utf-8-sig")
+            for photo in large_photos:
+                try:
+                    local = Path(photo).relative_to(Path(relative).parent).as_posix()
+                except ValueError:
+                    continue
+                text = text.replace(local, "https://raw.githubusercontent.com/Iron-panda666/MeshPDA-CE/main/" + photo)
+            data = text.encode("utf-8")
+        payloads["MeshPDA-CE/" + relative] = data
     # License materials belong to every new distribution, not only the source
     # repository. Keep an explicit allowlist; never copy a storage-card tree.
     for notice in ("LICENSE", "COPYRIGHT.md", "THIRD_PARTY_NOTICES.md", "LICENSE_STATUS.md"):
@@ -76,20 +97,23 @@ def main():
             relative = "ThirdParty/" + component + "/" + notice
             payloads[relative] = (repo / relative).read_bytes()
             payloads["MeshPDA-CE/" + relative] = payloads[relative]
-    status = "Development candidate: hardware acceptance pending." if version.startswith("B") else "Working milestone; see validation details."
+    status = "Evaluation candidate: hardware acceptance pending." if args.candidate or version.startswith("B") else "Working milestone; see validation details."
+    install = ("Extract into a separate A118 evaluation folder on the card; preserve the accepted copy and run only one EXE." if args.candidate else "Extract to the SD root, preserving existing data and settings.")
     readme = f"""MeshPDA-CE {version} - paired build
 PDA: 03-{version} / 0.3.{number}.0. The unified M5StickC PLUS2 image reports {version}.
 Status: {status}
 Validation: {args.validation}
 
-Portable installation: extract the ZIP to the SD root. Start MeshPDACE.exe there;
+Portable installation: {install} Start MeshPDACE.exe there;
 keep MeshPDA-CE and maps beside it. Preserve existing maps, logs, data and backup
 when updating. No personal files or map tiles are included.
+Illustrated PDFs are included for offline use. Original high-resolution photos
+remain linked online rather than duplicated in this compact download.
 Alternatively install MeshPDA-CE/CAB/MeshPDA-CE-{version}.ARM.CAB to Program Files.
 CAB installation remains unvalidated. Do not run both copies of the application.
 
 Use the paired PDA/M5 build for this version's transport capabilities.
-Keep the previous working A87 package for rollback.
+Keep the previous device-accepted A116 package for rollback.
 For a new M5, install firmware/Unified's single application. Use button A to choose
 WiFi>Bridge>BLE, BT>Bridge>BLE, WiFi>Bridge>TCP or BT>Bridge>TCP; choose the same
 mode in PDA SET. Mode switching requires no restart or firmware replacement.

@@ -44,8 +44,8 @@ namespace MeshPDACE
             if(before!=after)AddDevEvent("Bridge PDA / LINK / NODE: "+after);
             bridgeHealthSession=sessionId;bridgeHealthMeshCore=meshCore;
             RefreshBridgeHealthControls();UpdateOverviewStatus(status.Text);
-            // Respond immediately to capability/session announcements. The timer
-            // also keeps a quiet session alive; none of these frames reach RF.
+            // Answer capability/session announcements right away. The timer keeps
+            // quiet sessions alive too; these frames stay between PDA and bridge.
             BridgeHealthTick(this,EventArgs.Empty);
         }
         private void RadioBridgeHealthReceived(object sender,EventArgs e)
@@ -63,8 +63,8 @@ namespace MeshPDACE
             if(bridgeHealthSending)return;
             bool mc=bridgeHealthMeshCore;
             bool verified=mc ? meshCoreRawVerified && !meshCoreWaitingForNode : radio.IsConnected;
-            // A status reply is not a request for another reply. Throttle even
-            // when Observe is called immediately after our preceding heartbeat.
+            // Throttle replies even if Observe follows our last heartbeat at once.
+            // Otherwise we can spend the whole session politely saying hello.
             if(bridgeHealthSentToken==bridgeHealth.Token && bridgeHealthSentVerified==verified && unchecked((uint)(Environment.TickCount-bridgeHealthSentAt))<3000U)return;
             int sessionId=bridgeHealthSession;
             byte[] payload=BridgeHealth.Ping(bridgeHealth.Token,bridgeHealth.Epoch,verified,!mc);
@@ -80,7 +80,7 @@ namespace MeshPDACE
                             catch {try{stream.Close();}catch{}throw;}
                         }
                     }} else radio.SendBridgeHealth(payload,sessionId);
-                } catch { /* Reader/session recovery owns failures; never replay a write. */ }
+                } catch { /* Let reader/session recovery handle this. Retrying could send the write twice. */ }
                 finally {bridgeHealthSending=false;}
             }));
             worker.Start();

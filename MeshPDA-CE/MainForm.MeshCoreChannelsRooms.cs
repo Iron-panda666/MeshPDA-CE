@@ -44,7 +44,7 @@ namespace MeshPDACE
             using (CompanionEditorDialog form = new CompanionEditorDialog(false, meshCoreChannelInput.Text))
             {
                 form.Font=uiFont;
-                if (form.ShowDialog() != DialogResult.OK) return;
+                if (ShowAlignedDialog(form) != DialogResult.OK) return;
                 ChannelWrite op = new ChannelWrite();op.Name=form.ValueName;op.Secret=form.ChannelSecret;
                 op.Count=Math.Min(MeshCoreChannelReadLimit,meshCoreMaxChannels);
                 if(op.Count<1){Array.Clear(op.Secret,0,op.Secret.Length);MessageBox.Show("Wait for node device information.","Channels");return;}
@@ -152,7 +152,7 @@ namespace MeshPDACE
                 open.Click+=select;cancel.Click+=delegate{form.Close();};
                 list.KeyDown+=delegate(object sender,KeyEventArgs e){if(e.KeyCode==Keys.Return){select(sender,EventArgs.Empty);e.Handled=true;}else if(e.KeyCode==Keys.Escape){form.Close();e.Handled=true;}};
                 EventHandler layout=delegate{int w=footer.ClientSize.Width;open.Bounds=new Rectangle(4,2,Math.Max(30,w/2-8),28);cancel.Bounds=new Rectangle(w/2+2,2,Math.Max(30,w/2-8),28);};
-                form.Resize+=layout;layout(form,EventArgs.Empty);form.ShowDialog();
+                form.Resize+=layout;layout(form,EventArgs.Empty);ShowAlignedDialog(form);
             }
         }
         private void MoveRoom(int delta)
@@ -194,7 +194,7 @@ namespace MeshPDACE
             HideTextKeyboard();
             using(CompanionEditorDialog form=new CompanionEditorDialog(true,contact.DisplayName)){
                 form.Font=uiFont;
-                if(form.ShowDialog()!=DialogResult.OK)return;
+                if(ShowAlignedDialog(form)!=DialogResult.OK)return;
                 RoomState room=EnsureRoom(contact);room.LoginPayload=MeshCoreProtocol.CreateLogin(key,form.Password);
                 room.Joined=false;room.CanWrite=false;room.Status="Checking Room on node...";
                 roomLoginBusy=contact.ContactId;OpenRoom(contact);
