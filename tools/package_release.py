@@ -14,6 +14,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-commit")
     parser.add_argument("--build-record", type=Path)
+    parser.add_argument("--source-archive", type=Path, action="append", required=True,
+                        help="Corresponding source ZIP; repeat for modified dependency sources")
     parser.add_argument("--validation", required=True)
     args = parser.parse_args()
     if not re.fullmatch(r"[AB]\d+", args.version):
@@ -38,6 +40,17 @@ def main():
             raise ValueError(f"Firmware identifier missing from {name}")
 
     repo = Path(__file__).resolve().parent.parent
+    # GPL binary downloads need corresponding source, not only license labels.
+    # Require explicit source inputs rather than collecting an arbitrary tree.
+    source_names = set()
+    for source in args.source_archive:
+        if source.suffix.lower() != ".zip" or source.name in source_names:
+            raise ValueError("Source inputs must be uniquely named ZIP archives")
+        source_names.add(source.name)
+        with zipfile.ZipFile(source) as archive:
+            if not archive.namelist() or archive.testzip() is not None:
+                raise ValueError(f"Invalid source archive: {source.name}")
+        payloads["MeshPDA-CE/sources/" + source.name] = source.read_bytes()
     changelog = (repo / "CHANGELOG.md").read_text(encoding="utf-8-sig")
     match = re.search(rf"^## (?:Unreleased - )?{version} - .*?(?=^## |\Z)", changelog, re.M | re.S)
     if not match:
@@ -45,6 +58,24 @@ def main():
     payloads[f"MeshPDA-CE/RELEASE_NOTES-{version}.txt"] = match.group().strip().encode("utf-8")
     for guide in ("BRIDGE_SETUP.md", "CHANNELS_AND_CHAT.md", "CLOCK_AND_MESSAGES.md", "ADVERT_AND_CONTACT_ACTIONS.md"):
         payloads[f"MeshPDA-CE/docs/{guide}"] = (repo / "docs" / "user-guides" / guide).read_bytes()
+    # License materials belong to every new distribution, not only the source
+    # repository. Keep an explicit allowlist; never copy a storage-card tree.
+    for notice in ("LICENSE", "COPYRIGHT.md", "THIRD_PARTY_NOTICES.md", "LICENSE_STATUS.md"):
+        payloads[notice] = (repo / notice).read_bytes()
+        payloads["MeshPDA-CE/" + notice] = payloads[notice]
+    for notice in sorted((repo / "LICENSES").rglob("*")):
+        if notice.is_file():
+            relative = notice.relative_to(repo).as_posix()
+            payloads[relative] = notice.read_bytes()
+            payloads["MeshPDA-CE/" + relative] = payloads[relative]
+    decoder = repo / "ThirdParty" / "ZXing.Net-0.16.11" / "zxing.ce3.5.dll"
+    if decoder.is_file():
+        payloads["zxing.ce3.5.dll"] = decoder.read_bytes()
+    for component in ("NotoEmoji", "ZXing.Net-0.16.11"):
+        for notice in ("README.md", "LICENSE.txt"):
+            relative = "ThirdParty/" + component + "/" + notice
+            payloads[relative] = (repo / relative).read_bytes()
+            payloads["MeshPDA-CE/" + relative] = payloads[relative]
     status = "Development candidate: hardware acceptance pending." if version.startswith("B") else "Working milestone; see validation details."
     readme = f"""MeshPDA-CE {version} - paired build
 PDA: 03-{version} / 0.3.{number}.0. The unified M5StickC PLUS2 image reports {version}.
@@ -72,6 +103,10 @@ See https://github.com/Iron-panda666/MeshPDA-CE/blob/main/docs/user-guides/BRIDG
 
 Source commit: {args.source_commit or 'Unknown for this historical local build; no tag invented'}
 BUILD_RECORD.json identifies inputs; SHA256SUMS.txt covers all packaged files.
+Original project code: GPL-3.0-only. Read LICENSE, COPYRIGHT.md and
+LICENSE_STATUS.md for scope and unresolved Honeywell/provenance review.
+Corresponding source inputs are under MeshPDA-CE/sources/. Archive inclusion
+alone does not establish that a source input matches the supplied binaries.
 Compilation and node command acceptance do not prove reception by another node.
 """
     payloads[f"MeshPDA-CE/README-{version}.txt"] = readme.encode("utf-8")

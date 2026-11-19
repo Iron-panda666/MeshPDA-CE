@@ -195,7 +195,7 @@ async def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description="Read-only MeshCore BLE UART companion probe")
-    parser.add_argument("--address", default="", help="BLE address, for example FC:A0:10:13:36:88")
+    parser.add_argument("--address", default="", help="Optional BLE address of your own device; otherwise scan by name")
     parser.add_argument("--name", default="MeshCore", help="Name fragment for scan fallback")
     parser.add_argument("--scan-timeout", type=float, default=8)
     parser.add_argument("--timeout", type=float, default=12)
