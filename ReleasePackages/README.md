@@ -15,7 +15,7 @@ Get [A116 Stable](https://github.com/Iron-panda666/MeshPDA-CE/releases/latest) f
 
 Keep [A118](MeshPDA-CE-Ver-03-A118-Candidate.zip) for rollback. [A116](MeshPDA-CE-Ver-03-A116-Working.zip) remains the last confirmed working pair. Its optional scanner build setting is separate from the EXE references documented in the review.
 
-These are the three ordinary packages kept here. [BT A74 and Wi-Fi A76/A77](ProtectedBaselines/README.md) are protected milestones and keep their original bytes. See [ZXing notices](../NOTICE.md).
+These are the three ordinary packages kept here. [BT A74 and Wi-Fi A76/A77](ProtectedBaselines/README.md) are protected milestones and keep their original bytes. See [ZXing notices](../THIRD_PARTY_NOTICES.md).
 
 ## What's in A119
 

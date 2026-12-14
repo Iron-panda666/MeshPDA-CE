@@ -42,9 +42,21 @@ Original license sources:
 
 The rebuilt guides embed Bitstream Vera fonts from ReportLab. The original font notice is included in [LICENSES/Bitstream-Vera.txt](LICENSES/Bitstream-Vera.txt). This is separate from the application and firmware licenses.
 
+## ZXing.Net attribution and redistribution
+
+[ZXing.Net](https://github.com/micjahn/ZXing.Net) is the .NET port of [ZXing](https://github.com/zxing/zxing). Copyright 2007 ZXing authors and 2012 ZXing.Net authors. Assembly attribution includes ZXing.Net Development.
+
+The [Apache License 2.0](LICENSES/ZXing.Net-0.16.11-Apache-2.0.txt) allows commercial and private use without license fees. When redistributing the decoder:
+
+- Include the full license text.
+- Preserve applicable copyright, patent, trademark and attribution notices in distributed source. Include relevant upstream NOTICE attributions when required by section 4.
+- Mark any modified upstream files prominently.
+
+The A116 Stable ZIP adds documentation and updates checksums. The original DLL bytes are unchanged during repackaging. This does not establish how the original binary was built.
+
 ## ZXing decoder identities
 
-Main A116 retains its historical decoder (SHA-256
+The archived A116 package retains its historical decoder (SHA-256
 `6dbfe6e4e385c0448da5d0481026190ce782e12aceaad73f68c9147f6b9ef0fc`);
 its exact binary build provenance remains unverified. Do not apply the candidate's
 official-binary verification to that different historical DLL.
