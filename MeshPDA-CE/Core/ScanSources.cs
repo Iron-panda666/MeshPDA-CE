@@ -118,7 +118,7 @@ namespace MeshPDACE.Core
                 catch (Exception ex) { Fail(ticket, ex.Message); }
                 finally { DeleteOwned(ownedTemporaryFile); }
             });
-            worker.IsBackground = true;
+            // Keep the worker compatible with CF runtimes that omit IsBackground.
             worker.Start();
         }
         protected static void DeleteOwned(string path)

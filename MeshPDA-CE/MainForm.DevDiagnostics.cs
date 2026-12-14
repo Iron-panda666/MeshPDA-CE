@@ -16,7 +16,7 @@ namespace MeshPDACE
         private readonly Timer devLayoutTimer=new Timer();
         private readonly Hashtable devWrapCache=new Hashtable();
         private readonly ArrayList devEventLines=new ArrayList();
-        private bool devLayoutDirty=true, devLayoutBusy, devInitialConnectPending;
+        private bool devLayoutDirty=true, devLayoutBusy;
         private int devMtSession=-1, devProgressPercent=-1;
         private string devSyncLastSource="";
         private readonly ArrayList devCards=new ArrayList();

@@ -87,8 +87,10 @@ namespace MeshPDACE
         private bool loadingBlePin;
         private bool applyingBlePin;
         private readonly Label bridgeBleStatus = new Label();
+        private readonly Label connectSessionStatus = new Label();
         private readonly Button bridgeBleScanButton = new Button();
         private readonly Button bridgeBleConnectButton = new Button();
+        private Button bridgeDisconnectButton;
         private readonly CheckBox connectExpertBox = new CheckBox();
         private readonly CheckBox keepAwakeConnectedBox = new CheckBox();
         private int lastLaidOutConnectMode = -1;
@@ -1787,6 +1789,14 @@ namespace MeshPDACE
             top = PlaceConnectGroup(connectBridgeStatusControls, top, expert);
             top = PlaceConnectGroup(connectProxyControls, top, expert && proxy);
             top = PlaceConnectGroup(connectActionControls, top, true);
+            // Group layout can run again after a resize. Keep exactly one action
+            // for opening the selected route, even after it restores visibility.
+            if (bridgeGenericConnectButton != null) bridgeGenericConnectButton.Visible = !bridgeBle;
+            if (bridgeDisconnectButton != null)
+            {
+                bridgeDisconnectButton.Left = bridgeBle ? 8 : 118;
+                bridgeDisconnectButton.Width = bridgeBle ? 210 : 100;
+            }
             top = PlaceConnectGroup(connectDetailsControls, top, true);
         }
 
@@ -1933,7 +1943,7 @@ namespace MeshPDACE
             connectPanel.Controls.Add(bridgeBlePin);
             RegisterConnectControl(connectBleControls, bridgeBlePin);
             bridgeBlePinDone.Left = 154; bridgeBlePinDone.Top = y; bridgeBlePinDone.Width = 64; bridgeBlePinDone.Height = 26;
-            bridgeBlePinDone.Text = "Hotovo";
+            bridgeBlePinDone.Text = "Done";
             bridgeBlePinDone.Click += new EventHandler(BlePinDoneClick);
             connectPanel.Controls.Add(bridgeBlePinDone);
             RegisterConnectControl(connectBleControls, bridgeBlePinDone);
@@ -1943,7 +1953,7 @@ namespace MeshPDACE
             bridgeBleScanButton.Click += new EventHandler(BridgeBleScanClick);
             connectPanel.Controls.Add(bridgeBleScanButton);
             RegisterConnectControl(connectBleControls, bridgeBleScanButton);
-            bridgeBleConnectButton.Left = 106; bridgeBleConnectButton.Top = y; bridgeBleConnectButton.Width = 112; bridgeBleConnectButton.Height = 28; bridgeBleConnectButton.Text = "BLE Conn";
+            bridgeBleConnectButton.Left = 106; bridgeBleConnectButton.Top = y; bridgeBleConnectButton.Width = 112; bridgeBleConnectButton.Height = 28; bridgeBleConnectButton.Text = "Connect";
             bridgeBleConnectButton.Click += new EventHandler(BridgeBleConnectClick);
             connectPanel.Controls.Add(bridgeBleConnectButton);
             RegisterConnectControl(connectBleControls, bridgeBleConnectButton);
@@ -2031,11 +2041,18 @@ namespace MeshPDACE
             connectPanel.Controls.Add(connect);
             RegisterConnectControl(connectActionControls, connect);
             Button disconnect = new Button();
+            bridgeDisconnectButton = disconnect;
             disconnect.Left = 118; disconnect.Top = y; disconnect.Width = 100; disconnect.Height = 34; disconnect.Text = "Disconnect";
             disconnect.Click += new EventHandler(DisconnectClick);
             connectPanel.Controls.Add(disconnect);
             RegisterConnectControl(connectActionControls, disconnect);
             y += 44;
+
+            connectSessionStatus.Left = 8; connectSessionStatus.Top = y; connectSessionStatus.Width = 210; connectSessionStatus.Height = 36;
+            connectSessionStatus.Text = "Choose a route. Offline contacts and messages remain available.";
+            connectPanel.Controls.Add(connectSessionStatus);
+            RegisterConnectControl(connectActionControls, connectSessionStatus);
+            y += 42;
 
             keepAwakeConnectedBox.Left = 8; keepAwakeConnectedBox.Top = y; keepAwakeConnectedBox.Width = 210; keepAwakeConnectedBox.Height = 24;
             keepAwakeConnectedBox.Text = "Keep PDA awake while connected";
@@ -6626,7 +6643,7 @@ namespace MeshPDACE
                 "- BLE Scan and Connect then use that same Bluetooth COM link.\r\n" +
                 "- Select the matching BLE profile and exact node.\r\n\r\n" +
                 "- MeshCore raw data uses the paired Bluetooth COM stream to the M5, then BLE to the node.\r\n" +
-                "- Meshtastic now uses this same SPP route with its own framing. B92 BLE Conn opens the PDA session too.\r\n\r\n" +
+                "- Meshtastic uses this same SPP route with its own framing. Connect opens the full PDA session.\r\n\r\n" +
                 "6) PC/USB proxy\r\n" +
                 "- PC talks USB/COM to node and exposes local TCP.\r\n" +
                 "- Good for development and protocol tests.\r\n\r\n" +
@@ -6643,8 +6660,8 @@ namespace MeshPDACE
                 "- Set profile to Meshtastic or MeshCore.\r\n" +
                 "- Press BLE Scan.\r\n" +
                 "- Pick exact device from the list.\r\n" +
-                "- MeshCore: press BLE Conn once to start bridge and PDA sync.\r\n" +
-                "- Meshtastic: press BLE Conn once; it opens the PDA data session too.\r\n\r\n" +
+                "- MeshCore: press Connect once to start bridge and PDA sync.\r\n" +
+                "- Meshtastic: press Connect once; it opens the PDA data session too.\r\n\r\n" +
                 "Current safe test order\r\n" +
                 "- WiFi>TCP\r\n" +
                 "- PC/USB proxy\r\n" +
@@ -6745,7 +6762,7 @@ namespace MeshPDACE
                 else if (mode == 6)
                 {
                     connectModeTitle.Text = "BT>Bridge>BLE";
-                    connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>BLE with A.\r\nBLE Scan -> pick MeshCore -> BLE Conn.";
+                    connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>BLE with A.\r\nBLE Scan -> pick MeshCore -> Connect.";
                 }
                 else
                 {
@@ -6777,7 +6794,7 @@ namespace MeshPDACE
             {
                 connectModeTitle.Text = "WiFi>Bridge>BLE";
                 ApplyBridgeApDefaults();
-                connectModeDetails.Text = "Default bridge path.\r\nPDA joins MeshPDA-Bridge AP.\r\nBLE Scan -> pick target -> BLE Conn starts the full session.";
+                connectModeDetails.Text = "Default bridge path.\r\nPDA joins MeshPDA-Bridge AP.\r\nBLE Scan -> pick target -> Connect starts the full session.";
             }
             else if (mode == 4)
             {
@@ -6794,7 +6811,7 @@ namespace MeshPDACE
             else
             {
                 connectModeTitle.Text = "BT>Bridge>BLE";
-                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>BLE with A.\r\nBLE Scan -> pick Meshtastic -> BLE Conn starts the full session.";
+                connectModeDetails.Text = "Pair MeshPDA-Bridge and select its outgoing COM port.\r\nOn M5 select BT>Bridge>BLE with A.\r\nBLE Scan -> pick Meshtastic -> Connect starts the full session.";
             }
         }
 
@@ -7331,6 +7348,7 @@ namespace MeshPDACE
         {
             if (text == null) text = "";
             try { bridgeBleStatus.Text = text; } catch { }
+            try { connectSessionStatus.Text = text; } catch { }
             try { status.Text = text; } catch { }
             try { Application.DoEvents(); } catch { }
         }
@@ -7569,7 +7587,7 @@ namespace MeshPDACE
                     MessageBox.Show(BridgeBleNotReadyText(), "MeshPDA-Bridge");
                     return;
                 }
-                // BLE Conn is the single action for both protocols: ConnectClick
+                // Connect is the single action for both protocols: ConnectClick
                 // prepares M5->node BLE and then opens the PDA data session.
                 ConnectClick(sender, e);
             }
@@ -7617,7 +7635,6 @@ namespace MeshPDACE
                 status.Text = "MeshCore bridge data connecting...";
                 UpdateOverviewStatus("RCN");
                 SetBridgeProgress("Bridge data: connecting...");
-                ShowPanel(devPanel);
             }
         }
 
@@ -7667,7 +7684,6 @@ namespace MeshPDACE
                 status.Text = "MeshCore Bluetooth bridge connected";
                 UpdateOverviewStatus(status.Text);
                 AppendRawLog("MESHCORE Bluetooth SPP > M5 > MeshCore BLE data session connected");
-                ShowPanel(devPanel);
             }
             else
             {
@@ -7704,7 +7720,7 @@ namespace MeshPDACE
             if (GetConnectMode() == 6)
                 return "BT>Bridge>BLE did not become ready.\r\n\r\nCheck:\r\n- M5 display shows BT>Bridge>BLE (use its A button to cycle modes)\r\n- Windows Mobile Bluetooth is on and paired with MeshPDA-Bridge\r\n- the paired outgoing SPP COM port is selected below\r\n- the M5 is near the selected node and " + ActiveProtocolName() + " is selected.";
             if (bridgeBleDevices.SelectedItem == null)
-                return "Bridge BLE target is not selected yet.\r\n\r\nRun BLE Scan, choose the SenseCAP/Heltec target, then press BLE Conn.";
+                return "Bridge BLE target is not selected yet.\r\n\r\nRun BLE Scan, choose the SenseCAP/Heltec target, then press Connect.";
             if (bridgeMeshCoreProbe.Length > 0 && bridgeMeshCoreProbe != "-" && bridgeMeshCoreProbe != "idle")
                 return "MeshCore bridge handshake did not finish.\r\n\r\nProbe: " + bridgeMeshCoreProbe +
                     "\r\nReady: " + (bridgeMeshCoreReady.Length == 0 ? "-" : bridgeMeshCoreReady) +
@@ -7926,7 +7942,7 @@ namespace MeshPDACE
             foreach (Control control in content.Controls) control.Visible = control == panel;
             RefreshMenuSelection(panel);
             panel.BringToFront();
-            if(panel==devPanel){devInitialConnectPending=false;devLayoutDirty=true;RefreshFixedDevLayout();}
+            if(panel==devPanel){devLayoutDirty=true;RefreshFixedDevLayout();}
             if (panel == settingsPanel && !settingsFirstDisplay)
             {
                 settingsFirstDisplay = true;
@@ -8748,7 +8764,8 @@ namespace MeshPDACE
 
         private void ConnectClick(object sender, EventArgs e)
         {
-            devInitialConnectPending=true;
+            if (bridgeBleScanBusy || applyingBlePin) return;
+            connectSessionStatus.Text = "Connecting...";
             FlushProtocolState();
             CleanTransportBeforeConnect();
 
@@ -8775,7 +8792,7 @@ namespace MeshPDACE
                         status.Text = "MeshCore proxy connecting...";
                         UpdateOverviewStatus("RCN");
                     }
-                    ShowPanel(devPanel);
+                    ShowPanel(connectPanel);
                     return;
                 }
                 string route;
@@ -8790,7 +8807,7 @@ namespace MeshPDACE
                 AppendMeshCoreReadOnlyPlan(route);
                 MessageBox.Show("MeshCore backend is not enabled for this route yet.\r\nSelected route: " + route + "\r\n\r\nWorking online routes now are:\r\n- WiFi>Bridge>BLE\r\n- BT>Bridge>BLE\r\n- PC/USB proxy\r\n- NT/BLE proxy\r\n\r\nPublic auto-reply is not available in normal MeshCore UI.", "MeshPDA-CE");
                 status.Text = "MeshCore route staged";
-                ShowPanel(devPanel);
+                ShowPanel(connectPanel);
                 return;
             }
 
@@ -8855,7 +8872,6 @@ namespace MeshPDACE
                 EnsurePcUsbProxyRunning();
             }
             radio.Start(host.Text.Trim(), port, mode != 3);
-            ShowPanel(devPanel);
         }
 
         private void CleanTransportBeforeConnect()
@@ -8887,7 +8903,7 @@ namespace MeshPDACE
             ApplyPcUsbProxyDefaults();
             EnsurePcUsbProxyRunning();
             status.Text = "Proxy start requested: " + host.Text.Trim() + ":" + portBox.Text.Trim();
-            ShowPanel(devPanel);
+            UpdateOverviewStatus(status.Text);
         }
 
         private void EnsurePcUsbProxyRunning()
@@ -9122,7 +9138,6 @@ namespace MeshPDACE
                     status.Text = "MeshCore WiFi>Bridge>BLE connected";
                     UpdateOverviewStatus(status.Text);
                     AppendRawLog("MESHCORE bridge/BLE and PDA data session connected");
-                    ShowPanel(devPanel);
                 }
                 else
                 {
@@ -9132,8 +9147,6 @@ namespace MeshPDACE
                     AppendRawLog("MESHCORE proxy session connected");
                     status.Text = "MeshCore proxy connected";
                     UpdateOverviewStatus(status.Text);
-                    MessageBox.Show("MeshCore proxy connected.\r\n\r\nPath:\r\n" + path + request.Host + ":" + request.Port.ToString() + "\r\n\r\nOnline guarded TX is enabled for Public and Direct messages.", "MeshPDA-CE");
-                    ShowPanel(devPanel);
                 }
             }
             catch (Exception ex)
@@ -9191,7 +9204,7 @@ namespace MeshPDACE
                 status.Text = "MeshCore proxy connection failed";
                 UpdateOverviewStatus(status.Text);
                 MessageBox.Show("MeshCore proxy is not reachable yet.\r\nFor NT/BLE start tools\\start_meshcore_ble_proxy.bat first.\r\n\r\n" + error, "MeshPDA-CE");
-                ShowPanel(devPanel);
+                ShowPanel(connectPanel);
             }
         }
 
@@ -15726,7 +15739,6 @@ namespace MeshPDACE
             if (IsRadioOfflineStatus(change.Status)) EndMeshtasticDelivery();
             if(devMtSession!=change.SessionId){devMtSession=change.SessionId;meshtasticNodeDbReported=meshtasticNodeDbParsed=meshtasticNodeDbInvalid=0;meshtasticConfigurationLoaded=false;}
             AddDevEvent(change.Status);
-            if(devInitialConnectPending && change.Status.IndexOf("Connected")>=0)ShowPanel(devPanel);
             if (change.Status == "Connected, loading configuration" || change.Status == "Config requested")
                 BeginMeshtasticConfiguration();
             ObserveNodeCleanupStatus(change.Status);
@@ -15740,6 +15752,7 @@ namespace MeshPDACE
 
         private void UpdateOverviewStatus(string value)
         {
+            connectSessionStatus.Text = status.Text;
             if (value == null) value = "";
             if(CurrentBridgeHealth())
             {

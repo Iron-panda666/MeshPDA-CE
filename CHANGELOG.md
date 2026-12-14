@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 - Source maintenance during the C++ transition
+
+- Paused active development of the Compact Framework edition. Existing ZIPs are unchanged.
+- Simplified [BLE connection](docs/development/CONNECTION_FLOW_PUBLICATION.md) for both protocols and removed two unsupported thread setters.
+- Restored the full regression command. See the [issue review](docs/development/ISSUE_TRIAGE_20261214.md) for remaining device checks.
+
 ## Unreleased - A119 - mode-aware Wi-Fi radio
 
 - Stop AP/STA and Wi-Fi services in BT>Bridge>BLE; block background retries/scans/provisioning from waking the radio. Restore Wi-Fi when selecting another route without restarting the shared Bluetooth controller.
