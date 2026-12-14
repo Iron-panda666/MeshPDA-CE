@@ -11,7 +11,7 @@ Active development of the functional C# edition is paused while work moves to C+
 
 ## Source distribution
 
-Use fresh source snapshots without Git history, private issues, archived downloads or screenshots. Original work is GPL-3.0-only. Preserve LICENSE, COPYRIGHT.md, LICENSES, THIRD_PARTY_NOTICES.md and nested notices. No vendor SDK, runtime, node firmware, maps or compiled releases are offered here.
+The source-only snapshots omit historical downloads and screenshots. Original work is GPL-3.0-only. Preserve LICENSE, COPYRIGHT.md, LICENSES, THIRD_PARTY_NOTICES.md and nested notices. The source-only snapshots exclude compiled releases.
 
 The handwritten C# codec and reader were present early in the repository. No generated Meshtastic assembly is required. Credit the [Meshtastic schema](https://github.com/meshtastic/protobufs), [firmware](https://github.com/meshtastic/firmware) and [MeshCore companion](https://github.com/meshcore-dev/MeshCore) as protocol references. Repository history cannot establish whether earlier code was adapted outside Git. Before public release the author should confirm the origin of the codec and original artwork and supply any missing notices. Preserve the Noto Emoji attribution and Apache license.
 
@@ -28,7 +28,7 @@ Both top-level EXEs reference mscorlib, System, System.Drawing, System.Windows.F
 
 A116's original ZXing DLL has unverified build provenance. A119 matches the pinned official DLL and includes decoder sources. See THIRD_PARTY_NOTICES.md for both hashes. Keep the historical A116 DLL private. Rebuilding with the official DLL requires new hardware testing.
 
-## Binary distribution on hold
+## Binary distribution considerations
 
 Both archives include modified Arduino-ESP32 library source (633 and 634 archive entries respectively), application source and build configuration. Neither archive by itself demonstrates a complete tested relink with replacement libraries. Verify the precise M5Unified, M5GFX, ESP-IDF and toolchain inputs, their notices and any required source, then rebuild and relink with a changed library before offering firmware. Source may suffice for relinking. Absence of object files alone does not determine compliance.
 

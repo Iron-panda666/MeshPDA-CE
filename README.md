@@ -44,7 +44,7 @@ A116 remains the last confirmed working pair. A118 is also kept for rollback.
 
 ## Downloads
 
-The [download folder](ReleasePackages/README.md) has A119, A118 and A116, with checksums and license notes. A119 includes the PDA app, matching M5 firmware, an ARM CAB and the source files used for the build. Sign in with repository access to download it.
+The [download folder](ReleasePackages/README.md) has A119, A118 and A116, with checksums and license notes. A119 includes the PDA app, matching M5 firmware, an ARM CAB and the source files used for the build. Get [A116 Stable](https://github.com/Iron-panda666/MeshPDA-CE/releases/latest) for normal use.
 
 If you're building from source, use the branch linked in [PR #79](https://github.com/Iron-panda666/MeshPDA-CE/pull/79). The changes haven't been merged yet, so the C# app and firmware sources on `main` are still A116.
 

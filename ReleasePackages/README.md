@@ -1,4 +1,4 @@
-# Internal downloads
+# Downloads
 
 ## Release channels
 
@@ -9,13 +9,13 @@
 
 Active development of the functional C# edition is paused while work moves to C++ for tighter memory use and more control over rendering on older handhelds. The successor remains private until functional.
 
-These are preservation copies. Do not mirror this folder publicly. See the [review](../LICENSE_STATUS.md).
+Get [A116 Stable](https://github.com/Iron-panda666/MeshPDA-CE/releases/latest) for normal use. See the [review](../LICENSE_STATUS.md).
 
 [A119](MeshPDA-CE-Ver-03-A119-Candidate.zip) is the latest pair to try. It contains PDA 0.3.119.0 and matching M5 firmware, with the A117/A118 changes included. The M5's mode-switching and Wi-Fi shutdown checks passed; the complete PDA-to-node connection and RF delivery still need testing.
 
-Keep [A118](MeshPDA-CE-Ver-03-A118-Candidate.zip) for rollback. [A116](MeshPDA-CE-Ver-03-A116-Working.zip) remains the last confirmed working pair. Its historical Honeywell-linked binary and distribution review are still open.
+Keep [A118](MeshPDA-CE-Ver-03-A118-Candidate.zip) for rollback. [A116](MeshPDA-CE-Ver-03-A116-Working.zip) remains the last confirmed working pair. Its optional scanner build setting is separate from the EXE references documented in the review.
 
-These are the three ordinary packages kept here. [BT A74 and Wi-Fi A76/A77](ProtectedBaselines/README.md) are protected milestones and keep their original bytes. Sign in with repository access to download.
+These are the three ordinary packages kept here. [BT A74 and Wi-Fi A76/A77](ProtectedBaselines/README.md) are protected milestones and keep their original bytes. See [ZXing notices](../NOTICE.md).
 
 ## What's in A119
 
