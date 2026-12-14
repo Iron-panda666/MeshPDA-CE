@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="#current-version"><img src="docs/branding/badge-working.svg" alt="Device-accepted reference A116" width="108"></a>
-  <a href="#requirements"><img src="docs/branding/badge-platform.svg" alt="Windows Mobile 5/6 and CE" width="229"></a>
+  <a href="#requirements"><img src="docs/branding/badge-platform.svg" alt="Windows Mobile 5/6 with .NET CF 3.5" width="229"></a>
   <a href="#requirements"><img src="docs/branding/badge-bridge.svg" alt="M5StickC PLUS2" width="166"></a>
   <a href="#license"><img src="docs/branding/badge-license.svg" alt="Original code GPL-3.0-only" width="168"></a>
 </p>
@@ -52,9 +52,20 @@ Protected BT A74 and Wi-Fi A76/A77 milestones are kept separately. Older ordinar
 
 ## Requirements
 
-You'll need a Windows Mobile 5/6 or compatible CE handheld with .NET Compact Framework 3.5, an M5StickC PLUS2 with matching firmware and a configured MeshCore or Meshtastic node. The target PDAs include the HP iPAQ hx4700 and Honeywell Dolphin 6110; each model and OS still needs its own checks. Custom Dual node firmware is optional.
+### PDA
 
-Offline maps are supplied by the user. The app download contains no map tiles or personal records.
+- **System:** ARM touchscreen handheld running Windows Mobile 5 or 6 with **.NET Compact Framework 3.5** installed. The project targets Windows Mobile 6 Professional. Other Windows CE images may lack required components even with the runtime installed.
+- **Display:** QVGA (240 × 320) is the smallest layout tested on a handheld. The app also has a VGA (480 × 640) layout.
+- **Storage:** Keep the app and its decoder DLL together in a writable folder for settings, contacts and message history. Offline maps need additional space.
+
+The Honeywell Dolphin 6110 was used for on-device testing. The HP iPAQ hx4700 is a target device. Check the installed OS and runtime before trying it. No minimum CPU speed or RAM size has been established.
+
+### Live messaging with the standard BLE setup
+
+1. Connect the PDA to an **M5StickC PLUS2** running the matching bridge firmware over **Wi-Fi or Bluetooth Classic SPP**. For SPP, assign an outgoing COM port on the PDA.
+2. Connect the M5 to a **configured MeshCore companion or Meshtastic node** over BLE. Disconnect any phone using the node first.
+
+The M5 handles BLE, so the PDA does not need built-in BLE. Standard node firmware is sufficient. Custom Dual firmware and offline maps are optional. The download includes no map tiles or personal records.
 
 ## Installation
 
