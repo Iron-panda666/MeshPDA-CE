@@ -83,7 +83,7 @@ Follow the [M5 first-flash and update guide](docs/user-guides/M5_FIRMWARE_INSTAL
 
 Copy the portable files to the PDA's card. The CAB is another option, but installation on a PDA still needs testing.
 
-#### 2.1) Prepare offline maps (optional)
+#### 2.1 Prepare offline maps (optional)
 
 For maps, see [offline tiles](docs/user-guides/OFFLINE_MAPS.md) or the [Geofabrik -> QGIS -> PDA guide](docs/user-guides/GEOFABRIK_TO_XYZ.md), which covers vector data, rendering and practical zoom/storage choices.
 
