@@ -22,6 +22,8 @@ Contact import (#67) needs file/low-memory tests on hx4700 and ScanWedge/camera 
 
 ## Later
 
+- [ ] [#82](https://github.com/Iron-panda666/MeshPDA-CE/issues/82) Verify a generic ESP-WROOM-32 Bridge build. Check flash and heap on a 4 MB board, then test Wi-Fi-to-BLE and Classic Bluetooth SPP-to-BLE with a real PDA and node.
+
 [#76](https://github.com/Iron-panda666/MeshPDA-CE/issues/76) is optional support for credits attached to user-supplied maps. It isn't a mandatory licence view for the dataset-free viewer. [#78](https://github.com/Iron-panda666/MeshPDA-CE/issues/78) records the [Vita-first web proposal](docs/development/VITA_PSP_WEB_PROPOSAL.md); no web service is enabled. Palm integration is deferred.
 
 The separate [license/provenance review](LICENSE_STATUS.md) is still open.
