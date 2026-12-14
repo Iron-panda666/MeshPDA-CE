@@ -11,6 +11,14 @@
 
 [Project](#project) · [Current version](#current-version) · [Downloads](#downloads) · [Installation](#installation) · [Preview](#preview) · [Help](#help-and-documentation) · [License](#license)
 
+## Development paused
+
+MeshPDA-CE remains functional. I have paused active development of this C# and .NET Compact Framework edition to focus on **MeshPDA-CE-Native**, a C++ rewrite.
+
+On older handhelds, memory is tight and every redraw counts. I wanted more control over how the app draws maps, scrolls through messages and fits controls onto small screens than I could comfortably achieve with the current Windows Forms interface. The goal is to use less memory and make the interface feel smoother on the hardware these devices already have.
+
+The Native project will stay private until a working version is ready to share. For now, **A116** is the last PDA and bridge pair confirmed on hardware. **A119** is available for testing.
+
 ## Project
 
 MeshPDA-CE brings MeshCore and Meshtastic to older Windows Mobile handhelds. It supports messaging, contacts and offline maps, with an M5StickC PLUS2 handling the connection between the PDA and the node. Each protocol keeps its own data and connection profile.
