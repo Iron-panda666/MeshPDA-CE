@@ -1,37 +1,35 @@
-# License status
+# Distribution review, 2026-12-14
 
-## Selected project license
+## Release channels
 
-The maintainer selected **GNU GPL version 3 only (`GPL-3.0-only`)** on 2026-10-25 for original MeshPDA-CE application code, M5 bridge code and project-authored tools/documentation. See [LICENSE](LICENSE) for the unmodified license text and [COPYRIGHT.md](COPYRIGHT.md) for the grant and scope. The project-license decision is no longer pending. No blanket MIT grant is made.
+| Version | Status | Evidence |
+| --- | --- | --- |
+| **A116** | **Stable** | Last confirmed PDA and M5 pair. New builds need separate testing. |
+| **A119** | **Experimental** | M5 route switching tested. Full PDA sync and radio delivery pending. |
 
-Third-party source, assets and libraries retain their own licenses and attribution. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and LICENSES. This decision does not relicense Microsoft or Honeywell SDK/runtime components, supplied artwork, trademarks or map data.
+Active development of the functional C# edition is paused while work moves to C++ for tighter memory use and more control over rendering on older handhelds. The successor remains private until functional.
 
-## Provenance and binary-distribution review still open
+## Source distribution
 
-- **Meshtastic:** the repository contains a handwritten `MeshtasticCodec.cs` and `ProtoReader.cs`, rather than a bundled generated protobuf assembly. That observation is not proof of independent authorship. The exact origin of adapted implementation/schema material remains to be established and credited. GPLv3 was selected for original code; it does not waive upstream notices or fix missing attribution. Interoperating with a protocol alone does not establish that GPL applies.
-- **Current portable import candidate:** the PDA source/build no longer references Honeywell DecodeAssembly; ScanWedge is an independent user-installed system utility and is not bundled. The new ZXing CF DLL is byte-matched to its official release with recorded hashes, corresponding sources and Apache-2.0 attribution. These two current-build facts are verified; actual device behavior and other license obligations remain separate.
-- **Historical Honeywell builds:** A116's accepted EXE was built with optional Honeywell DecodeAssembly support. The proprietary DLL is not bundled. Compatibility of this linked combination with GPLv3 has not been established; absence of the DLL from the package does not settle it. No linking exception or vendor redistribution permission is asserted. Do not describe the historical Honeywell binary or new SDK-enabled distributions as GPL-compliance-cleared until this review is resolved. The generic build avoids this optional dependency but requires separate device validation.
-- **M5/Arduino:** preserve exact dependency revisions, modified library sources and the source/object/build materials needed to meet applicable LGPL relinking requirements. The selected project license does not replace these obligations.
-- **Historical packages:** runtime bytes and protected rollback archives remain unchanged. A license added today is not evidence that earlier packages or build records were complete.
+Use fresh source snapshots without Git history, private issues, archived downloads or screenshots. Original work is GPL-3.0-only. Preserve LICENSE, COPYRIGHT.md, LICENSES, THIRD_PARTY_NOTICES.md and nested notices. No vendor SDK, runtime, node firmware, maps or compiled releases are offered here.
 
-The current license grant and the remaining provenance/distribution review are separate facts. No physical-device acceptance or new release approval is implied by this documentation change.
+The handwritten C# codec and reader were present early in the repository. No generated Meshtastic assembly is required. Credit the [Meshtastic schema](https://github.com/meshtastic/protobufs), [firmware](https://github.com/meshtastic/firmware) and [MeshCore companion](https://github.com/meshcore-dev/MeshCore) as protocol references. Repository history cannot establish whether earlier code was adapted outside Git. Before public release the author should confirm the origin of the codec and original artwork and supply any missing notices. Preserve the Noto Emoji attribution and Apache license.
 
-## User-provided map data
+## Internal archive findings
 
-The repository and application downloads contain no map datasets. The viewer accepts user-supplied image tiles; the map-preparation tutorial and provider links do not themselves require an OSM licence display in the application or apply ODbL to its code. Users may choose other lawful sources.
+| Archive | SHA-256 | Source revision |
+| --- | --- | --- |
+| A116 Working | 76a4c6045c0384b76950a155e730b6de78c2308b84814a5998500d5eface1e03 | 307c9896775ea76a127c369004b84672de1f94ac |
+| A119 Candidate | 66409e9ac6fb0c736139c1853e5482b985da238bddc05652c6c2676219cc5faa | bbc1cfb0b4dcaae693738a868314cf3d730710c5 |
 
-Actual dataset use/distribution can have separate data/style and attribution requirements; see [map-data scope](docs/user-guides/MAP_DATA_SOURCES.md#license-scope-and-optional-attribution-support). [Issue #76](https://github.com/Iron-panda666/MeshPDA-CE/issues/76) is an optional feature to help show user-provided credits, not an established legal defect or a release prerequisite for the dataset-free viewer. No blanket clearance of a user's chosen maps is asserted.
+The embedded application and bridge .cs, .csproj, .cpp, .h, .ini and .py files were compared with the listed revisions ignoring CRLF differences. Archive CRC checks passed. This does not establish reproducibility of compiled files.
 
-## Prepared downloads and future packaging
+Both top-level EXEs reference mscorlib, System, System.Drawing, System.Windows.Forms and zxing.ce3.5. Neither lists Honeywell DecodeAssembly as a direct assembly reference. A116 can enable it when the SDK is installed. No claim is made about dynamic loading, CAB contents or vendor redistribution rights. Use an SDK-free build.
 
-The A116 documentation repack includes its recorded historical source revision,
-reconstructed modified Arduino library sources, build records and notices. Its accepted
-runtime bytes remain unchanged. This does not close the Honeywell-linked binary or LGPL
-distribution review above.
+A116's original ZXing DLL has unverified build provenance. A119 matches the pinned official DLL and includes decoder sources. See THIRD_PARTY_NOTICES.md for both hashes. Keep the historical A116 DLL private. Rebuilding with the official DLL requires new hardware testing.
 
-The separate portable contact-import candidate contains an SDK-free PDA build and the
-official ZXing.Net CF DLL. Its implementation and packaging-tool changes remain in
-[PR #68](https://github.com/Iron-panda666/MeshPDA-CE/pull/68), with PDA acceptance pending.
-Main retains A116 native source until the feature PR is merged. The separately labeled A118 candidate includes the complete local A117 changes and SDK-free import; it does not close the independent reviews above.
-Future binary packages must include the corresponding application/modified-dependency
-sources, build materials, license texts and notices; a documentation badge is insufficient.
+## Binary distribution on hold
+
+Both archives include modified Arduino-ESP32 library source (633 and 634 archive entries respectively), application source and build configuration. Neither archive by itself demonstrates a complete tested relink with replacement libraries. Verify the precise M5Unified, M5GFX, ESP-IDF and toolchain inputs, their notices and any required source, then rebuild and relink with a changed library before offering firmware. Source may suffice for relinking. Absence of object files alone does not determine compliance.
+
+For new binaries provide matching build scripts, corresponding source and notices alongside downloads. Check [GPLv3 sections 4-6](https://www.gnu.org/licenses/gpl-3.0.html), [LGPL 2.1 section 6](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html) and [Apache 2.0 section 4](https://www.apache.org/licenses/LICENSE-2.0). Historical files, other versions and private repository history are outside this source release.

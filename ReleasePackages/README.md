@@ -1,4 +1,15 @@
-# Downloads
+# Internal downloads
+
+## Release channels
+
+| Version | Status | Evidence |
+| --- | --- | --- |
+| **A116** | **Stable** | Last confirmed PDA and M5 pair. New builds need separate testing. |
+| **A119** | **Experimental** | M5 route switching tested. Full PDA sync and radio delivery pending. |
+
+Active development of the functional C# edition is paused while work moves to C++ for tighter memory use and more control over rendering on older handhelds. The successor remains private until functional.
+
+These are preservation copies. Do not mirror this folder publicly. See the [review](../LICENSE_STATUS.md).
 
 [A119](MeshPDA-CE-Ver-03-A119-Candidate.zip) is the latest pair to try. It contains PDA 0.3.119.0 and matching M5 firmware, with the A117/A118 changes included. The M5's mode-switching and Wi-Fi shutdown checks passed; the complete PDA-to-node connection and RF delivery still need testing.
 

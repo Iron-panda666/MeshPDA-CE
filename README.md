@@ -27,6 +27,13 @@ For the usual BLE setup, you don't need a PC running alongside it. Configure the
 
 ## Current version
 
+| Version | Status | Evidence |
+| --- | --- | --- |
+| **A116** | **Stable** | Last confirmed PDA and M5 pair. New builds need separate testing. |
+| **A119** | **Experimental** | M5 route switching tested. Full PDA sync and radio delivery pending. |
+
+See the [distribution review](LICENSE_STATUS.md) before sharing any package.
+
 A119 is available for testing. It keeps the A117 and A118 changes, including contact import without the Honeywell SDK, M5 Wi-Fi setup and channel selection for Meshtastic chat. Both protocols open the connection page after startup.
 
 The main change in A119 is on the M5: Wi-Fi switches off in `BT>Bridge>BLE` because neither connection needs it. Selecting another route turns it back on without restarting the M5.
@@ -39,7 +46,7 @@ A116 remains the last confirmed working pair. A118 is also kept for rollback.
 
 The [download folder](ReleasePackages/README.md) has A119, A118 and A116, with checksums and license notes. A119 includes the PDA app, matching M5 firmware, an ARM CAB and the source files used for the build. Sign in with repository access to download it.
 
-If you're building from source, use the branch linked in [PR #79](https://github.com/Iron-panda666/MeshPDA-CE/pull/79). The changes haven't been merged yet, so the native app and firmware sources on `main` are still A116.
+If you're building from source, use the branch linked in [PR #79](https://github.com/Iron-panda666/MeshPDA-CE/pull/79). The changes haven't been merged yet, so the C# app and firmware sources on `main` are still A116.
 
 Protected BT A74 and Wi-Fi A76/A77 milestones are kept separately. Older ordinary ZIPs were backed up before removal from the current folder; their Git history is still available.
 

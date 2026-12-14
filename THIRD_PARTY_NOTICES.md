@@ -49,7 +49,7 @@ Main A116 retains its historical decoder (SHA-256
 its exact binary build provenance remains unverified. Do not apply the candidate's
 official-binary verification to that different historical DLL.
 
-Only the separate 0.3.116.1 candidate uses `ce3.5/zxing.ce3.5.dll` from
+The 0.3.116.1, A118 and A119 candidates use `ce3.5/zxing.ce3.5.dll` from
 [ZXing.Net v0.16.11.0](https://github.com/micjahn/ZXing.Net/releases/tag/v0.16.11.0),
 source revision `fd58f3c4a5d80ccf45ef1237899a65b0ba5b83a0`.
 The release archive SHA-256 is
