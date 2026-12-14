@@ -32,6 +32,6 @@ distribution review above.
 The separate portable contact-import candidate contains an SDK-free PDA build and the
 official ZXing.Net CF DLL. Its implementation and packaging-tool changes remain in
 [PR #68](https://github.com/Iron-panda666/MeshPDA-CE/pull/68), with PDA acceptance pending.
-Main retains A116 native source until the feature PR is merged. The separately labeled A118 candidate includes the complete local A117 changes and SDK-free import; it does not close the independent reviews above.
+Main retains A116 native source until the feature PR is merged. The separately labeled A118 and A119 candidates each include the complete local A117 changes and SDK-free import; it does not close the independent reviews above.
 Future binary packages must include the corresponding application/modified-dependency
 sources, build materials, license texts and notices; a documentation badge is insufficient.

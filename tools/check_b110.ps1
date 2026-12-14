@@ -13,7 +13,9 @@ function Invoke-Check([string]$Name,[string[]]$Sources) {
 Push-Location $taskRoot
 try {
     if(-not (Test-Path tmp)){New-Item -ItemType Directory tmp | Out-Null}
-    $taskCore=@('MeshPDA-CE/Core/MeshCoreProtocol.cs','MeshPDA-CE/Core/MeshtasticCodec.cs','MeshPDA-CE/Core/ProtoReader.cs','MeshPDA-CE/Core/ChannelKey.cs','MeshPDA-CE/Models.cs')
+    # RadioClient.SendText returns MeshtasticSendReceipt from MeshtasticDelivery.
+    # Keep the shared source list aligned with the application project.
+    $taskCore=@('MeshPDA-CE/Core/MeshCoreProtocol.cs','MeshPDA-CE/Core/MeshtasticCodec.cs','MeshPDA-CE/Core/MeshtasticDelivery.cs','MeshPDA-CE/Core/ProtoReader.cs','MeshPDA-CE/Core/ChannelKey.cs','MeshPDA-CE/Models.cs')
     Invoke-Check 'check-b110' (@('tools/check_b110_features.cs','MeshPDA-CE/Core/AppPreferenceStore.cs','MeshPDA-CE/Core/AppPreferenceProfiles.cs','MeshPDA-CE/Core/MeshCoreTelemetry.cs','MeshPDA-CE/Core/PositionSharingPolicy.cs','MeshPDA-CE/Core/EmojiCatalog.cs','MeshPDA-CE/Core/ChatScrollPosition.cs','MeshPDA-CE/Core/DevScrollMath.cs','MeshPDA-CE/Core/MeshCoreRepeats.cs','MeshPDA-CE/Core/BridgeCommandReply.cs')+$taskCore)
     Invoke-Check 'check-position' (@('tools/check_position_transaction.cs','MeshPDA-CE/Core/RadioClient.cs','MeshPDA-CE/Core/RadioClient.NodeCleanup.cs','MeshPDA-CE/Core/BridgeHealth.cs')+$taskCore)
     Invoke-Check 'check-remote-cleanup' (@('tools/check_node_cleanup.cs','MeshPDA-CE/Core/RadioClient.cs','MeshPDA-CE/Core/RadioClient.NodeCleanup.cs','MeshPDA-CE/Core/BridgeHealth.cs')+$taskCore)

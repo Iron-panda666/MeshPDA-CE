@@ -367,7 +367,6 @@ namespace MeshPDACE
                 bridgeBtCommandPort = null;
                 radio.StartSerial(port);
                 AppendRawLog("MESHTASTIC SPP binary session " + GetSelectedSerialCom());
-                ShowPanel(devPanel);
             }
             catch (Exception ex)
             {

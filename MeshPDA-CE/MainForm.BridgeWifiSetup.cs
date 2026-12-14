@@ -70,7 +70,9 @@ namespace MeshPDACE
                 try { result=send(command);if(result==null)result="PMB ERR command_failed"; }catch { result="PMB ERR command_failed"; }
                 lock(sync){pendingResult=result;pendingKind=kind;}
             });
-            worker.IsBackground=true;worker.Start();
+            // Some deployed Compact Framework runtimes omit IsBackground.
+            // The command already has a deadline; use the supported plain worker.
+            worker.Start();
         }
         private void Poll(object sender,EventArgs e)
         {
