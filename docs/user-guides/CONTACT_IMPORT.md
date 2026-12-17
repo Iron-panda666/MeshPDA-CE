@@ -1,5 +1,8 @@
 # Contact import: text, ScanWedge, images and camera
 
+> [!WARNING]
+> **MeshCore contact QR scanning is experimental.** Built-in scanners and cameras vary by PDA/MDA model and driver. Scanning may fail or be unavailable on your device. If that happens, paste the contact text instead.
+
 The import button lives in SET, not on the contact-list page. Select MeshCore, open SET -> CONTACTS and tap Import contact. The SDK-free dialog can read text, a QR image or an optional camera photo; a keyboard reader feeds the same text field.
 
 This guide covers the SDK-free portable import in PDA-only candidate **0.3.116.1** and consolidated **A118 / 0.3.118.0** and **A119 / 0.3.119.0**. The earlier QR candidate uses M5 A116; A118/A119 paired downloads include their matching M5 firmware. Device-specific camera/ScanWedge and native UI acceptance remain pending. Historical accepted A116 uses its earlier scanner integration.
