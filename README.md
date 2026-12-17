@@ -124,6 +124,16 @@ Wi-Fi-enabled routes still have unauthenticated command/data interfaces, no appl
 
 ## Preview
 
+### On the PDA
+
+| Choose a protocol | Browse channels | Read messages |
+| :---: | :---: | :---: |
+| [<img src="docs/screenshots/current/images/Screen_20261010_195805_000018-bordered.png" width="220" alt="MeshCore and Meshtastic startup screen">](docs/screenshots/current/images/Screen_20261010_195805_000018-bordered.png) | [<img src="docs/screenshots/current/images/Screen_20261010_195839_000022-bordered.png" width="220" alt="Demo channel list">](docs/screenshots/current/images/Screen_20261010_195839_000022-bordered.png) | [<img src="docs/screenshots/current/images/Screen_20261010_195901_000023-bordered.png" width="220" alt="Demo conversation on Public">](docs/screenshots/current/images/Screen_20261010_195901_000023-bordered.png) |
+
+These [A87 screenshots](docs/screenshots/current/README.md) show the startup screen and two views with demo data. Later versions may look different.
+
+### M5 Wi-Fi setup in A118 and A119
+
 <img src="docs/screenshots/a118-preview/m5-wifi.png" alt="A118 M5 Wi-Fi dialog rendered on desktop with sample networks" width="300">
 
 This window is part of the PDA app in A118/A119, not a separate PC utility. To open it: **Meshtastic -> CON -> Expert mode -> WiFi>Bridge>TCP or BT>Bridge>TCP -> Set M5 home Wi-Fi...**. Disconnect the app data session first. The button is hidden for BLE routes and in the MeshCore profile. It configures the M5's upstream Wi-Fi, not the PDA's Wi-Fi. See the [step-by-step setup](docs/user-guides/BRIDGE_TCP_SETUP.md#2-configure-m5-home-wi-fi-in-a118).
