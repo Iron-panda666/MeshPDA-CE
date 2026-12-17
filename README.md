@@ -15,7 +15,9 @@
 
 [Project](#project) · [Current version](#current-version) · [Downloads](#downloads) · [Installation](#installation) · [Preview](#preview) · [Help](#help-and-documentation) · [License](#license)
 
-## Development paused
+<a name="development-paused"></a>
+
+## $\color{#E5484D}{\textsf{Development paused}}$
 
 MeshPDA-CE remains functional. I have paused active development of this C# and .NET Compact Framework edition to focus on **MeshPDA-CE-Native**, a C++ rewrite.
 
