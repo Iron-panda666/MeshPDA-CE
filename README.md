@@ -64,6 +64,9 @@ Protected BT A74 and Wi-Fi A76/A77 milestones are kept separately. Older ordinar
 
 The Honeywell Dolphin 6110 was used for on-device testing. The HP iPAQ hx4700 is a target device. Check the installed OS and runtime before trying it. No minimum CPU speed or RAM size has been established.
 
+> [!WARNING]
+> **MeshCore contact QR scanning is experimental.** Built-in scanners and cameras vary by PDA/MDA model and driver. Scanning may fail or be unavailable on your device. If that happens, paste the contact text instead.
+
 ### Live messaging with the standard BLE setup
 
 1. Connect the PDA to an **M5StickC PLUS2** running the matching bridge firmware over **Wi-Fi or Bluetooth Classic SPP**. For SPP, assign an outgoing COM port on the PDA.
