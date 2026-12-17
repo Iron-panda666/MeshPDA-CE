@@ -3,6 +3,10 @@
 ![MeshPDA-CE - Classic handhelds. Modern mesh.](docs/branding/field-amber-banner.png)
 
 <p align="center">
+  <a href="https://github.com/Iron-panda666/MeshPDA-CE/raw/b86908529758aa3dfaeabcc9fb5edd7fa936acde/ReleasePackages/MeshPDA-CE-A116-Stable.zip"><img src="https://img.shields.io/badge/Download-A116%20Stable-197344?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download A116 Stable" height="36"></a>
+</p>
+
+<p align="center">
   <a href="#current-version"><img src="docs/branding/badge-working.svg" alt="Device-accepted reference A116" width="108"></a>
   <a href="#requirements"><img src="docs/branding/badge-platform.svg" alt="Windows Mobile 5/6 with .NET CF 3.5" width="229"></a>
   <a href="#requirements"><img src="docs/branding/badge-bridge.svg" alt="M5StickC PLUS2" width="166"></a>
