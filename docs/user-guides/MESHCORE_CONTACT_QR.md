@@ -14,6 +14,9 @@ The code contains the public name, public key and contact type. It doesn't expos
 
 ## Import a contact
 
+> [!WARNING]
+> **MeshCore contact QR scanning is experimental.** Built-in scanners and cameras vary by PDA/MDA model and driver. Scanning may fail or be unavailable on your device. If that happens, paste the contact text instead.
+
 1. Select MeshCore, then **SET -> CONTACTS -> Import contact**.
 2. In A118/A119 choose **Text / ScanWedge**, **Clipboard**, **Image file (QR)** or **Camera (if available)**. For a Honeywell reader, enable ScanWedge outside MeshPDA and focus the dialog's text field. MeshPDA doesn't start the scan engine itself.
 3. Finish text input with Enter or **Check text**. For an image or camera source, choose **Read source**. Inspect the returned text and contact preview, then tap **Import** and confirm. Later edits invalidate the preview; a pause in typing never imports anything.
